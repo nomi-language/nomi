@@ -1,0 +1,33 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRangeStepBy_RunsForEverySteppableElement@cc2461ec
+A run main.nomi
+E 0
+N 0
+H 024e95a4bc85180668b58874882449fbfe0a6e476ecebe4b398229440c68d583
+S -- main.nomi 541 --
+S import std::io
+S
+S fn main()
+S     1..=10 |> Range.step_by(3) |> Iter.to_list() |> Debug.inspect() |> io.print()
+S     1..10 |> Range.step_by(3) |> Iter.to_list() |> Debug.inspect() |> io.print()
+S     1.0d..=1.3d |> Range.step_by(0.1d) |> Iter.to_list() |> Debug.inspect() |> io.print()
+S     1.0d..1.3d |> Range.step_by(0.1d) |> Iter.to_list() |> Debug.inspect() |> io.print()
+S     'a'..='e' |> Range.step_by(2) |> Iter.to_list() |> Debug.inspect() |> io.print()
+S     'a'..'e' |> Range.step_by(2) |> Iter.to_list() |> Debug.inspect() |> io.print()
+S end
+S
+S
+T [1, 4, 7, 10]
+T [1, 4, 7]
+T [1.0d, 1.1d, 1.2d, 1.3d]
+T [1.0d, 1.1d, 1.2d]
+T [Codepoint(97), Codepoint(99), Codepoint(101)]
+T [Codepoint(97), Codepoint(99)]
+T

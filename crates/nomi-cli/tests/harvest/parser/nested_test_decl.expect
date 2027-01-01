@@ -1,0 +1,293 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestParseGroupIsANameInABody@80932dec
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 38 --
+S fn f(group: Int) -> Int
+S     group
+S end
+S
+S
+T ok main.nomi
+T
+C TestParseGroupIsANameInABody@86f636a7
+A check main.nomi
+E 1
+N 0
+H b0807b7199fdf14774b156212b1512fc2f972fa3fabc36f1e709599230ec7a7d
+S -- main.nomi 46 --
+S fn main()
+S     group = 3
+S     g = group + 1
+S end
+S
+S
+T --- stderr ---
+T error: binding 'g' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     g = group + 1
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestParseGroupIsANameInABody@909e5a89
+A check main.nomi
+E 1
+N 0
+H fbd174561ba9d742bfc77ebe31a83af131d96b22ec0a09fb96ca3b108c9a6973
+S -- main.nomi 31 --
+S fn main()
+S     x = group(1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = group(1)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'group'
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = group(1)
+T   |         ^^^^^
+T
+C TestParseSubtestsInAnAttachedPrompt@15171178
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S //! subtests [1, 2], n
+S //!     assert n > 0
+S //! end
+S //
+S fn answer() -> Int
+S     42
+S end
+S
+S
+T ok main.nomi
+T
+C TestParseTopLevelOnlyDeclarationsInABody@7cb5ef6a
+A check main.nomi
+E 1
+N 0
+H 12d01da67f2283f3f92917922439e3be7cb5469baf758f9d164538cb3679d791
+S -- main.nomi 149 --
+S test "outer"
+S     case 1
+S         1 ->
+S             test "x"
+S                 assert 1 == 1
+S             end
+S         _ -> 0
+S     end
+S     assert 1 == 1
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:4:13
+T   |
+T 4 |             test "x"
+T   |             ^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@a7c8e274
+A check main.nomi
+E 1
+N 0
+H ed87967793ec566365b766624daf14836847c33d405b0fe410329099c85e2e07
+S -- main.nomi 116 --
+S group "g"
+S     test "a"
+S         test "inner"
+S             assert 1 == 1
+S         end
+S         assert 1 == 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:3:9
+T   |
+T 3 |         test "inner"
+T   |         ^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@ad6dd9cd
+A check main.nomi
+E 1
+N 0
+H 44132315df73e0733e8701a4c3c05b584e020f61bcde466c0f3a20475b75ed0c
+S -- main.nomi 91 --
+S fn main()
+S     group "g"
+S         test "a"
+S             assert 1 == 1
+S         end
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a `group` is declared at the top level of a file; it cannot be nested inside a body
+T  --> main.nomi:2:5
+T   |
+T 2 |     group "g"
+T   |     ^^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@b7bdc670
+A check main.nomi
+E 1
+N 0
+H bd3c3d7691c596a59e87a82b15a55f110ceae1a491ceb402dfe43d78d2d0ec61
+S -- main.nomi 124 --
+S struct S
+S     x: Int
+S
+S     fn get(s: S) -> Int
+S         test "x"
+S             assert 1 == 1
+S         end
+S         s.x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:5:9
+T   |
+T 5 |         test "x"
+T   |         ^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@c500fa86
+A check main.nomi
+E 1
+N 0
+H ed87967793ec566365b766624daf14836847c33d405b0fe410329099c85e2e07
+S -- main.nomi 112 --
+S fn main()
+S     g = fn x: Int ->
+S         test "inner"
+S             assert 1 == 1
+S         end
+S         x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:3:9
+T   |
+T 3 |         test "inner"
+T   |         ^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@c6ad6748
+A check main.nomi
+E 1
+N 0
+H 41aa5588d439ac0a4361a886690d2d5585b43a9e23caba0d0a04e2732a35f189
+S -- main.nomi 71 --
+S fn f() -> Int
+S     test "inner"
+S         assert 1 == 1
+S     end
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:2:5
+T   |
+T 2 |     test "inner"
+T   |     ^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@c7f40cdb
+A check main.nomi
+E 1
+N 0
+H 41aa5588d439ac0a4361a886690d2d5585b43a9e23caba0d0a04e2732a35f189
+S -- main.nomi 72 --
+S once v = begin
+S     test "inner"
+S         assert 1 == 1
+S     end
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:2:5
+T   |
+T 2 |     test "inner"
+T   |     ^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@c828a2c0
+A check main.nomi
+E 1
+N 0
+H e0e0e2f4956d4b8ed01140dd9a0d9e3168fe4aaaa744cbf4dafc8654f3c8296f
+S -- main.nomi 150 --
+S group "g"
+S     setup begin
+S         test "x"
+S             assert 1 == 1
+S         end
+S         1
+S     end
+S
+S     test "a", n
+S         assert n == 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:3:9
+T   |
+T 3 |         test "x"
+T   |         ^^^^
+T
+C TestParseTopLevelOnlyDeclarationsInABody@eeaa4e00
+A check main.nomi
+E 1
+N 0
+H ed87967793ec566365b766624daf14836847c33d405b0fe410329099c85e2e07
+S -- main.nomi 119 --
+S test "outer"
+S     if True then
+S         test "inner"
+S             assert 1 == 1
+S         end
+S     end
+S     assert 1 == 1
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:3:9
+T   |
+T 3 |         test "inner"
+T   |         ^^^^
+T

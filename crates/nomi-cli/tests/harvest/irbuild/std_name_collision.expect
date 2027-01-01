@@ -1,0 +1,353 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestPinned_StdNameCollision@50d1cc77
+A run std_name_collision.nomi
+E 0
+N 0
+H feacdf9efb43176392f91222b36d45bd44a32e2b9574070a0b30166296e324fe
+S -- std_name_collision.nomi 5223 --
+S // User types named after stdlib types, which this file does not import.
+S //
+S // A type's identity is its declaring file and its name, so each of these is
+S // this file's own type and every call on it is this file's function: not
+S // std/tasks' or std/io's, and not held to std/tasks' concurrent-block rule for
+S // `Task.spawn`. The second group of functions carries exactly those std names.
+S import std::io
+S
+S struct Duration
+S     n: Int
+S
+S     fn value(x: Duration) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Duration
+S     fn to_string(x: Duration) -> String
+S         "Duration(${x.n})"
+S     end
+S end
+S
+S struct Date
+S     n: Int
+S
+S     fn value(x: Date) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Date
+S     fn to_string(x: Date) -> String
+S         "Date(${x.n})"
+S     end
+S end
+S
+S struct Request
+S     n: Int
+S
+S     fn value(x: Request) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Request
+S     fn to_string(x: Request) -> String
+S         "Request(${x.n})"
+S     end
+S end
+S
+S struct Response
+S     n: Int
+S
+S     fn value(x: Response) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Response
+S     fn to_string(x: Response) -> String
+S         "Response(${x.n})"
+S     end
+S end
+S
+S struct Header
+S     n: Int
+S
+S     fn value(x: Header) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Header
+S     fn to_string(x: Header) -> String
+S         "Header(${x.n})"
+S     end
+S end
+S
+S struct Json
+S     n: Int
+S
+S     fn value(x: Json) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Json
+S     fn to_string(x: Json) -> String
+S         "Json(${x.n})"
+S     end
+S end
+S
+S struct Seed
+S     n: Int
+S
+S     fn value(x: Seed) -> Int
+S         x.n
+S     end
+S end
+S
+S impl Display for Seed
+S     fn to_string(x: Seed) -> String
+S         "Seed(${x.n})"
+S     end
+S end
+S
+S struct Task
+S     n: Int
+S
+S     fn value(x: Task) -> Int
+S         x.n
+S     end
+S
+S     fn spawn(n: Int) -> Task
+S         Task{n: n * 10}
+S     end
+S
+S     fn spawn_all(x: Task) -> Int
+S         x.n + 1
+S     end
+S
+S     fn await(x: Task) -> Int
+S         x.n + 1
+S     end
+S end
+S
+S impl Display for Task
+S     fn to_string(x: Task) -> String
+S         "Task(${x.n})"
+S     end
+S end
+S
+S struct Scope
+S     n: Int
+S
+S     fn value(x: Scope) -> Int
+S         x.n
+S     end
+S
+S     fn start(x: Scope) -> Int
+S         x.n + 1
+S     end
+S end
+S
+S impl Display for Scope
+S     fn to_string(x: Scope) -> String
+S         "Scope(${x.n})"
+S     end
+S end
+S
+S struct Slot
+S     n: Int
+S
+S     fn value(x: Slot) -> Int
+S         x.n
+S     end
+S
+S     fn run(x: Slot) -> Int
+S         x.n + 1
+S     end
+S end
+S
+S impl Display for Slot
+S     fn to_string(x: Slot) -> String
+S         "Slot(${x.n})"
+S     end
+S end
+S
+S struct Reader
+S     n: Int
+S
+S     fn value(x: Reader) -> Int
+S         x.n
+S     end
+S
+S     fn from_chunks(n: Int) -> Reader
+S         Reader{n: n * 10}
+S     end
+S end
+S
+S impl Display for Reader
+S     fn to_string(x: Reader) -> String
+S         "Reader(${x.n})"
+S     end
+S end
+S
+S fn main()
+S     v_duration = Duration{n: 3}
+S     v_duration |> Duration.value() |> io.print()
+S
+S     io.print(v_duration.n)
+S     io.print(Display.to_string(v_duration))
+S     io.print("${v_duration}")
+S     io.print(Debug.inspect(v_duration))
+S     v_date = Date{n: 3}
+S     v_date |> Date.value() |> io.print()
+S
+S     io.print(v_date.n)
+S     io.print(Display.to_string(v_date))
+S     io.print("${v_date}")
+S     io.print(Debug.inspect(v_date))
+S     v_request = Request{n: 3}
+S     v_request |> Request.value() |> io.print()
+S
+S     io.print(v_request.n)
+S     io.print(Display.to_string(v_request))
+S     io.print("${v_request}")
+S     io.print(Debug.inspect(v_request))
+S     v_response = Response{n: 3}
+S     v_response |> Response.value() |> io.print()
+S
+S     io.print(v_response.n)
+S     io.print(Display.to_string(v_response))
+S     io.print("${v_response}")
+S     io.print(Debug.inspect(v_response))
+S     v_header = Header{n: 3}
+S     v_header |> Header.value() |> io.print()
+S
+S     io.print(v_header.n)
+S     io.print(Display.to_string(v_header))
+S     io.print("${v_header}")
+S     io.print(Debug.inspect(v_header))
+S     v_json = Json{n: 3}
+S     v_json |> Json.value() |> io.print()
+S
+S     io.print(v_json.n)
+S     io.print(Display.to_string(v_json))
+S     io.print("${v_json}")
+S     io.print(Debug.inspect(v_json))
+S     v_seed = Seed{n: 3}
+S     v_seed |> Seed.value() |> io.print()
+S
+S     io.print(v_seed.n)
+S     io.print(Display.to_string(v_seed))
+S     io.print("${v_seed}")
+S     io.print(Debug.inspect(v_seed))
+S     v_task = Task{n: 3}
+S     v_task |> Task.value() |> io.print()
+S
+S     io.print(v_task.n)
+S     io.print(Display.to_string(v_task))
+S     io.print("${v_task}")
+S     io.print(Debug.inspect(v_task))
+S     v_scope = Scope{n: 3}
+S     v_scope |> Scope.value() |> io.print()
+S
+S     io.print(v_scope.n)
+S     io.print(Display.to_string(v_scope))
+S     io.print("${v_scope}")
+S     io.print(Debug.inspect(v_scope))
+S     v_slot = Slot{n: 3}
+S     v_slot |> Slot.value() |> io.print()
+S
+S     io.print(v_slot.n)
+S     io.print(Display.to_string(v_slot))
+S     io.print("${v_slot}")
+S     io.print(Debug.inspect(v_slot))
+S     v_reader = Reader{n: 3}
+S     v_reader |> Reader.value() |> io.print()
+S
+S     io.print(v_reader.n)
+S     io.print(Display.to_string(v_reader))
+S     io.print("${v_reader}")
+S     io.print(Debug.inspect(v_reader))
+S     io.print(Task.spawn(4))
+S     Task{n: 4} |> Task.spawn_all() |> io.print()
+S
+S     Task{n: 4} |> Task.await() |> io.print()
+S
+S     Scope{n: 4} |> Scope.start() |> io.print()
+S
+S     Slot{n: 4} |> Slot.run() |> io.print()
+S
+S     io.print(Reader.from_chunks(4))
+S end
+S
+S
+T 3
+T 3
+T Duration(3)
+T Duration(3)
+T Duration{n: 3}
+T 3
+T 3
+T Date(3)
+T Date(3)
+T Date{n: 3}
+T 3
+T 3
+T Request(3)
+T Request(3)
+T Request{n: 3}
+T 3
+T 3
+T Response(3)
+T Response(3)
+T Response{n: 3}
+T 3
+T 3
+T Header(3)
+T Header(3)
+T Header{n: 3}
+T 3
+T 3
+T Json(3)
+T Json(3)
+T Json{n: 3}
+T 3
+T 3
+T Seed(3)
+T Seed(3)
+T Seed{n: 3}
+T 3
+T 3
+T Task(3)
+T Task(3)
+T Task{n: 3}
+T 3
+T 3
+T Scope(3)
+T Scope(3)
+T Scope{n: 3}
+T 3
+T 3
+T Slot(3)
+T Slot(3)
+T Slot{n: 3}
+T 3
+T 3
+T Reader(3)
+T Reader(3)
+T Reader{n: 3}
+T Task(40)
+T 5
+T 5
+T 5
+T 5
+T Reader(40)
+T

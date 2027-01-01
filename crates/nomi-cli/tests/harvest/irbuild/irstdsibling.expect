@@ -1,0 +1,59 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRStdSibling_BareCallsLinkToEarlierBodies@289c1a3e
+A check irstdcall.nomi
+E 0
+N 0
+H 9b7a25bc060295458f71e6bff28f0c669484b352f5cbcdc15069b7f9201e745b
+S -- irstdcall.nomi 168 --
+S fn helper(n: Int) -> Int
+S   n + 1
+S end
+S
+S pub fn bare(n: Int) -> Int
+S   helper(n) * 2
+S end
+S
+S pub fn forward(n: Int) -> Int
+S   later(n)
+S end
+S
+S fn later(n: Int) -> Int
+S   n - 1
+S end
+S
+S
+T ok irstdcall.nomi
+T
+C TestIRStdSibling_TypeQualifiedSameModuleCalls@3a8b30a4
+A run main.nomi
+E 0
+N 0
+H a6d5010446418dda7c7e9e85ad0eda7c3957b78c0aa822c81cbe0e92e47cf9e9
+S -- main.nomi 296 --
+S fn run() -> Option<Int>
+S   a = try Int.to_codepoint(65)
+S   b = try Codepoint.step_by(a, 2)
+S   c = try Codepoint.next(b)
+S   dbg Codepoint.to_int(c)
+S   dbg Codepoint.inspect(c)
+S   gap = try Int.to_codepoint(55_295)
+S   dbg Codepoint.to_int(try Codepoint.next(gap))
+S   Some(0)
+S end
+S
+S fn main()
+S   _ = run()
+S end
+S
+S
+T dbg line 5: Codepoint.to_int(c) = 68
+T dbg line 6: Codepoint.inspect(c) = "Codepoint(68)"
+T dbg line 8: Codepoint.to_int(try Codepoint.next(gap)) = 57344
+T

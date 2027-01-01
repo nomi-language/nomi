@@ -1,0 +1,292 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 1
+failing 0
+C TestIRBlockDeclaredTypes_AGenericBesideTheModulesOfItsName@a5e1df22
+A run entry.nomi
+E 0
+N 0
+H 091cb9b84f8ae28f52b2c5b58b751344a48010e1222038c3b6b46a117f180e33
+S -- entry.nomi 507 --
+S import std::io
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S enum Opt<T>
+S     Has T
+S     Empty
+S end
+S
+S fn make<T>(x: T) -> Box<T>
+S     Box{v: x}
+S end
+S
+S fn main()
+S     b = Box{v: 1}
+S     if b.v > 0 then
+S         struct Box<T>
+S             w: T
+S         end
+S         enum Opt<T>
+S             Got T
+S             Gone
+S         end
+S         io.inspect(Box{w: "inner"})
+S         io.inspect(Box({w: 4}))
+S         io.inspect(Opt.Got(2))
+S         io.inspect(make(3))
+S     end
+S     io.inspect(b)
+S     io.inspect(Opt.Has(5))
+S     io.inspect(make("outer"))
+S end
+S
+S
+T Box{w: "inner"}
+T Box{w: 4}
+T Got(2)
+T Box{v: 3}
+T Box{v: 1}
+T Has(5)
+T Box{v: "outer"}
+T
+C TestIRBlockDeclaredTypes_EqualityIsTheirOwn@b8589a4e
+A run entry.nomi
+E 0
+N 0
+H 83dc6162f1005aa956752e5eab08131d97231da7bf7623298c4c868f2d489c7f
+S -- entry.nomi 736 --
+S import std::io
+S
+S fn main()
+S     struct DateTime
+S         instant_nanos: Int
+S         zone:          String
+S     end
+S
+S     struct OffsetDateTime
+S         name:  String
+S         table: String
+S     end
+S
+S     type Token String end
+S
+S     enum Level
+S         Debug
+S         Info
+S     end
+S
+S     a = DateTime{instant_nanos: 1, zone: "UTC"}
+S     b = DateTime{instant_nanos: 1, zone: "CET"}
+S     io.inspect((a == b, a != b, a == a, Equatable.equal?(a, b)))
+S     n = OffsetDateTime{name: "book", table: "a"}
+S     m = OffsetDateTime{name: "book", table: "b"}
+S     io.inspect((n == m, n != m, n == n, Equatable.equal?(n, m)))
+S     io.inspect((Token("a") == Token("b"), Token("a") != Token("a")))
+S     io.inspect((Level.Debug == Level.Info, Level.Info != Level.Info))
+S end
+S
+S
+T (False, True, True, False)
+T (False, True, True, False)
+T (False, False)
+T (False, False)
+T
+C TestIRBlockDeclaredTypes_InATestBody@69d8b37b
+A test --all --timeout 0 control_test.nomi
+E 0
+N 1
+H 5eb9115ad26e3965f39d966abd484a41e423e8237647dead4c32e971f8adad1d
+S -- control_test.nomi 617 --
+S test "statement blocks declare types"
+S     begin
+S         struct P
+S             a: Int
+S         end
+S         assert P{a: 1}.a == 1
+S         begin
+S             enum E
+S                 X Int
+S             end
+S             assert case E.X(P{a: 2}.a)
+S                 .X(n) -> n
+S             end == 2
+S             Unit
+S         end
+S     end
+S     if True then
+S         struct Q
+S             q: Int
+S         end
+S         assert Q{q: 3}.q == 3
+S         Unit
+S     end
+S     case Some(4)
+S         Some(n) ->
+S             struct R
+S                 r: Int
+S             end
+S             assert R{r: n}.r == 4
+S             Unit
+S         None -> Unit
+S     end
+S end
+S
+S
+T ok control_test.nomi :: statement blocks declare types
+T test result: ok. 1 passed, 0 failed
+T
+C TestIRBlockDeclaredTypes_RunAnywhere@87af8881
+A run entry.nomi
+E 0
+N 0
+H 157e00524390184250f4752587df5938a691a07b68b225159bfc4d7c226f2fcc
+S -- entry.nomi 1337 --
+S import std::io
+S
+S fn pick(c: Bool) -> Int
+S     if c then
+S         struct A
+S             n: Int
+S         end
+S         A{n: 1}.n
+S     else
+S         enum B
+S             One
+S             Two Int
+S         end
+S         case B.Two(5)
+S             .One -> 0
+S             .Two(n) -> n
+S         end
+S     end
+S end
+S
+S fn main()
+S     begin
+S         struct P<T>
+S             a: T
+S         end
+S         type Meters Int end
+S         io.inspect(P{a: Meters(3)})
+S         begin
+S             struct Inner
+S                 p: P<Int>
+S             end
+S             fn get(i: Inner) -> Int
+S                 i.p.a
+S             end
+S             io.inspect(get(Inner{p: P{a: 4}}))
+S         end
+S     end
+S     x = begin
+S         struct C
+S             c: Int
+S         end
+S         C{c: 6}.c
+S     end
+S     io.inspect(x)
+S     io.inspect(begin
+S         struct D
+S             d: Int
+S         end
+S         D{d: 7}
+S     end)
+S     io.inspect(pick(True))
+S     io.inspect(pick(False))
+S     f = fn x: Int ->
+S         struct W
+S             w: Int
+S         end
+S         W{w: x}.w * 2
+S     end
+S     io.inspect(f(21))
+S     xs = [1, 2]
+S     |> Iter.map(fn x ->
+S         struct V
+S             v: Int
+S         end
+S         V{v: x + 1}.v
+S     end)
+S     |> Iter.to_list()
+S     io.inspect(xs)
+S     io.inspect(case Some(8)
+S         Some(n) ->
+S             struct S
+S                 s: Int
+S             end
+S             S{s: n}.s
+S         None -> 0
+S     end)
+S end
+S
+S
+T P{a: Meters(3)}
+T 4
+T 6
+T D{d: 7}
+T 1
+T 5
+T 42
+T [2, 3]
+T 8
+T
+C TestIRBlockDeclaredTypes_StdNamesAreTheirOwn@d76c2120
+A run entry.nomi
+E 0
+N 0
+H 25f97b811c173b9221e165402c910b8c3e6c9ad63720b486efa35cc2ae984f42
+S -- entry.nomi 768 --
+S import std::io
+S
+S fn durations() -> (Bool, Int, Int)
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     m = {a => 1, b => 2}
+S     s = Set[a, b, a]
+S     (a == b, must Map.get(m, b), Set.size(s))
+S end
+S
+S fn dates() -> String
+S     fn inner?() -> Bool
+S         enum Date
+S             Today
+S             Later Int
+S         end
+S         Hashable.hash(Date.Later(1)) == Hashable.hash(Date.Later(1))
+S     end
+S     f = fn x: Int ->
+S         type Instant Int end
+S         Debug.inspect([Instant(x), Instant(x + 1)])
+S     end
+S     "${inner?()} ${f(3)}"
+S end
+S
+S fn other() -> String
+S     enum Duration
+S         Short
+S         Long
+S     end
+S     Debug.inspect(Duration.Long)
+S end
+S
+S fn main()
+S     io.inspect(durations())
+S     io.print(dates())
+S     io.print(other())
+S end
+S
+S
+T (False, 2, 2)
+T True [Instant(3), Instant(4)]
+T Long
+T

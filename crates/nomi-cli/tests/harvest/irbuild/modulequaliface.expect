@@ -1,0 +1,96 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestModuleQualifiedInterfaceCall_Runs@691bfbf1
+A run main.nomi
+E 0
+N 0
+H 433c8bd04186bef4a86612d454a9ef5dad95fde05cff8606a57091cb1d9e6119
+S -- main.nomi 1342 --
+S import std::io
+S import std::matcher
+S import std::sql
+S import std::sql::testing.Fake
+S import std::storage as st
+S import std::storage::testing.Memory
+S import shapes
+S import shapes.Square
+S
+S interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S struct Dot end
+S
+S impl Shape for Dot
+S     fn area(_: Dot) -> Int
+S         0
+S     end
+S end
+S
+S fn area_of(s: shapes.Shape) -> Int
+S     shapes.Shape.area(s)
+S end
+S
+S fn main()
+S     sq: shapes.Shape = Square{side: 3}
+S     io.print("area ${shapes.Shape.area(sq)}")
+S     io.print("label ${shapes.Shape.label(sq)}")
+S     io.print("direct ${shapes.Shape.area(Square{side: 4})}")
+S     io.print("label direct ${shapes.Shape.label(Square{side: 2})}")
+S     io.print("fn ${area_of(Square{side: 5})}")
+S     io.print("mapped ${[sq] |> Iter.map(shapes.Shape.area) |> Iter.to_list()}")
+S     io.print("local ${Shape.area(Dot{})}")
+S
+S     concurrent scope
+S         s: st.Store = Memory.new(scope)
+S         io.print("exists ${st.Store.exists(s, "x")}")
+S         io.print("put ${Debug.inspect(st.Store.put(s, "x", Bytes.from_list([]), "text/plain"))}")
+S         io.print("exists ${st.Store.exists(s, "x")}")
+S         io.print("exists memory ${st.Store.exists(Memory.new(scope), "y")}")
+S         c: sql.Conn = Fake.new(scope)
+S         io.print("dialect ${sql.Conn.dialect(c)}")
+S     end
+S
+S     io.print("contained ${matcher.Matcher.contained_in?("an", "banana")}")
+S end
+S
+S -- shapes.nomi 249 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn label(s: self) -> String
+S         "shape of ${area(s)}"
+S     end
+S end
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S
+T area 9
+T label shape of 9
+T direct 16
+T label direct shape of 4
+T fn 25
+T mapped [9]
+T local 0
+T exists Ok(False)
+T put Ok(Unit)
+T exists Ok(True)
+T exists memory Ok(False)
+T dialect fake
+T contained True
+T

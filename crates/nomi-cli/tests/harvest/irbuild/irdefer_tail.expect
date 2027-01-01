@@ -1,0 +1,87 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRDefer_AConcurrentBodyRunsItsDeferredCalls@c778f523
+A run main.nomi
+E 0
+N 0
+H b52ec66566d55846348a769b2c8d981c1f166fcb5f9632ba33fa849dbb10477e
+S -- main.nomi 391 --
+S import std::io
+S import std::tasks.Task
+S
+S fn note(label: String) -> Unit
+S   io.print("cleanup ${label}")
+S end
+S
+S fn main()
+S   total = concurrent scope
+S     defer note("first")
+S     t = Task.spawn(scope, fn -> 20 + 1)
+S     defer note("second")
+S     io.print("body")
+S     Task.await(t) * 2
+S   end
+S   io.print(total)
+S   concurrent _scope
+S     io.print("tail")
+S     defer note("tail")
+S   end
+S   io.print("end")
+S end
+S
+S
+T body
+T cleanup second
+T cleanup first
+T 42
+T tail
+T cleanup tail
+T end
+T
+C TestIRDefer_ADeferEndingABlockRunsAsTheBlockEnds@515a3e3e
+A run main.nomi
+E 0
+N 0
+H 1da1ec0509517e949acd22406eabae0398d06fc96897948746c10a69d140ee4c
+S -- main.nomi 367 --
+S import std::io
+S
+S fn note(label: String) -> Unit
+S   io.print("cleanup ${label}")
+S end
+S
+S fn body_ends(n: Int)
+S   io.print("body ${n}")
+S   defer note("body")
+S end
+S
+S fn main()
+S   if True then
+S     io.print("branch")
+S     defer note("branch")
+S   end
+S   case 2
+S     2 ->
+S       io.print("arm")
+S       defer note("arm")
+S     _ -> io.print("other")
+S   end
+S   body_ends(1)
+S   io.print("end")
+S end
+S
+S
+T branch
+T cleanup branch
+T arm
+T cleanup arm
+T body 1
+T cleanup body
+T end
+T

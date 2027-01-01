@@ -1,0 +1,1038 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C TestTaskLifetime_ATaskOnTheProgramsScopeNeedsNoSettling_OK@30e1148a
+A check main.nomi
+E 1
+N 0
+H 71b58c057cfefb57e8f2b99c21ded41879e824da544519094419cb3659d21730
+S -- main.nomi 590 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S end
+S
+S pub struct App
+S   work:  ConcurrentScope
+S   count: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{work: Startup.scope(startup), count: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S fn start() -> Int
+S   concurrent scope
+S     s = Task.spawn(App.work, fn -> Unit)
+S     _ = Task.inspect(s)
+S     named = Task.spawn(body: fn -> Unit, scope: App.work)
+S     _ = Task.inspect(named)
+S     piped = App.work |> Task.spawn(fn -> Unit)
+S     _ = Task.inspect(piped)
+S     t = Task.spawn(scope, fn -> 42)
+S     0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 't' is never read
+T   --> main.nomi:27:5
+T    |
+T 27 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Task bound to 't' is never awaited or canceled; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:27:5
+T    |
+T 27 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_ATaskOnTheStartupsScopeNeedsNoSettling_OK@34cfa44e
+A check main.nomi
+E 1
+N 0
+H 8b808bea10a28ab0f0a190a3db785332da182716e4f4d3ba5d29d760c317821b
+S -- main.nomi 641 --
+S import std::tasks.Task
+S
+S pub struct App
+S   work: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   warm = Task.spawn(Startup.scope(startup), fn -> Unit)
+S   _ = Task.inspect(warm)
+S   valued = Task.spawn(Startup.scope(startup), fn -> 3)
+S   _ = Task.inspect(valued)
+S   scope = Startup.scope(startup)
+S   named = Task.spawn(scope, fn -> Unit)
+S   _ = Task.inspect(named)
+S   piped = startup |> Startup.scope() |> Task.spawn(fn -> Unit)
+S   _ = Task.inspect(piped)
+S   concurrent block
+S     copy = block
+S     own = Task.spawn(copy, fn -> Unit)
+S     _ = Task.inspect(own)
+S   end
+S   Ok(App{work: Startup.scope(startup)})
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: Task bound to 'valued' is never awaited or canceled: line 11 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:10:3
+T    |
+T 10 |   valued = Task.spawn(Startup.scope(startup), fn -> 3)
+T    |   ^^^^^^
+T
+T error: Task bound to 'own' is never awaited or canceled: line 20 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:19:5
+T    |
+T 19 |     own = Task.spawn(copy, fn -> Unit)
+T    |     ^^^
+T
+C TestTaskLifetime_OtherUses_Errors@123eecb8
+A check main.nomi
+E 1
+N 0
+H ceab84f7ea2709663e5cf1558d40c402af04eadd2496ac515c122d7d85625d08
+S -- main.nomi 464 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S     Iter.each(hs, fn _ -> Task.cancel(t))
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Tasks bound to 'hs' are never awaited or canceled: line 21 passes them to `Iter.each`, which neither awaits nor cancels them; pass them to `Iter.map(Task.await)`, or each to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:19:5
+T    |
+T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+T    |     ^^
+T
+C TestTaskLifetime_OtherUses_Errors@64fc3e74
+A check main.nomi
+E 1
+N 0
+H 8ad38323f7334881987a6701cf39287f6264fc91fa107ee2f23fd6fc2752281c
+S -- main.nomi 422 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: binding 'hs' is never read
+T   --> main.nomi:19:5
+T    |
+T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Tasks bound to 'hs' are never awaited or canceled; pass them to `Iter.map(Task.await)`, or each to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:19:5
+T    |
+T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+T    |     ^^
+T
+C TestTaskLifetime_OtherUses_Errors@67f503dd
+A check main.nomi
+E 1
+N 0
+H ff98700b3999580864c6600d9c5ec727889d8580f5ce3fbbeac9ea5117dce6f9
+S -- main.nomi 452 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Box.cancel(t)
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 20 passes it to `Box.cancel`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_OtherUses_Errors@6dee33f2
+A check main.nomi
+E 1
+N 0
+H e5ec819f9899dbca47c46d02b798b5900d657f3bb6fedecfd307691b696a5663
+S -- main.nomi 462 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = t |> Task.inspect()
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 20 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_OtherUses_Errors@7303bb6e
+A check main.nomi
+E 1
+N 0
+H 688851bf29feb9e39f45798091b2db780f3337ed5ac67da8e2e94fd79d529a36
+S -- main.nomi 445 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S     _ = Iter.count(hs)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Tasks bound to 'hs' are never awaited or canceled: line 21 passes them to `Iter.count`, which neither awaits nor cancels them; pass them to `Iter.map(Task.await)`, or each to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:19:5
+T    |
+T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+T    |     ^^
+T
+C TestTaskLifetime_OtherUses_Errors@aa2ce306
+A check main.nomi
+E 1
+N 0
+H 53901e35cfdfbc8b1ac193d2f26312b69308853bbb3e8198ae1e2ef76c40d4c4
+S -- main.nomi 444 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = t
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 20 discards it with `_ =`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_OtherUses_Errors@ad2e6d85
+A check main.nomi
+E 1
+N 0
+H 13ab01e1fa11bbd0f0f89e25cc801488dab10912993ea0052bd3f9757c882f46
+S -- main.nomi 454 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = wait_for(t)
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 20 passes it to `wait_for`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_OtherUses_Errors@bffb2485
+A check main.nomi
+E 1
+N 0
+H ef6364ca61330a1f2640a9618b8ae299adeeab42625de60759b57ddb0a045992
+S -- main.nomi 447 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _u = [t]
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 20 copies it to `_u`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_OtherUses_Errors@cc87c607
+A check main.nomi
+E 1
+N 0
+H 23aaabd4b60f7df57564e6e2e8d8b5f0051966a81adb52e8ec1c747f65a64d6b
+S -- main.nomi 445 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _x = t
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 20 copies it to `_x`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_OtherUses_Errors@f5859d36
+A check main.nomi
+E 1
+N 0
+H e5ec819f9899dbca47c46d02b798b5900d657f3bb6fedecfd307691b696a5663
+S -- main.nomi 458 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = Task.inspect(t)
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 20 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+C TestTaskLifetime_SettlingPositions_OK@296a0055
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 486 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S     Iter.each(Iter.with_index(hs), fn (_, h) -> Task.cancel(h))
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@79fbed5e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 480 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = Task.outcome(t)
+S     _ = Iter.map(hs, Task.outcome) |> Iter.to_list()
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@8607de73
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 500 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = Iter.map([t], Task.await) |> Iter.to_list()
+S     Iter.each(Iter.to_list(hs), Task.cancel)
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@87ee6814
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 453 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S     Iter.each(hs, Task.cancel)
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@8f218bfe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 484 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S     hs |> Iter.filter(fn _ -> True) |> Iter.each(Task.cancel)
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@91d7be57
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 490 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     concurrent _inner
+S       _ = Task.await(t)
+S       Iter.each(hs, Task.cancel)
+S     end
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@973a286f
+A check main.nomi
+E 1
+N 0
+H e62312a607ae258f3ce7d4d44821b6d27a4482409c5c4c0af6227a30c812ce9b
+S -- main.nomi 413 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = 0
+S   end
+S   assert True
+S end
+S
+T --- stderr ---
+T error: binding 't' is never read
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'hs' is never read
+T   --> main.nomi:19:5
+T    |
+T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+T    |     ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Task bound to 't' is never awaited or canceled; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:18:5
+T    |
+T 18 |     t = Task.spawn(scope, fn -> 42)
+T    |     ^
+T
+T error: Tasks bound to 'hs' are never awaited or canceled; pass them to `Iter.map(Task.await)`, or each to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:19:5
+T    |
+T 19 |     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+T    |     ^^
+T
+C TestTaskLifetime_SettlingPositions_OK@c5db25ed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 464 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S     Iter.each(hs, fn h -> Task.cancel(h))
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@cdd7f8dd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 478 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = Task.await(t)
+S     _ = hs |> Iter.map(Task.await) |> Iter.to_list()
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@d5b68227
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 455 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     Task.cancel(t)
+S     hs |> Iter.each(Task.cancel)
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_SettlingPositions_OK@e9db6a6e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 480 --
+S import std::tasks.Task
+S
+S struct Box
+S   n: Int
+S
+S   fn cancel<T>(task: Task<T>) -> Unit
+S     Task.cancel(task)
+S   end
+S end
+S fn job(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S fn wait_for(task: Task<Int>) -> Int
+S   Task.await(task)
+S end
+S test "settle"
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> job(n))) |> Iter.to_list()
+S     _ = t |> Task.await()
+S     Iter.each(hs, fn h -> _ = h |> Task.outcome())
+S   end
+S   assert True
+S end
+S
+T ok main.nomi
+T
+C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@4a656f22
+A check main.nomi
+E 1
+N 0
+H 09b6d13775a81a226e2091eced041e3a13ad72ccf58ef3a7ed488c5e9fa36a8a
+S -- main.nomi 481 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S end
+S
+S pub struct App
+S   work:  ConcurrentScope
+S   count: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{work: Startup.scope(startup), count: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S fn start(scope: ConcurrentScope) -> String
+S   kept = App.work
+S   _ = Task.spawn(kept, fn -> Unit)
+S   _ = Task.spawn(scope, fn -> Unit)
+S   s = Task.spawn(App.work, fn -> Err<Unit, Int>(1))
+S   Task.inspect(s)
+S end
+S
+T --- stderr ---
+T error: Task bound to 's' is never awaited or canceled: line 24 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:23:3
+T    |
+T 23 |   s = Task.spawn(App.work, fn -> Err<Unit, Int>(1))
+T    |   ^
+T
+C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@926c1551
+A check main.nomi
+E 1
+N 0
+H bfa83fe5d2c5d84af640e1dfb1d0d5d568c90735049cf9ab896e084effc8cbac
+S -- main.nomi 465 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S end
+S
+S pub struct App
+S   work:  ConcurrentScope
+S   count: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{work: Startup.scope(startup), count: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S fn start(scope: ConcurrentScope) -> String
+S   kept = App.work
+S   _ = Task.spawn(kept, fn -> Unit)
+S   _ = Task.spawn(scope, fn -> Unit)
+S   s = Task.spawn(scope, fn -> Unit)
+S   Task.inspect(s)
+S end
+S
+T --- stderr ---
+T error: Task bound to 's' is never awaited or canceled: line 24 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:23:3
+T    |
+T 23 |   s = Task.spawn(scope, fn -> Unit)
+T    |   ^
+T
+C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@f3c33999
+A check main.nomi
+E 1
+N 0
+H 0f299f8dcd5d01a91d25f89f08b37902def34f86f577f5436558ea7b8c956463
+S -- main.nomi 485 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S end
+S
+S pub struct App
+S   work:  ConcurrentScope
+S   count: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{work: Startup.scope(startup), count: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S fn start(scope: ConcurrentScope) -> String
+S   kept = App.work
+S   _ = Task.spawn(kept, fn -> Unit)
+S   _ = Task.spawn(scope, fn -> Unit)
+S   s = Task.spawn(Actor.as_scope(App.count), fn -> Unit)
+S   Task.inspect(s)
+S end
+S
+T --- stderr ---
+T error: Task bound to 's' is never awaited or canceled: line 24 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:23:3
+T    |
+T 23 |   s = Task.spawn(Actor.as_scope(App.count), fn -> Unit)
+T    |   ^
+T
+C TestTaskSettle_AScopeThatIsNoAppFieldOrATaskOfAValueIsSettled@f50d6e5e
+A check main.nomi
+E 1
+N 0
+H 75ebcad13973ffec2c7bdca5dd0d054c8f9e9d85d416eb07a1905e2d93564175
+S -- main.nomi 464 --
+S import
+S   std::actors.Actor
+S   std::tasks.Task
+S end
+S
+S pub struct App
+S   work:  ConcurrentScope
+S   count: Actor<Int>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{work: Startup.scope(startup), count: Actor.new(Startup.scope(startup), 0)})
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S fn start(scope: ConcurrentScope) -> String
+S   kept = App.work
+S   _ = Task.spawn(kept, fn -> Unit)
+S   _ = Task.spawn(scope, fn -> Unit)
+S   s = Task.spawn(kept, fn -> Unit)
+S   Task.inspect(s)
+S end
+S
+T --- stderr ---
+T error: Task bound to 's' is never awaited or canceled: line 24 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:23:3
+T    |
+T 23 |   s = Task.spawn(kept, fn -> Unit)
+T    |   ^
+T

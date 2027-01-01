@@ -1,0 +1,182 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestTryMust_ABareStageIsAnError@3b81dd37
+A check main.nomi
+E 1
+N 0
+H c9e0b5f26006f210127a1f3ef74d91498afc3e499439c5a1a978e360d285f85c
+S -- main.nomi 10 --
+S x |> try 1
+S
+T --- stderr ---
+T error: `try` goes in front of the stage that can fail, a call: `|> try parse()`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> try 1
+T   |      ^^^
+T
+C TestTryMust_ABareStageIsAnError@6b6e29ed
+A check main.nomi
+E 1
+N 0
+H b64a44cdcf8bd07701da8f49e377d849b7e7794d1bc6774e41ae53b896f10825
+S -- main.nomi 23 --
+S x |> try
+S     |> parse()
+S
+T --- stderr ---
+T error: `try` goes in front of the stage that can fail, a call: `|> try parse()`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> try
+T   |      ^^^
+T
+C TestTryMust_ABareStageIsAnError@7e3ed8f6
+A check main.nomi
+E 1
+N 0
+H fb4acf06736c77d3ba4cf190c6a0eb4835aed6599d84a209089c0f65b581c04a
+S -- main.nomi 20 --
+S x |> must |> parse()
+S
+T --- stderr ---
+T error: `must` goes in front of the stage that can fail, a call: `|> must parse()`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> must |> parse()
+T   |      ^^^^
+T
+C TestTryMust_ABareStageIsAnError@999c91bc
+A check main.nomi
+E 1
+N 0
+H 217afe1dce58c9106465c06ecd5d35c134d8310fb094a58e725210b5031e61c3
+S -- main.nomi 19 --
+S x |> try |> parse()
+S
+T --- stderr ---
+T error: `try` goes in front of the stage that can fail, a call: `|> try parse()`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> try |> parse()
+T   |      ^^^
+T
+C TestTryMust_ABareStageIsAnError@9a0d861f
+A check main.nomi
+E 1
+N 0
+H b64a44cdcf8bd07701da8f49e377d849b7e7794d1bc6774e41ae53b896f10825
+S -- main.nomi 8 --
+S x |> try
+S
+T --- stderr ---
+T error: `try` goes in front of the stage that can fail, a call: `|> try parse()`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> try
+T   |      ^^^
+T
+C TestTryMust_ABareStageIsAnError@bcbff194
+A check main.nomi
+E 1
+N 0
+H 99733098fd9ffa5275bf34203649085b1304bcdd76d6a8e8905cc4bab79593ac
+S -- main.nomi 20 --
+S x |> try parse() + 1
+S
+T --- stderr ---
+T error: `try` goes in front of the stage that can fail, a call: `|> try parse()`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> try parse() + 1
+T   |      ^^^
+T
+C TestTryMust_ABareStageIsAnError@ce217dcb
+A check main.nomi
+E 1
+N 0
+H ea14754ec367b8b4cee01ddd629793d53b10ed101fcd029e70913171ba439f70
+S -- main.nomi 9 --
+S x |> must
+S
+T --- stderr ---
+T error: `must` goes in front of the stage that can fail, a call: `|> must parse()`
+T  --> main.nomi:1:6
+T   |
+T 1 | x |> must
+T   |      ^^^^
+T
+C TestTryMust_NameNothing@466d88c7
+A check main.nomi
+E 1
+N 0
+H 7a6d4481b55c5124ae0d96acfd37fd76be36f8ab3b5c9d8a0ed342227396ce30
+S -- main.nomi 32 --
+S fn try(x: Int) -> Int
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: `try` is a keyword (propagates a failure out of the function), so it can't name a function; name it something else, such as `attempt`
+T  --> main.nomi:1:4
+T   |
+T 1 | fn try(x: Int) -> Int
+T   |    ^^^
+T
+C TestTryMust_NameNothing@f190c385
+A check main.nomi
+E 1
+N 0
+H 25ad8fb25cbcd3f5d03db1e4ece391ab3729eea8d110ac41e10b14c16ba68ca9
+S -- main.nomi 33 --
+S fn must(x: Int) -> Int
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: `must` is a keyword (stops the program on a failure), so it can't name a function; name it something else, such as `required`
+T  --> main.nomi:1:4
+T   |
+T 1 | fn must(x: Int) -> Int
+T   |    ^^^^
+T
+C TestTryMust_NeedAnOperand@88f17a14
+A check main.nomi
+E 1
+N 0
+H cecc3e4d176c85fef16903a5710411d18f1a1d9f208b0a4d106b057cc886ff6a
+S -- main.nomi 9 --
+S x = must
+S
+S
+T --- stderr ---
+T error: `must` needs an operand after it: `must parse(text)`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = must
+T   |     ^^^^
+T
+C TestTryMust_NeedAnOperand@b3ff829a
+A check main.nomi
+E 1
+N 0
+H 12cad037ac34c9a40184639be0e0c11498f46f292897c6077f9d31b2b8dde388
+S -- main.nomi 8 --
+S x = try
+S
+S
+T --- stderr ---
+T error: `try` needs an operand after it: `try parse(text)`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = try
+T   |     ^^^
+T

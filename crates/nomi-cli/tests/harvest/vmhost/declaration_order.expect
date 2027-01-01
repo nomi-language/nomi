@@ -1,0 +1,171 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestDeclarationOrder_BoundNamesAnInterfaceDeclaredBelow@cfed31c6
+A run main.nomi
+E 0
+N 0
+H 076320a2a08267b4c026d06573bba408ea68841e73cdc20e62cce59de165ece3
+S -- main.nomi 376 --
+S import std::io
+S
+S fn sum<B>(b: B) -> Int where B: Bag<Int>
+S     B.size(b) + B.first(b)
+S end
+S
+S interface Bag<T>
+S     fn size(b: self) -> Int
+S     fn first(b: self) -> T
+S end
+S
+S struct Three
+S     n: Int
+S end
+S
+S impl Bag<Int> for Three
+S     fn size(_b: Three) -> Int
+S         3
+S     end
+S
+S     fn first(b: Three) -> Int
+S         b.n
+S     end
+S end
+S
+S fn main()
+S     io.print("${sum(Three{ n: 20 })}")
+S end
+S
+S
+T 23
+T
+C TestDeclarationOrder_EmbedsADistinctTypeDeclaredBelow@2a53a570
+A run main.nomi
+E 0
+N 0
+H a792f3ffd631d4164dfd757d296978cc829185f41f888629edbd84df8b88caec
+S -- main.nomi 263 --
+S import std::io
+S
+S enum Shape
+S     embeds UserId
+S     Dot
+S end
+S
+S type UserId Int end
+S
+S fn main()
+S     s: Shape = UserId(5)
+S     n = case s
+S         Shape.UserId(k) -> k + 1
+S         Shape.Dot -> 0
+S     end
+S     io.print("${n}")
+S     io.print(Debug.inspect(Shape.UserId(8)))
+S end
+S
+S
+T 6
+T UserId(8)
+T
+C TestDeclarationOrder_FieldNamesATypeDeclaredBelow@4aecb822
+A run main.nomi
+E 0
+N 0
+H f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06
+S -- main.nomi 310 --
+S import std::io
+S
+S struct A
+S     b: Box<Int>
+S     e: Shape<Int>
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S enum Shape<T>
+S     Dot(T)
+S     Nothing
+S end
+S
+S fn get(a: A) -> Int
+S     case a.e
+S         .Dot(x) -> x + a.b.v
+S         .Nothing -> a.b.v
+S     end
+S end
+S
+S fn main()
+S     io.print("${get(A{ b: Box{ v: 2 }, e: Shape.Dot(3) })}")
+S end
+S
+S
+T 5
+T
+C TestDeclarationOrder_OptionToResultHasResultsVariants@ac6b79cc
+A run main.nomi
+E 0
+N 0
+H 83c8c0a880a08297ecab60ceb290a3e1f22c3f8628ee5d32599d7ba1f206261e
+S -- main.nomi 405 --
+S import std::io
+S
+S fn main()
+S     m = Some(3)
+S     case Option.to_result(m, "e")
+S         Ok(z) -> io.print("ok ${z}")
+S         Err(e) -> io.print("err ${e}")
+S     end
+S     none: Option<Int> = None
+S     if Ok(z) = Option.to_result(none, "none") then
+S         io.print("ok ${z}")
+S     else
+S         io.print("not ok")
+S     end
+S     if Err(e) = Option.to_result(none, "none") then
+S         io.print("err ${e}")
+S     end
+S end
+S
+S
+T ok 3
+T not ok
+T err none
+T
+C TestDeclarationOrder_RecursiveVariantPayloadHasVariants@ccc31942
+A run main.nomi
+E 0
+N 0
+H 45080860abd6d79b808dbd71836bf29e41918f1bf1f05f7ce732ada7674cc816
+S -- main.nomi 309 --
+S import std::io
+S
+S enum Tree<T>
+S     Leaf(T)
+S     Node(Tree<T>)
+S end
+S
+S fn depth(t: Tree<Int>) -> Int
+S     case t
+S         .Leaf(x) -> x
+S         .Node(inner) -> case inner
+S             .Leaf(y) -> y + 100
+S             .Node(_) -> 0
+S         end
+S     end
+S end
+S
+S fn main()
+S     io.print("${depth(Tree.Node(Tree.Leaf(3)))}")
+S end
+S
+S
+T 103
+T

@@ -1,0 +1,99 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRBlockLocalTypeEscapesItsBlock_Runs@4c152a7f
+A run entry.nomi
+E 0
+N 0
+H ebb299c35036e1d6d90d1f076cd26b41d3876009f3ec06bda85c3f46f77f93e4
+S -- entry.nomi 1222 --
+S import std::io
+S
+S fn main()
+S     a = begin
+S         struct Loc
+S             n: Int
+S         end
+S         Loc{n: 1}
+S     end
+S     b = begin
+S         struct Loc
+S             s: String
+S             m: Int
+S         end
+S         Loc{s: "x", m: 2}
+S     end
+S     io.inspect(a)
+S     io.inspect(b)
+S     io.inspect(a.n + b.m)
+S     io.inspect(a == a)
+S     e = begin
+S         enum Mode
+S             Fast
+S             Slow(Int)
+S         end
+S         [Mode.Fast, Mode.Slow(3)]
+S     end
+S     io.inspect(e)
+S     d = begin
+S         type Meters Int end
+S         Meters(4)
+S     end
+S     io.inspect(d)
+S     make = fn ->
+S         struct P
+S             x: Int
+S         end
+S         P{x: 9}
+S     end
+S     io.inspect(make().x)
+S     xs = Iter.map([1, 2], fn i ->
+S         struct Q
+S             i: Int
+S         end
+S         Q{i:}
+S     end) |> Iter.to_list()
+S     io.inspect(xs)
+S     w = begin
+S         struct Box<T>
+S             v: T
+S         end
+S         Box{v: 1}
+S     end
+S     io.inspect(w.v + 1)
+S     u = begin
+S         struct Box<T>
+S             first: T
+S             second: T
+S         end
+S         Box{first: "a", second: "b"}
+S     end
+S     io.inspect(u)
+S     o = begin
+S         enum Opt<T>
+S             Has(T)
+S             Empty
+S         end
+S         [Opt.Has(2.5), Opt.Empty]
+S     end
+S     io.inspect(o)
+S end
+S
+S
+T Loc{n: 1}
+T Loc{s: "x", m: 2}
+T 3
+T True
+T [Fast, Slow(3)]
+T Meters(4)
+T 9
+T [Q{i: 1}, Q{i: 2}]
+T 2
+T Box{first: "a", second: "b"}
+T [Has(2.5), Empty]
+T

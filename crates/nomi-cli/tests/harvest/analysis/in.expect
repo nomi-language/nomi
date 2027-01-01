@@ -1,0 +1,795 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 43
+declared-cases 0
+failing 0
+C TestIn_AConjunctionElementIsAccepted@0d943345
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 164 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S interface Tagged
+S     fn tag(value: self) -> String
+S end
+S
+S fn f?(v: Named and Tagged) -> Bool
+S     v in [v]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AConjunctionElementIsAccepted@98fa5dd0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 170 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S interface Tagged
+S     fn tag(value: self) -> String
+S end
+S
+S fn f?(v: Named and Tagged) -> Bool
+S     v in Vector[v]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AConjunctionElementIsAccepted@ff2f142b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 178 --
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S interface Tagged
+S     fn tag(value: self) -> String
+S end
+S
+S fn f?(v: Named and Tagged) -> Bool
+S     List.contains?([v], v)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@634b69e8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S struct P
+S     x: Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     p in Vector[p]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@94b55d1a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S struct P
+S     x: Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     Contains.contains?([p], p)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@b46a5b79
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S struct P
+S     x: Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     p in [p]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@ce2d3e6e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S struct P
+S     x: Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     (1, p) in [(1, p)]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AListOrVectorOfAStructWithNoImplsIsAccepted@f48defb9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S struct P
+S     x: Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     List.contains?([p], p)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_ASetOrMapOfAStructWithNoImplsIsAccepted@43daa447
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 65 --
+S struct P
+S     x: Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     p in Set[p]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_ASetOrMapOfAStructWithNoImplsIsAccepted@a6f8e88d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S struct P
+S     x: Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     p in {p => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@151452a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S fn f?(x: Int) -> Bool
+S     not x in [1] and x > 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@1f428907
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn f?(x: Int) -> Bool
+S     x in 1..=10
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@210ce777
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn f?(s: String) -> Bool
+S     'a' in s
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@21f7b242
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 49 --
+S fn f?(k: String) -> Bool
+S     k in {"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@3e9d9de7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f?(x: Int) -> Bool
+S     x in 1..10
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@4dea3d91
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S struct Shelf
+S     names: List<String>
+S end
+S
+S impl Contains<String> for Shelf
+S     fn contains?(c: Shelf, x: String) -> Bool
+S         x in c.names
+S     end
+S end
+S
+S fn f?(s: Shelf) -> Bool
+S     "a" in s
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@587b1315
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S fn f(x: Int) -> Int
+S     if x in [1, 2] then 1 else 2
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@5e23d20b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn f?(s: String) -> Bool
+S     "ab" in s
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@629edd80
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S fn f(xs: List<Int>, seen: Set<Int>) -> Int
+S     xs |> Iter.reject(fn x -> x in seen) |> Iter.count()
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@b0788e5a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn f?(x: Int) -> Bool
+S     x in [1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@b6e32d4b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S fn f?(b: Byte, bs: Bytes) -> Bool
+S     b in bs
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@bef9dc0c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S fn f?(x: Int) -> Bool
+S     x in Vector[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@e7eed582
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S fn f?(xs: List<Int>) -> Bool
+S     3 in xs |> Iter.to_set()
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@f39683ef
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 45 --
+S fn f?(x: Int) -> Bool
+S     x in Set[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_Accepted@f9701a16
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn f?<C, T>(c: C, x: T) -> Bool where C: Contains<T>
+S     x in c
+S end
+S
+S
+T ok main.nomi
+T
+C TestIn_AnElementMissingTheImplsBoundIsOneError@7be99a2c
+A check main.nomi
+E 1
+N 0
+H e04b83762a0f196368ad1626032a50b7b18c311ecb677145e5ff6ca365c23cba
+S -- main.nomi 81 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     (1, p) in [(1, p)]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `P` (required via membership test `in`)
+T  --> main.nomi:6:15
+T   |
+T 6 |     (1, p) in [(1, p)]
+T   |               ^
+T   = help: `List<T>`'s `Contains` impl requires `T: Equatable`
+T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
+T
+C TestIn_AnElementMissingTheImplsBoundIsOneError@b0e97cb7
+A check main.nomi
+E 1
+N 0
+H eeaea9b0144ee6b8d74a6c7a6fc3bd3fdbc03b343fd33ecb9e2a5cca88dd557e
+S -- main.nomi 77 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     p in Vector[p]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `P` (required via membership test `in`)
+T  --> main.nomi:6:10
+T   |
+T 6 |     p in Vector[p]
+T   |          ^^^^^^
+T   = help: `Vector<T>`'s `Contains` impl requires `T: Equatable`
+T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
+T
+C TestIn_AnElementMissingTheImplsBoundIsOneError@d0ea457a
+A check main.nomi
+E 1
+N 0
+H 8b1643b2a1672ccfcd0729c30265c9965845b542c142b2b1e91067165818661e
+S -- main.nomi 89 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     Contains.contains?([p], p)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `P` (required by the call `Contains.contains?`)
+T  --> main.nomi:6:23
+T   |
+T 6 |     Contains.contains?([p], p)
+T   |                       ^
+T   = help: `List<T>`'s `Contains` impl requires `T: Equatable`
+T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
+T
+C TestIn_AnElementMissingTheImplsBoundIsOneError@d2e7ae0a
+A check main.nomi
+E 1
+N 0
+H 2e1edcf11abee400793e32505ca2799a616da337dda0aed7a2c82e2e482526d4
+S -- main.nomi 71 --
+S struct P
+S     f: (Int) -> Int
+S end
+S
+S fn f?(p: P) -> Bool
+S     p in [p]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `P` (required via membership test `in`)
+T  --> main.nomi:6:10
+T   |
+T 6 |     p in [p]
+T   |          ^
+T   = help: `List<T>`'s `Contains` impl requires `T: Equatable`
+T   = help: `P` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for P` block that leaves it out
+T
+C TestIn_AnElementMissingTheImplsBoundIsOneError@ed71572b
+A check main.nomi
+E 1
+N 0
+H b1c651b512d65f37c403a2412d3be9699a376f91b2bbac89343b55afb49c416a
+S -- main.nomi 286 --
+S struct P
+S     x: Int
+S end
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Contains for Bag<T> where T: Comparable
+S     fn contains?(c: Bag<T>, x: T) -> Bool
+S         Iter.any_match?(c.items, fn v -> Comparable.compare(v, x) == .Equal)
+S     end
+S end
+S
+S fn f?(b: Bag<P>, p: P) -> Bool
+S     p in b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `P` (required via membership test `in`)
+T   --> main.nomi:16:10
+T    |
+T 16 |     p in b
+T    |          ^
+T    = help: `Bag<T>`'s `Contains` impl requires `T: Comparable`
+T    = help: add `derive Comparable` to `P` or write an `impl Comparable for P` block
+T
+C TestIn_AnElementWithNoEqualityIsOneError@404e2593
+A check main.nomi
+E 1
+N 0
+H 45241a6a72897424d17919cfc393ab51945c41782864d7a006eccfdf4eea246c
+S -- main.nomi 65 --
+S fn f?(xs: List<Iter<Int>>, x: Iter<Int>) -> Bool
+S     x in xs
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `Iter<Int>` (required via membership test `in`)
+T  --> main.nomi:2:10
+T   |
+T 2 |     x in xs
+T   |          ^^
+T   = help: an Iter has no equality
+T
+C TestIn_AnElementWithNoEqualityIsOneError@440cf857
+A check main.nomi
+E 1
+N 0
+H 8daf4bbcf62b5e7466c2e9735d48218bf1289062897d4ebd9a31e3692b997a33
+S -- main.nomi 80 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     inc in Vector[inc]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `(Int) -> Int` (required via membership test `in`)
+T  --> main.nomi:6:12
+T   |
+T 6 |     inc in Vector[inc]
+T   |            ^^^^^^
+T   = help: a function value has no equality
+T
+C TestIn_AnElementWithNoEqualityIsOneError@775a8607
+A check main.nomi
+E 1
+N 0
+H 6ed7f69383705fc720fca31e21c37f7907ca1b9ac505d630754056f9ceaa9ba2
+S -- main.nomi 78 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     [inc] in [[inc]]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `List<(Int) -> Int>` (required via membership test `in`)
+T  --> main.nomi:6:14
+T   |
+T 6 |     [inc] in [[inc]]
+T   |              ^
+T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestIn_AnElementWithNoEqualityIsOneError@7bba753f
+A check main.nomi
+E 1
+N 0
+H d81540008b07edc4c19eaabd3959fb1b81f4303e154e96397ac389f6138a886d
+S -- main.nomi 74 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     inc in [inc]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `(Int) -> Int` (required via membership test `in`)
+T  --> main.nomi:6:12
+T   |
+T 6 |     inc in [inc]
+T   |            ^
+T   = help: a function value has no equality
+T
+C TestIn_AnElementWithNoEqualityIsOneError@7c5b0d16
+A check main.nomi
+E 1
+N 0
+H 94168373ce4adb66a266385463ab6b7c574ee128e2e798e51f442b70567f9ea2
+S -- main.nomi 86 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     Some(inc) in [Some(inc)]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `Option<(Int) -> Int>` (required via membership test `in`)
+T  --> main.nomi:6:18
+T   |
+T 6 |     Some(inc) in [Some(inc)]
+T   |                  ^
+T   = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestIn_AnElementWithNoEqualityIsOneError@b6e2dd14
+A check main.nomi
+E 1
+N 0
+H 37d1d4744686135a282e46db08c90aa5e6ee73f90ed6ea726cca5a8532a0ebd6
+S -- main.nomi 65 --
+S import std::io.Reader
+S
+S fn f?(c: Reader) -> Bool
+S     c in [c]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `Reader` (required via membership test `in`)
+T  --> main.nomi:4:10
+T   |
+T 4 |     c in [c]
+T   |          ^
+T   = help: a handle to running state has no equality
+T
+C TestIn_AnElementWithNoEqualityIsOneError@e9fbd553
+A check main.nomi
+E 1
+N 0
+H a87909a4be68e659f228b63eb23f02f672af3787c2fb8d7e39b7304311cfd4c7
+S -- main.nomi 84 --
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn f?() -> Bool
+S     (1, inc) in [(1, inc)]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `(Int, (Int) -> Int)` (required via membership test `in`)
+T  --> main.nomi:6:17
+T   |
+T 6 |     (1, inc) in [(1, inc)]
+T   |                 ^
+T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestIn_Errors@1197c080
+A check main.nomi
+E 1
+N 0
+H 64532bdb2b03d99f4f3a3019918ee02dde6f14bea388a7edc7337ecb3994c0bb
+S -- main.nomi 40 --
+S fn f?(s: String) -> Bool
+S     1 in s
+S end
+S
+S
+T --- stderr ---
+T error: `in` for `String` has impls at `String`, `Regex<C>` and `Codepoint`, and none takes `Int`
+T  --> main.nomi:2:7
+T   |
+T 2 |     1 in s
+T   |       ^^
+T
+C TestIn_Errors@1290d7e8
+A check main.nomi
+E 1
+N 0
+H 4a64a817f1154bbe18e0305f851e17358ae202a8f359027295ed7785eb870639
+S -- main.nomi 40 --
+S fn f?() -> Bool
+S     1 in {"a" => 1}
+S end
+S
+S
+T --- stderr ---
+T error: the value `in` looks for: expected String, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     1 in {"a" => 1}
+T   |     ^
+T
+C TestIn_Errors@7e66299a
+A check main.nomi
+E 1
+N 0
+H ec613015edf087af11e0519698d679baa97e93c8da02bfc42897e1545c1901e3
+S -- main.nomi 37 --
+S fn f(x: Int) -> Int
+S     x in [1]
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got Bool
+T  --> main.nomi:2:5
+T   |
+T 2 |     x in [1]
+T   |     ^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:17
+T
+C TestIn_Errors@9c92673b
+A check main.nomi
+E 1
+N 0
+H 0f2cc7fdb4e3a282ed619b6f4de2f3379043cb218f4e45bd80781402864885d8
+S -- main.nomi 45 --
+S fn f?(s: String) -> Bool
+S     s in [1, 2]
+S end
+S
+S
+T --- stderr ---
+T error: the value `in` looks for: expected Int, got String
+T  --> main.nomi:2:5
+T   |
+T 2 |     s in [1, 2]
+T   |     ^
+T
+C TestIn_Errors@a7987113
+A check main.nomi
+E 1
+N 0
+H b72f3c9525986b30717480713c6ef78e88f3e8d30c34ed0d43c97af715ede7e8
+S -- main.nomi 37 --
+S fn f?(x: Int) -> Bool
+S     x in 5
+S end
+S
+S
+T --- stderr ---
+T error: the collection `in` looks in: Int does not implement Contains
+T  --> main.nomi:2:10
+T   |
+T 2 |     x in 5
+T   |          ^
+T   = help: only std can implement `Contains` for `Int`; wrap it in a type of your own that implements `Contains`
+T
+C TestIn_Errors@d640ca25
+A check main.nomi
+E 1
+N 0
+H 3d9ae42362259c92e8151a68b585980f004168e54a91e33ed3f3bb992020c963
+S -- main.nomi 74 --
+S struct Bag
+S     items: List<Int>
+S end
+S
+S fn f?(b: Bag) -> Bool
+S     1 in b
+S end
+S
+S
+T --- stderr ---
+T error: the collection `in` looks in: Bag does not implement Contains
+T  --> main.nomi:6:10
+T   |
+T 6 |     1 in b
+T   |          ^
+T   = help: write an `impl Contains<T> for Bag` block with `fn contains?(c: Bag, x: T) -> Bool`
+T

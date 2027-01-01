@@ -1,0 +1,443 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestStdSubtypeArguments_AComputedValueGoesThroughOptionFrom@86d65bf8
+A run main.nomi
+E 0
+N 0
+H 0d5ce5c6b01c8bb4ac3a9cc0fe2cb457eb814306098071c6c344db28cd75287f
+S -- main.nomi 1298 --
+S import
+S     std::bits.{Bits, FieldBits}
+S     std::csv.{self, Delimiter}
+S     std::decimal.Ratios
+S     std::io
+S     std::json.{Json, JsonObject, ToJson}
+S     std::random.{FiniteRange, Generator, Seed}
+S end
+S
+S fn main()
+S     zero = 0
+S     io.inspect((NonZeroInt.option_from(zero), Int.modulo(-1, must NonZeroInt.option_from(zero + 1440))))
+S     io.inspect(NonZeroDecimal.option_from(Int.to_decimal(zero)))
+S     io.inspect(Int.bit_count(must NonNegativeInt.option_from(zero + 13)))
+S     io.inspect((Ratios.option_from([zero, zero]), Decimal.allocate(1d, must Ratios.option_from([zero + 1, 3]), 2)))
+S     io.inspect(FiniteRange.option_from(Float.negative_infinity()..1.0))
+S     (x, _) = Generator.step(Generator.float(must FiniteRange.option_from(0.5..=0.5)), Seed.from_int(1))
+S     io.inspect(x)
+S     io.inspect((Delimiter.option_from('"'), csv.decode("a|b", csv.Options{delimiter: must Delimiter.option_from('|')})))
+S     io.inspect((FieldBits.option_from(Bits"10xx"), Bits.field(must FieldBits.option_from(must Bits.parse("1a")), 3)))
+S     io.inspect((JsonObject.option_from(Json.Int(1)), JsonObject.option_from(ToJson.to_json({id: 7})) |> Option.map(JsonObject.fields)))
+S     digits: Range<NonNegativeInt> = 1..=Int.abs(zero - 1)
+S     io.inspect(Float.format(1.25, Locale"en", must ClosedRange.option_from(digits)))
+S end
+S
+S
+T (None, 1439)
+T None
+T 3
+T (None, [0.25d, 0.75d])
+T None
+T 0.5
+T (None, Ok([["a", "b"]]))
+T (None, Some(1))
+T (None, Some({"id" => 7}))
+T "1.2"
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@08d224f6
+A run main.nomi
+E 1
+N 0
+H 3f4af6a0f36da0f30046bad4353e657de34d3693bdaa3d0636a4a4f3333eb3c8
+S -- main.nomi 71 --
+S import std::bits.Bits
+S
+S fn main()
+S     dbg Bits.field(Bits"10xx", 8)
+S end
+S
+S
+T --- stderr ---
+T error: Bits"10xx" is not a FieldBits: `fn pattern -> pattern.field_mask != 0` is false
+T  --> main.nomi:4:24
+T   |
+T 4 |     dbg Bits.field(Bits"10xx", 8)
+T   |                        ^^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FieldBits.option_from(...)`, an `Option<FieldBits>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@103cdc3e
+A run main.nomi
+E 1
+N 0
+H 159c55e2845cb381e3e5b5a55a2013eb1aa36e5d83f8d04e9249edd8697cf618
+S -- main.nomi 72 --
+S fn main()
+S     dbg Decimal.format(1.5d, Locale"en", fraction: 2..=1)
+S end
+S
+S
+T --- stderr ---
+T error: this ClosedRange<NonNegativeInt> literal breaks the rule of NonEmptyRange<NonNegativeInt>, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false
+T  --> main.nomi:2:52
+T   |
+T 2 |     dbg Decimal.format(1.5d, Locale"en", fraction: 2..=1)
+T   |                                                    ^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@237a7c47
+A run main.nomi
+E 1
+N 0
+H 08561dae6e58d4183b6aef65fb0ab8411e8da62b7a07de6f1699b3001d8172d7
+S -- main.nomi 59 --
+S fn main()
+S     dbg Float.format(1.5, Locale"en", 3..=1)
+S end
+S
+S
+T --- stderr ---
+T error: this ClosedRange<NonNegativeInt> literal breaks the rule of NonEmptyRange<NonNegativeInt>, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false
+T  --> main.nomi:2:39
+T   |
+T 2 |     dbg Float.format(1.5, Locale"en", 3..=1)
+T   |                                       ^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@29863d3a
+A run main.nomi
+E 1
+N 0
+H c87368bb6121afe7f7605669eee39f8961946092fde0bca9cc8bc1938a6d3e66
+S -- main.nomi 89 --
+S import std::csv
+S
+S fn main()
+S     dbg csv.decode("a", csv.Options{comment: Some('\n')})
+S end
+S
+S
+T --- stderr ---
+T error: '\n' is not a Delimiter: `fn c -> c != '"' and c != '\r' and c != '\n' and c != '\u{0}' and Codepoint.to_int(c) != 0xFFFD` is false
+T  --> main.nomi:4:51
+T   |
+T 4 |     dbg csv.decode("a", csv.Options{comment: Some('\n')})
+T   |                                                   ^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Delimiter.option_from(...)`, an `Option<Delimiter>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@2fb876a5
+A run main.nomi
+E 1
+N 0
+H 7c3de0a96d1994c3d217d956c948405c54b0bd50cf48eb8826c8718a9273c6b6
+S -- main.nomi 42 --
+S fn main()
+S     dbg Int.floor_div(7, 0)
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a NonZeroInt: `fn n -> n != 0` is false
+T  --> main.nomi:2:26
+T   |
+T 2 |     dbg Int.floor_div(7, 0)
+T   |                          ^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroInt.option_from(...)`, an `Option<NonZeroInt>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@334a1145
+A run main.nomi
+E 1
+N 0
+H c34ce7241920211c4615ac9b916701163e5685e1103fcf4a62e104e8ba8da19e
+S -- main.nomi 58 --
+S fn main()
+S     dbg Float.format(1.5, Locale"en", 0..2)
+S end
+S
+S
+T --- stderr ---
+T error: this ClosedRange<NonNegativeInt> literal breaks its rule: `fn r -> Range.inclusive?(r) or not Range.bounded?(r)` is false
+T  --> main.nomi:2:39
+T   |
+T 2 |     dbg Float.format(1.5, Locale"en", 0..2)
+T   |                                       ^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@42f53508
+A run main.nomi
+E 1
+N 0
+H e2a7a15cce7e03e82fdbe8538fdcae857df0ff5b155e672793834373c4c9ee7f
+S -- main.nomi 55 --
+S fn main()
+S     dbg Decimal.allocate(1d, [3, -1], 2)
+S end
+S
+S
+T --- stderr ---
+T error: this Ratios literal breaks its rule: `fn ratios -> Iter.all_match?(ratios, fn r -> r >= 0) and Iter.any_match?(ratios, fn r -> r > 0)` is false
+T  --> main.nomi:2:30
+T   |
+T 2 |     dbg Decimal.allocate(1d, [3, -1], 2)
+T   |                              ^^^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ratios.option_from(...)`, an `Option<Ratios>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@4bf60b6a
+A run main.nomi
+E 1
+N 0
+H e9d1c1acfb2f5fdf494ffe9f936704c173a420f079315a33c6f82e4fa0b89e14
+S -- main.nomi 40 --
+S fn main()
+S     dbg Int.bit_count(-1)
+S end
+S
+S
+T --- stderr ---
+T error: -1 is not a NonNegativeInt: `fn n -> n >= 0` is false
+T  --> main.nomi:2:23
+T   |
+T 2 |     dbg Int.bit_count(-1)
+T   |                       ^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonNegativeInt.option_from(...)`, an `Option<NonNegativeInt>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@6160dc35
+A run main.nomi
+E 1
+N 0
+H 36962ac5612e9cca835b0d6e07e2671845953778c345c17e808339ac937da41f
+S -- main.nomi 78 --
+S import std::random.Generator
+S
+S fn main()
+S     _ = Generator.float(2.5..1.5)
+S end
+S
+S
+T --- stderr ---
+T error: this FiniteRange literal breaks the rule of NonEmptyRange<Float>, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false
+T  --> main.nomi:4:25
+T   |
+T 4 |     _ = Generator.float(2.5..1.5)
+T   |                         ^^^^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FiniteRange.option_from(...)`, an `Option<FiniteRange>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@79ee91a9
+A run main.nomi
+E 1
+N 0
+H bc2cddc673c5482440bfd7a826629b93078199e404be24839fb8e2d9726e0660
+S -- main.nomi 84 --
+S import std::csv
+S
+S fn main()
+S     dbg csv.decode("a", csv.Options{delimiter: '"'})
+S end
+S
+S
+T --- stderr ---
+T error: '"' is not a Delimiter: `fn c -> c != '"' and c != '\r' and c != '\n' and c != '\u{0}' and Codepoint.to_int(c) != 0xFFFD` is false
+T  --> main.nomi:4:48
+T   |
+T 4 |     dbg csv.decode("a", csv.Options{delimiter: '"'})
+T   |                                                ^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Delimiter.option_from(...)`, an `Option<Delimiter>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@7a111aae
+A run main.nomi
+E 1
+N 0
+H bc2495245cde4d95a73b3e5399d837eded3e19bc7bbf45c32429e6e43f6e1126
+S -- main.nomi 54 --
+S fn main()
+S     dbg Decimal.allocate(1d, [0, 0], 2)
+S end
+S
+S
+T --- stderr ---
+T error: this Ratios literal breaks its rule: `fn ratios -> Iter.all_match?(ratios, fn r -> r >= 0) and Iter.any_match?(ratios, fn r -> r > 0)` is false
+T  --> main.nomi:2:30
+T   |
+T 2 |     dbg Decimal.allocate(1d, [0, 0], 2)
+T   |                              ^^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ratios.option_from(...)`, an `Option<Ratios>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@8060f156
+A run main.nomi
+E 1
+N 0
+H 939f0210a4dc1afb9e3cf68efc4fbac07f8d207ebeec9335969f2f5e227391ba
+S -- main.nomi 80 --
+S fn main()
+S     dbg Decimal.format_percent(0.5d, Locale"en", fraction: 2..=1)
+S end
+S
+S
+T --- stderr ---
+T error: this ClosedRange<NonNegativeInt> literal breaks the rule of NonEmptyRange<NonNegativeInt>, a supertype of it: `fn r -> Range.contains?(r, Range.start(r))` is false
+T  --> main.nomi:2:60
+T   |
+T 2 |     dbg Decimal.format_percent(0.5d, Locale"en", fraction: 2..=1)
+T   |                                                            ^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ClosedRange.option_from(...)`, an `Option<ClosedRange<NonNegativeInt>>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@82cd232f
+A run main.nomi
+E 1
+N 0
+H 17659262e3f095eebfa2619b54ebcb7c387877f6ef918a6f89bc1c96d22b9b51
+S -- main.nomi 94 --
+S import std::csv
+S
+S fn main()
+S     dbg csv.encode([["a"]], csv.WriteOptions{delimiter: '\r'})
+S end
+S
+S
+T --- stderr ---
+T error: '\r' is not a Delimiter: `fn c -> c != '"' and c != '\r' and c != '\n' and c != '\u{0}' and Codepoint.to_int(c) != 0xFFFD` is false
+T  --> main.nomi:4:57
+T   |
+T 4 |     dbg csv.encode([["a"]], csv.WriteOptions{delimiter: '\r'})
+T   |                                                         ^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Delimiter.option_from(...)`, an `Option<Delimiter>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@8433b0b8
+A run main.nomi
+E 1
+N 0
+H c52f147b6d94ae2ec68eb0fc7801add56ad0405908f1f08a6b8790f44cc86d7a
+S -- main.nomi 39 --
+S fn main()
+S     dbg Int.modulo(7, 0)
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a NonZeroInt: `fn n -> n != 0` is false
+T  --> main.nomi:2:23
+T   |
+T 2 |     dbg Int.modulo(7, 0)
+T   |                       ^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroInt.option_from(...)`, an `Option<NonZeroInt>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@9207b539
+A run main.nomi
+E 1
+N 0
+H ad6e7fbf325b8c399b7406406593341fe9422234143ad44459986ca73e4f9632
+S -- main.nomi 59 --
+S fn main()
+S     dbg Decimal.divide(1d, 0d, 2, .HalfEven)
+S end
+S
+S
+T --- stderr ---
+T error: 0d is not a NonZeroDecimal: `fn d -> d != 0d` is false
+T  --> main.nomi:2:28
+T   |
+T 2 |     dbg Decimal.divide(1d, 0d, 2, .HalfEven)
+T   |                            ^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroDecimal.option_from(...)`, an `Option<NonZeroDecimal>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@a03bd2b5
+A run main.nomi
+E 1
+N 0
+H 6be75ccced0ba04442b93020ca2e64fca1c457582ebc9938dfb65080b3039f93
+S -- main.nomi 64 --
+S fn main()
+S     dbg Float.format_percent(0.5, Locale"en", -2)
+S end
+S
+S
+T --- stderr ---
+T error: -2 is not a NonNegativeInt: `fn n -> n >= 0` is false
+T  --> main.nomi:2:47
+T   |
+T 2 |     dbg Float.format_percent(0.5, Locale"en", -2)
+T   |                                               ^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonNegativeInt.option_from(...)`, an `Option<NonNegativeInt>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@a25eda0e
+A run main.nomi
+E 1
+N 0
+H f9c0dbd3885d0476fc2a5b4c7249ad5867b58fac237249be959d01626676e6f9
+S -- main.nomi 64 --
+S fn main()
+S     dbg Int.format(7, Locale"en", min_digits: -1)
+S end
+S
+S
+T --- stderr ---
+T error: -1 is not a NonNegativeInt: `fn n -> n >= 0` is false
+T  --> main.nomi:2:47
+T   |
+T 2 |     dbg Int.format(7, Locale"en", min_digits: -1)
+T   |                                               ^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonNegativeInt.option_from(...)`, an `Option<NonNegativeInt>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@ad5d9ead
+A run main.nomi
+E 1
+N 0
+H f8751a38648630fb5d943eae20a0c4e2db0700c3f23b9d5cef044c8006061a3e
+S -- main.nomi 54 --
+S fn main()
+S     dbg Decimal.divide_exact(1d, 0.00d)
+S end
+S
+S
+T --- stderr ---
+T error: 0.00d is not a NonZeroDecimal: `fn d -> d != 0d` is false
+T  --> main.nomi:2:34
+T   |
+T 2 |     dbg Decimal.divide_exact(1d, 0.00d)
+T   |                                  ^^^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `NonZeroDecimal.option_from(...)`, an `Option<NonZeroDecimal>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@d85d02fb
+A run main.nomi
+E 1
+N 0
+H e49bb54af4aa23c4891a16be11afe23ca02b1066bcd73f90bac0ab1b49d28039
+S -- main.nomi 81 --
+S import std::money.Money
+S
+S fn main()
+S     dbg Money.allocate(Money"1 EUR", [0])
+S end
+S
+S
+T --- stderr ---
+T error: this Ratios literal breaks its rule: `fn ratios -> Iter.all_match?(ratios, fn r -> r >= 0) and Iter.any_match?(ratios, fn r -> r > 0)` is false
+T  --> main.nomi:4:38
+T   |
+T 4 |     dbg Money.allocate(Money"1 EUR", [0])
+T   |                                      ^^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ratios.option_from(...)`, an `Option<Ratios>`
+T
+C TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError@fa16bf2f
+A run main.nomi
+E 1
+N 0
+H e8c3c5e9b3c399fdb3b7ddee70bb847554a53298985576b4851a8c579fa69db0
+S -- main.nomi 50 --
+S fn main()
+S     dbg Decimal.allocate(1d, [], 2)
+S end
+S
+S
+T --- stderr ---
+T error: this Ratios literal breaks its rule: `fn ratios -> Iter.all_match?(ratios, fn r -> r >= 0) and Iter.any_match?(ratios, fn r -> r > 0)` is false
+T  --> main.nomi:2:30
+T   |
+T 2 |     dbg Decimal.allocate(1d, [], 2)
+T   |                              ^^
+T   = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ratios.option_from(...)`, an `Option<Ratios>`
+T

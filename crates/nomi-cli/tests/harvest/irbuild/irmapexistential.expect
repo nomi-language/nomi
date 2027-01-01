@@ -1,0 +1,24 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRMapPutIntoExistentialValues_Runs@b530f8c2
+A run entry.nomi
+E 0
+N 0
+H 84a2421c9163cf5755cb8db8e342609790ea5a8c489ac37fee90051ac674f84b
+S -- entry.nomi 179 --
+S import std::io
+S
+S fn main()
+S     m: Map<String, Display> = Map.put(Map.put({}, "a", 1), "b", True)
+S     io.print(Map.values(m) |> Iter.map(Display.to_string) |> String.join(","))
+S end
+S
+S
+T 1,True
+T

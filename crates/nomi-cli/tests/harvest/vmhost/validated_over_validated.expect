@@ -1,0 +1,3297 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 40
+declared-cases 0
+failing 0
+C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@3fe91f70
+A run main.nomi
+E 1
+N 0
+H 94ee661bd21d4018264d975f6cf5636587e1fd5e1706f10cb44a1a6c26686169
+S -- main.nomi 235 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype NotOne Few
+S     when fn Few(xs) -> List.length(xs) != 1
+S end
+S
+S type Ids NotOne
+S     when fn Few(xs) -> List.length(xs) != 2
+S end
+S
+S fn main()
+S     dbg Ids(Few[1, 2, 3])
+S end
+S
+S
+T --- stderr ---
+T error: this Ids literal breaks the rule of Few: Ids wraps NotOne, which is a subtype of Few, and its rule `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:14:13
+T    |
+T 14 |     dbg Ids(Few[1, 2, 3])
+T    |             ^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
+T
+C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@46b45ab9
+A run main.nomi
+E 1
+N 0
+H 019c064d22e2b7c040373575208884d6fa9efbe0266e02cd0e041658f13361dc
+S -- main.nomi 237 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype NotOne Few
+S     when fn Few(xs) -> List.length(xs) != 1
+S end
+S
+S type Ids NotOne
+S     when fn Few(xs) -> List.length(xs) != 2
+S end
+S
+S fn main()
+S     dbg Ids(Few([1, 2, 3]))
+S end
+S
+S
+T --- stderr ---
+T error: this Ids literal breaks the rule of Few: Ids wraps NotOne, which is a subtype of Few, and its rule `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:14:13
+T    |
+T 14 |     dbg Ids(Few([1, 2, 3]))
+T    |             ^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
+T
+C TestValidatedOverType_ATypeOverASubtypeOfAValidatedTypeKeepsItsRule@76f05461
+A run main.nomi
+E 1
+N 0
+H 3d749fa6dc5cc45fff40d2c5d4c5a1c7e91ed5f777add4936815cb22e6529832
+S -- main.nomi 232 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype NotOne Few
+S     when fn Few(xs) -> List.length(xs) != 1
+S end
+S
+S type Ids NotOne
+S     when fn Few(xs) -> List.length(xs) != 2
+S end
+S
+S fn main()
+S     dbg Ids([1, 2, 3])
+S end
+S
+S
+T --- stderr ---
+T error: this Ids literal breaks the rule of Few: Ids wraps NotOne, which is a subtype of Few, and its rule `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:14:13
+T    |
+T 14 |     dbg Ids([1, 2, 3])
+T    |             ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Ids.option_from(...)`, an `Option<Ids>`
+T
+C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@1e0b006f
+A run main.nomi
+E 1
+N 0
+H 067a1dbf055361f64c7f661e290bfef9367af3685066e3699c42b6c05e5555eb
+S -- lib.nomi 194 --
+S pub opaque type Secret List<Int> end
+S
+S pub opaque type Code Int
+S     when fn n -> n > 0
+S end
+S
+S pub opaque type Hidden (Int, String) end
+S
+S pub type Open Int end
+S
+S pub fn code() -> Code
+S     Code(7)
+S end
+S
+S -- main.nomi 259 --
+S import lib
+S
+S type Mine lib.Secret
+S     when fn _ -> True
+S end
+S
+S type Coded lib.Code
+S     when fn _ -> True
+S end
+S
+S type Held lib.Hidden
+S     when fn _ -> True
+S end
+S
+S type Narrow lib.Open
+S     when fn lib.Open(n) -> n < 10
+S end
+S
+S fn main()
+S     dbg Mine(lib.Secret([1]))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Secret' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:20:18
+T    |
+T 20 |     dbg Mine(lib.Secret([1]))
+T    |                  ^^^^^^
+T
+C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@414c1785
+A run main.nomi
+E 1
+N 0
+H 3e87a242fa8a83d8775724e7d018184ce5d584435b650e3c18c69009a75088c8
+S -- lib.nomi 194 --
+S pub opaque type Secret List<Int> end
+S
+S pub opaque type Code Int
+S     when fn n -> n > 0
+S end
+S
+S pub opaque type Hidden (Int, String) end
+S
+S pub type Open Int end
+S
+S pub fn code() -> Code
+S     Code(7)
+S end
+S
+S -- main.nomi 247 --
+S import lib
+S
+S type Mine lib.Secret
+S     when fn _ -> True
+S end
+S
+S type Coded lib.Code
+S     when fn _ -> True
+S end
+S
+S type Held lib.Hidden
+S     when fn _ -> True
+S end
+S
+S type Narrow lib.Open
+S     when fn lib.Open(n) -> n < 10
+S end
+S
+S fn main()
+S     dbg Mine([1])
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Mine, got List<Int>
+T   --> main.nomi:20:14
+T    |
+T 20 |     dbg Mine([1])
+T    |              ^^^
+T    = help: Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)`
+T
+C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@58b98bed
+A run main.nomi
+E 1
+N 0
+H 790724dd97d2090b2fba4fde7902537d683eced7e3be6eb7ea3897189da077c4
+S -- lib.nomi 194 --
+S pub opaque type Secret List<Int> end
+S
+S pub opaque type Code Int
+S     when fn n -> n > 0
+S end
+S
+S pub opaque type Hidden (Int, String) end
+S
+S pub type Open Int end
+S
+S pub fn code() -> Code
+S     Code(7)
+S end
+S
+S -- main.nomi 262 --
+S import lib
+S
+S type Mine lib.Secret
+S     when fn _ -> True
+S end
+S
+S type Coded lib.Code
+S     when fn _ -> True
+S end
+S
+S type Held lib.Hidden
+S     when fn _ -> True
+S end
+S
+S type Narrow lib.Open
+S     when fn lib.Open(n) -> n < 10
+S end
+S
+S fn main()
+S     dbg Held(lib.Hidden(1, "x"))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Hidden' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:20:18
+T    |
+T 20 |     dbg Held(lib.Hidden(1, "x"))
+T    |                  ^^^^^^
+T
+C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@a2583c43
+A run main.nomi
+E 1
+N 0
+H 5d9ef6376dc922348cbbfeb5684df58e59f9d42d61a5ab5dce7bab8a6e403f81
+S -- lib.nomi 194 --
+S pub opaque type Secret List<Int> end
+S
+S pub opaque type Code Int
+S     when fn n -> n > 0
+S end
+S
+S pub opaque type Hidden (Int, String) end
+S
+S pub type Open Int end
+S
+S pub fn code() -> Code
+S     Code(7)
+S end
+S
+S -- main.nomi 256 --
+S import lib
+S
+S type Mine lib.Secret
+S     when fn _ -> True
+S end
+S
+S type Coded lib.Code
+S     when fn _ -> True
+S end
+S
+S type Held lib.Hidden
+S     when fn _ -> True
+S end
+S
+S type Narrow lib.Open
+S     when fn lib.Open(n) -> n < 10
+S end
+S
+S fn main()
+S     dbg Coded(lib.Code(5))
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Code' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:20:19
+T    |
+T 20 |     dbg Coded(lib.Code(5))
+T    |                   ^^^^
+T
+C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@b4c609e0
+A run main.nomi
+E 1
+N 0
+H 2b3ce6f0404ad8518931ac3d127c58dae2d21dee4b866ec4f4f874fdfa6ef11a
+S -- lib.nomi 194 --
+S pub opaque type Secret List<Int> end
+S
+S pub opaque type Code Int
+S     when fn n -> n > 0
+S end
+S
+S pub opaque type Hidden (Int, String) end
+S
+S pub type Open Int end
+S
+S pub fn code() -> Code
+S     Code(7)
+S end
+S
+S -- main.nomi 257 --
+S import lib
+S
+S type Mine lib.Secret
+S     when fn _ -> True
+S end
+S
+S type Coded lib.Code
+S     when fn _ -> True
+S end
+S
+S type Held lib.Hidden
+S     when fn _ -> True
+S end
+S
+S type Narrow lib.Open
+S     when fn lib.Open(n) -> n < 10
+S end
+S
+S fn main()
+S     dbg Mine(lib.Secret[1])
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Secret' is private to `lib.nomi` — use an exported constructor function
+T   --> main.nomi:20:14
+T    |
+T 20 |     dbg Mine(lib.Secret[1])
+T    |              ^^^
+T
+C TestValidatedOverType_AnOpaqueInnerTypeOutsideItsFileIsRefused@d682eaf0
+A run main.nomi
+E 0
+N 0
+H 409d2ebbc0d7229c2a97b5ce420ae80b5ac1fc9d1a4feb58bf2602fde8f9d2b0
+S -- lib.nomi 194 --
+S pub opaque type Secret List<Int> end
+S
+S pub opaque type Code Int
+S     when fn n -> n > 0
+S end
+S
+S pub opaque type Hidden (Int, String) end
+S
+S pub type Open Int end
+S
+S pub fn code() -> Code
+S     Code(7)
+S end
+S
+S -- main.nomi 290 --
+S import lib
+S
+S type Mine lib.Secret
+S     when fn _ -> True
+S end
+S
+S type Coded lib.Code
+S     when fn _ -> True
+S end
+S
+S type Held lib.Hidden
+S     when fn _ -> True
+S end
+S
+S type Narrow lib.Open
+S     when fn lib.Open(n) -> n < 10
+S end
+S
+S fn main()
+S     dbg (Narrow(lib.Open(5)), Coded.option_from(lib.code()))
+S end
+S
+S
+T dbg line 20: (Narrow(lib.Open(5)), Coded.option_from(lib.code())) = (Narrow(Open(5)), Some(Coded(<opaque Code>)))
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@1015263a
+A run main.nomi
+E 1
+N 0
+H 01be98906ce2b5754b1d312464cd2c3bcd3ac32097c069369be13bc6f5396314
+S -- main.nomi 1329 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Smaller(Small(500))
+S end
+S
+S
+T --- stderr ---
+T error: this Smaller literal breaks the rule of Small: Smaller wraps Small, and its rule `fn n -> n < 100` is false
+T   --> main.nomi:94:17
+T    |
+T 94 |     dbg Smaller(Small(500))
+T    |                 ^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smaller.option_from(...)`, an `Option<Smaller>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@30949880
+A run main.nomi
+E 1
+N 0
+H 5462be65395129235f1fbaeb5e00c410f3d691441b90a4a0664d3d369a7a2da3
+S -- main.nomi 1325 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Root(UserId(0))
+S end
+S
+S
+T --- stderr ---
+T error: this Root literal breaks its rule: `fn UserId(n) -> n != 0` is false
+T   --> main.nomi:94:14
+T    |
+T 94 |     dbg Root(UserId(0))
+T    |              ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@36768173
+A run main.nomi
+E 1
+N 0
+H 5fda51f1f3820e098fb795c27172f37e1a6052d58c2f0fd249f5de6e5111e229
+S -- main.nomi 1327 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Chief(UserId(50))
+S end
+S
+S
+T --- stderr ---
+T error: this Chief literal breaks the rule of Admin: Chief wraps Admin, and its rule `fn UserId(n) -> n < 10` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg Chief(UserId(50))
+T    |               ^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Chief.option_from(...)`, an `Option<Chief>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@3be0d62c
+A run main.nomi
+E 1
+N 0
+H 7d9b4e1ab63e485ea2f760af06b4c12d39fee33c4abd53e2e9a264ad7584371a
+S -- main.nomi 1331 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Held.Outer(Inner(50))
+S end
+S
+S
+T --- stderr ---
+T error: this Outer literal breaks its rule: `fn Inner(n) -> n < 10` is false
+T   --> main.nomi:94:20
+T    |
+T 94 |     dbg Held.Outer(Inner(50))
+T    |                    ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Outer.option_from(...)`, an `Option<Outer>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@3dc594ff
+A run main.nomi
+E 1
+N 0
+H a9341c6992d0b4785754ac89f756e8f5cabb79d9d22015de0c8062ffb3a066e3
+S -- main.nomi 1330 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Tight(Ordered(1, 9))
+S end
+S
+S
+T --- stderr ---
+T error: this Tight literal breaks its rule: `fn Ordered(a, b) -> b - a < 5` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg Tight(Ordered(1, 9))
+T    |               ^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@4eee1660
+A run main.nomi
+E 1
+N 0
+H 0d9c402b8017920e0289eddeafd73165fff95973525a4d3624f6d7d8771f2e25
+S -- main.nomi 1330 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Tight(Ordered(2, 1))
+S end
+S
+S
+T --- stderr ---
+T error: this Tight literal breaks the rule of Ordered: Tight wraps Ordered, and its rule `fn p -> p.first <= p.second` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg Tight(Ordered(2, 1))
+T    |               ^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@543f87de
+A run main.nomi
+E 1
+N 0
+H ea780869b2a52af3da8d993efda4329301da854be37c97b60153782e3fc445f7
+S -- main.nomi 1332 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Tight(Ordered((2, 1)))
+S end
+S
+S
+T --- stderr ---
+T error: this Tight literal breaks the rule of Ordered: Tight wraps Ordered, and its rule `fn p -> p.first <= p.second` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg Tight(Ordered((2, 1)))
+T    |               ^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Tight.option_from(...)`, an `Option<Tight>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@56aa1ed3
+A run main.nomi
+E 1
+N 0
+H 54858cdf3a4ac1b92424c8b2d5ff50e0ce8cc640ca350f22dface86e6f9b9b44
+S -- main.nomi 1338 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Smallest(Smaller(Small(70)))
+S end
+S
+S
+T --- stderr ---
+T error: this Smallest literal breaks the rule of Smaller: Smallest wraps Smaller, and its rule `fn Small(n) -> n < 50` is false
+T   --> main.nomi:94:18
+T    |
+T 94 |     dbg Smallest(Smaller(Small(70)))
+T    |                  ^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smallest.option_from(...)`, an `Option<Smallest>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@5e013d40
+A run main.nomi
+E 1
+N 0
+H f48d031b6749fa7056fd1073398ec43e4b3930215e5c05b24ec9b73641c569ce
+S -- main.nomi 1331 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Stock(Few([1, 2, 3]))
+S end
+S
+S
+T --- stderr ---
+T error: this Stock literal breaks the rule of Few: Stock wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg Stock(Few([1, 2, 3]))
+T    |               ^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Stock.option_from(...)`, an `Option<Stock>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@5ed61cad
+A run main.nomi
+E 1
+N 0
+H 98a96941853532753f4a4194375db7c3464447d5ab48ca4fee85ebfa5a8b1e19
+S -- main.nomi 1338 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Smallest(Smaller(Small(20)))
+S end
+S
+S
+T --- stderr ---
+T error: this Smallest literal breaks its rule: `fn Smaller(Small(n)) -> n < 10` is false
+T   --> main.nomi:94:18
+T    |
+T 94 |     dbg Smallest(Smaller(Small(20)))
+T    |                  ^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smallest.option_from(...)`, an `Option<Smallest>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@6e5dc244
+A run main.nomi
+E 1
+N 0
+H 9995b2a3c83ea1bf74bb15f963ba5f832923dcaccfa959788df171811c7375fa
+S -- main.nomi 1342 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg ShortPath(Path(Vector[1, 2, 3]))
+S end
+S
+S
+T --- stderr ---
+T error: this ShortPath literal breaks its rule: `fn Path(v) -> Vector.length(v) < 3` is false
+T   --> main.nomi:94:19
+T    |
+T 94 |     dbg ShortPath(Path(Vector[1, 2, 3]))
+T    |                   ^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `ShortPath.option_from(...)`, an `Option<ShortPath>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@6f8b3d2f
+A run main.nomi
+E 1
+N 0
+H d1ef2add0c956d557651ff4604d000f6f767ab47c1fd163ed88465057bc335b4
+S -- main.nomi 1352 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg OneKv(Kvs({"a" => 1, "b" => 2, "c" => 3}))
+S end
+S
+S
+T --- stderr ---
+T error: this OneKv literal breaks the rule of Kvs: OneKv wraps Kvs, and its rule `fn m -> Map.size(m) < 3` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg OneKv(Kvs({"a" => 1, "b" => 2, "c" => 3}))
+T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `OneKv.option_from(...)`, an `Option<OneKv>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@73ee6b68
+A run main.nomi
+E 1
+N 0
+H f14eaa4f36a2a4edbb1be3241724ae44cc746a21df6101337db37210de06a5fb
+S -- main.nomi 1343 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg FewTags(Tags(Set["a", "b", "c"]))
+S end
+S
+S
+T --- stderr ---
+T error: this FewTags literal breaks its rule: `fn Tags(s) -> Set.size(s) < 3` is false
+T   --> main.nomi:94:17
+T    |
+T 94 |     dbg FewTags(Tags(Set["a", "b", "c"]))
+T    |                 ^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `FewTags.option_from(...)`, an `Option<FewTags>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@8bd1896f
+A run main.nomi
+E 1
+N 0
+H f3efba6fa85422bba9306d1e10f90c5a696db09dda4bbe81978fb740179cdf75
+S -- main.nomi 1342 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg OneKv(Kvs({"a" => 1, "b" => 2}))
+S end
+S
+S
+T --- stderr ---
+T error: this OneKv literal breaks its rule: `fn Kvs(m) -> Map.size(m) < 2` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg OneKv(Kvs({"a" => 1, "b" => 2}))
+T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `OneKv.option_from(...)`, an `Option<OneKv>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@901ff31f
+A run main.nomi
+E 1
+N 0
+H 344a56bb974c908bc1c733870551a81c393b68f7434e44117e45467314d89827
+S -- main.nomi 1337 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Team{lead: Root(UserId(0))}
+S end
+S
+S
+T --- stderr ---
+T error: this Root literal breaks its rule: `fn UserId(n) -> n != 0` is false
+T   --> main.nomi:94:25
+T    |
+T 94 |     dbg Team{lead: Root(UserId(0))}
+T    |                         ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@a3056d29
+A run main.nomi
+E 1
+N 0
+H 8e65ad87f90f2a9851a020731206df178793540b2b94407afb3aa054e6233596
+S -- main.nomi 1339 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Smallest(Smaller(Small(700)))
+S end
+S
+S
+T --- stderr ---
+T error: this Smallest literal breaks the rule of Small: Smallest wraps Smaller, which wraps Small, and its rule `fn n -> n < 100` is false
+T   --> main.nomi:94:18
+T    |
+T 94 |     dbg Smallest(Smaller(Small(700)))
+T    |                  ^^^^^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smallest.option_from(...)`, an `Option<Smallest>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@b05e6f86
+A run main.nomi
+E 1
+N 0
+H 4a71703ffbe39b7b5803ca39f91155893e10eeb8e94198216daa8e88377bfa3a
+S -- main.nomi 1324 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Stock(Few([]))
+S end
+S
+S
+T --- stderr ---
+T error: this Stock literal breaks its rule: `fn Few(xs) -> List.length(xs) > 0` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg Stock(Few([]))
+T    |               ^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Stock.option_from(...)`, an `Option<Stock>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@bb344c78
+A run main.nomi
+E 1
+N 0
+H 902769267f5955d140946e657f9240ab6d387520a2efe6378c53c914bf7603ca
+S -- main.nomi 1331 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Full(Box(["a", "b"]))
+S end
+S
+S
+T --- stderr ---
+T error: this Full<String> literal breaks its rule: `fn Box(xs) -> List.length(xs) < 2` is false
+T   --> main.nomi:94:14
+T    |
+T 94 |     dbg Full(Box(["a", "b"]))
+T    |              ^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Full.option_from(...)`, an `Option<Full<String>>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@bff3c767
+A run main.nomi
+E 1
+N 0
+H 66324ab8d81864881aa504e9d72b8b150c3dd42dc79b77f0f3bdcd0a8ed66aa7
+S -- main.nomi 1326 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Outer(Inner(50))
+S end
+S
+S
+T --- stderr ---
+T error: this Outer literal breaks its rule: `fn Inner(n) -> n < 10` is false
+T   --> main.nomi:94:15
+T    |
+T 94 |     dbg Outer(Inner(50))
+T    |               ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Outer.option_from(...)`, an `Option<Outer>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@ccc2142c
+A run main.nomi
+E 1
+N 0
+H 9bf170b2908b202403c31093dbbf77ce8abaac00ee6b401a418f7c8522fabcea
+S -- main.nomi 1326 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Root(UserId(50))
+S end
+S
+S
+T --- stderr ---
+T error: this Root literal breaks the rule of Admin: Root wraps Admin, and its rule `fn UserId(n) -> n < 10` is false
+T   --> main.nomi:94:14
+T    |
+T 94 |     dbg Root(UserId(50))
+T    |              ^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@ec7acbf9
+A run main.nomi
+E 1
+N 0
+H 5c0292babc65e907389646630cc97d1806d3987195067c10ef9f72ee1f8a14fd
+S -- main.nomi 1327 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Root(UserId(500))
+S end
+S
+S
+T --- stderr ---
+T error: this Root literal breaks the rule of UserId: Root wraps Admin, which is a subtype of UserId, and its rule `fn n -> n < 100` is false
+T   --> main.nomi:94:14
+T    |
+T 94 |     dbg Root(UserId(500))
+T    |              ^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Root.option_from(...)`, an `Option<Root>`
+T
+C TestValidatedOverType_EachRuleIsCheckedOnceWhenTheProgramIsCompiled@ed59f793
+A run main.nomi
+E 1
+N 0
+H 0f62a7565a5adadf0547dde585fe770b625dab02b1d8aa2d73408e2d4996c9a7
+S -- main.nomi 1328 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     dbg Smaller(Small(70))
+S end
+S
+S
+T --- stderr ---
+T error: this Smaller literal breaks its rule: `fn Small(n) -> n < 50` is false
+T   --> main.nomi:94:17
+T    |
+T 94 |     dbg Smaller(Small(70))
+T    |                 ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Smaller.option_from(...)`, an `Option<Smaller>`
+T
+C TestValidatedOverType_EveryLiteralFormRuns@cd6acabc
+A run main.nomi
+E 0
+N 0
+H 0348afc36d0249977654262ea77c7082d6fb6ba91a2770cc1557e7beb28a2f21
+S -- main.nomi 2104 --
+S type Inner Int end
+S
+S type Outer Inner
+S     when fn Inner(n) -> n < 10
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Path Vector<Int> end
+S
+S type ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S type FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S type OneKv Kvs
+S     when fn Kvs(m) -> Map.size(m) < 2
+S end
+S
+S type Box<T> List<T> end
+S
+S type Full<T> Box<T>
+S     when fn Box(xs) -> List.length(xs) < 2
+S end
+S
+S type UserId Int
+S     when fn n -> n < 100
+S end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S type Root Admin
+S     when fn UserId(n) -> n != 0
+S end
+S
+S type Chief Admin end
+S
+S enum Held
+S     embeds Outer
+S     Nothing
+S end
+S
+S struct Team
+S     lead:  Root
+S     spare: Outer = Outer(Inner(1))
+S end
+S
+S fn takes(o: Outer) -> Outer
+S     o
+S end
+S
+S fn smallest() -> Smallest
+S     Smallest(Smaller(Small(3)))
+S end
+S
+S fn main()
+S     o: Outer = Outer(Inner(5))
+S     dbg (o, Outer((Inner(6))), takes(Outer(Inner(7))))
+S     dbg (Smaller(Small(5)), Smallest(Smaller(Small(6))), smallest())
+S     dbg (Tight(Ordered(1, 2)), Tight(Ordered((3, 4))))
+S     dbg (Stock(Few([1])), Stock(Few[2]), Stock([3]))
+S     dbg (ShortPath(Path(Vector[1])), ShortPath(Path[2]), ShortPath([3]))
+S     dbg (FewTags(Tags(Set["a"])), FewTags(Tags["b"]))
+S     dbg (OneKv(Kvs({"a" => 1})), OneKv(Kvs{"b" => 2}), OneKv(Kvs{}), OneKv({"c" => 3}))
+S     dbg (Full(Box(["a"])), Full(Box[1.5]))
+S     dbg (Root(UserId(5)), Chief(UserId(6)))
+S     dbg Held.Outer(Inner(8))
+S     dbg Team{lead: Root(UserId(1))}
+S     all: List<Outer> = [Outer(Inner(1)), Outer(Inner(2))]
+S     dbg all
+S     dbg (Outer.option_from(Inner(50)), Smallest.option_from(Smaller(Small(20))), o == Outer(Inner(5)))
+S end
+S
+S
+T dbg line 95: (o, Outer(Inner(6)), takes(Outer(Inner(7)))) = (Outer(Inner(5)), Outer(Inner(6)), Outer(Inner(7)))
+T dbg line 96: (Smaller(Small(5)), Smallest(Smaller(Small(6))), smallest()) = (Smaller(Small(5)), Smallest(Smaller(Small(6))), Smallest(Smaller(Small(3))))
+T dbg line 97: (Tight(Ordered(1, 2)), Tight(Ordered((3, 4)))) = (Tight(Ordered(1, 2)), Tight(Ordered(3, 4)))
+T dbg line 98: (Stock(Few([1])), Stock(Few[2]), Stock([3])) = (Stock(Few([1])), Stock(Few([2])), Stock(Few([3])))
+T dbg line 99: (ShortPath(Path(Vector[1])), ShortPath(Path[2]), ShortPath([3])) = (ShortPath(Path(Vector[1])), ShortPath(Path(Vector[2])), ShortPath(Path(Vector[3])))
+T dbg line 100: (FewTags(Tags(Set["a"])), FewTags(Tags["b"])) = (FewTags(Tags(Set["a"])), FewTags(Tags(Set["b"])))
+T dbg line 101: (OneKv(Kvs({"a" => 1})), OneKv(Kvs{"b" => 2}), OneKv(Kvs{}), OneKv({"c" => 3})) = (OneKv(Kvs({"a" => 1})), OneKv(Kvs({"b" => 2})), OneKv(Kvs({})), OneKv(Kvs({"c" => 3})))
+T dbg line 102: (Full(Box(["a"])), Full(Box[1.5])) = (Full(Box(["a"])), Full(Box([1.5])))
+T dbg line 103: (Root(UserId(5)), Chief(UserId(6))) = (Root(UserId(5)), Chief(UserId(6)))
+T dbg line 104: Held.Outer(Inner(8)) = Outer(Inner(8))
+T dbg line 105: Team{lead: Root(UserId(1))} = Team{lead: Root(UserId(1)), spare: Outer(Inner(1))}
+T dbg line 107: all = [Outer(Inner(1)), Outer(Inner(2))]
+T dbg line 108: (Outer.option_from(Inner(50)), Smallest.option_from(Smaller(Small(20))), o == Outer(Inner(5))) = (None, None, True)
+T
+C TestValidatedOverValidated_LiteralsThatKeepBothRulesRun@f3e7b47c
+A run main.nomi
+E 0
+N 0
+H 249f7c5139c40a11ff13517224d6da552f3f2a239c0db6cfe1ce1172cfe1c714
+S -- main.nomi 507 --
+S import std::io
+S
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     io.inspect(B([1, 2]))
+S     io.inspect(B(A[1]))
+S     b: B = B([4])
+S     io.inspect(b)
+S     io.inspect(F([1, 2, 3, 4]))
+S     io.inspect(F(E[8]))
+S     io.inspect(B.option_from(A[]))
+S     io.inspect(B.option_from(A[5]))
+S end
+S
+S
+T B(A([1, 2]))
+T B(A([1]))
+T B(A([4]))
+T F(E([1, 2, 3, 4]))
+T F(E([8]))
+T None
+T Some(B(A([5])))
+T
+C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@6ce6a0f8
+A run main.nomi
+E 1
+N 0
+H a7d26658e1127b42ec4d5accdad2f5d09fcd76e9a21897dcd8be227e1c88cacd
+S -- main.nomi 300 --
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     dbg B(A[1, 2, 3])
+S end
+S
+S
+T --- stderr ---
+T error: this B literal breaks the rule of A: B wraps A, and its rule `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:22:11
+T    |
+T 22 |     dbg B(A[1, 2, 3])
+T    |           ^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `B.option_from(...)`, an `Option<B>`
+T
+C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@77455ee1
+A run main.nomi
+E 1
+N 0
+H 10f1f22806d261214707992ed1ae5c609b6582fc3e64b86a754a750a61ec36d1
+S -- main.nomi 305 --
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     dbg F([1, 2, 3, 4, 5])
+S end
+S
+S
+T --- stderr ---
+T error: this F literal breaks the rule of Short: F wraps E, which wraps Short, and its rule `fn xs -> List.length(xs) < 5` is false
+T   --> main.nomi:22:11
+T    |
+T 22 |     dbg F([1, 2, 3, 4, 5])
+T    |           ^^^^^^^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `F.option_from(...)`, an `Option<F>`
+T
+C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@932b683e
+A run main.nomi
+E 1
+N 0
+H e7d8fbf9d638a111b393d3ce472233ef468326814a0ad740c80aab759d725480
+S -- main.nomi 292 --
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     dbg F([])
+S end
+S
+S
+T --- stderr ---
+T error: this F literal breaks the rule of E: F wraps E, and its rule `fn xs -> List.length(xs) > 0` is false
+T   --> main.nomi:22:11
+T    |
+T 22 |     dbg F([])
+T    |           ^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `F.option_from(...)`, an `Option<F>`
+T
+C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@aae13058
+A run main.nomi
+E 1
+N 0
+H baefb12b3bdaf49755c12c63a6c5ffb935501a0185f6d26ba1f857ed53124dad
+S -- main.nomi 292 --
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     dbg B([])
+S end
+S
+S
+T --- stderr ---
+T error: this B literal breaks its rule: `fn a -> a != A[]` is false
+T   --> main.nomi:22:11
+T    |
+T 22 |     dbg B([])
+T    |           ^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `B.option_from(...)`, an `Option<B>`
+T
+C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@abd07ae4
+A run main.nomi
+E 1
+N 0
+H b7a720c93e3ace64beab868b0babc971e46f1d5f15c2a79708711c85ed00d16f
+S -- main.nomi 293 --
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     dbg F([7])
+S end
+S
+S
+T --- stderr ---
+T error: this F literal breaks its rule: `fn e -> e != E[7]` is false
+T   --> main.nomi:22:11
+T    |
+T 22 |     dbg F([7])
+T    |           ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `F.option_from(...)`, an `Option<F>`
+T
+C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@ac5ea1c0
+A run main.nomi
+E 1
+N 0
+H 6a1a483a3bc23c0bc41cb8024da259272ba0fd39533d9f13384e3856bb29909a
+S -- main.nomi 299 --
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     dbg B([1, 2, 3])
+S end
+S
+S
+T --- stderr ---
+T error: this B literal breaks the rule of A: B wraps A, and its rule `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:22:11
+T    |
+T 22 |     dbg B([1, 2, 3])
+T    |           ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `B.option_from(...)`, an `Option<B>`
+T
+C TestValidatedOverValidated_NoLiteralBuildsOneThatBreaksARule@ea2da21a
+A run main.nomi
+E 1
+N 0
+H be37bf184a0b7175490ec1d3505e10ea9124be9e1b5f086044f853673e9dc917
+S -- main.nomi 293 --
+S type A List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B A
+S     when fn a -> a != A[]
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type E Short
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S type F E
+S     when fn e -> e != E[7]
+S end
+S
+S fn main()
+S     dbg B(A[])
+S end
+S
+S
+T --- stderr ---
+T error: this B literal breaks its rule: `fn a -> a != A[]` is false
+T   --> main.nomi:22:11
+T    |
+T 22 |     dbg B(A[])
+T    |           ^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `B.option_from(...)`, an `Option<B>`
+T

@@ -1,0 +1,709 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 32
+declared-cases 0
+failing 0
+C TestSubtests_AdmittedForms@1d243fe8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 252 --
+S test "t"
+S     rows: List<Result<Int, Int>> = [Ok(1), Err(1)]
+S     subtests rows, Ok(n) or Err(n), "same"
+S         assert n == 1
+S     end
+S     subtests [1, 2], n, [n] |> Iter.map(fn m -> Int.to_string(m)) |> String.join(", ")
+S         assert n > 0
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@36e9b51f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 292 --
+S import std::assertions.AssertionFailure
+S
+S fn check_row(line: String, want: Bool) -> Result<Unit, AssertionFailure>
+S     assert (line == String.reverse(line)) == want
+S     Ok(Unit)
+S end
+S
+S test "t"
+S     subtests [("abba", True), ("abc", False)], (line, want)
+S         check_row(line, want)
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@555f321a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 106 --
+S fn subtests(n: Int) -> Int
+S     n
+S end
+S
+S test "t"
+S     subtests = [subtests(1)]
+S     assert subtests == [1]
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@56943c66
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 392 --
+S import std::assertions.AssertionFailure
+S
+S fn positive(n: Int) -> Result<Unit, AssertionFailure>
+S     assert n > 0
+S     Ok(Unit)
+S end
+S
+S test "t"
+S     subtests [1, 2], n
+S         if n > 1 then
+S             positive(n)
+S         else
+S             positive(n + 1)
+S         end
+S     end
+S     subtests [1, 2], n
+S         case n
+S             1 -> positive(n)
+S             _ -> positive(n - 1)
+S         end
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@6382e550
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 348 --
+S test "t"
+S     subtests 1..3, n
+S         assert n > 0
+S     end
+S     subtests Set[1, 2], n
+S         assert n > 0
+S     end
+S     subtests Vector[1, 2], n
+S         assert n > 0
+S     end
+S     subtests {"a" => 1}, (k, v)
+S         assert k == "a" and v == 1
+S     end
+S     subtests [1, 2] |> Iter.map(fn n -> n * 2), n
+S         assert Int.remainder(n, 2) == 0
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@644c4a0a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 202 --
+S test "t"
+S     cases = [("leap", 2000, True), ("common", 1900, False)]
+S     subtests cases, (description, year, expected), description
+S         assert (Int.remainder(year, 400) == 0) == expected
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@6a0178ef
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 159 --
+S import std::assertions.AssertionFailure
+S
+S fn f(xs: List<Int>) -> Result<Unit, AssertionFailure>
+S     subtests xs, x
+S         assert x > 0
+S     end
+S     Ok(Unit)
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@743da195
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 100 --
+S test "t"
+S     subtests [("a", 1), ("bb", 2)], (s, n)
+S         assert String.length(s) == n
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@85cad387
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S test "t"
+S     prefix = "sum"
+S     subtests [(1, 2, 3)], (a, b, sum), "${prefix}: ${a} + ${b}"
+S         assert a + b == sum
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@c837f5f3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 451 --
+S test "t"
+S     cases = [("leap", 2000, True)]
+S     subtests cases, (_, year, expected)
+S         assert (Int.remainder(year, 400) == 0) == expected
+S     end
+S     subtests cases, (_description, year, expected)
+S         assert (Int.remainder(year, 400) == 0) == expected
+S     end
+S     subtests cases, (description, _, expected), description
+S         assert expected
+S     end
+S     subtests cases, (_description, year, _), "${year}"
+S         assert year > 0
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@d7e50242
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 282 --
+S test "t"
+S     subtests [[1, 2]], xs
+S         first = Iter.loop(fn ->
+S             break
+S         end)
+S         assert first == Unit
+S         assert Iter.all_match?(xs, fn x ->
+S             if x > 5 then
+S                 return False
+S             end
+S             True
+S         end)
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_AdmittedForms@fdbfb074
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 192 --
+S group "g"
+S     test "t"
+S         subtests [1, 2], n
+S             if n > 1 then
+S                 assert n == 2
+S             else
+S                 refute n == 2
+S             end
+S         end
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSubtests_RejectedPlacementsAndExits@362b27cc
+A check main.nomi
+E 1
+N 0
+H de88894ce0a1f2f274ac8389653ba0fd0fe69871a9fa46a77bde29576c3e8e56
+S -- main.nomi 79 --
+S import std::io
+S
+S test "t"
+S     subtests [1, 2], n
+S         io.print(n)
+S     end
+S end
+S
+T --- stderr ---
+T error: `subtests` body must contain an assert or refute, or end each row with a Result<_, AssertionFailure>
+T  --> main.nomi:4:5
+T   |
+T 4 |     subtests [1, 2], n
+T   |     ^^^^^^^^
+T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
+T
+C TestSubtests_RejectedPlacementsAndExits@394f9f34
+A check main.nomi
+E 1
+N 0
+H 2edea57d707a5896a14ee14df5d4391c1c61e20a8c22e7e997cef2f2cdd3c1f0
+S -- main.nomi 121 --
+S test "t"
+S     f = fn ->
+S         subtests [1], x
+S             assert x > 0
+S         end
+S     end
+S     _ = f
+S     assert True
+S end
+S
+T --- stderr ---
+T error: `subtests` inside a lambda becomes the lambda's return value instead of failing the test, and the caller discards it — move it out of the lambda, or have the lambda return what you want to assert about
+T  --> main.nomi:3:9
+T   |
+T 3 |         subtests [1], x
+T   |         ^^^^^^^^
+T
+C TestSubtests_RejectedPlacementsAndExits@4a70bec0
+A check main.nomi
+E 1
+N 0
+H f0dbe42971bfde488b2506af74776e22a7fc85a23768e693493d37f45e160a6d
+S -- main.nomi 116 --
+S test "t"
+S     subtests [1, 2], n, (begin
+S         assert n > 0
+S         "row"
+S     end)
+S         assert n > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `assert` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs
+T  --> main.nomi:3:9
+T   |
+T 3 |         assert n > 0
+T   |         ^^^^^^
+T   = help: move the `assert` into a function that returns a Result
+T
+C TestSubtests_RejectedPlacementsAndExits@65090de3
+A check main.nomi
+E 1
+N 0
+H 750a232fa6d8d976e7f53ecd5b220c7e36d237858907ac3e0cd0051678d58d14
+S -- main.nomi 85 --
+S test "t"
+S     subtests [Some(1)], m
+S         n = try m
+S         assert n > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `try` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to
+T  --> main.nomi:3:13
+T   |
+T 3 |         n = try m
+T   |             ^^^
+T   = help: assert the shape instead: `assert Ok(value) = expr` binds value or fails the row
+T
+C TestSubtests_RejectedPlacementsAndExits@74d60bda
+A check main.nomi
+E 1
+N 0
+H 9000d458c06b22f95a20ba7fb8cd6aebd6fb8a89ec6f121a5bfc535c527ff297
+S -- main.nomi 73 --
+S once n = begin
+S     subtests [1], x
+S         assert x > 0
+S     end
+S     1
+S end
+S
+T --- stderr ---
+T error: `subtests` cannot be used in the initializer of `once n`: a `once` has no function to return from
+T  --> main.nomi:2:5
+T   |
+T 2 |     subtests [1], x
+T   |     ^^^^^^^^
+T   = help: move the `subtests` into a function that returns a Result
+T
+C TestSubtests_RejectedPlacementsAndExits@7a8f1fb0
+A check main.nomi
+E 1
+N 0
+H 04b10acec40faf494bc3d9551e061dd40bc3dea54d28bd364e8070ed931db683
+S -- main.nomi 59 --
+S test "t"
+S     subtests 5, x
+S         assert x > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `subtests` runs its body once per element of what it is given, which must be something `Iter` accepts, such as a List, a Range or an Iter; got Int
+T  --> main.nomi:2:14
+T   |
+T 2 |     subtests 5, x
+T   |              ^
+T
+C TestSubtests_RejectedPlacementsAndExits@89718048
+A check main.nomi
+E 1
+N 0
+H f4e8fefb406683c8642faadab2a17c5e3af0f2dc237f20ebfe164b80d03d18f4
+S -- main.nomi 117 --
+S test "t"
+S     subtests [1, 2], x
+S         if x == 1 then
+S             break
+S         end
+S         assert x > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `break` cannot be used in a `subtests` body: every row runs, in order
+T  --> main.nomi:4:13
+T   |
+T 4 |             break
+T   |             ^^^^^
+T   = help: choose the rows before the statement, as in `subtests rows |> Iter.filter(keep), row`
+T
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:4:13
+T   |
+T 4 |             break
+T   |             ^^^^^
+T
+C TestSubtests_RejectedPlacementsAndExits@8ea4efa0
+A check main.nomi
+E 1
+N 0
+H 18a3d99cb035462634389b0af5b2e6bd5351ae0090e57a851ca7ae6443400919
+S -- main.nomi 84 --
+S fn f(xs: List<Int>) -> Int
+S     subtests xs, x
+S         assert x > 0
+S     end
+S     1
+S end
+S
+T --- stderr ---
+T error: `subtests` can return AssertionFailure, but the enclosing function returns Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     subtests xs, x
+T   |     ^^^^^^^^
+T
+C TestSubtests_RejectedPlacementsAndExits@951edf2d
+A check main.nomi
+E 1
+N 0
+H 3439e006cd7f3654ea4054fb41ee4e06b1259a7dceace769e062ee2443564f92
+S -- main.nomi 73 --
+S test "t"
+S     subtests [Some(1)], Some(n)
+S         assert n > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: a `subtests` pattern must match every row; bind it with a name or an irrefutable pattern and match it in the body
+T  --> main.nomi:2:25
+T   |
+T 2 |     subtests [Some(1)], Some(n)
+T   |                         ^^^^
+T
+C TestSubtests_RejectedPlacementsAndExits@97364b2d
+A check main.nomi
+E 1
+N 0
+H 3e490039bb6d6d967b6175a29a93f68ea9617ed7fa8998985238d659a712c366
+S -- main.nomi 115 --
+S fn parse(n: Int) -> Result<Int, String>
+S     Ok(n)
+S end
+S
+S test "t"
+S     subtests [1, 2], n
+S         parse(n)
+S     end
+S end
+S
+T --- stderr ---
+T error: `subtests` body must contain an assert or refute, or end each row with a Result<_, AssertionFailure>
+T  --> main.nomi:6:5
+T   |
+T 6 |     subtests [1, 2], n
+T   |     ^^^^^^^^
+T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
+T
+C TestSubtests_RejectedPlacementsAndExits@a47fbfbe
+A check main.nomi
+E 1
+N 0
+H e82978eecaf4379dedf7dca7303318333c2dd0b6f89dc310f2e68e45aba0df2a
+S -- main.nomi 118 --
+S test "t"
+S     subtests [1, 2], x
+S         if x == 1 then
+S             return
+S         end
+S         assert x > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `return` cannot be used in a `subtests` body: a row is not a function, and each row runs to its end
+T  --> main.nomi:4:13
+T   |
+T 4 |             return
+T   |             ^^^^^^
+T   = help: end the row with its last statement, or put what follows in an `if` or `case` arm
+T
+C TestSubtests_RejectedPlacementsAndExits@a6de1c44
+A check main.nomi
+E 1
+N 0
+H 511f4d002de1a49984d1b0f6a951f00e2b0da2455a47a0238ade373023e4e4b7
+S -- main.nomi 141 --
+S fn label(n: Int) -> Result<String, String>
+S     Ok("${n}")
+S end
+S
+S test "t"
+S     subtests [1, 2], n, try label(n)
+S         assert n > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `try` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs
+T  --> main.nomi:6:25
+T   |
+T 6 |     subtests [1, 2], n, try label(n)
+T   |                         ^^^
+T   = help: handle the Result or Option inside the name with `case`, or compute the name in a function
+T
+C TestSubtests_RejectedPlacementsAndExits@c6f63210
+A check main.nomi
+E 1
+N 0
+H 03f577aa5e1d1d39d7eef4ad34afa481374d9dbeb6031cefa69efd8f9f32b8bb
+S -- main.nomi 101 --
+S test "t"
+S     subtests [1], x
+S         subtests [2], y
+S             assert x < y
+S         end
+S     end
+S end
+S
+T --- stderr ---
+T error: `subtests` cannot be written inside another `subtests` body: each row of the outer statement is one case
+T  --> main.nomi:3:9
+T   |
+T 3 |         subtests [2], y
+T   |         ^^^^^^^^
+T   = help: combine the two row lists into one, as in `subtests pairs, (a, b)`, or write the inner rows as a test of their own
+T
+T error: `subtests` body must contain an assert or refute, or end each row with a Result<_, AssertionFailure>
+T  --> main.nomi:2:5
+T   |
+T 2 |     subtests [1], x
+T   |     ^^^^^^^^
+T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
+T
+C TestSubtests_RejectedPlacementsAndExits@ce43ec8f
+A check main.nomi
+E 1
+N 0
+H 5da73ddceac8751d904e2bbc2b806a2414915535b8f372d9ad417e7d051263bc
+S -- main.nomi 83 --
+S test "t"
+S     subtests [1, 2], n
+S         f = fn m -> m > n
+S         _ = f
+S     end
+S end
+S
+T --- stderr ---
+T error: cannot infer type for parameter m
+T  --> main.nomi:3:16
+T   |
+T 3 |         f = fn m -> m > n
+T   |                ^
+T   = help: annotate the parameter with its type, as in `fn m: T -> ...`; a later use of the lambda does not give it one
+T
+T error: `subtests` body must contain an assert or refute, or end each row with a Result<_, AssertionFailure>
+T  --> main.nomi:2:5
+T   |
+T 2 |     subtests [1, 2], n
+T   |     ^^^^^^^^
+T   = help: assert something about each row, or end the body with a call that returns Result<_, AssertionFailure>, as a helper that asserts does
+T
+C TestSubtests_RejectedPlacementsAndExits@d814a629
+A check main.nomi
+E 1
+N 0
+H dd6eb302cdcb09df97b92eba9f80cc1be99cdcf6de1d05a555ad72e00ebd34d1
+S -- main.nomi 62 --
+S fn main()
+S     subtests [1], x
+S         assert x > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `subtests` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     subtests [1], x
+T   |     ^^^^^^^^
+T
+C TestSubtests_RejectedPlacementsAndExits@d9fef4f4
+A check main.nomi
+E 1
+N 0
+H 84810e5084a1599cd0dd9d7083d293e4646e909d4c24fe4717624b8ad9f8eb0c
+S -- main.nomi 155 --
+S group "g"
+S     setup begin
+S         subtests [1], x
+S             assert x > 0
+S         end
+S         1
+S     end
+S
+S     test "t", n
+S         assert n == 1
+S     end
+S end
+S
+T --- stderr ---
+T error: `subtests` cannot be used in a `setup`: a setup builds the value each test binds
+T  --> main.nomi:3:9
+T   |
+T 3 |         subtests [1], x
+T   |         ^^^^^^^^
+T   = help: move the rows into a test of the group
+T
+C TestSubtests_RejectedPlacementsAndExits@dc95cf29
+A check main.nomi
+E 1
+N 0
+H 519f4d2b43cb7f762744f4e1c61bbd6370e4ce52a20becea8cef16c68363ac4d
+S -- main.nomi 120 --
+S test "t"
+S     subtests [1, 2], x
+S         if x == 1 then
+S             continue
+S         end
+S         assert x > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `continue` cannot be used in a `subtests` body: every row runs, in order
+T  --> main.nomi:4:13
+T   |
+T 4 |             continue
+T   |             ^^^^^^^^
+T   = help: choose the rows before the statement, as in `subtests rows |> Iter.filter(keep), row`
+T
+T error: 'continue' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:4:13
+T   |
+T 4 |             continue
+T   |             ^^^^^^^^
+T
+C TestSubtests_RejectedPlacementsAndExits@e6210f67
+A check main.nomi
+E 1
+N 0
+H b4c5ab4da2ea8ee67739a4afbcd95c75753062d5bb53186af7c8acb84efba3ed
+S -- main.nomi 99 --
+S test "t"
+S     subtests [1, 2], n, if n > 1 then return else "small"
+S         assert n > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: `return` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs
+T  --> main.nomi:2:39
+T   |
+T 2 |     subtests [1, 2], n, if n > 1 then return else "small"
+T   |                                       ^^^^^^
+T   = help: give each branch of an `if` or `case` its own value instead of exiting
+T
+C TestSubtests_RejectedPlacementsAndExits@ebc890c3
+A check main.nomi
+E 1
+N 0
+H 5a398f0a91a26de5e5c18f285150c93539411957a0324b61184a4414c41f265c
+S -- main.nomi 67 --
+S test "t"
+S     subtests [1, 2], n, n
+S         assert n > 0
+S     end
+S end
+S
+T --- stderr ---
+T error: the name of a `subtests` row must be a String, got Int
+T  --> main.nomi:2:25
+T   |
+T 2 |     subtests [1, 2], n, n
+T   |                         ^
+T   = help: build a String from the row's values, as in `"${input}"`
+T
+C TestSubtests_RejectedPlacementsAndExits@fe0a2ccc
+A check main.nomi
+E 1
+N 0
+H 33638f306624785b62db03e83980a0171321b37f668878f343d84d0f284aeba4
+S -- main.nomi 61 --
+S test "t"
+S     subtests [], x
+S         assert x == 1
+S     end
+S end
+S
+T --- stderr ---
+T error: the type of the rows of `subtests` is not determined: List<_>
+T  --> main.nomi:2:14
+T   |
+T 2 |     subtests [], x
+T   |              ^^
+T   = help: give the rows a type, as in `rows: List<Int> = []`
+T

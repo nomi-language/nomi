@@ -1,0 +1,83 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRLoop_DestructuredState@d4e90f63
+A run main.nomi
+E 0
+N 0
+H 109a8090f030a49d3564f5ce1db757f30b6a3752e7be505a1a91015c1ea4f934
+S -- main.nomi 1707 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Walk
+S     at: Point
+S     steps: Int
+S end
+S
+S fn factorial_loop(input: Int) -> Int
+S     (_, acc) = Iter.loop((input, 1), fn (n, acc): (Int, Int) ->
+S         if n <= 1 then break (n, acc)
+S         (n - 1, n * acc)
+S     end)
+S     acc
+S end
+S
+S fn main()
+S     io.inspect(factorial_loop(5))
+S     // A bare break answers the state.
+S     io.inspect(Iter.loop((0, 1), fn (a, b) ->
+S         if a > 20 then break
+S         (b, a + b)
+S     end))
+S     // Nested tuples, with a discarded part.
+S     io.inspect(Iter.loop(((0, 100), "x", 0), fn ((lo, hi), _, n) ->
+S         if hi - lo <= 1 then break ((lo, hi), "done", n)
+S         mid = (lo + hi) / 2
+S         if mid * mid > 50 then return ((lo, mid), "low", n + 1)
+S         ((mid, hi), "high", n + 1)
+S     end))
+S     // A named struct, and an anonymous pattern over it.
+S     io.inspect(Iter.loop(Point{x: 0, y: 10}, fn Point{x:, y:} ->
+S         if x >= y then break
+S         Point{x: x + 3, y: y - 1}
+S     end))
+S     io.inspect(Iter.loop(Point{x: 1, y: 1}, fn {x:, y:}: Point ->
+S         if x > 30 then break Point{x:, y: y + 100}
+S         Point{x: x * 2, y:}
+S     end))
+S     // A struct nested in a struct, with an as-pattern.
+S     io.inspect(Iter.loop(Walk{at: Point{x: 0, y: 0}, steps: 0}, fn Walk{at: Point{x:, y:} as here, steps:} ->
+S         case steps
+S             3 -> break
+S             _ -> Walk{at: Point{x: here.x + 1, y: y + x}, steps: steps + 1}
+S         end
+S     end))
+S     // In a lambda, with a continue-free body ending in a case.
+S     sum_to = fn limit: Int -> Iter.loop((0, 0), fn (i, total) ->
+S         case i > limit
+S             True -> break
+S             False -> (i + 1, total + i)
+S         end
+S     end)
+S     io.inspect(sum_to(4))
+S end
+S
+S
+T 120
+T (21, 34)
+T ((7, 8), "done", 7)
+T Point{x: 9, y: 7}
+T Point{x: 32, y: 101}
+T Walk{at: Point{x: 3, y: 3}, steps: 3}
+T (5, 10)
+T

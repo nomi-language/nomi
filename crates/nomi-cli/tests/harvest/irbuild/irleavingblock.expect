@@ -1,0 +1,409 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 7
+failing 0
+C TestIRLeavingBlock_Defer@c0a2255a
+A run main.nomi
+E 0
+N 0
+H 7144f52cddb45a382a44c3cca3152bf7e64cd1e468343e7f8307acffc23215de
+S -- main.nomi 451 --
+S import std::io
+S
+S fn deferred(n: Int) -> Int
+S     defer io.print("outer defer")
+S     _x = begin
+S         defer io.print("inner defer 1")
+S         defer io.print("inner defer 2")
+S         io.print("deferred")
+S         begin
+S             defer io.print("innermost defer")
+S             case n
+S                 0 -> return 1
+S                 _ -> return 2
+S             end
+S         end
+S     end
+S end
+S
+S fn main()
+S     io.inspect(deferred(0))
+S     io.inspect(deferred(1))
+S end
+S
+S
+T deferred
+T innermost defer
+T inner defer 2
+T inner defer 1
+T outer defer
+T 1
+T deferred
+T innermost defer
+T inner defer 2
+T inner defer 1
+T outer defer
+T 2
+T
+C TestIRLeavingBlock_LambdasAndLoops@301b3495
+A run main.nomi
+E 0
+N 0
+H 572db9dee8fa3de39846d5baeba2fea557cf9ec9111ad814c71744dc41ed8c3a
+S -- main.nomi 1224 --
+S import std::io
+S
+S fn lambda(n: Int) -> Int
+S     f = fn m: Int ->
+S         _x = begin
+S             io.print("lambda")
+S             case m
+S                 0 -> return 10
+S                 _ -> return 20
+S             end
+S         end
+S     end
+S     f(n)
+S end
+S
+S fn mapped(xs: List<Int>) -> List<Int>
+S     Iter.map(xs, fn x ->
+S         _y = begin
+S             io.print("map ${x}")
+S             case x
+S                 1 -> continue
+S                 3 -> break 30
+S                 _ -> return x * 10
+S             end
+S         end
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S fn filtered(xs: List<Int>) -> List<Int>
+S     Iter.filter(xs, fn x ->
+S         begin
+S             io.print("filter ${x}")
+S             if x == 2 then
+S                 continue
+S             else
+S                 if x > 3 then break True else return True
+S             end
+S         end
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S fn looped() -> Int
+S     Iter.loop(0, fn i ->
+S         _x = begin
+S             io.print("iteration ${i}")
+S             case i
+S                 2 -> break i * 100
+S                 _ -> return i + 1
+S             end
+S         end
+S     end)
+S end
+S
+S fn main()
+S     io.inspect(lambda(1))
+S     io.inspect(mapped([0, 1, 2, 3, 4]))
+S     io.inspect(filtered([1, 2, 3, 4, 5]))
+S     io.inspect(looped())
+S end
+S
+S
+T lambda
+T 20
+T map 0
+T map 1
+T map 2
+T map 3
+T [0, 20, 30]
+T filter 1
+T filter 2
+T filter 3
+T filter 4
+T [1, 3, 4]
+T iteration 0
+T iteration 1
+T iteration 2
+T 200
+T
+C TestIRLeavingBlock_Returns@d43157a9
+A run main.nomi
+E 0
+N 0
+H da53575d345890d992b768a82430e39ec53adb6b82ace3c76edd2b4342a4d46a
+S -- main.nomi 2091 --
+S import std::io
+S
+S struct P
+S     a: Int
+S     b: Int
+S end
+S
+S fn calls(x: Int) -> Int
+S     x
+S end
+S
+S fn bind(n: Int) -> Int
+S     _x = begin
+S         io.print("bind")
+S         case n
+S             0 -> return 1
+S             _ -> return 2
+S         end
+S     end
+S end
+S
+S fn bare_return(n: Int) -> Int
+S     _x = begin
+S         io.print("bare return")
+S         return n + 1
+S     end
+S end
+S
+S fn operand(n: Int) -> Int
+S     1 + begin
+S         io.print("operand")
+S         if n > 0 then return 3 else return 4
+S     end
+S end
+S
+S fn argument(n: Int) -> Int
+S     calls(begin
+S         io.print("argument")
+S         if n > 0 then return 5 else return 6
+S     end)
+S end
+S
+S fn field(n: Int) -> Int
+S     _p = P{a: 1, b: begin
+S         io.print("field")
+S         case n
+S             0 -> return 7
+S             _ -> return 8
+S         end
+S     end}
+S end
+S
+S fn item(n: Int) -> Int
+S     _xs = [calls(1), begin
+S         io.print("item")
+S         case n
+S             0 -> return 9
+S             _ -> return 10
+S         end
+S     end]
+S end
+S
+S fn nested(n: Int) -> Int
+S     _x = begin
+S         io.print("outer")
+S         _y = begin
+S             io.print("inner")
+S             case n
+S                 0 -> return 11
+S                 _ -> return 12
+S             end
+S         end
+S     end
+S end
+S
+S fn tail_block(n: Int) -> Int
+S     begin
+S         io.print("tail block")
+S         case n
+S             0 -> return 13
+S             _ -> return 14
+S         end
+S     end
+S end
+S
+S fn arms(n: Int) -> Int
+S     y = case n
+S         0 ->
+S             io.print("arm")
+S             _z = begin
+S                 io.print("arm block")
+S                 if n == 0 then return 15 else return 16
+S             end
+S         _ -> n
+S     end
+S     if y > 100 then
+S         begin
+S             io.print("if branch")
+S             _w = begin
+S                 return y + 1
+S             end
+S         end
+S     else
+S         y
+S     end
+S end
+S
+S fn main()
+S     io.inspect(bind(0))
+S     io.inspect(bind(1))
+S     io.inspect(bare_return(5))
+S     io.inspect(operand(1))
+S     io.inspect(argument(0))
+S     io.inspect(field(0))
+S     io.inspect(item(1))
+S     io.inspect(nested(0))
+S     io.inspect(tail_block(1))
+S     io.inspect(arms(0))
+S     io.inspect(arms(200))
+S     io.inspect(arms(3))
+S end
+S
+S
+T bind
+T 1
+T bind
+T 2
+T bare return
+T 6
+T operand
+T 3
+T argument
+T 6
+T field
+T 7
+T item
+T 10
+T outer
+T inner
+T 11
+T tail block
+T 14
+T arm
+T arm block
+T 15
+T if branch
+T 201
+T 3
+T
+C TestIRLeavingBlock_TestBodies@32773ec9
+A test --all --timeout 0 leaving_block_test.nomi
+E 0
+N 4
+H 5945ca96cdd42168a19813888898a157ae3697e4b98df6e30b05fcf8e8f6d3c5
+S -- leaving_block_test.nomi 830 --
+S import std::io
+S
+S test "a bound block that returns"
+S     assert 1 == 1
+S     n = 1
+S     _x = begin
+S         defer io.print("bound defer")
+S         io.print("bound block")
+S         case n
+S             0 -> return
+S             _ -> return
+S         end
+S     end
+S end
+S
+S test "a block statement whose binding returns"
+S     assert 1 == 1
+S     begin
+S         defer io.print("block defer")
+S         io.print("block")
+S         _y = if 1 > 0 then
+S             io.print("then")
+S             return
+S         else
+S             return
+S         end
+S     end
+S end
+S
+S test "a call argument block that returns"
+S     assert 1 == 1
+S     io.inspect(begin
+S         io.print("argument")
+S         return
+S     end)
+S end
+S
+S test "a bound case that returns"
+S     assert 1 == 1
+S     n = 0
+S     _x = case n
+S         0 ->
+S             io.print("arm")
+S             return
+S         _ -> return
+S     end
+S end
+S
+S
+T ok leaving_block_test.nomi :: a bound block that returns
+T   bound block
+T   bound defer
+T ok leaving_block_test.nomi :: a block statement whose binding returns
+T   block
+T   then
+T   block defer
+T ok leaving_block_test.nomi :: a call argument block that returns
+T   argument
+T ok leaving_block_test.nomi :: a bound case that returns
+T   arm
+T test result: ok. 4 passed, 0 failed
+T
+C TestIRLeavingBlock_TestStatementOperands@b559f199
+A test --all --timeout 0 leaving_operand_test.nomi
+E 0
+N 3
+H 71ece2fae84e7a37ce5b1c8087beceab3555b1830b3bb14b7194e4d8814a3873
+S -- leaving_operand_test.nomi 587 --
+S import std::io
+S
+S fn mark(n: Int) -> Int
+S     io.print("mark ${n}")
+S     n
+S end
+S
+S fn note(a: Int, b: Int) -> Unit
+S     io.print("note ${a} ${b}")
+S end
+S
+S fn pair(a: Int, b: Int) -> (Int, Int)
+S     (a, b)
+S end
+S
+S test "a dbg whose operand leaves"
+S     assert 1 == 1
+S     c = True
+S     io.print("dbg")
+S     dbg(if c then return else return)
+S end
+S
+S test "a defer whose argument leaves"
+S     assert 1 == 1
+S     c = True
+S     defer note(mark(1), if c then return else return)
+S end
+S
+S test "a destructure whose value leaves"
+S     assert 1 == 1
+S     c = True
+S     (_a, _b) = pair(mark(2), if c then return else return)
+S end
+S
+S
+T ok leaving_operand_test.nomi :: a dbg whose operand leaves
+T   dbg
+T ok leaving_operand_test.nomi :: a defer whose argument leaves
+T   mark 1
+T ok leaving_operand_test.nomi :: a destructure whose value leaves
+T   mark 2
+T test result: ok. 3 passed, 0 failed
+T

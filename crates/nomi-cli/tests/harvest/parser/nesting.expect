@@ -1,0 +1,1218 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestNesting_PastTheLimitIsAnError@007a4089
+A check main.nomi
+E 1
+N 0
+H 236a1f0bca0be53c85e9014cdd4dc675f061c461a3050663ca3793f51bb93704
+S -- main.nomi 6143 --
+S fn main()
+S   _x = if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then 1 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:3326
+T   |
+T 2 |   _x = if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then 1 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2
+T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              ^^^^
+T
+C TestNesting_PastTheLimitIsAnError@21bb3ce6
+A check main.nomi
+E 1
+N 0
+H 05bd348e6628d43e9dc9d5d8859644c4b75f33b303448c6a397fc6d8f9650734
+S -- main.nomi 1553 --
+S fn main()
+S   _x = {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:1032
+T   |
+T 2 |   _x = {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: {a: 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@21fbb6c0
+A check main.nomi
+E 1
+N 0
+H fdde43787bb914374eebcc4e2485bbcec0980a883722b68fc0d1784a6357e6e0
+S -- main.nomi 331 --
+S fn main()
+S   _x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
+S   todo
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:264
+T   |
+T 2 |   _x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
+T   |                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@239f5eda
+A check main.nomi
+E 1
+N 0
+H f02197fec4da443032193152d5009f53103df1e24e517fdfe6d05b0ab4b5828b
+S -- main.nomi 331 --
+S fn main()
+S   _x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+S   todo
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:264
+T   |
+T 2 |   _x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+T   |                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@3b6d363a
+A check main.nomi
+E 1
+N 0
+H c91b948e839784bb4d45209418514c8f8e66a5b86d8cadd01d230ca4f9e0edb2
+S -- main.nomi 2165 --
+S fn main()
+S   _x = {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{1 => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1}
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:264
+T   |
+T 2 |   _x = {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{1 => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1} => 1}
+T   |                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@3d4dc8f2
+A check main.nomi
+E 1
+N 0
+H b484d03a44474aa1c0dbbf8ca7232b1ff12ea760fafbb4ec8017a0dee8542612
+S -- main.nomi 1859 --
+S fn main()
+S   _x = fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> 1
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:1544
+T   |
+T 2 |   _x = fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> fn -> 1
+T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ^^
+T
+T error: unexpected `end`
+T  --> main.nomi:3:1
+T   |
+T 3 | end
+T   | ^^^
+T
+C TestNesting_PastTheLimitIsAnError@59d84e4a
+A check main.nomi
+E 1
+N 0
+H 82efa5b03d62514792f35bbf38cbb5682a36aae060b00ad497a012c2310c46b0
+S -- main.nomi 2167 --
+S fn main()
+S   {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => x}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}} = todo
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:3
+T   |
+T 2 |   {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => x}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}} = todo
+T   |   ^
+T
+C TestNesting_PastTheLimitIsAnError@a3a13a24
+A check main.nomi
+E 1
+N 0
+H 58318511a80c81fd4ea4f8ef6fb76b8cf6bdd611b72d31fa975a55d7beeeba72
+S -- main.nomi 329 --
+S fn main()
+S   _x = ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------1
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:264
+T   |
+T 2 |   _x = ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------1
+T   |                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@b28c1a9d
+A check main.nomi
+E 1
+N 0
+H 43afa14e8bf5a8a4bfaaed4e48ea8afe4772409f9c44a9562ebb7701b14ac1e4
+S -- main.nomi 635 --
+S fn main()
+S   _x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:264
+T   |
+T 2 |   _x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+T   |                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@c66910df
+A check main.nomi
+E 1
+N 0
+H e3100304720a43ecb906feba8d94c421a87b64947d76d3d2b771f75a4df13d21
+S -- main.nomi 1860 --
+S fn main()
+S   x = begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S
+S   todo
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T    --> main.nomi:258:1
+T     |
+T 258 | begin
+T     | ^^^^^
+T
+C TestNesting_PastTheLimitIsAnError@c6ec75b4
+A check main.nomi
+E 1
+N 0
+H 7eab5d137572d1c4511d5fc3ddd0a8bbbbad88c880c7124414c8fcf732a80cf7
+S -- main.nomi 1854 --
+S fn f(_x: List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<Int>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>) end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:1:1290
+T   |
+T 1 | fn f(_x: List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<List<Int>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>) end
+T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          ^^^^
+T
+C TestNesting_PastTheLimitIsAnError@d9e5baa2
+A check main.nomi
+E 1
+N 0
+H 5da2a60e309ed84837ed682f18ad3d5924d46d5397b6c8df566c74164e8aef72
+S -- main.nomi 635 --
+S fn main()
+S   _x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:264
+T   |
+T 2 |   _x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+T   |                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@dda23b35
+A check main.nomi
+E 1
+N 0
+H 0655d8b68a541829dfc4ef9f7861a5929c2092616a3e92f88ad2a89254fbf05c
+S -- main.nomi 1553 --
+S fn main()
+S   _x = "${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${1}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:776
+T   |
+T 2 |   _x = "${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${"${1}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
+T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ^
+T
+C TestNesting_PastTheLimitIsAnError@e9a13aef
+A check main.nomi
+E 1
+N 0
+H e3100304720a43ecb906feba8d94c421a87b64947d76d3d2b771f75a4df13d21
+S -- main.nomi 3083 --
+S fn main()
+S   _x = begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S begin
+S 1
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T    --> main.nomi:258:1
+T     |
+T 258 | begin
+T     | ^^^^^
+T
+C TestNesting_PastTheLimitIsAnError@f601c3fe
+A check main.nomi
+E 1
+N 0
+H e22e84e29339dc9ffa808b2a7d06c8460579370be570f4395027509310c06aa5
+S -- main.nomi 1558 --
+S fn main()
+S   ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((a, b, c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c) = todo
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:3
+T   |
+T 2 |   ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((a, b, c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c), c) = todo
+T   |   ^
+T
+C TestNesting_PastTheLimitIsAnError@fce42f13
+A check main.nomi
+E 1
+N 0
+H 6efa4091a9961131173f17ed9e176fbbea67ef1bc1d0eb4d270323e831b3d0a7
+S -- main.nomi 2165 --
+S fn main()
+S   _x = {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+S end
+S
+S
+T --- stderr ---
+T error: nesting deeper than 256 levels; move the inner part into a binding or a function
+T  --> main.nomi:2:1539
+T   |
+T 2 |   _x = {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => {1 => 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+T   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   ^
+T

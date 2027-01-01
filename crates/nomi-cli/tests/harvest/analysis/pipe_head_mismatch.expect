@@ -1,0 +1,703 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestPipeHeadMismatch_AMatchingStageIsAccepted@0e881c05
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 847 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   c = Celsius(1d)
+S   _ = c |> Celsius.to_fahrenheit() |> Display.to_string() |> String.pad_start(6)
+S   _ = "x" |> then fn x -> label(4, x)
+S   _ = "x" |> then fn x -> label(width: 4, text: x)
+S   _ = [1] |> Iter.map(fn x -> x + 1) |> Iter.to_list() |> total()
+S   _ = 3 |> Int.to_float() |> half()
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@07b1ca6b
+A check main.nomi
+E 1
+N 0
+H eed73de38d9f4ee781a2ab96be4331d3bb6b06e9cf69a8820579c0af39a69479
+S -- main.nomi 596 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   cel = Celsius(1d)
+S   _ = cel |> dec()
+S end
+S
+S
+T --- stderr ---
+T error: `dec` takes a Decimal as its first argument, but the pipe passes a Celsius
+T   --> main.nomi:41:14
+T    |
+T 41 |   _ = cel |> dec()
+T    |              ^^^
+T    = help: to get the Decimal inside, destructure the Celsius: `Celsius(inner) = cel`
+T    = note: the piped value is a Celsius: main.nomi:41:7
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@13998c45
+A check main.nomi
+E 1
+N 0
+H bc9d537a9ef9a0c18c664a34dddeaf2553b13f41cb16d12e2b0561f00bdea98d
+S -- main.nomi 633 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   c = Celsius(1d)
+S   _ = c |> Celsius.to_fahrenheit() |> String.pad_start(6)
+S end
+S
+S
+T --- stderr ---
+T error: `String.pad_start` takes a String as its first argument, but the pipe passes a Fahrenheit
+T   --> main.nomi:41:39
+T    |
+T 41 |   _ = c |> Celsius.to_fahrenheit() |> String.pad_start(6)
+T    |                                       ^^^^^^^^^^^^^^^^
+T    = help: Fahrenheit implements Display; add `|> Display.to_string()` before this stage
+T    = note: the piped value is a Fahrenheit: main.nomi:41:12
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@159618ab
+A check main.nomi
+E 1
+N 0
+H 9c2fd3116a34d38932ebbc17fa70c795419a6c3b8c8e5681f1c86b1babd2eb1b
+S -- main.nomi 621 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   res: Result<Int, String> = Ok(4)
+S   _ = res |> Int.to_string()
+S end
+S
+S
+T --- stderr ---
+T error: `Int.to_string` takes an Int as its first argument, but the pipe passes a Result<Int, String>
+T   --> main.nomi:41:14
+T    |
+T 41 |   _ = res |> Int.to_string()
+T    |              ^^^^^^^^^^^^^
+T    = help: a Result may be an Err; handle it before this stage: give a fallback with `|> Result.with_default(...)`, match it with `case`, or propagate it with `try` in a function that returns a Result
+T    = note: the piped value is a Result<Int, String>: main.nomi:41:7
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@2d1ae153
+A check main.nomi
+E 1
+N 0
+H f56661c639cc6d5ac7ad7557672f4dbac78419004c5cc81f0dab2ba485aeccf0
+S -- main.nomi 605 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = "4" |> String.to_int() |> Int.to_string()
+S end
+S
+S
+T --- stderr ---
+T error: `Int.to_string` takes an Int as its first argument, but the pipe passes an Option<Int>
+T   --> main.nomi:40:33
+T    |
+T 40 |   _ = "4" |> String.to_int() |> Int.to_string()
+T    |                                 ^^^^^^^^^^^^^
+T    = help: an Option may be None; handle it before this stage: give a fallback with `|> Option.with_default(...)`, match it with `case`, or propagate it with `try` in a function that returns an Option
+T    = note: the piped value is an Option<Int>: main.nomi:40:14
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@36a14131
+A check main.nomi
+E 1
+N 0
+H cb1b2285b80c618c981a2b4c9211c6eb8292a4a73b936a277522b6d87ef6d4d2
+S -- main.nomi 592 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = Plain{x: 1} |> String.trim()
+S end
+S
+S
+T --- stderr ---
+T error: `String.trim` takes a String as its first argument, but the pipe passes a Plain
+T   --> main.nomi:40:22
+T    |
+T 40 |   _ = Plain{x: 1} |> String.trim()
+T    |                      ^^^^^^^^^^^
+T    = note: the piped value is a Plain: main.nomi:40:7
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@3fdf0f71
+A check main.nomi
+E 1
+N 0
+H baa9f19c923355681d54f478916eb5d411c03984ce8f9ddbe2e2fea8fde1fca6
+S -- main.nomi 605 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = [1] |> Iter.map(fn x -> x + 1) |> first()
+S end
+S
+S
+T --- stderr ---
+T error: `first` takes a List<T> as its first argument, but the pipe passes an Iter<Int>
+T   --> main.nomi:40:41
+T    |
+T 40 |   _ = [1] |> Iter.map(fn x -> x + 1) |> first()
+T    |                                         ^^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T    = note: the piped value is an Iter<Int>: main.nomi:40:14
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@5d8e0d7a
+A check main.nomi
+E 1
+N 0
+H bf8eaccf8b0614f167d4bf325397e2d3b37d2136c5c2677daadc7f5732e44dd0
+S -- main.nomi 584 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = total([3]) |> half()
+S end
+S
+S
+T --- stderr ---
+T error: `half` takes a Float as its first argument, but the pipe passes an Int
+T   --> main.nomi:40:21
+T    |
+T 40 |   _ = total([3]) |> half()
+T    |                     ^^^^
+T    = help: convert the Int first with `|> Int.to_float()`
+T    = note: the piped value is an Int: main.nomi:40:7
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@77113ba4
+A check main.nomi
+E 1
+N 0
+H f17f4adf027a0ff2930122944602066aec4a6ef5b5a6cf64cfd4d2136fc0f941
+S -- main.nomi 605 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = [1] |> Iter.map(fn x -> x + 1) |> total()
+S end
+S
+S
+T --- stderr ---
+T error: `total` takes a List<Int> as its first argument, but the pipe passes an Iter<Int>
+T   --> main.nomi:40:41
+T    |
+T 40 |   _ = [1] |> Iter.map(fn x -> x + 1) |> total()
+T    |                                         ^^^^^
+T    = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T    = note: the piped value is an Iter<Int>: main.nomi:40:14
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@968a2205
+A check main.nomi
+E 1
+N 0
+H ba3ef4c4282cae286a8d63417af8f5f193dd281f8912be59148c4e26ae776b22
+S -- main.nomi 576 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = 3d |> half()
+S end
+S
+S
+T --- stderr ---
+T error: `half` takes a Float as its first argument, but the pipe passes a Decimal
+T   --> main.nomi:40:13
+T    |
+T 40 |   _ = 3d |> half()
+T    |             ^^^^
+T    = help: convert the Decimal first with `|> Decimal.to_float()`
+T    = note: the piped value is a Decimal: main.nomi:40:7
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@d8ea8c75
+A check main.nomi
+E 1
+N 0
+H 8958c19a1a9199021721a244e62e06abfbe710357beea5ebb160d1e1ce34594c
+S -- main.nomi 586 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = 1.5 |> Int.to_string()
+S end
+S
+S
+T --- stderr ---
+T error: `Int.to_string` takes an Int as its first argument, but the pipe passes a Float
+T   --> main.nomi:40:14
+T    |
+T 40 |   _ = 1.5 |> Int.to_string()
+T    |              ^^^^^^^^^^^^^
+T    = note: the piped value is a Float: main.nomi:40:7
+T
+C TestPipeHeadMismatch_IsReportedAtTheStage@f34bfc1a
+A check main.nomi
+E 1
+N 0
+H 3898fdb63fae3a6d1c6a203918ccd23bda590e47c0f68ab0cc34aa7908f66fb4
+S -- main.nomi 583 --
+S type Fahrenheit Decimal end
+S
+S impl Display for Fahrenheit
+S   fn to_string(Fahrenheit(n)) -> String
+S     "${n} F"
+S   end
+S end
+S
+S type Celsius Decimal
+S   fn to_fahrenheit(Celsius(n)) -> Fahrenheit
+S     Fahrenheit(n * 1.8d + 32d)
+S   end
+S end
+S
+S struct Plain
+S   x: Int
+S end
+S
+S fn half(x: Float) -> Float
+S   x / 2.0
+S end
+S
+S fn dec(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn label(width: NonNegativeInt, text: String) -> String
+S   String.pad_start(text, width)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S   Iter.count(xs)
+S end
+S
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = total([3]) |> dec()
+S end
+S
+S
+T --- stderr ---
+T error: `dec` takes a Decimal as its first argument, but the pipe passes an Int
+T   --> main.nomi:40:21
+T    |
+T 40 |   _ = total([3]) |> dec()
+T    |                     ^^^
+T    = help: convert the Int first with `|> Int.to_decimal()`
+T    = note: the piped value is an Int: main.nomi:40:7
+T

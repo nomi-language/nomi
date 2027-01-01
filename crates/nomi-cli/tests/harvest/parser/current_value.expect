@@ -1,0 +1,242 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestParseCurrentValue_NotAnOperand@0d2de7a8
+A check main.nomi
+E 1
+N 0
+H b9d2915c4554ed83d5099ebc687ad7ba3dce3029385196e09cea2328704c0281
+S -- main.nomi 3 --
+S ..5
+S
+T --- stderr ---
+T error: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0
+T  --> main.nomi:1:1
+T   |
+T 1 | ..5
+T   | ^^
+T
+C TestParseCurrentValue_NotAnOperand@eb33efa0
+A check main.nomi
+E 1
+N 0
+H 06775a107d809efd90ca772ee69bdf08a6c4635f31b4ed075ed326fbb38acbdc
+S -- main.nomi 6 --
+S f(..x)
+S
+T --- stderr ---
+T error: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0
+T  --> main.nomi:1:3
+T   |
+T 1 | f(..x)
+T   |   ^^
+T
+C TestParseCurrentValue_OnePerLiteral@597d498a
+A check main.nomi
+E 1
+N 0
+H 8ffb0ede32631bc8b2c9d563fa237f1be408dcc921733e1f1d7e3059c26718bd
+S -- main.nomi 17 --
+S Vector[.., 1, ..]
+S
+T --- stderr ---
+T error: list literal takes one bare `..`
+T  --> main.nomi:1:15
+T   |
+T 1 | Vector[.., 1, ..]
+T   |               ^^
+T
+C TestParseCurrentValue_OnePerLiteral@9fdf7bc1
+A check main.nomi
+E 1
+N 0
+H a80ac30ce351d3fbf92504ee16c81fd5e58b16123d0b0b880885835b93668dbf
+S -- main.nomi 18 --
+S {.., "a" => 1, ..}
+S
+T --- stderr ---
+T error: map literal takes one bare `..`
+T  --> main.nomi:1:16
+T   |
+T 1 | {.., "a" => 1, ..}
+T   |                ^^
+T
+C TestParseCurrentValue_OnePerLiteral@e3e7fed9
+A check main.nomi
+E 1
+N 0
+H c460141d33f33e339105c73d8f408b80d69c9c16465ac8a33be58eef13d3022e
+S -- main.nomi 11 --
+S [.., 1, ..]
+S
+T --- stderr ---
+T error: list literal takes one bare `..`
+T  --> main.nomi:1:9
+T   |
+T 1 | [.., 1, ..]
+T   |         ^^
+T
+C TestParseCurrentValue_OnlyFirstInStruct@801914b4
+A check main.nomi
+E 1
+N 0
+H 8f8a3424d33e75bc033e4a1fc867bff40cd2e68e67730063bce1d2113b639fff
+S -- main.nomi 10 --
+S {a: 1, ..}
+S
+T --- stderr ---
+T error: struct spread `..` must be the first element
+T  --> main.nomi:1:8
+T   |
+T 1 | {a: 1, ..}
+T   |        ^^
+T
+C TestParseDotDotOperand_IsAnError@00c1faad
+A check main.nomi
+E 1
+N 0
+H 64f5dc7f7d826dc23301597aec9651e3ac00d0572238f618800f950377e3326c
+S -- main.nomi 5 --
+S f(..)
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:3
+T   |
+T 1 | f(..)
+T   |   ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@0101418b
+A check main.nomi
+E 1
+N 0
+H 6a32286b27105dd3d1b8b2751892909a1948b7f3c64496ee13f06748225503e4
+S -- main.nomi 22 --
+S [.. |> List.reverse()]
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:2
+T   |
+T 1 | [.. |> List.reverse()]
+T   |  ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@39d14886
+A check main.nomi
+E 1
+N 0
+H cabe5ff4195d32e9bab4d25c318e2ccbea9859dfddbd1acca7f44fce2f72c66f
+S -- main.nomi 19 --
+S {..p, visits: ..-1}
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:15
+T   |
+T 1 | {..p, visits: ..-1}
+T   |               ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@5752cdca
+A check main.nomi
+E 1
+N 0
+H 222ff6eb595e23afe94ce78704f57d29605153798ff812925ea41867347761d9
+S -- main.nomi 12 --
+S {..p, n: ..}
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:10
+T   |
+T 1 | {..p, n: ..}
+T   |          ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@7d5cacdd
+A check main.nomi
+E 1
+N 0
+H 56a9ea4b08540685121890cb2eb49506b1d3961ac3cce7a8d76be23e313f3ea7
+S -- main.nomi 21 --
+S {..p, visits: .. + 1}
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:15
+T   |
+T 1 | {..p, visits: .. + 1}
+T   |               ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@93098e30
+A check main.nomi
+E 1
+N 0
+H 2a97d35b24821def3a8adcd780398cb1740c4bab730be338e8d45f36ed830274
+S -- main.nomi 20 --
+S {..m, "k" => .. + 1}
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:14
+T   |
+T 1 | {..m, "k" => .. + 1}
+T   |              ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@b0640150
+A check main.nomi
+E 1
+N 0
+H 2b7084a0c09c17e8d968facaf5a736cb47508362e1d415d47a6ca0c47ce14b99
+S -- main.nomi 10 --
+S x = .. + 1
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:5
+T   |
+T 1 | x = .. + 1
+T   |     ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@c6f16638
+A check main.nomi
+E 1
+N 0
+H 24cf100d736676f118c08fa3d2e7c7dddb0a5f0dfe4efd1bea45f84da27bf040
+S -- main.nomi 28 --
+S {..p, name: String.trim(..)}
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:25
+T   |
+T 1 | {..p, name: String.trim(..)}
+T   |                         ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T
+C TestParseDotDotOperand_IsAnError@f4670bc6
+A check main.nomi
+E 1
+N 0
+H 9f484c10a3c6c724f20790c790f157794806816367c5147f7a9e10386571c386
+S -- main.nomi 33 --
+S {..p, tags: .. |> List.reverse()}
+S
+T --- stderr ---
+T error: `..` is not a value: write `old` for the value this field holds
+T  --> main.nomi:1:13
+T   |
+T 1 | {..p, tags: .. |> List.reverse()}
+T   |             ^^
+T   = help: inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`
+T

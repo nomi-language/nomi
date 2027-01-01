@@ -1,0 +1,221 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRInherited_DbgDefaultOverANominalRuns@af4ffcb4
+A run main.nomi
+E 0
+N 0
+H e4bed12ca73d97c2d2a47f62ed99769659841335ba4de06fee1877176c67d01c
+S -- main.nomi 173 --
+S
+S interface Trace
+S     fn trace(value: self)
+S         _ = dbg value
+S     end
+S end
+S struct Point
+S     x: Int
+S end
+S impl Trace for Point end
+S fn main()
+S     Trace.trace(Point{x: 1})
+S end
+S
+S
+T dbg line 4: value = Point{x: 1}
+T
+C TestIRInherited_DefaultReadsARequiredFunction@7b98dc6f
+A run main.nomi
+E 0
+N 0
+H 9db8c8d17a59cbef1ab6f563a6225febf03f263611d2730e15d86841236b3af4
+S -- main.nomi 613 --
+S import std::io
+S
+S interface HasName
+S   fn name(value: self) -> String
+S
+S   // Default — reads the name through the required function.
+S   fn greet(value: self) -> String
+S     "Hello, ${name(value)}"
+S   end
+S end
+S
+S struct User
+S   name: String
+S   age: Int
+S end
+S
+S impl HasName for User
+S   fn name(user: User) -> String
+S       user.name
+S   end
+S end
+S
+S struct Pet
+S   name: String
+S   species: String
+S end
+S
+S impl HasName for Pet
+S   fn name(pet: Pet) -> String
+S       pet.name
+S   end
+S end
+S
+S fn main()
+S   alice = User{name: "Alice", age: 30}
+S   rex = Pet{name: "Rex", species: "Dog"}
+S   io.print(HasName.greet(alice))
+S   io.print(HasName.greet(rex))
+S end
+S
+S
+S
+T Hello, Alice
+T Hello, Rex
+T
+C TestIRInherited_Defaults@01f584af
+A run main.nomi
+E 0
+N 0
+H fbe745be4a94067d17d210df0a08151b1ee502231cb53e3eea3faf94bbb88d57
+S -- main.nomi 675 --
+S import std::io
+S
+S interface Formatted
+S   fn label(value: self) -> String
+S
+S   // Final default — overriding it is a compile error.
+S   fn shout(value: self) -> String
+S     "${label(value)}!"
+S   end
+S
+S   // Open default — implementors MAY override.
+S   open fn brief(value: self) -> String
+S     label(value)
+S   end
+S end
+S
+S struct User
+S   name: String
+S end
+S
+S impl Formatted for User
+S   fn label(u: User) -> String
+S     u.name
+S   end
+S
+S   // The open brief default permits this override.
+S   fn brief(u: User) -> String
+S     "user:${u.name}"
+S   end
+S end
+S
+S fn main()
+S   alice = User{name: "Alice"}
+S   io.print(Formatted.label(alice))
+S   io.print(Formatted.shout(alice))
+S   io.print(Formatted.brief(alice))
+S end
+S
+S
+S
+T Alice
+T Alice!
+T user:Alice
+T
+C TestIRInherited_SameOwnerAndLocalClosure@c3634cf8
+A run main.nomi
+E 0
+N 0
+H 146faefc7565974ff6bd100a2ff1cabde321a7d1be5e0bdf2fce98ed1cafabf5
+S -- main.nomi 337 --
+S import std::io
+S struct Number
+S     value: Int
+S
+S  fn read(n: Number) -> Int
+S      n.value
+S  end
+S  fn double(n: Number) -> Int
+S      read(n) + read(n)
+S  end
+S  fn local(n: Number) -> Int
+S      plus = fn v: Number -> v.value + 10
+S      plus(n)
+S  end
+S end
+S fn main()
+S  io.print(Number.double(Number{value: 3}))
+S  io.print(Number.local(Number{value: 3}))
+S end
+S
+S
+T 6
+T 13
+T
+C TestIRInherited_SpecializedDefaultsAndEffects@cce3daae
+A run main.nomi
+E 0
+N 0
+H e9439cd2d976ae5aded7dd61d58187fa99d2b95f148219d27b2af0f830d355be
+S -- main.nomi 842 --
+S import std::io
+S interface Label
+S  fn label(value: self) -> String
+S  fn format(prefix: String, value: self) -> String
+S      prefix + label(value)
+S  end
+S  open fn suffix(value: self) -> String
+S      label(value) + "!"
+S  end
+S end
+S struct Box<T>
+S     value: T
+S end
+S impl Label for Box<T>
+S  fn label(value: Box<T>) -> String
+S      _ = value
+S      "box"
+S  end
+S end
+S struct Named
+S     name: String
+S end
+S impl Label for Named
+S  fn label(value: Named) -> String
+S      value.name
+S  end
+S  fn suffix(value: Named) -> String
+S      "override " + value.name
+S  end
+S end
+S fn prefix() -> String
+S     io.print("prefix")
+S     "hello "
+S end
+S fn named() -> Named
+S     io.print("named")
+S     Named{name: "Nomi"}
+S end
+S fn main()
+S  io.print(Label.format(prefix(), named()))
+S  io.print(Label.suffix(Box{value: 1}))
+S  io.print(Label.suffix(Box{value: "text"}))
+S  io.print(Label.suffix(Named{name: "Nomi"}))
+S end
+S
+S
+T prefix
+T named
+T hello Nomi
+T box!
+T box!
+T override Nomi
+T

@@ -1,0 +1,112 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRStdOperator_LinkedFunctionRunsOnTheVM@0a1483fb
+A run main.nomi
+E 0
+N 0
+H d2023b270641e707b629bf133b89e963599532e3eb37698ed4c3218ed88fa905
+S -- main.nomi 276 --
+S import
+S   std::io
+S   std::duration.Duration
+S end
+S fn left(a: Duration) -> Duration
+S   io.print("operand")
+S   a
+S end
+S fn exercise(a: Duration, b: NonZeroInt) -> Duration
+S   left(
+S     a
+S   ) / b
+S end
+S fn main()
+S   exercise(Duration.nanoseconds(6), 3) |> Duration.as_nanos() |> io.print()
+S end
+S
+T operand
+T 2
+T
+C TestIRStdOperator_LinkedFunctionRunsOnTheVM@1163b697
+A run main.nomi
+E 0
+N 0
+H 818b5ccdb7375e6bac3ca44b1e7814618e247675900019d230d8a709d18ac7d1
+S -- main.nomi 297 --
+S import
+S   std::io
+S   std::duration.Duration
+S end
+S fn left(a: Duration) -> Duration
+S   io.print("operand")
+S   a
+S end
+S fn exercise(a: Duration, b: Duration) -> Duration
+S   left(
+S     a
+S   ) + b
+S end
+S fn main()
+S   exercise(Duration.nanoseconds(6), Duration.nanoseconds(21)) |> Duration.as_nanos() |> io.print()
+S end
+S
+T operand
+T 27
+T
+C TestIRStdOperator_LinkedFunctionRunsOnTheVM@1342b513
+A run main.nomi
+E 0
+N 0
+H af1f378ad628a5415f2b7afaac480bc78b1eabb76b73a8c7ed0fbf4944394d90
+S -- main.nomi 297 --
+S import
+S   std::io
+S   std::duration.Duration
+S end
+S fn left(a: Duration) -> Duration
+S   io.print("operand")
+S   a
+S end
+S fn exercise(a: Duration, b: Duration) -> Duration
+S   left(
+S     a
+S   ) - b
+S end
+S fn main()
+S   exercise(Duration.nanoseconds(6), Duration.nanoseconds(21)) |> Duration.as_nanos() |> io.print()
+S end
+S
+T operand
+T -15
+T
+C TestIRStdOperator_LinkedFunctionRunsOnTheVM@1a2d14ce
+A run main.nomi
+E 0
+N 0
+H f05353c1e4c382dae07cd9c74c27e9c80bc81bdfd70b32ce6286f7ee965ed9de
+S -- main.nomi 269 --
+S import
+S   std::io
+S   std::duration.Duration
+S end
+S fn left(a: Duration) -> Duration
+S   io.print("operand")
+S   a
+S end
+S fn exercise(a: Duration, b: Int) -> Duration
+S   left(
+S     a
+S   ) * b
+S end
+S fn main()
+S   exercise(Duration.nanoseconds(6), 3) |> Duration.as_nanos() |> io.print()
+S end
+S
+T operand
+T 18
+T

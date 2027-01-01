@@ -1,0 +1,1735 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 44
+declared-cases 0
+failing 0
+C TestCurrentValue_Admitted@2c54ce4e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 417 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   v = Vector[1]
+S   _a = Vector[2, ..v]
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@35e6b182
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 456 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Struct.update(updates: {address: {.., city: "NYC"}}, original: ada())
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@453a58e7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 431 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), address: {street: "s", city: "c"}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@458d9420
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 437 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Struct.update(ada(), {address: {.., city: "NYC"}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@462ee62d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 436 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), tags: ["x", ..], recent: Vector[.., 1]}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@4bb1d9bc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 458 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   m = {"a" => ada().address}
+S   _a = {..m, "b" => {.., street: "s", city: "x"}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@5fd0cb6a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 461 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Vector[..Vector[], 1]
+S   _b: Vector<Option<Int>> = Vector[..Vector[], None]
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@71e8fc4d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 453 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   v: Vector<Option<Int>> = Vector[None]
+S   _a = Vector[..v, Some(1), None]
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@7bfba4e3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 480 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   m = {"a" => {"b" => ada().address}}
+S   _a = {..m, "a" => {.., "b" => {.., street: "s", city: "x"}}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@8de7e06c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 439 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = ada() |> Struct.update({address: {.., city: "NYC"}})
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@98bbce48
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 417 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   v = Vector[1]
+S   _a = Vector[..v, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@bb63df98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 412 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Vector[..ada().recent, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_Admitted@daeac901
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 424 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), address: {.., city: "NYC"}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCurrentValue_ComputedPatchHoldsWholeValues@3a36192e
+A check main.nomi
+E 1
+N 0
+H 41079d8c20e51a7056b03164dbe88f136dc7846972d2c4e64716f7cd37038628
+S -- main.nomi 449 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   patch = {address: {city: "NYC"}}
+S   _a = Struct.update(ada(), patch)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Partial<Person>, got {address: {city: String}}
+T   --> main.nomi:25:29
+T    |
+T 25 |   _a = Struct.update(ada(), patch)
+T    |                             ^^^^^
+T
+C TestCurrentValue_Diagnostics@17699f12
+A check main.nomi
+E 1
+N 0
+H 8a66784d6eaa2afe5f2c624601cc935539647e3f088de77451289ea91403efa0
+S -- main.nomi 414 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   v = Vector[1]
+S   _a = Vector[..v]
+S end
+S
+S
+T --- stderr ---
+T error: a vector spread with no elements is its base value; write `v`
+T   --> main.nomi:25:15
+T    |
+T 25 |   _a = Vector[..v]
+T    |               ^^^
+T
+C TestCurrentValue_Diagnostics@178b768d
+A check main.nomi
+E 1
+N 0
+H ac9f023e4ed166770a037e41e068a94522053df8df0dd8c781ba935659ec78c3
+S -- main.nomi 402 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {.., name: "x"}
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:24:9
+T    |
+T 24 |   _a = {.., name: "x"}
+T    |         ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@185dfcda
+A check main.nomi
+E 1
+N 0
+H a568114af66d02bd4d708ce0f9a044147edef61b73e1d981615f6598f5f40824
+S -- main.nomi 419 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   v = Vector[1]
+S   _a = Vector[..v, "x"]
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:25:20
+T    |
+T 25 |   _a = Vector[..v, "x"]
+T    |                    ^^^
+T
+C TestCurrentValue_Diagnostics@19fa5b3b
+A check main.nomi
+E 1
+N 0
+H 046c51bfeaf5c1aac4868596f6aef259e57647b59205a1483c5489590fc6d33e
+S -- main.nomi 408 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   s = Set[1]
+S   _a = Set[..s]
+S end
+S
+S
+T --- stderr ---
+T error: a set spread with no elements is its base value; write `s`
+T   --> main.nomi:25:12
+T    |
+T 25 |   _a = Set[..s]
+T    |            ^^^
+T
+C TestCurrentValue_Diagnostics@22c5000e
+A check main.nomi
+E 1
+N 0
+H 138912e72a9575d95846a18a48cde340a64fcd2dbc765fdd00a94d7530a2783c
+S -- main.nomi 400 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Vector[.., 1]
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:24:15
+T    |
+T 24 |   _a = Vector[.., 1]
+T    |               ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@23ee197b
+A check main.nomi
+E 1
+N 0
+H 5b7f8f7c67f2d2e859c0c234785f1686ea4361876289fd6ab31acef230aab6fc
+S -- main.nomi 409 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Vector[..ada().recent]
+S end
+S
+S
+T --- stderr ---
+T error: a vector spread with no elements is its base value; write the value itself
+T   --> main.nomi:24:15
+T    |
+T 24 |   _a = Vector[..ada().recent]
+T    |               ^^^^^^^^^^^^^^
+T
+C TestCurrentValue_Diagnostics@2889578b
+A check main.nomi
+E 1
+N 0
+H 1c921b21185c4908b5555b87c9f50d859cbd651ba8f99dfa1183c6d4dec6ba43
+S -- main.nomi 397 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Set[.., 1]
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:24:12
+T    |
+T 24 |   _a = Set[.., 1]
+T    |            ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@3244afd9
+A check main.nomi
+E 1
+N 0
+H 1cd09d004b3e0516c58aef9ca2d793cce68ed69d366324720d0aa38d5133b623
+S -- main.nomi 394 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = [1, ..]
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:24:12
+T    |
+T 24 |   _a = [1, ..]
+T    |            ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@343bd7c1
+A check main.nomi
+E 1
+N 0
+H 57baee37a0c61b8795b6d3e17c238f8eaa3d795acf9c184d38664a2860815e04
+S -- main.nomi 404 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = [{.., name: "x"}]
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:24:10
+T    |
+T 24 |   _a = [{.., name: "x"}]
+T    |          ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@43b38073
+A check main.nomi
+E 1
+N 0
+H a2dbcda559ece99d4cad8bcca38f4e9ec3301b481ba5571b15840bf67c36bf52
+S -- main.nomi 419 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), tags: Vector[.., "x"]}
+S end
+S
+S
+T --- stderr ---
+T error: vector spread `..` requires a vector, got List<String>
+T   --> main.nomi:24:31
+T    |
+T 24 |   _a = {..ada(), tags: Vector[.., "x"]}
+T    |                               ^^
+T
+C TestCurrentValue_Diagnostics@477bf889
+A check main.nomi
+E 1
+N 0
+H 5aa96c8e7acd7520de0eed72b83b0c73189b770dec43c0226c6b1b11344d3c36
+S -- main.nomi 420 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Vector[..Vector[1], ..ada().tags]
+S end
+S
+S
+T --- stderr ---
+T error: vector spread element type mismatch: expected Int, got String
+T   --> main.nomi:24:28
+T    |
+T 24 |   _a = Vector[..Vector[1], ..ada().tags]
+T    |                            ^^^^^^^^^^^^
+T
+C TestCurrentValue_Diagnostics@59181906
+A check main.nomi
+E 1
+N 0
+H 6a0e6afa60c7f787f9f8478a50dca3246f79550a484e9b5ed2ff1c11ad251c37
+S -- main.nomi 426 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   m = {"a" => [1]}
+S   _a = m + {.., "a" => [2]}
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:25:13
+T    |
+T 25 |   _a = m + {.., "a" => [2]}
+T    |             ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@6023223d
+A check main.nomi
+E 1
+N 0
+H c0ac37f18e1d61221ee40a828e8e34cbd967cff0ed1719a152ac6a8fa9baa7af
+S -- main.nomi 421 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), recent: Vector[.., "x"]}
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:24:37
+T    |
+T 24 |   _a = {..ada(), recent: Vector[.., "x"]}
+T    |                                     ^^^
+T
+C TestCurrentValue_Diagnostics@63a2b908
+A check main.nomi
+E 1
+N 0
+H 1e98c7014fe167529a7bd8fb61cccde2ee1e52c55d6edd854fdad428603a36ec
+S -- main.nomi 409 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   n = 1
+S   _a = Vector[2, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: vector spread `..` requires an Iter of the vector's elements, got Int
+T   --> main.nomi:25:18
+T    |
+T 25 |   _a = Vector[2, ..n]
+T    |                  ^^^
+T
+C TestCurrentValue_Diagnostics@7e686925
+A check main.nomi
+E 1
+N 0
+H 2b762be4a0eb8e82da39097008e20c1c0281ee850269f73818aef218a965cb71
+S -- main.nomi 408 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), tags: [..]}
+S end
+S
+S
+T --- stderr ---
+T error: an update with nothing after `..` changes nothing; leave this field or key out
+T   --> main.nomi:24:25
+T    |
+T 24 |   _a = {..ada(), tags: [..]}
+T    |                         ^^
+T
+C TestCurrentValue_Diagnostics@8ad1dd2c
+A check main.nomi
+E 1
+N 0
+H 6be0e50bd5172ee4a9eb73d8c735e0159caf1918c82835ca191039d4bb0d8606
+S -- main.nomi 433 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Struct.update(ada(), {address: {city: "NYC"}})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'street' of Address
+T   --> main.nomi:24:39
+T    |
+T 24 |   _a = Struct.update(ada(), {address: {city: "NYC"}})
+T    |                                       ^
+T    = help: a brace without `..` is a whole new Address; to change only the fields written, write `{.., city: "NYC"}`
+T
+C TestCurrentValue_Diagnostics@8c7b4a65
+A check main.nomi
+E 1
+N 0
+H 5f9d2e82845a0ea3954c35be8b5419135692b30d45509e918e02c178d77606b9
+S -- main.nomi 400 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Set[..1, "x"]
+S end
+S
+S
+T --- stderr ---
+T error: set spread `..` requires an Iter of the set's elements, got Int
+T   --> main.nomi:24:12
+T    |
+T 24 |   _a = Set[..1, "x"]
+T    |            ^^^
+T
+C TestCurrentValue_Diagnostics@97a09589
+A check main.nomi
+E 1
+N 0
+H dbb4514eb97412189f924e0b1814a7636bec02439875febf1a772e7aaf8b30b8
+S -- main.nomi 431 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   r = {rec: {a: 1, b: 2}}
+S   _a = {..r, rec: {a: 9}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'rec' of {rec: {a: Int, b: Int}}: expected {a: Int, b: Int}, got {a: Int}
+T   --> main.nomi:25:19
+T    |
+T 25 |   _a = {..r, rec: {a: 9}}
+T    |                   ^^^^^^
+T    = help: a brace without `..` is a whole new {a: Int, b: Int}; to change only the fields written, write `{.., a: 9}`
+T
+C TestCurrentValue_Diagnostics@9b65c0bd
+A check main.nomi
+E 1
+N 0
+H bc02bca74926ff602f04e02f0888fa7145b5db022ed729bd8f24fd52d01af389
+S -- main.nomi 411 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), address: {..}}
+S end
+S
+S
+T --- stderr ---
+T error: an update with nothing after `..` changes nothing; leave this field or key out
+T   --> main.nomi:24:28
+T    |
+T 24 |   _a = {..ada(), address: {..}}
+T    |                            ^^
+T
+C TestCurrentValue_Diagnostics@9d04b269
+A check main.nomi
+E 1
+N 0
+H 25974e5ec737fef2431379a83217cbf95bb2860d6fa9fa37e270505e3b4c146a
+S -- main.nomi 419 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   v = Vector[1]
+S   _a = Vector["x", ..v]
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:25:15
+T    |
+T 25 |   _a = Vector["x", ..v]
+T    |               ^^^
+T
+C TestCurrentValue_Diagnostics@9ed92d88
+A check main.nomi
+E 1
+N 0
+H 12313a8dc2bfedbf7884276b06a836b4e4e9afa62f11ab8187c9308014eb31f9
+S -- main.nomi 408 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = Some({.., name: "x"})
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:24:14
+T    |
+T 24 |   _a = Some({.., name: "x"})
+T    |              ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@a74915ee
+A check main.nomi
+E 1
+N 0
+H a902e031bd8f14a8873639e1a4ea080d8fd21ae71457004b544e61abc5844631
+S -- main.nomi 423 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a: Vector<Int> = Vector[..Vector[], "x"]
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:24:40
+T    |
+T 24 |   _a: Vector<Int> = Vector[..Vector[], "x"]
+T    |                                        ^^^
+T
+C TestCurrentValue_Diagnostics@aac00a2c
+A check main.nomi
+E 1
+N 0
+H 23a209e0e2ecf21dc2df119e49ac30f981335b2f7897520c0ce5870c06f9ee63
+S -- main.nomi 419 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = take({address: {.., city: "x"}})
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T   --> main.nomi:24:24
+T    |
+T 24 |   _a = take({address: {.., city: "x"}})
+T    |                        ^^
+T    = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C TestCurrentValue_Diagnostics@af05347a
+A check main.nomi
+E 1
+N 0
+H 87afe8e89fc8b528b108f5ed7c5a58029f9966ae18093cdd2e88591bf91d0512
+S -- main.nomi 459 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   m = {"a" => {"b" => ada()}}
+S   _a = {..m, "a" => {.., "b" => {.., name: "x"}}}
+S end
+S
+S
+T --- stderr ---
+T error: a missing key leaves `..` no Person to update, and fields 'address', 'nick', 'tags' and 'recent' have no default
+T   --> main.nomi:25:34
+T    |
+T 25 |   _a = {..m, "a" => {.., "b" => {.., name: "x"}}}
+T    |                                  ^^
+T    = help: when the key is missing the update builds a whole value from the fields written and the field defaults; write the other fields, or give them defaults
+T
+C TestCurrentValue_Diagnostics@b012251b
+A check main.nomi
+E 1
+N 0
+H f29f25c2a78b6cb1e3337e1f3d60dd79157ddbc19f4a14fe20cd3ed06b30d89f
+S -- main.nomi 413 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   s = Set[1]
+S   _a = Set[..s, "x"]
+S end
+S
+S
+T --- stderr ---
+T error: set element type mismatch: expected Int, got String
+T   --> main.nomi:25:17
+T    |
+T 25 |   _a = Set[..s, "x"]
+T    |                 ^^^
+T
+C TestCurrentValue_Diagnostics@bd9ae362
+A check main.nomi
+E 1
+N 0
+H 5ab024e868bf10067fb47a0a295444b6f9c12cb1057ed0c57c74e71849187a4d
+S -- main.nomi 431 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   m = {"a" => {"b" => 1}}
+S   _a = {..m, "a" => {..}}
+S end
+S
+S
+T --- stderr ---
+T error: an update with nothing after `..` changes nothing; leave this field or key out
+T   --> main.nomi:25:22
+T    |
+T 25 |   _a = {..m, "a" => {..}}
+T    |                      ^^
+T
+C TestCurrentValue_Diagnostics@be16912e
+A check main.nomi
+E 1
+N 0
+H c7abd40a69dc38877f9a4f15c4dfc38bdfd6c013e98d1f34f778a8938d36697f
+S -- main.nomi 419 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), nick: {.., city: "x"}}
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got Option<Address>
+T   --> main.nomi:24:25
+T    |
+T 24 |   _a = {..ada(), nick: {.., city: "x"}}
+T    |                         ^^
+T    = help: a bare `..` cannot reach inside an Option, which may hold no value; write a whole value
+T
+C TestCurrentValue_Diagnostics@c70441ab
+A check main.nomi
+E 1
+N 0
+H f2d35342c604f3a1beffee944e815add4d864c58430043a502997d76c8d1932d
+S -- main.nomi 416 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), recent: Vector[..]}
+S end
+S
+S
+T --- stderr ---
+T error: an update with nothing after `..` changes nothing; leave this field or key out
+T   --> main.nomi:24:33
+T    |
+T 24 |   _a = {..ada(), recent: Vector[..]}
+T    |                                 ^^
+T
+C TestCurrentValue_Diagnostics@ec302a41
+A check main.nomi
+E 1
+N 0
+H 6bc984bf2f9f84deb7baadb4946f1f7fbcd67db541ca381204d90f0b02bfea61
+S -- main.nomi 420 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   _a = {..ada(), address: {city: "NYC"}}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'street' of Address
+T   --> main.nomi:24:27
+T    |
+T 24 |   _a = {..ada(), address: {city: "NYC"}}
+T    |                           ^
+T    = help: a brace without `..` is a whole new Address; to change only the fields written, write `{.., city: "NYC"}`
+T
+C TestCurrentValue_Diagnostics@ef85e077
+A check main.nomi
+E 1
+N 0
+H 2b495f7efc48d63567c55c59d024339fe0d56fe55a1445cde089912d79489923
+S -- main.nomi 445 --
+S struct Address
+S   street: String
+S   city: String
+S   zip: String = ""
+S end
+S
+S struct Person
+S   name: String
+S   address: Address
+S   nick: Option<Address>
+S   tags: List<String>
+S   recent: Vector<Int>
+S end
+S
+S fn take(_p: Partial<Person>) -> Int
+S   1
+S end
+S
+S fn ada() -> Person
+S   Person{name: "Ada", address: {street: "1 Main", city: "Bath"}, nick: None, tags: [], recent: Vector[]}
+S end
+S
+S fn main()
+S   m = {"a" => ada().address}
+S   _a = {..m, "b" => {.., city: "x"}}
+S end
+S
+S
+T --- stderr ---
+T error: a missing key leaves `..` no Address to update, and field 'street' has no default
+T   --> main.nomi:25:22
+T    |
+T 25 |   _a = {..m, "b" => {.., city: "x"}}
+T    |                      ^^
+T    = help: when the key is missing the update builds a whole value from the fields written and the field defaults; write the other fields, or give them defaults
+T

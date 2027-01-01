@@ -1,0 +1,689 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@35df3f5a
+A check genlib.nomi
+E 0
+N 0
+H 2c874dbb87fdbf0eed22197d04f8de0075d50f72728054ec36d4c8407ec6980f
+S -- genlib.nomi 122 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn label<T>(a: T) -> String
+S where T: Display
+S     "<${a}>"
+S end
+S
+S -- money.nomi 207 --
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Display for Money
+S     fn to_string(m: Money) -> String
+S         _ = 1
+S         "${m.cents}"
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Display`
+T  --> genlib.nomi:7:14
+T   |
+T 7 | pub fn label<T>(a: T) -> String
+T   |              ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@48fe45ed
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 112 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn show<T>(a: T) -> String
+S     Debug.inspect(a)
+S end
+S
+S -- money.nomi 203 --
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Debug for Money
+S     fn inspect(m: Money) -> String
+S         _ = 1
+S         "${m.cents}"
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib.nomi
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@60e40ab3
+A check genlib.nomi
+E 1
+N 0
+H b446ac4e475fce81ed4d32ad993693d126ea6603a988039627623dc25891a217
+S -- genlib.nomi 138 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn max<T>(a: T, b: T) -> T
+S where T: Comparable
+S     if a < b then b else a
+S end
+S
+S -- money.nomi 277 --
+S import std::fs
+S
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Comparable for Money
+S     fn compare(a: Money, b: Money) -> Ordering
+S         _ = fs.read_text("rates.txt")
+S         Int.compare(a.cents, b.cents)
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> money.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("rates.txt")
+T    |             ^^
+T    = help: reached from `max`; `max` calls `compare` through an interface, and any implementation of it counts, including `Comparable.compare for Money`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@763fdf1a
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 149 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn order<T>(a: T, b: T) -> Ordering
+S where T: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S -- money.nomi 237 --
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Comparable for Money
+S     fn compare(a: Money, b: Money) -> Ordering
+S         _ = 1
+S         Int.compare(a.cents, b.cents)
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib.nomi
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@7c39679c
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 119 --
+S import
+S     std::io
+S     money.make
+S end
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn peek<T>(a: T)
+S     io.inspect(a)
+S end
+S
+S -- money.nomi 203 --
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Debug for Money
+S     fn inspect(m: Money) -> String
+S         _ = 1
+S         "${m.cents}"
+S     end
+S end
+S
+S -- nomi.toml 64 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S
+T ok genlib.nomi
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@87746857
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 126 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn same?<T>(a: T, b: T) -> Bool
+S where T: Equatable
+S     a == b
+S end
+S
+S -- money.nomi 220 --
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Equatable for Money
+S     fn equal?(a: Money, b: Money) -> Bool
+S         _ = 1
+S         a.cents == b.cents
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib.nomi
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@8aedef0f
+A check genlib.nomi
+E 1
+N 0
+H 59f867ed0b7f5ec13c637adbc5d794c18f73408a6c373dead8e737dc78ce1630
+S -- genlib.nomi 112 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn show<T>(a: T) -> String
+S     Debug.inspect(a)
+S end
+S
+S -- money.nomi 243 --
+S import std::fs
+S
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Debug for Money
+S     fn inspect(m: Money) -> String
+S         _ = fs.read_text("rates.txt")
+S         "${m.cents}"
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> money.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("rates.txt")
+T    |             ^^
+T    = help: reached from `show`; `show` calls `inspect` through an interface, and any implementation of it counts, including `Debug.inspect for Money`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@8c0493e4
+A check genlib.nomi
+E 1
+N 0
+H 1a187895a631edf498742c8a86cfa5b9fded29f844325b2c3e044dd81c2d909c
+S -- genlib.nomi 126 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn same?<T>(a: T, b: T) -> Bool
+S where T: Equatable
+S     a == b
+S end
+S
+S -- money.nomi 260 --
+S import std::fs
+S
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Equatable for Money
+S     fn equal?(a: Money, b: Money) -> Bool
+S         _ = fs.read_text("rates.txt")
+S         a.cents == b.cents
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> money.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("rates.txt")
+T    |             ^^
+T    = help: reached from `same?`; `same?` compares or hashes a value that may be or hold the type `Equatable.equal? for Money` is for, so it counts
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@8c829a9e
+A check genlib.nomi
+E 1
+N 0
+H 82a503306a6687c665444c989986d71a264bfbdf2c25eec4a4ac74f25d18cf28
+S -- genlib.nomi 119 --
+S import
+S     std::io
+S     money.make
+S end
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn peek<T>(a: T)
+S     io.inspect(a)
+S end
+S
+S -- money.nomi 243 --
+S import std::fs
+S
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Debug for Money
+S     fn inspect(m: Money) -> String
+S         _ = fs.read_text("rates.txt")
+S         "${m.cents}"
+S     end
+S end
+S
+S -- nomi.toml 64 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
+T   --> money.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("rates.txt")
+T    |             ^^
+T    = help: reached from `peek`; `peek` calls `inspect` through an interface, and any implementation of it counts, including `Debug.inspect for Money`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@959fa8c2
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 138 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn max<T>(a: T, b: T) -> T
+S where T: Comparable
+S     if a < b then b else a
+S end
+S
+S -- money.nomi 237 --
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Comparable for Money
+S     fn compare(a: Money, b: Money) -> Ordering
+S         _ = 1
+S         Int.compare(a.cents, b.cents)
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib.nomi
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@a892c510
+A check genlib.nomi
+E 1
+N 0
+H 07cfaee8f4632ded74e24cc07675c48872994c956f6f8eadb41ac25ace383e35
+S -- genlib.nomi 122 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn label<T>(a: T) -> String
+S where T: Display
+S     "<${a}>"
+S end
+S
+S -- money.nomi 247 --
+S import std::fs
+S
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Display for Money
+S     fn to_string(m: Money) -> String
+S         _ = fs.read_text("rates.txt")
+S         "${m.cents}"
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> money.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("rates.txt")
+T    |             ^^
+T    = help: reached from `label`; `label` displays a value that may be or hold a `Money`, so `impl Display for Money` counts
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@d5b0aa0c
+A check genlib.nomi
+E 1
+N 0
+H 7dd1acb95e330eda4cbc0a1eaf157883f0513b0d60850e576349eadcb20f5405
+S -- genlib.nomi 129 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn digest<T>(a: T) -> Int
+S where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S -- money.nomi 235 --
+S import std::fs
+S
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Hashable for Money
+S     fn hash(m: Money) -> Int
+S         _ = fs.read_text("rates.txt")
+S         m.cents
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> money.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("rates.txt")
+T    |             ^^
+T    = help: reached from `digest`; `digest` calls `hash` through an interface, and any implementation of it counts, including `Hashable.hash for Money`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@da11fb8c
+A check genlib.nomi
+E 0
+N 0
+H f943ca01eac3edb68906a87c09470b6395986559bcb25cc43d3aea8ac7641d36
+S -- genlib.nomi 129 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn digest<T>(a: T) -> Int
+S where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S -- money.nomi 195 --
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Hashable for Money
+S     fn hash(m: Money) -> Int
+S         _ = 1
+S         m.cents
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T  --> genlib.nomi:7:15
+T   |
+T 7 | pub fn digest<T>(a: T) -> Int
+T   |               ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestEffectRoots_AStdBoundReachesAnotherFilesImplementation@f635211a
+A check genlib.nomi
+E 1
+N 0
+H 1e026e474c44c30176aa05ba1c77ee613a2cefb484a3a462a1d90e3b4622843f
+S -- genlib.nomi 149 --
+S import money.make
+S
+S pub fn sample()
+S     _ = make(1)
+S end
+S
+S pub fn order<T>(a: T, b: T) -> Ordering
+S where T: Comparable
+S     Comparable.compare(a, b)
+S end
+S
+S -- money.nomi 277 --
+S import std::fs
+S
+S pub opaque struct Money
+S     cents: Int
+S end
+S
+S pub fn make(cents: Int) -> Money
+S     Money{cents:}
+S end
+S
+S impl Comparable for Money
+S     fn compare(a: Money, b: Money) -> Ordering
+S         _ = fs.read_text("rates.txt")
+S         Int.compare(a.cents, b.cents)
+S     end
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> money.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("rates.txt")
+T    |             ^^
+T    = help: reached from `order`; `order` calls `compare` through an interface, and any implementation of it counts, including `Comparable.compare for Money`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T

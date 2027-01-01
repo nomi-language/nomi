@@ -1,0 +1,211 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C TestRun_PatternIfLowersEveryCasePatternKind@2964f420
+A run main.nomi
+E 0
+N 0
+H ef2bea0626211c392cd0347f5d2a993475a142d456629dbd654ac78f20bd5060
+S -- main.nomi 2671 --
+S import std::io
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn note(s: String) -> String
+S   io.print("key ${s}")
+S   s
+S end
+S
+S fn map_constant(m: Map<String, String>) -> String
+S   if {"mode" => b} = m then
+S     "mode ${b}"
+S   else
+S     "no mode"
+S   end
+S end
+S
+S fn map_computed(m: Map<String, Option<Int>>) -> String
+S   if {note("n") => Some(n)} = m then
+S     "n ${n}"
+S   else
+S     "no n"
+S   end
+S end
+S
+S fn map_rebind(m: Map<String, String>) -> String
+S   a = "host"
+S   if {"mode" => a, a => b} = m then
+S     "rebind ${a} ${b}"
+S   else
+S     "rebind miss ${a}"
+S   end
+S end
+S
+S fn map_statement(m: Map<String, String>)
+S   if {"mode" => b} = m then
+S     io.print("statement ${b}")
+S   end
+S   io.print("after")
+S end
+S
+S fn list_rest(xs: List<Int>) -> String
+S   if [first, ..rest] = xs then
+S     "first ${first} rest ${Iter.count(rest)}"
+S   else
+S     "empty"
+S   end
+S end
+S
+S fn tuple_part(p: (Int, Int)) -> String
+S   if (0, y) = p then
+S     "y ${y}"
+S   else
+S     "x not 0"
+S   end
+S end
+S
+S fn int_lit(n: Int) -> String
+S   if 1 = n then
+S     "one"
+S   else
+S     "not one"
+S   end
+S end
+S
+S fn string_lit(s: String) -> String
+S   if "go" = s then
+S     "go!"
+S   else
+S     "stay"
+S   end
+S end
+S
+S fn struct_field(p: Point) -> String
+S   if Point{x: 0, y:} = p then
+S     "on axis at ${y}"
+S   else
+S     "off axis"
+S   end
+S end
+S
+S fn as_list(xs: List<Int>) -> String
+S   if [a, _] as whole = xs then
+S     "pair from ${a} of ${Iter.count(whole)}"
+S   else
+S     "not a pair"
+S   end
+S end
+S
+S fn as_map(m: Map<String, String>) -> String
+S   if {"mode" => md} as whole = m then
+S     "${md} in ${Map.size(whole)}"
+S   else
+S     "no mode in ${Map.size(m)}"
+S   end
+S end
+S
+S fn nested(v: Option<List<(Int, String)>>) -> String
+S   if Some([(0, s), ..]) = v then
+S     "nested ${s}"
+S   else
+S     "nested miss"
+S   end
+S end
+S
+S fn main()
+S   io.print(map_constant({"mode" => "debug", "host" => "h1"}))
+S   io.print(map_constant({"host" => "h1"}))
+S   io.print(map_computed({"n" => Some(3)}))
+S   io.print(map_computed(Map.put({"n" => Some(1)}, "n", None)))
+S   io.print(map_computed({"m" => Some(1)}))
+S   io.print(map_rebind({"mode" => "debug", "host" => "h1"}))
+S   io.print(map_rebind({"host" => "h1"}))
+S   map_statement({"mode" => "debug"})
+S   map_statement({"host" => "h1"})
+S   io.print(list_rest([1, 2, 3]))
+S   io.print(list_rest([]))
+S   io.print(tuple_part((0, 5)))
+S   io.print(tuple_part((1, 5)))
+S   io.print(int_lit(1))
+S   io.print(int_lit(2))
+S   io.print(string_lit("go"))
+S   io.print(string_lit("no"))
+S   io.print(struct_field(Point{x: 0, y: 4}))
+S   io.print(struct_field(Point{x: 1, y: 4}))
+S   io.print(as_list([7, 8]))
+S   io.print(as_list([7]))
+S   io.print(as_map({"mode" => "m", "a" => "b"}))
+S   io.print(as_map({"a" => "b"}))
+S   io.print(nested(Some([(0, "zero"), (1, "one")])))
+S   io.print(nested(Some([(1, "one")])))
+S   io.print(nested(None))
+S end
+S
+S
+T mode debug
+T no mode
+T key n
+T n 3
+T key n
+T no n
+T key n
+T no n
+T rebind debug h1
+T rebind miss host
+T statement debug
+T after
+T after
+T first 1 rest 2
+T empty
+T y 5
+T x not 0
+T one
+T not one
+T go!
+T stay
+T on axis at 4
+T off axis
+T pair from 7 of 2
+T not a pair
+T m in 2
+T no mode in 1
+T nested zero
+T nested miss
+T nested miss
+T
+C TestRun_PatternIfOverMapListAndTupleInATestBody@03878773
+A test --all --timeout 0 main_test.nomi
+E 0
+N 1
+H 8bd88f70086e622b88a3166f37b4a85ee3f6b47fcbd14faa6cccf51ec28255a2
+S -- main_test.nomi 343 --
+S import std::io
+S
+S test "pattern if kinds"
+S   m = {"mode" => "debug"}
+S   if {"mode" => b} = m then
+S     io.print("mode ${b}")
+S   end
+S   if {"host" => h} = m then
+S     io.print("host ${h}")
+S   end
+S   r = if (0, y) = (0, 5) then y else -1
+S   f = fn xs: List<Int> -> if [x, ..] = xs then x else 0
+S   io.print("${r} ${f([4, 5])} ${f([])}")
+S   assert r == 5
+S end
+S
+S
+T ok main_test.nomi :: pattern if kinds
+T   mode debug
+T   5 4 0
+T test result: ok. 1 passed, 0 failed
+T

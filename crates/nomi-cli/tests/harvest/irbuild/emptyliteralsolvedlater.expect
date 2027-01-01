@@ -1,0 +1,38 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIREmptyLiteralSolvedLater_Runs@46cf60ef
+A run entry.nomi
+E 0
+N 0
+H 5fb105174c2046f4be4ce003a99f355f6f9703f3bfb63325d1dc305f24f0fe2d
+S -- entry.nomi 260 --
+S import std::io
+S
+S struct Hold
+S     v: Set<Int>
+S end
+S
+S fn make() -> Set<Int>
+S     case [Set[]]
+S         [p] -> p
+S         _ -> todo
+S     end
+S end
+S
+S fn main()
+S     io.inspect(make())
+S     io.inspect(Hold{v: (1, Set[]).second})
+S     io.inspect(Hold{v: {f: Set[], g: 0}.f})
+S end
+S
+S
+T Set[]
+T Hold{v: Set[]}
+T Hold{v: Set[]}
+T

@@ -1,0 +1,649 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestDistinctExpectedArgs_TheCallFormRunsAtTheInstanceExpected@fbbffe1a
+A run main.nomi
+E 0
+N 0
+H 4da20dfe07184c3d2666aa2ccb7c46efcdcba41ae56306b8b0f008dbd78c6cd0
+S -- main.nomi 731 --
+S import std::io
+S
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Short<PositiveInt> = Short([1, 2])
+S     io.inspect(a)
+S     io.inspect(total(Short([3, 4])))
+S     b: Sorted2<PositiveInt> = Sorted2(1, 2)
+S     io.inspect(b)
+S     c: Loud<PositiveInt> = Loud([5])
+S     io.inspect(c)
+S     d: Tagged<PositiveInt> = Tagged(("n", 6))
+S     io.inspect(d)
+S     e: Ids<PositiveInt> = Ids([7, 8])
+S     io.inspect(e)
+S     io.inspect(Short([-1]))
+S end
+S
+S
+T [1, 2]
+T 7
+T (1, 2)
+T Loud([5])
+T Tagged("n", 6)
+T Ids([7, 8])
+T [-1]
+T
+C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@22cef268
+A run main.nomi
+E 1
+N 0
+H 8e4fa20bbc032f4aeb5b3c1e41d7c3bd65649c34dc219ff8c3e691f01936328d
+S -- main.nomi 405 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Short<PositiveInt> = Short([1, 0])
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:22:39
+T    |
+T 22 |     a: Short<PositiveInt> = Short([1, 0])
+T    |                                       ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@3893b13d
+A run main.nomi
+E 1
+N 0
+H bbf9703b5a133fdeb576514eac2685ea57816fa67f34071374d65261cd1e3453
+S -- main.nomi 400 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     c: Loud<PositiveInt> = Loud([0])
+S     dbg c
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:22:34
+T    |
+T 22 |     c: Loud<PositiveInt> = Loud([0])
+T    |                                  ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@5b6a4f95
+A run main.nomi
+E 1
+N 0
+H ce49aa78abe613982c6b42d9167ec4c6604e525cca54060153fdd9597883386b
+S -- main.nomi 409 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     d: Tagged<PositiveInt> = Tagged(("n", 0))
+S     dbg d
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:22:43
+T    |
+T 22 |     d: Tagged<PositiveInt> = Tagged(("n", 0))
+T    |                                           ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@91c97868
+A run main.nomi
+E 1
+N 0
+H bf6666a01055204c57ee9f434916967a76a694b5a218697b5b4b1187f664efc8
+S -- main.nomi 398 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     e: Ids<PositiveInt> = Ids([0])
+S     dbg e
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:22:32
+T    |
+T 22 |     e: Ids<PositiveInt> = Ids([0])
+T    |                                ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@afddd86a
+A run main.nomi
+E 1
+N 0
+H 1ba3b267c2f536737d3bb37cb04be1ed146f37f5169e45323f6d8eccbc9b91e1
+S -- main.nomi 379 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     dbg total(Short([0]))
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:22:22
+T    |
+T 22 |     dbg total(Short([0]))
+T    |                      ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@e771da1e
+A run main.nomi
+E 1
+N 0
+H 16dd27ff358b8ef554e37e5cf2e3e44694f72b024680e8408bc8bf4b7f257602
+S -- main.nomi 407 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     b: Sorted2<PositiveInt> = Sorted2(0, 2)
+S     dbg b
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:22:39
+T    |
+T 22 |     b: Sorted2<PositiveInt> = Sorted2(0, 2)
+T    |                                       ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheInstancesRulesAreChecked@ee23294b
+A run main.nomi
+E 1
+N 0
+H 2aa1d77c0d92f5c59c7c04afefee66394533cac96ad43700cfa0a2b6d95fcfb0
+S -- main.nomi 408 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Short<PositiveInt> = Short([1, 2, 3])
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: this Short<PositiveInt> literal breaks its rule: `fn xs -> List.length(xs) < 3` is false
+T   --> main.nomi:22:35
+T    |
+T 22 |     a: Short<PositiveInt> = Short([1, 2, 3])
+T    |                                   ^^^^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Short.option_from(...)`, an `Option<Short<PositiveInt>>`
+T
+C TestDistinctExpectedArgs_TheNamedLiteralRunsAtTheInstanceExpected@0f02f76b
+A run main.nomi
+E 0
+N 0
+H a5b0ca72f39124e08d19649b4765a56c1172f0050c9d8e0cbfae54b441ee6740
+S -- main.nomi 683 --
+S import std::io
+S
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Ids<PositiveInt> = Ids[1, 2]
+S     io.inspect(a)
+S     io.inspect(total(Ids[3, 4]))
+S     b: Path<PositiveInt> = Path[5]
+S     io.inspect(b)
+S     c: Tags<PositiveInt> = Tags[6]
+S     io.inspect(c)
+S     d: Kvs<PositiveInt> = Kvs{"a" => 7}
+S     io.inspect(d)
+S     e: Loud<PositiveInt> = Loud[8]
+S     io.inspect(e)
+S     f: List<Ids<PositiveInt>> = [Ids[9], Ids[10, 11]]
+S     io.inspect(f)
+S     io.inspect(Ids[-1])
+S end
+S
+S
+T Ids([1, 2])
+T 7
+T Path(Vector[5])
+T Tags(Set[6])
+T Kvs({"a" => 7})
+T Loud([8])
+T [Ids([9]), Ids([10, 11])]
+T Ids([-1])
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@06a73742
+A run main.nomi
+E 1
+N 0
+H 06d1b3bf0756627040fd597de62594c346953a3b659ee8c8cd853c3444326dd9
+S -- main.nomi 317 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Kvs<PositiveInt> = Kvs{"a" => 0}
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:19:38
+T    |
+T 19 |     a: Kvs<PositiveInt> = Kvs{"a" => 0}
+T    |                                      ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@4ed9f96a
+A run main.nomi
+E 1
+N 0
+H 73f838c6d7884bd96cd0345127f7848f9ff92bc12ea920f24254756118fb7f57
+S -- main.nomi 311 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Loud<PositiveInt> = Loud[]
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: this Loud<PositiveInt> literal breaks its rule: `fn xs -> not Iter.empty?(xs)` is false
+T   --> main.nomi:19:28
+T    |
+T 19 |     a: Loud<PositiveInt> = Loud[]
+T    |                            ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Loud.option_from(...)`, an `Option<Loud<PositiveInt>>`
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@709e61ee
+A run main.nomi
+E 1
+N 0
+H 04eb29bd401a9bd6479ce061a231c10901b8840dfdcab3b4b7340679a49bb302
+S -- main.nomi 313 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Ids<PositiveInt> = Ids[1, 0]
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:19:34
+T    |
+T 19 |     a: Ids<PositiveInt> = Ids[1, 0]
+T    |                                  ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@b4461db8
+A run main.nomi
+E 1
+N 0
+H ed339cdd998c19387f401e56103bb5d94ab32609ee95d70d47855020b1c7912c
+S -- main.nomi 312 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Tags<PositiveInt> = Tags[0]
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:19:33
+T    |
+T 19 |     a: Tags<PositiveInt> = Tags[0]
+T    |                                 ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@ca9eecd9
+A run main.nomi
+E 1
+N 0
+H 346384eb5983e97531aa1acc15739a293d3281f26ddca2eb7af83dbb113ea960
+S -- main.nomi 312 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Loud<PositiveInt> = Loud[0]
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:19:33
+T    |
+T 19 |     a: Loud<PositiveInt> = Loud[0]
+T    |                                 ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@eff7df75
+A run main.nomi
+E 1
+N 0
+H 5fa8e566cdba8872f4b2701fb805000e7acbe93bdcbfdf8bcc5bfcd39dc4bfa3
+S -- main.nomi 312 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     a: Path<PositiveInt> = Path[0]
+S     dbg a
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:19:33
+T    |
+T 19 |     a: Path<PositiveInt> = Path[0]
+T    |                                 ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsInstanceRulesAreChecked@f78c54cd
+A run main.nomi
+E 1
+N 0
+H 8b77cfaf26eb778a422196f16d33bad0e018579ab4ddea005870af25ecec3f41
+S -- main.nomi 289 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn main()
+S     dbg total(Ids[0])
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:19:19
+T    |
+T 19 |     dbg total(Ids[0])
+T    |                   ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+T

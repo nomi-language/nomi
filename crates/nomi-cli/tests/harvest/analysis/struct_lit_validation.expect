@@ -1,0 +1,501 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestCheck_AnonStruct_IsStructuralAndUnvalidated@6372d8ba
+A check main.nomi
+E 1
+N 0
+H b4ca95e0c28adb57612581085eb0958d744456b6c407d02b56e2fa0589479175
+S -- main.nomi 64 --
+S struct Cfg
+S   port: Int
+S end
+S fn main()
+S   _a = Cfg({bogus: 1})
+S end
+S
+S
+T --- stderr ---
+T error: Cfg has no field 'bogus'
+T  --> main.nomi:5:13
+T   |
+T 5 |   _a = Cfg({bogus: 1})
+T   |             ^^^^^
+T
+T error: missing field 'port' of Cfg
+T  --> main.nomi:5:12
+T   |
+T 5 |   _a = Cfg({bogus: 1})
+T   |            ^
+T
+C TestCheck_AnonStruct_IsStructuralAndUnvalidated@c4681b1c
+A check main.nomi
+E 1
+N 0
+H f31831a47fe2525b62c8364ad3861bf1702d7447d35aeb0d8f29a9bacf35af16
+S -- main.nomi 57 --
+S fn take(_r: { a: Int }) end
+S fn main()
+S   take({b: 1})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected {a: Int}, got {b: Int}
+T  --> main.nomi:3:8
+T   |
+T 3 |   take({b: 1})
+T   |        ^^^^^^
+T
+C TestCheck_AnonStruct_IsStructuralAndUnvalidated@ce9e880f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn main()
+S   _r: { a: Int } = {a: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_AnonStruct_IsStructuralAndUnvalidated@f8f3c14c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S fn main()
+S   r = {a: 1, b: "two"}
+S   _x = r.a
+S   _y = r.b
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructLit_InterfaceFieldRefusalUsesTheSharedWording@d87d1829
+A check main.nomi
+E 1
+N 0
+H 1e7aefbee7e2ca1394bfaafa8c2cb91f00515255426b497747ce25f3fc120147
+S -- main.nomi 141 --
+S interface Clock
+S   fn at(c: self) -> Int
+S end
+S struct NoClock
+S   t: Int
+S end
+S struct Cfg
+S   c: Clock
+S end
+S fn main()
+S   _a = Cfg{c: NoClock{t: 1}}
+S end
+S
+S
+T --- stderr ---
+T error: field 'c' of Cfg: expected Clock, got NoClock
+T   --> main.nomi:11:15
+T    |
+T 11 |   _a = Cfg{c: NoClock{t: 1}}
+T    |               ^^^^^^^^^^^^^
+T    = help: write an `impl Clock for NoClock` block with `fn at(c: NoClock) -> Int`
+T
+C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@2b63c430
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S struct Cfg
+S   v: List<Int>
+S end
+S fn main()
+S   _a = Cfg{v: []}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@385b6a68
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S struct Cfg
+S   v: { a: Int }
+S end
+S fn main()
+S   _a = Cfg{v: {a: 1}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@8720beb3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S struct Cfg
+S   f: (Int) -> Int
+S end
+S fn main()
+S   _a = Cfg{f: fn x -> x + 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@ad534dc3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S struct Box<T>
+S   v: T
+S end
+S fn main()
+S   _a = Box{v: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@ca91ebad
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S struct Cfg
+S   port: Int = 80
+S end
+S fn main()
+S   _a = Cfg{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructLit_StaysLenientWhereTheLanguageIs@f37ea9e4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 219 --
+S interface Clock
+S   fn at(c: self) -> Int
+S end
+S struct RealClock
+S   t: Int
+S end
+S impl Clock for RealClock
+S   fn at(c: RealClock) -> Int
+S       c.t
+S   end
+S end
+S struct Cfg
+S   c: Clock
+S end
+S fn main()
+S   _a = Cfg{c: RealClock{t: 1}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructLit_ValidatesFields@33ae4897
+A check main.nomi
+E 1
+N 0
+H 9c250ab11d5fa865d6af90070c08a80c652bc949680f6a77b592d7dc7115e776
+S -- main.nomi 145 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Box
+S   v: Int
+S end
+S struct Holder
+S   p: Point
+S end
+S struct Weight
+S   kg: Float
+S end
+S fn main()
+S   _a = Box{}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'v' of Box
+T   --> main.nomi:15:8
+T    |
+T 15 |   _a = Box{}
+T    |        ^^^
+T
+C TestCheck_StructLit_ValidatesFields@4d9fe1a2
+A check main.nomi
+E 1
+N 0
+H e4889bd4e0ea0bda5ad9d5696235c5ed5d81b1e6f700910b82dfa4f28a218b1e
+S -- main.nomi 163 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Box
+S   v: Int
+S end
+S struct Holder
+S   p: Point
+S end
+S struct Weight
+S   kg: Float
+S end
+S fn main()
+S   _a = Weight{kg: Box{v: 1}.v}
+S end
+S
+S
+T --- stderr ---
+T error: field 'kg' of Weight: expected Float, got Int
+T   --> main.nomi:15:19
+T    |
+T 15 |   _a = Weight{kg: Box{v: 1}.v}
+T    |                   ^^^^^^^^^^^
+T
+C TestCheck_StructLit_ValidatesFields@9cbbe24e
+A check main.nomi
+E 1
+N 0
+H 855eb460eb187bdb639989ee1d064d2830f87fdd7563430e6bdd75febad3de21
+S -- main.nomi 153 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Box
+S   v: Int
+S end
+S struct Holder
+S   p: Point
+S end
+S struct Weight
+S   kg: Float
+S end
+S fn main()
+S   _a = Box{bogus: 1}
+S end
+S
+S
+T --- stderr ---
+T error: Box has no field 'bogus'
+T   --> main.nomi:15:12
+T    |
+T 15 |   _a = Box{bogus: 1}
+T    |            ^^^^^
+T
+T error: missing field 'v' of Box
+T   --> main.nomi:15:8
+T    |
+T 15 |   _a = Box{bogus: 1}
+T    |        ^^^
+T
+C TestCheck_StructLit_ValidatesFields@a49cb3e0
+A check main.nomi
+E 1
+N 0
+H cf26e5c9ee084d69da77c97c9d9ea02766b0dc562a87cfe07736224f6c2c40aa
+S -- main.nomi 159 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Box
+S   v: Int
+S end
+S struct Holder
+S   p: Point
+S end
+S struct Weight
+S   kg: Float
+S end
+S fn main()
+S   _a = Point{x: "s", y: 1}
+S end
+S
+S
+T --- stderr ---
+T error: field 'x' of Point: expected Int, got String
+T   --> main.nomi:15:17
+T    |
+T 15 |   _a = Point{x: "s", y: 1}
+T    |                 ^^^
+T
+C TestCheck_StructLit_ValidatesFields@bec8e043
+A check main.nomi
+E 1
+N 0
+H 8230423aace80659107e61210714e002b025b5837bf331d33a9e7bb6886bcb86
+S -- main.nomi 155 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Box
+S   v: Int
+S end
+S struct Holder
+S   p: Point
+S end
+S struct Weight
+S   kg: Float
+S end
+S fn main()
+S   _a = Point{bogus: 1}
+S end
+S
+S
+T --- stderr ---
+T error: Point has no field 'bogus'
+T   --> main.nomi:15:14
+T    |
+T 15 |   _a = Point{bogus: 1}
+T    |              ^^^^^
+T
+T error: missing field 'x' of Point
+T   --> main.nomi:15:8
+T    |
+T 15 |   _a = Point{bogus: 1}
+T    |        ^^^^^
+T
+T error: missing field 'y' of Point
+T   --> main.nomi:15:8
+T    |
+T 15 |   _a = Point{bogus: 1}
+T    |        ^^^^^
+T
+C TestCheck_StructLit_ValidatesFields@e8e01cae
+A check main.nomi
+E 1
+N 0
+H e9267bc83affc89f3eabedcbd5ecccd0f50ec94b6bb461cffa2ac5b1c03f0042
+S -- main.nomi 152 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S struct Box
+S   v: Int
+S end
+S struct Holder
+S   p: Point
+S end
+S struct Weight
+S   kg: Float
+S end
+S fn main()
+S   _a = Holder{p: 3}
+S end
+S
+S
+T --- stderr ---
+T error: field 'p' of Holder: expected Point, got Int
+T   --> main.nomi:15:18
+T    |
+T 15 |   _a = Holder{p: 3}
+T    |                  ^
+T
+C TestCheck_StructVariantLit_RequiresNonDefaultedFields@37b32324
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 140 --
+S enum Backoff
+S   Exponential { max_restarts: Int = 10, max_elapsed: Int = 900 }
+S end
+S fn main()
+S   _b = Backoff.Exponential{max_restarts: 3}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructVariantLit_RequiresNonDefaultedFields@3ae67b53
+A check main.nomi
+E 1
+N 0
+H ca11568f677a6be581ccce3988038d26c43af2419ba85fbdd97c35e20b73aef5
+S -- main.nomi 79 --
+S enum Shape
+S   Wrap { inner: Int }
+S end
+S fn main()
+S   _s = Shape.Wrap{bogus: 1}
+S end
+S
+S
+T --- stderr ---
+T error: no field 'bogus' on variant Wrap of enum Shape
+T  --> main.nomi:5:19
+T   |
+T 5 |   _s = Shape.Wrap{bogus: 1}
+T   |                   ^^^^^
+T
+T error: missing field 'inner' of Shape.Wrap
+T  --> main.nomi:5:14
+T   |
+T 5 |   _s = Shape.Wrap{bogus: 1}
+T   |              ^^^^
+T
+C TestCheck_StructVariantLit_RequiresNonDefaultedFields@8130685b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 125 --
+S enum Backoff
+S   Exponential { max_restarts: Int = 10, max_elapsed: Int = 900 }
+S end
+S fn main()
+S   _b = Backoff.Exponential{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_StructVariantLit_RequiresNonDefaultedFields@aef6b3e7
+A check main.nomi
+E 1
+N 0
+H 2119d63819f18f7cce15b02c7a4ec7312f808c8ad3b595ac9837a44d62cc723f
+S -- main.nomi 71 --
+S enum Shape
+S   Wrap { inner: Int }
+S end
+S fn main()
+S   _s = Shape.Wrap{}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'inner' of Shape.Wrap
+T  --> main.nomi:5:14
+T   |
+T 5 |   _s = Shape.Wrap{}
+T   |              ^^^^
+T

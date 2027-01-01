@@ -1,0 +1,424 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C TestCheck_MapSpread_Accepts@06f9e60a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 206 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"o" => {"k" => 1}}
+S   i = {"k" => 2}
+S   _a: Map<String, Map<String, Int>> = {..m, "o" => {..i, "j" => 3}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@4b342696
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 153 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => 1}
+S   _a: Map<String, Int> = {..m, "a" => 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@6ac2c798
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 202 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   c = Cfg{name: "x", prefs: {"theme" => "light"}}
+S   _a: Cfg = {..c, prefs: {..c.prefs, "theme" => "dark"}}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@8233c344
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 190 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m: Map<String, Iter<Int>> = {"a" => [1]}
+S   _a: Map<String, Iter<Int>> = {..m, "b" => [2, 3]}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@a4af0261
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 137 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   _a: Map<String, Int> = {..{}, "a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@e198f1e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 145 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   e = {..{}, "a" => 1}
+S   _a: Map<String, Int> = e
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@e9e3db1b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 162 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => [1]}
+S   _a: Map<String, List<Int>> = {..m, "b" => []}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@ea2dd2ad
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 153 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => 1}
+S   _a: Map<String, Int> = {..m, "b" => 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Accepts@f9a3da8f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 196 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m: Map<String, Option<Int>> = {"a" => Some(1)}
+S   _a: Map<String, Option<Int>> = {..m, "b" => None}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_AcceptsAGenericBase@475783e7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 158 --
+S fn with_default<K, V>(m: Map<K, V>, k: K, v: V) -> Map<K, V>
+S   {..m, k => v}
+S end
+S
+S fn main()
+S   _a: Map<Int, String> = with_default({1 => "one"}, 2, "two")
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheck_MapSpread_Refuses@01df706e
+A check main.nomi
+E 1
+N 0
+H dc4a06c175cb2dc04b368718aab6697cd3572799096193c71982a3d141c68f40
+S -- main.nomi 161 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m: Map<String, Iter<Int>> = {"a" => [1]}
+S   _a = {..m, "b" => 5}
+S end
+S
+S
+T --- stderr ---
+T error: map spread value type mismatch: expected Iter<Int>, got Int
+T   --> main.nomi:10:21
+T    |
+T 10 |   _a = {..m, "b" => 5}
+T    |                     ^
+T    = help: only std can implement `Iter` for `Int`; wrap it in a type of your own that implements `Iter`
+T
+C TestCheck_MapSpread_Refuses@17e5865b
+A check main.nomi
+E 1
+N 0
+H 438336cd8b8ebf047a4533818fdb22f93e9ed31366ce568afa3d1c6668e723a1
+S -- main.nomi 132 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   p = P{x: 1}
+S   _a = {..p, "b" => 2}
+S end
+S
+S
+T --- stderr ---
+T error: map spread `..` requires a map, got P
+T   --> main.nomi:10:9
+T    |
+T 10 |   _a = {..p, "b" => 2}
+T    |         ^^^
+T
+C TestCheck_MapSpread_Refuses@278958da
+A check main.nomi
+E 1
+N 0
+H c41caaf564870041cef46539865c88e0f2159937367a91af90364170a94577ac
+S -- main.nomi 137 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => 1}
+S   _a = {..m, "b" => "s"}
+S end
+S
+S
+T --- stderr ---
+T error: map spread value type mismatch: expected Int, got String
+T   --> main.nomi:10:21
+T    |
+T 10 |   _a = {..m, "b" => "s"}
+T    |                     ^^^
+T
+C TestCheck_MapSpread_Refuses@380571e9
+A check main.nomi
+E 1
+N 0
+H a9d4412dbe97020c4606bc006683da925e57ba06b900203ce5296f1327b6a905
+S -- main.nomi 125 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => 1}
+S   _a = {..m}
+S end
+S
+S
+T --- stderr ---
+T error: a map spread with no entries is its base value; write `m`
+T   --> main.nomi:10:9
+T    |
+T 10 |   _a = {..m}
+T    |         ^^^
+T
+C TestCheck_MapSpread_Refuses@568ff79b
+A check main.nomi
+E 1
+N 0
+H d7e1d117555294e87a39ee973e565345f645067065a8fb1dfba4e7ceee12dad8
+S -- main.nomi 131 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => 1}
+S   _a = {..m, b: 2}
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` requires a struct, got Map<String, Int>
+T   --> main.nomi:10:9
+T    |
+T 10 |   _a = {..m, b: 2}
+T    |         ^^
+T    = help: a map update is written `{..base, key => value}`
+T
+C TestCheck_MapSpread_Refuses@ab80d224
+A check main.nomi
+E 1
+N 0
+H 33724c36070133cf2050292d79af334dd1a2f841067530c2bb2c26b6114548c1
+S -- main.nomi 133 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => 1}
+S   _a = {..m, 1 => 2}
+S end
+S
+S
+T --- stderr ---
+T error: map spread key type mismatch: expected String, got Int
+T   --> main.nomi:10:14
+T    |
+T 10 |   _a = {..m, 1 => 2}
+T    |              ^
+T
+C TestCheck_MapSpread_Refuses@c89c1598
+A check main.nomi
+E 1
+N 0
+H 2fc261aed410efcd2c57c16bf4c6ee34cfd30a3b00cb4ba8367f85fe3753f62a
+S -- main.nomi 145 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   m = {"a" => 1}
+S   _a = {..m, "b" => 1, "b" => 2}
+S end
+S
+S
+T --- stderr ---
+T error: key `"b"` is given twice in this map literal; the later entry would replace the earlier
+T   --> main.nomi:10:24
+T    |
+T 10 |   _a = {..m, "b" => 1, "b" => 2}
+T    |                        ^^^
+T    = note: first given here: main.nomi:10:14
+T
+C TestCheck_MapSpread_Refuses@d6881652
+A check main.nomi
+E 1
+N 0
+H 3a5f78fd26edd01f18158924382ed211130b0c1ca54ca007d9ec9c1a41ea872e
+S -- main.nomi 134 --
+S struct P
+S   x: Int
+S end
+S struct Cfg
+S   name: String
+S   prefs: Map<String, String>
+S end
+S fn main()
+S   _a = {..Map.remove({"a" => 1}, "a")}
+S end
+S
+S
+T --- stderr ---
+T error: a map spread with no entries is its base value; write the value itself
+T  --> main.nomi:9:9
+T   |
+T 9 |   _a = {..Map.remove({"a" => 1}, "a")}
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T

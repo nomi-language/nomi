@@ -1,0 +1,141 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestStdNamedReceivers_ProgramImplsForStdTypesRun@796c8910
+A run main.nomi
+E 0
+N 0
+H c02cf8f9e940c08b786b8af894ad84c830b764b971075d6c8bfd323d3c784369
+S -- lib.nomi 1557 --
+S // A program interface implemented for std types no program file declares: a
+S // std struct (Date), a std host type (Decimal), a std opaque type (Instant),
+S // and the prelude Option over any of them.
+S import
+S     std::calendar.Date
+S     std::instant.Instant
+S end
+S
+S pub enum V
+S     D Date
+S     Dec Decimal
+S     At Instant
+S     I Int
+S     N
+S end
+S
+S derive Equatable for V
+S
+S pub interface ToV
+S     fn to_v(value: self) -> V
+S end
+S
+S pub interface FromV
+S     fn from_v(value: V) -> Result<self, String>
+S end
+S
+S impl ToV for Date
+S     fn to_v(value: Date) -> V
+S         V.D(value)
+S     end
+S end
+S
+S impl FromV for Date
+S     fn from_v(value: V) -> Result<Date, String>
+S         case value
+S             .D(d) -> Ok(d)
+S             _     -> Err("Date")
+S         end
+S     end
+S end
+S
+S impl ToV for Decimal
+S     fn to_v(value: Decimal) -> V
+S         V.Dec(value)
+S     end
+S end
+S
+S impl ToV for Instant
+S     fn to_v(value: Instant) -> V
+S         V.At(value)
+S     end
+S end
+S
+S impl FromV for Int
+S     fn from_v(value: V) -> Result<Int, String>
+S         case value
+S             .I(n) -> Ok(n)
+S             _     -> Err("Int")
+S         end
+S     end
+S end
+S
+S impl ToV for Option<T> where T: ToV
+S     fn to_v(value: Option<T>) -> V
+S         case value
+S             Some(v) -> T.to_v(v)
+S             None    -> V.N
+S         end
+S     end
+S end
+S
+S impl FromV for Option<T> where T: FromV
+S     fn from_v(value: V) -> Result<Option<T>, String>
+S         case value
+S             .N -> Ok(None)
+S             _  -> T.from_v(value) |> Result.map(Some)
+S         end
+S     end
+S end
+S
+S pub fn read<T>(value: V) -> Result<T, String> where T: FromV
+S     T.from_v(value)
+S end
+S
+S -- main.nomi 1032 --
+S // Calls to another file's impls of its interfaces for std types: qualified by
+S // the std type, with an operand of it and with none (`Date.from_v(v)`,
+S // `Int.from_v(v)`), by the interface, through a type parameter bound to the
+S // std type, and dispatched on values held as the interface.
+S import
+S     std::calendar.Date
+S     std::instant.Instant
+S     std::io
+S     lib.{self, ToV, V}
+S end
+S
+S fn all(values: List<ToV>) -> List<V>
+S     values |> Iter.map(ToV.to_v) |> Iter.to_list()
+S end
+S
+S fn main()
+S     day = Date"2026-10-19"
+S     at = Instant.from_seconds(5)
+S     io.print(Date.to_v(day) == V.D(day))
+S     io.print(ToV.to_v(1.5d) == V.Dec(1.5d))
+S     io.print(Date.from_v(V.D(day)) == Ok(day))
+S     io.print(Int.from_v(V.I(3)) == Ok(3))
+S     io.print(lib.read<Date>(V.D(day)) == Ok(day))
+S     io.print(lib.read<Option<Date>>(V.N) == Ok(None))
+S     io.print(ToV.to_v(Some(at)) == V.At(at))
+S     nothing: Option<Decimal> = None
+S
+S     io.print(
+S         all([day, 2.5d, at, Some(day), nothing]) == [V.D(day), V.Dec(2.5d), V.At(at), V.D(day), V.N]
+S     )
+S end
+S
+S
+T True
+T True
+T True
+T True
+T True
+T True
+T True
+T True
+T

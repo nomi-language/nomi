@@ -1,0 +1,218 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestImplHeaderTypeArgs_ConformanceChecksRun@02884869
+A check main.nomi
+E 1
+N 0
+H ca374fd9294193037dc47a06cb32fd0b6cdba9194ce2da4ad2ac0ad9288de3e1
+S -- main.nomi 427 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<T>
+S         Map.get(cache.items, key)
+S     end
+S
+S     fn put(cache: Cache<T>, k: String, value: T) -> Cache<T>
+S         Cache{items: Map.put(cache.items, k, value)}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'put': parameter name 'k' does not match interface declaration 'key'
+T   --> main.nomi:15:29
+T    |
+T 15 |     fn put(cache: Cache<T>, k: String, value: T) -> Cache<T>
+T    |                             ^
+T    = help: rename it 'key'
+T    = note: interface function 'put' is declared here: main.nomi:3:8
+T
+C TestImplHeaderTypeArgs_ConformanceChecksRun@1550bcf5
+A check main.nomi
+E 1
+N 0
+H c12fafe78ce9a2a57153f4b2fbd74112e502fb3665038c2dfaf8bf327889d0d5
+S -- main.nomi 208 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T> end
+S
+S
+T --- stderr ---
+T error: impl 'Store' for 'Cache': missing function 'get' required by interface 'Store'
+T   --> main.nomi:10:1
+T    |
+T 10 | impl Store<String, T> for Cache<T> end
+T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = note: 'get' is declared here: main.nomi:2:8
+T
+T error: impl 'Store' for 'Cache': missing function 'put' required by interface 'Store'
+T   --> main.nomi:10:1
+T    |
+T 10 | impl Store<String, T> for Cache<T> end
+T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = note: 'put' is declared here: main.nomi:3:8
+T
+C TestImplHeaderTypeArgs_ConformanceChecksRun@acb7103a
+A check main.nomi
+E 1
+N 0
+H 6aaf62e372a62d3b279d4e9f81d530a35383ef76b190b06fa851272db409311d
+S -- main.nomi 444 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: Int) -> Option<T>
+S         _ = key
+S         Map.get(cache.items, "k")
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>
+S         Cache{items: Map.put(cache.items, key, value)}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'get': parameter 2 has type Int, but interface 'Store' declares String
+T   --> main.nomi:11:8
+T    |
+T 11 |     fn get(cache: Cache<T>, key: Int) -> Option<T>
+T    |        ^^^
+T    = help: interface 'Store<String, T>' requires `fn get(store: Cache<T>, key: String) -> Option<T>`
+T
+C TestImplHeaderTypeArgs_ConformanceChecksRun@cbea5fbf
+A check main.nomi
+E 1
+N 0
+H 80dc017a41bd9bca6ffd12cbda182b8a22c93c49acaf3bd5612a1796f3705c18
+S -- main.nomi 459 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<T>
+S         Map.get(cache.items, key)
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: T, more: Int) -> Cache<T>
+S         _ = more
+S         Cache{items: Map.put(cache.items, key, value)}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'put' takes 4 parameters, but interface 'Store' declares 3
+T   --> main.nomi:15:8
+T    |
+T 15 |     fn put(cache: Cache<T>, key: String, value: T, more: Int) -> Cache<T>
+T    |        ^^^
+T    = help: interface 'Store<String, T>' requires `fn put(store: Cache<T>, key: String, value: T) -> Cache<T>`
+T
+C TestImplHeaderTypeArgs_ConformanceChecksRun@e4a168f1
+A check main.nomi
+E 1
+N 0
+H 667167d004833803ebaa9a337f2871515d4931a0c2e76c6f041224403528f0e9
+S -- main.nomi 506 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<T>
+S         Map.get(cache.items, key)
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>
+S         Cache{items: Map.put(cache.items, key, value)}
+S     end
+S
+S     fn size(cache: Cache<T>) -> Int
+S         Map.size(cache.items)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl 'Store' for 'Cache': function 'size' is not part of the interface
+T   --> main.nomi:19:8
+T    |
+T 19 |     fn size(cache: Cache<T>) -> Int
+T    |        ^^^^
+T
+C TestImplHeaderTypeArgs_ConformanceChecksRun@eaf654ea
+A check main.nomi
+E 1
+N 0
+H 090aa1fb8229d49b96d2d461c2f68ded326c2f046e868da9f2df34370ff9f2f2
+S -- main.nomi 426 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Int
+S         _ = (cache, key)
+S         1
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>
+S         Cache{items: Map.put(cache.items, key, value)}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'get': return type Int does not match interface 'Store' return type Option<T>
+T   --> main.nomi:11:8
+T    |
+T 11 |     fn get(cache: Cache<T>, key: String) -> Int
+T    |        ^^^
+T    = help: interface 'Store<String, T>' requires `fn get(store: Cache<T>, key: String) -> Option<T>`
+T

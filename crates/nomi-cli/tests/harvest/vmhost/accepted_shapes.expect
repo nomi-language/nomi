@@ -1,0 +1,108 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestRun_BlockLocalTypeInAnnotations@1c309b42
+A run main.nomi
+E 0
+N 0
+H 719d567e4dc8270c139c1f63845adf43715c66192abff4a93f967abf988acc3f
+S -- main.nomi 452 --
+S import std::io
+S
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S
+S fn main()
+S   type Meters Int end
+S   struct Pt
+S     x: Int
+S   end
+S   m: Meters = Meters(3)
+S   f = fn x: Int, d: Meters = Meters(1) -> case d
+S       Meters(n) -> x + n
+S   end
+S   g: (Meters) -> Int = fn Meters(n) -> n
+S   p: Pt = Pt{x: 4}
+S   io.inspect(m)
+S   io.inspect(f(1))
+S   io.inspect(g(Meters(7)))
+S   io.inspect(ident<Meters>(Meters(2)))
+S   io.inspect(p)
+S   io.inspect(begin
+S     n: Meters = Meters(9)
+S     n
+S   end)
+S end
+S
+S
+T Meters(3)
+T 2
+T 7
+T Meters(2)
+T Pt{x: 4}
+T Meters(9)
+T
+C TestRun_LambdaTypedByTheCallsExpectedType@4ca2171e
+A run main.nomi
+E 0
+N 0
+H fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a
+S -- main.nomi 200 --
+S import std::io
+S
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S
+S fn main()
+S   f: (Int) -> Int = ident(fn x -> x + 1)
+S   io.inspect(f(1))
+S   g: (String) -> Int = ident(fn s -> String.length(s))
+S   io.inspect(g("abc"))
+S end
+S
+S
+T 2
+T 3
+T
+C TestRun_NoneInALambdaPassedToAGeneric@5fbc45a7
+A run main.nomi
+E 0
+N 0
+H 923567dbb9a5ff362d38a1615e7354bb8e06ca7474d525df8b28644d5447969c
+S -- main.nomi 636 --
+S import std::io
+S
+S fn apply<T, U>(x: T, f: (T) -> U) -> U
+S   f(x)
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then a else b
+S end
+S
+S fn main()
+S   io.inspect(apply(1, fn x -> if x > 5 then Some(2.5) else None))
+S   io.inspect(apply(9, fn x -> if x > 5 then Some(2.5) else None))
+S   io.inspect(Option.map(Some(94), fn x -> pick(False, None, Some(x))))
+S   io.inspect(Option.map(Some(94), fn x -> pick(True, None, Some(x))))
+S   io.inspect(apply("a", fn s -> pick(False, Err("bad"), Ok(s))))
+S   io.inspect(Option.map(Some(1), fn x -> if x > 5 then None else Some(2.5)))
+S   io.inspect(Option.map(Some(9), fn x -> if x > 5 then None else Some(2.5)))
+S end
+S
+S
+T None
+T Some(2.5)
+T Some(Some(94))
+T Some(None)
+T Ok("a")
+T Some(Some(2.5))
+T Some(None)
+T

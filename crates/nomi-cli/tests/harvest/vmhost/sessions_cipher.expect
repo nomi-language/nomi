@@ -1,0 +1,39 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestSessionsCipher_ACookieSealedBeforeStdCipherStillOpens@955fa22b
+A run main.nomi
+E 0
+N 0
+H ec51b1c85dfed28a76ebd971d5c6db35e81c6706236e7d24932e02429649740e
+S -- main.nomi 1039 --
+S import
+S     std::duration.Duration
+S     std::http.{Body, Cookie, Method, Request, Response}
+S     std::http::testing
+S     std::io
+S     std::sessions.{self, CookieStore, Session, SessionKey}
+S end
+S
+S fn main()
+S     key = must SessionKey.derive("a fixed secret for a cookie sealed before std::cipher")
+S     store = CookieStore{key:, max_age: Duration.hours(24 * 365 * 200)}
+S     show = fn _: Request, session: Session<String> -> Response{body: Body.Text(Option.with_default(session.value, "none"))}
+S     app = show |> sessions.with_session(store)
+S     value = "iM1Q4KM96NL30n6tWmg7XbYHCy8afLiyOQJcvWFKO5K_0-GirTya0ylZdZlhYjWdV59oLqvBunyqKpc-gtGoOc95ffUrJQKHfQ3BFA"
+S     cookie = must Cookie.parse_set_cookie("session=${value}")
+S     io.print(must Response.text(app(Request.add_cookie(testing.request(Method.Get, "/"), cookie))))
+S
+S     other = {..store, key: must SessionKey.derive("another secret of 32 bytes or more")}
+S     io.print(must Response.text((show |> sessions.with_session(other))(Request.add_cookie(testing.request(Method.Get, "/"), cookie))))
+S end
+S
+S
+T ada
+T none
+T

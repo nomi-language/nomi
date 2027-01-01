@@ -1,0 +1,406 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestLessonNotesMatchTheirErrors@0524e903
+A check main.nomi
+E 1
+N 0
+H 577ddcd20f764ef873226cefe3c1ed4bbbe08e17a3bccbe3ec11ae8427cd2134
+S -- main.nomi 66 --
+S fn share(width: Float, count: Int) -> Float
+S     width / count
+S end
+S
+S
+T --- stderr ---
+T error: `/` needs two values of one type, and these are Float and Int
+T  --> main.nomi:2:11
+T   |
+T 2 |     width / count
+T   |           ^
+T   = help: only a literal takes the other operand's type: annotate the binding of `count` (`count: Float = ...`) so the literal it holds is a Float, or convert it with `Int.to_float`
+T
+C TestLessonNotesMatchTheirErrors@0f4d4978
+A check main.nomi
+E 1
+N 0
+H eee780746f0947b01ff461d7442c93a9174e806f99f1fed5148353621ba0565e
+S -- main.nomi 60 --
+S fn describe(t: Int) -> String
+S     if t < 10 then "cold"
+S end
+S
+S
+T --- stderr ---
+T error: an `if` without `else` is a statement, so its branch must be `Unit`; this branch is a `String`. Add an `else` to give the `if` a value
+T  --> main.nomi:2:20
+T   |
+T 2 |     if t < 10 then "cold"
+T   |                    ^^^^^^
+T   = help: an `if` has a value only with an `else`, whose branch gives the value when no other branch runs
+T
+C TestLessonNotesMatchTheirErrors@2d977a5d
+A check main.nomi
+E 1
+N 0
+H 53c1af4ce8a9d20cc1a385d6876386d26d0ef4ca7b33f59f7b4fd837d3d58eb7
+S -- main.nomi 77 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn four() -> Int
+S     double("2")
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Int, got String
+T  --> main.nomi:6:12
+T   |
+T 6 |     double("2")
+T   |            ^^^
+T
+C TestLessonNotesMatchTheirErrors@3275ff76
+A check main.nomi
+E 1
+N 0
+H 3a8281b3cb78fac89e541fbbf2e1aa3f78f803ef6295b2dec660f812b5dcdff3
+S -- main.nomi 87 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn triple(n: Int) -> Int
+S     doubel(n) + n
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'doubel'
+T  --> main.nomi:6:5
+T   |
+T 6 |     doubel(n) + n
+T   |     ^^^^^^
+T   = help: did you mean 'double'?
+T
+C TestLessonNotesMatchTheirErrors@379ae1e0
+A check main.nomi
+E 1
+N 0
+H e4b4a102a79569d6913d138adc793588cfa1ea29cca011eb5aa0168f425b8c35
+S -- main.nomi 77 --
+S fn doubled(xs: List<Int>) -> List<Int>
+S     xs |> Iter.map(fn n -> n * 2)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected List<Int>, got Iter<Int>
+T  --> main.nomi:2:5
+T   |
+T 2 |     xs |> Iter.map(fn n -> n * 2)
+T   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: an Iter is not a collection; collect it into one with `|> Iter.to_list()`
+T   = note: the return type is declared here: main.nomi:1:30
+T
+C TestLessonNotesMatchTheirErrors@499f449c
+A check main.nomi
+E 1
+N 0
+H e4109b724c065ac9980f54de02d908d45942f4720fe2f4876cc50aa4ece76dbe
+S -- main.nomi 81 --
+S fn age(name: String) -> Int
+S     ages = {"Ada" => 36}
+S     Map.get(ages, name)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got Option<Int>
+T  --> main.nomi:3:5
+T   |
+T 3 |     Map.get(ages, name)
+T   |     ^^^^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:25
+T
+C TestLessonNotesMatchTheirErrors@609a542f
+A check main.nomi
+E 1
+N 0
+H eb56906c3966622b42e98c665d3488bdd2c02f5b8fefaa1481f7497a95e07e16
+S -- main.nomi 46 --
+S fn price(cost: Float) -> Decimal
+S     cost
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Decimal, got Float
+T  --> main.nomi:2:5
+T   |
+T 2 |     cost
+T   |     ^^^^
+T   = note: the return type is declared here: main.nomi:1:26
+T
+C TestLessonNotesMatchTheirErrors@62a8488e
+A check main.nomi
+E 1
+N 0
+H 4ccda8949a25ec43079ad41fcaa1c35f96fd079d29e49bd39dc9e29abf8e919c
+S -- main.nomi 53 --
+S fn total(xs: List<Int>) -> Int
+S     Iter.summ(xs)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Iter' has no member 'summ'
+T  --> main.nomi:2:10
+T   |
+T 2 |     Iter.summ(xs)
+T   |          ^^^^
+T   = help: did you mean 'sum'?
+T
+C TestLessonNotesMatchTheirErrors@69f88905
+A check main.nomi
+E 1
+N 0
+H ce57ce319b99e1daea32ae326756fc331372d61c2df3b35b9e68b071557c897e
+S -- main.nomi 70 --
+S fn total(price: Decimal, count: Int) -> Decimal
+S     price * count
+S end
+S
+S
+T --- stderr ---
+T error: `*` needs two values of one type, and these are Decimal and Int
+T  --> main.nomi:2:11
+T   |
+T 2 |     price * count
+T   |           ^
+T   = help: only a literal takes the other operand's type: annotate the binding of `count` (`count: Decimal = ...`) so the literal it holds is a Decimal, or convert it with `Int.to_decimal`
+T
+C TestLessonNotesMatchTheirErrors@6a6ff82d
+A check main.nomi
+E 1
+N 0
+H bf66e0e0fa914d1fae0eef19878ae8abde7fd82e34f1b44aca7a2e09cecf5a38
+S -- main.nomi 43 --
+S fn odd?(n: Int) -> Bool
+S     n / 0 == 1
+S end
+S
+S
+T --- stderr ---
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:2:9
+T   |
+T 2 |     n / 0 == 1
+T   |         ^
+T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C TestLessonNotesMatchTheirErrors@7551b8ee
+A check main.nomi
+E 1
+N 0
+H 76e4f523b50583374d07d8c6623d5deaecbefe6f337bfd66cd158b49312c5f1a
+S -- main.nomi 41 --
+S fn one?(n: Int) -> Bool
+S     n == "1"
+S end
+S
+S
+T --- stderr ---
+T error: equality type mismatch: Int vs String
+T  --> main.nomi:2:7
+T   |
+T 2 |     n == "1"
+T   |       ^^
+T
+C TestLessonNotesMatchTheirErrors@7764a061
+A check main.nomi
+E 1
+N 0
+H 71f62c223946c7a818cfc54b0e8c0dfa3e1a477299fc2e6a8911ca60cb7190f4
+S -- main.nomi 35 --
+S fn greeting() -> String
+S     42
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected String, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     42
+T   |     ^^
+T   = note: the return type is declared here: main.nomi:1:18
+T
+C TestLessonNotesMatchTheirErrors@86f51ffd
+A check main.nomi
+E 1
+N 0
+H bbf56b68ee983faacc1dec2c4fb5dc0b7f1fb52498d2cf21cce820bb46e7e7fe
+S -- main.nomi 152 --
+S enum Light
+S     Red
+S     Yellow
+S     Green
+S end
+S
+S fn next(light: Light) -> Light
+S     case light
+S         .Red -> .Green
+S         .Green -> .Yellow
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Light: missing Yellow
+T  --> main.nomi:8:5
+T   |
+T 8 |     case light
+T   |     ^^^^^^^^^^
+T   = help: add an arm for each missing variant, or a `_` arm
+T
+C TestLessonNotesMatchTheirErrors@87bbdb99
+A check main.nomi
+E 1
+N 0
+H f1a054750af11db0735e21b773284df029a3b147d54393a2b1b8ae0deab0f6a0
+S -- main.nomi 62 --
+S fn one?(n: Int) -> Bool
+S     if n = 1 then True else False
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Int, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T  --> main.nomi:2:8
+T   |
+T 2 |     if n = 1 then True else False
+T   |        ^
+T   = help: `if n = ...` binds a new `n`; to compare the existing `n` with the value, write `if n == ...`
+T
+C TestLessonNotesMatchTheirErrors@8b6085aa
+A check main.nomi
+E 1
+N 0
+H 4a88f4bb63fd0f6657fc246d9c5f77bdd220c4e8568c182405a032f7fed0bb93
+S -- main.nomi 86 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn triple(n: Int) -> Int
+S     double(n, 3)
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 2
+T  --> main.nomi:6:15
+T   |
+T 6 |     double(n, 3)
+T   |               ^
+T
+C TestLessonNotesMatchTheirErrors@aec40267
+A check main.nomi
+E 1
+N 0
+H fd3f50f88f3cf27dcda66da4b193bbca2672513b152ca769d34290da66be13af
+S -- main.nomi 71 --
+S fn average(xs: List<Int>) -> Int
+S     Iter.sum(xs) / Iter.count(xs)
+S end
+S
+S
+T --- stderr ---
+T error: `/` divides by a NonZeroInt, and `Iter.count(xs)` is a NonNegativeInt
+T  --> main.nomi:2:20
+T   |
+T 2 |     Iter.sum(xs) / Iter.count(xs)
+T   |                    ^^^^
+T   = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.option_from(...)`
+T
+C TestLessonNotesMatchTheirErrors@b9c8b2db
+A check main.nomi
+E 1
+N 0
+H 9e22bcfac2d5b5a37deddcefc50dc3894cb6780dc2567f406a46853fa86f3ddf
+S -- main.nomi 10 --
+S dbg 1 + 2
+S
+S
+T --- stderr ---
+T error: an expression cannot be written at file level: a file holds declarations, and code runs inside a function
+T  --> main.nomi:1:1
+T   |
+T 1 | dbg 1 + 2
+T   | ^^^^^^^^^
+T   = help: move it into a function, such as `fn main`
+T
+C TestLessonNotesMatchTheirErrors@bb08f97d
+A check main.nomi
+E 1
+N 0
+H 06bc41f45a5d13bd86e0c1e866b084f2a0073dcc75bfeb9bb91d20b3c69ab7a5
+S -- main.nomi 57 --
+S fn double(n: Int) -> Int
+S     twice = n * 2
+S     n + n
+S end
+S
+S
+T --- stderr ---
+T error: binding 'twice' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     twice = n * 2
+T   |     ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestLessonNotesMatchTheirErrors@bf941fe9
+A check main.nomi
+E 1
+N 0
+H a2dc3cd8bf27f629d5a9aea8180c37f75be4385490cf995646eec5af90085cb3
+S -- main.nomi 35 --
+S fn double(n: Int) -> Int
+S     4
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T  --> main.nomi:1:11
+T   |
+T 1 | fn double(n: Int) -> Int
+T   |           ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestLessonNotesMatchTheirErrors@c4e8d5f0
+A check main.nomi
+E 1
+N 0
+H f40d5a25666388d73b7522ed5eaa3a54467bb07f1dc7c6f9566522ee4c805544
+S -- main.nomi 50 --
+S fn describe(n: Int) -> String
+S     "n is " + n
+S end
+S
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are String and Int
+T  --> main.nomi:2:13
+T   |
+T 2 |     "n is " + n
+T   |             ^
+T

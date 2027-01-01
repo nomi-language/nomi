@@ -1,0 +1,296 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestGenericInstanceDispatch_ADistinctDispatchesThroughItsInstance@f442596f
+A run main.nomi
+E 0
+N 0
+H 5be9501338d47c6dfb8e0a638c0fcdcdb7b37722ec9bad927dc1c7468853e8c2
+S -- main.nomi 1317 --
+S import std::io
+S
+S type Wrap<T> T end
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S impl Named for Wrap<T> where T: Display
+S     fn name(w: Wrap<T>) -> String
+S         Wrap(n) = w
+S         "wrap ${n}"
+S     end
+S end
+S
+S impl Hashable for Wrap<T> where T: Hashable
+S     fn hash(w: Wrap<T>) -> Int
+S         Wrap(n) = w
+S         Hashable.hash(n) + 100
+S     end
+S end
+S
+S impl Equatable for Wrap<T> where T: Equatable
+S     fn equal?(a: Wrap<T>, b: Wrap<T>) -> Bool
+S         Wrap(x) = a
+S         Wrap(y) = b
+S         Equatable.equal?(x, y)
+S     end
+S end
+S
+S impl Comparable for Wrap<T> where T: Comparable
+S     fn compare(a: Wrap<T>, b: Wrap<T>) -> Ordering
+S         Wrap(x) = a
+S         Wrap(y) = b
+S         Comparable.compare(y, x)
+S     end
+S end
+S
+S fn larger<T>(a: T, b: T) -> T where T: Comparable
+S     if T.compare(a, b) == .Greater then a else b
+S end
+S
+S fn main()
+S     n: Named = Wrap(3)
+S     io.print(Named.name(n))
+S     s: Named = Wrap("x")
+S     io.print(Named.name(s))
+S     h: Hashable = Wrap(4)
+S     io.inspect(Hashable.hash(h) == Hashable.hash(4) + 100)
+S     Wrap(picked) = larger(Wrap(1), Wrap(2))
+S     io.inspect(picked)
+S     held: Option<Named> = Some(Wrap(9))
+S     case held
+S         Some(v) -> io.print(Named.name(v))
+S         None -> io.print("none")
+S     end
+S     pair: (Named, Named) = (Wrap(1), Wrap("y"))
+S     io.print(Named.name(pair.second))
+S end
+S
+S
+T wrap 3
+T wrap x
+T True
+T 1
+T wrap 9
+T wrap y
+T
+C TestGenericInstanceDispatch_MapKeysHashThroughTheirInstance@235699e3
+A run main.nomi
+E 0
+N 0
+H 08c21c10459b8d65fda974b52f10f1003423044a2e0800aafbb26e12876fdbfd
+S -- main.nomi 767 --
+S import std::io
+S
+S struct Wrap<T>
+S     v: T
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S fn inner<T>(w: Wrap<T>) -> T
+S     n = w.v
+S     n
+S end
+S
+S impl Named for Wrap<T> where T: Display
+S     fn name(w: Wrap<T>) -> String
+S         "wrap ${inner(w)}"
+S     end
+S end
+S
+S impl Hashable for Wrap<T> where T: Hashable
+S     fn hash(w: Wrap<T>) -> Int
+S         Hashable.hash(inner(w))
+S     end
+S end
+S
+S impl Equatable for Wrap<T> where T: Equatable
+S     fn equal?(a: Wrap<T>, b: Wrap<T>) -> Bool
+S         Equatable.equal?(inner(a), inner(b))
+S     end
+S end
+S
+S fn main()
+S     io.print(Named.name(Wrap{v: "x"}))
+S     ints = {Wrap{v: 1} => "one", Wrap{v: 2} => "two"}
+S     io.inspect(Map.get(ints, Wrap{v: 2}))
+S     strings = {Wrap{v: "a"} => 1}
+S     io.inspect(Map.get(strings, Wrap{v: "a"}))
+S end
+S
+S
+T wrap x
+T Some("two")
+T Some(1)
+T
+C TestGenericInstanceDispatch_MapKeysHashThroughTheirInstance@a0dd28b8
+A run main.nomi
+E 0
+N 0
+H 08c21c10459b8d65fda974b52f10f1003423044a2e0800aafbb26e12876fdbfd
+S -- main.nomi 744 --
+S import std::io
+S
+S type Wrap<T> T end
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S fn inner<T>(w: Wrap<T>) -> T
+S     Wrap(n) = w
+S     n
+S end
+S
+S impl Named for Wrap<T> where T: Display
+S     fn name(w: Wrap<T>) -> String
+S         "wrap ${inner(w)}"
+S     end
+S end
+S
+S impl Hashable for Wrap<T> where T: Hashable
+S     fn hash(w: Wrap<T>) -> Int
+S         Hashable.hash(inner(w))
+S     end
+S end
+S
+S impl Equatable for Wrap<T> where T: Equatable
+S     fn equal?(a: Wrap<T>, b: Wrap<T>) -> Bool
+S         Equatable.equal?(inner(a), inner(b))
+S     end
+S end
+S
+S fn main()
+S     io.print(Named.name(Wrap("x")))
+S     ints = {Wrap(1) => "one", Wrap(2) => "two"}
+S     io.inspect(Map.get(ints, Wrap(2)))
+S     strings = {Wrap("a") => 1}
+S     io.inspect(Map.get(strings, Wrap("a")))
+S end
+S
+S
+T wrap x
+T Some("two")
+T Some(1)
+T
+C TestGenericInstanceDispatch_PhantomInstancesChooseByTheTypeArgument@a5e4eb99
+A run main.nomi
+E 0
+N 0
+H 1f1e47ef7683bc4e765e4c0720152ae10109b40dca0fac58493ef951a0835920
+S -- main.nomi 680 --
+S import std::io
+S
+S type Tagged<P> Int end
+S
+S struct Meters
+S end
+S
+S struct Feet
+S end
+S
+S interface Unit2
+S     fn symbol() -> String
+S end
+S
+S impl Unit2 for Meters
+S     fn symbol() -> String
+S         "m"
+S     end
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol() -> String
+S         "ft"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S impl Named for Tagged<P> where P: Unit2
+S     fn name(t: Tagged<P>) -> String
+S         Tagged(n) = t
+S         "${n} ${Unit2.symbol<P>()}"
+S     end
+S end
+S
+S fn names(xs: List<Named>) -> List<String>
+S     xs |> Iter.map(Named.name) |> Iter.to_list()
+S end
+S
+S fn main()
+S     a: Tagged<Meters> = Tagged(5)
+S     b: Tagged<Feet> = Tagged(6)
+S     io.inspect(names([a, b, a]))
+S end
+S
+S
+T ["5 m", "6 ft", "5 m"]
+T
+C TestGenericInstanceDispatch_PhantomInstancesDispatchApart@9bf811ac
+A run main.nomi
+E 0
+N 0
+H 1f1e47ef7683bc4e765e4c0720152ae10109b40dca0fac58493ef951a0835920
+S -- main.nomi 730 --
+S import std::io
+S
+S type Tagged<P> Int end
+S
+S struct Meters
+S end
+S
+S struct Feet
+S end
+S
+S interface Unit2
+S     fn symbol(of: Tagged<self>) -> String
+S end
+S
+S impl Unit2 for Meters
+S     fn symbol(_of: Tagged<Meters>) -> String
+S         "m"
+S     end
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_of: Tagged<Feet>) -> String
+S         "ft"
+S     end
+S end
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S impl Named for Tagged<P> where P: Unit2
+S     fn name(t: Tagged<P>) -> String
+S         Tagged(n) = t
+S         "${n} ${Unit2.symbol(t)}"
+S     end
+S end
+S
+S fn names(xs: List<Named>) -> List<String>
+S     xs |> Iter.map(Named.name) |> Iter.to_list()
+S end
+S
+S fn main()
+S     a: Tagged<Meters> = Tagged(5)
+S     b: Tagged<Feet> = Tagged(6)
+S     io.inspect(names([a, b, a]))
+S end
+S
+S
+T ["5 m", "6 ft", "5 m"]
+T

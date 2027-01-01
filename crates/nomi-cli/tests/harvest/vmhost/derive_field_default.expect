@@ -1,0 +1,1310 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 24
+declared-cases 0
+failing 0
+C TestDerivedFromJsonReportsABadDefaultAtItsSource@a274e22e
+A run main.nomi
+E 1
+N 0
+H 6b37ce812cef7a9c5fbce57ff0f54c53ab34de7ffbea6819b896f5479d9d5b70
+S -- main.nomi 123 --
+S import std::json.FromJson
+S
+S struct Game
+S     word: String
+S     misses: Int = "x"
+S end
+S
+S derive FromJson for Game
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: field 'misses' of Game: expected Int, got String
+T  --> main.nomi:5:19
+T   |
+T 5 |     misses: Int = "x"
+T   |                   ^^^
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@09323ec1
+A run main.nomi
+E 0
+N 0
+H 7313fc3a063165422216f0bdacfbcfd8b2d2c271a67bead0fc2fb7b574eef3f3
+S -- main.nomi 626 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Int = 3
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Int = 3
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: 3})
+T Ok(Rec{v: 3})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@1255af76
+A run main.nomi
+E 0
+N 0
+H d0efa4df6ccba4ec897f292dd2cfa0d25fd03bbc2cf4c39487d75320c5d7e48e
+S -- main.nomi 670 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Map<String, Int> = {"a" => 1}
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Map<String, Int> = {"a" => 1}
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: {"a" => 1}})
+T Ok(Rec{v: {"a" => 1}})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@1962eb29
+A run main.nomi
+E 0
+N 0
+H ea1e15f0d81d2b18c9f38a6db9b776b6d75bd3ede6a54f78a7c77a4f2df454c5
+S -- main.nomi 634 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Bool = True
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Bool = True
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: True})
+T Ok(Rec{v: True})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@1b65c4e2
+A run main.nomi
+E 0
+N 0
+H 0524a1ebdc9e1eb2a3e30dddb60746fc8932f4bb7a0d4d354af8ecd464b9346e
+S -- main.nomi 718 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Int = begin
+S         x = 4
+S         x + 1
+S     end
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Int = begin
+S             x = 4
+S             x + 1
+S         end
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: 5})
+T Ok(Rec{v: 5})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@26c2b847
+A run main.nomi
+E 0
+N 0
+H d9a1b1522aed7fce1cb37e104cf880e3036a111990379aa57c9c713920ba5bf2
+S -- main.nomi 682 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: List<Int> = 1..=3 |> Iter.to_list()
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: List<Int> = 1..=3 |> Iter.to_list()
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: [1, 2, 3]})
+T Ok(Rec{v: [1, 2, 3]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@2ed987b8
+A run main.nomi
+E 0
+N 0
+H 1a772bffbd273336bfe64db9d3f415fb846033dfba820f439ee885247ae44efc
+S -- main.nomi 662 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: List<Int> = [0, ..[1, 2]]
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: List<Int> = [0, ..[1, 2]]
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: [0, 1, 2]})
+T Ok(Rec{v: [0, 1, 2]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@411a76c9
+A run main.nomi
+E 0
+N 0
+H be998517de798c02362f61ef977a8b623ecae90753980fe69aca2aa5a1a3a2e6
+S -- main.nomi 654 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: String = "n=${1 + 2}"
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: String = "n=${1 + 2}"
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: "n=3"})
+T Ok(Rec{v: "n=3"})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@639a6a3f
+A run main.nomi
+E 0
+N 0
+H 151e4c29babbb8c2aab2ed1a3a0ad0838e663ed1765f9c7e0e059e854bdd4c6d
+S -- main.nomi 636 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Color = .Red
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Color = .Red
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Red})
+T Ok(Rec{v: Red})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@7089e682
+A run main.nomi
+E 0
+N 0
+H 1f6298482b68dde35ace41a1cf2aae1e4a6e4134a709fc1f855be6ddee2bc20d
+S -- main.nomi 636 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Float = -0.5
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Float = -0.5
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: -0.5})
+T Ok(Rec{v: -0.5})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@71acf492
+A run main.nomi
+E 0
+N 0
+H 260da0120948dd43462970f39c98bc524411fcb2cbb168fd91d4347b8b0c0411
+S -- main.nomi 664 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Vector<Int> = Vector[1, 2]
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Vector<Int> = Vector[1, 2]
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Vector[1, 2]})
+T Ok(Rec{v: Vector[1, 2]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@720d4161
+A run main.nomi
+E 0
+N 0
+H 724cda9b4ce7788f0945a9818c822e77e2e0750382a244a5ffa818176bb6850c
+S -- main.nomi 670 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Inner = {..Inner{a: 1}, a: 2}
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Inner = {..Inner{a: 1}, a: 2}
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Inner{a: 2}})
+T Ok(Rec{v: Inner{a: 2}})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@7a909cca
+A run main.nomi
+E 0
+N 0
+H d0efa4df6ccba4ec897f292dd2cfa0d25fd03bbc2cf4c39487d75320c5d7e48e
+S -- main.nomi 688 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Map<String, Int> = Map.put({}, "a", 1)
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Map<String, Int> = Map.put({}, "a", 1)
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: {"a" => 1}})
+T Ok(Rec{v: {"a" => 1}})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@9d127b6a
+A run main.nomi
+E 0
+N 0
+H eea354cc9ed1017a02b1a4db1707d75ce3cee0f46206f90e6ebe9bab90a067f3
+S -- main.nomi 668 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Int = if 1 > 2 then 1 else 2
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Int = if 1 > 2 then 1 else 2
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: 2})
+T Ok(Rec{v: 2})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@a0a54dca
+A run main.nomi
+E 0
+N 0
+H 50c963b0c9c1a8b11c76a06c77da95cfc318a2c8c7bb5ad8c181d8479965ed06
+S -- main.nomi 740 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: List<Int> = [1, 2] |> Iter.map(fn x -> x * 10) |> Iter.to_list()
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: List<Int> = [1, 2] |> Iter.map(fn x -> x * 10) |> Iter.to_list()
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: [10, 20]})
+T Ok(Rec{v: [10, 20]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@a478a375
+A run main.nomi
+E 0
+N 0
+H f61e3fb9d63391d18a0a8085ceec212106d296f4164652a07798035bd171fe59
+S -- main.nomi 650 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Set<String> = Set[]
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Set<String> = Set[]
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Set[]})
+T Ok(Rec{v: Set[]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@ab686634
+A run main.nomi
+E 0
+N 0
+H a671eba4b306f99b6685a74d2832763afe873b2a88cfe8c6b0adcdb8bcf13f31
+S -- main.nomi 680 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Set<String> = Set[..Set["a"], "b"]
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Set<String> = Set[..Set["a"], "b"]
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Set["a", "b"]})
+T Ok(Rec{v: Set["a", "b"]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@ad2f177f
+A run main.nomi
+E 0
+N 0
+H c3f488d0f5d333b2ec5e3f57631c1565b030d637569c8acc3a6b7290442b5c5f
+S -- main.nomi 656 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Set<String> = Set["a"]
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Set<String> = Set["a"]
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Set["a"]})
+T Ok(Rec{v: Set["a"]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@bbd5f5ec
+A run main.nomi
+E 0
+N 0
+H c17ceedf904592797a3eab3a8755ad63f3ae20cbfe2479d6f0c18125bcdd089b
+S -- main.nomi 648 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: List<Int> = [1, 2]
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: List<Int> = [1, 2]
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: [1, 2]})
+T Ok(Rec{v: [1, 2]})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@cb3a7836
+A run main.nomi
+E 0
+N 0
+H 5871e68a77de54ea005a20b1fdf0487762b77bdb8a2c2072a4b0725523af4e42
+S -- main.nomi 650 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Inner = Inner{a: 1}
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Inner = Inner{a: 1}
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Inner{a: 1}})
+T Ok(Rec{v: Inner{a: 1}})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@cff65eb0
+A run main.nomi
+E 0
+N 0
+H a0bd9cc31273d5ce662bb52695dd112640708105abda990c651fa609235bdba6
+S -- main.nomi 642 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Int = 2 * 3 + 1
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Int = 2 * 3 + 1
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: 7})
+T Ok(Rec{v: 7})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@d4fe06e5
+A run main.nomi
+E 0
+N 0
+H f49345907ca7ab58f6f251baf5acd97155eb1c4b2ebfe26142e30e9cbada5209
+S -- main.nomi 636 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: String = "a"
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: String = "a"
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: "a"})
+T Ok(Rec{v: "a"})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@ea59b175
+A run main.nomi
+E 0
+N 0
+H cfaa30cd141755c630a0a72690c964d55e4e34c4d3707d812cb98de8944857c2
+S -- main.nomi 698 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Int = case 2
+S     1 -> 10
+S  _ -> 20
+S end
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Int = case 2
+S         1 -> 10
+S      _ -> 20
+S     end
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: 20})
+T Ok(Rec{v: 20})
+T True
+T
+C TestDerivedJsonFillsEveryKindOfFieldDefault@ee2e998b
+A run main.nomi
+E 0
+N 0
+H 260da0120948dd43462970f39c98bc524411fcb2cbb168fd91d4347b8b0c0411
+S -- main.nomi 684 --
+S import
+S     std::io
+S     std::json.{FromJson, ToJson}
+S     std::json.Json
+S end
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive ToJson for Inner
+S derive FromJson for Inner
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S derive ToJson for Color
+S derive FromJson for Color
+S
+S struct S
+S     v: Vector<Int> = Vector[..Vector[1], 2]
+S end
+S
+S derive ToJson for S
+S derive FromJson for S
+S
+S enum E
+S     Rec {
+S         v: Vector<Int> = Vector[..Vector[1], 2]
+S     }
+S end
+S
+S derive ToJson for E
+S derive FromJson for E
+S
+S fn main()
+S     io.print(Debug.inspect(S.from_json(Json.Obj({}))))
+S     io.print(Debug.inspect(E.from_json(Json.Obj{"Rec" => Json.Obj({})})))
+S     s = S{}
+S     io.print(Debug.inspect(S.from_json(ToJson.to_json(s)) == Ok(s)))
+S end
+S
+S
+T Ok(S{v: Vector[1, 2]})
+T Ok(Rec{v: Vector[1, 2]})
+T True
+T

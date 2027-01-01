@@ -1,0 +1,604 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 8
+failing 0
+C TestMarkedBlock_AnInstanceOnlyTestsMakeChangesNoMark@484f0bbb
+A run main.nomi
+E 0
+N 0
+H dacf36547c7774a0a170806363b5d412991fbc0d6260b2c00b1d3a80a816c23f
+S -- main.nomi 78 --
+S import
+S     std::io
+S     shapes
+S end
+S
+S fn main()
+S     io.print(shapes.plain())
+S end
+S
+S -- shapes.nomi 521 --
+S import std::io
+S
+S pub interface Named
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Loud
+S     n: Int
+S end
+S
+S impl Named for Loud
+S     fn name(_value: Loud) -> String
+S         io.print("loud")
+S         "loud"
+S     end
+S end
+S
+S pub struct Zed
+S     n: Int
+S end
+S
+S impl Named for Zed
+S     fn name(_value: Zed) -> String
+S         io.print("zed")
+S         "zed"
+S     end
+S end
+S
+S pub fn plain() -> String
+S     "plain"
+S end
+S
+S pub fn label<T>(x: T) -> String
+S     where T: Named
+S     Named.name(x)
+S end
+S
+S test "zed"
+S     assert label(Zed{n: 1}) == "zed"
+S end
+S
+S
+T plain
+T
+C TestMarkedBlock_ItsFilesAreThereWhenItRuns@29d06894
+A run main.nomi
+E 0
+N 0
+H 78b5f00fd83d3092685ccca32aac212196d183a1ce9683c87f5636a42aa07476
+S -- main.nomi 149 --
+S import
+S     std::embed
+S     std::io
+S end
+S
+S embed notes `notes.txt`
+S
+S fn main()
+S     io.print(Debug.inspect(embed.Files.read_text(notes, "notes.txt")))
+S end
+S
+S -- nomi.toml 63 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S
+S -- notes.txt 9 --
+S remember
+S
+S
+T Ok("remember\n")
+T
+C TestMarkedBlock_ItsFilesAreThereWhenItRuns@55b72652
+A run main.nomi
+E 0
+N 0
+H 98ea6e4f216f2fb4b69fff9b3a44842c38686ca685f3f55dc48c5d3fb1107be4
+S -- main.nomi 49 --
+S import std::io
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S -- nomi.toml 63 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S
+S
+T hi
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@0ae1988a
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- main.nomi 214 --
+S import
+S     std::io
+S     shapes
+S end
+S
+S pub struct App
+S     size: Int
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{size: 3})
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(App.size)))
+S end
+S
+S -- shapes.nomi 297 --
+S import
+S     std::io
+S     main
+S end
+S
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S fn arguments() -> List<String>
+S     io.print("starting")
+S     []
+S end
+S
+S group "booted"
+S     boot main.boot(Startup.new(args: arguments()))
+S
+S     test "the app's size"
+S         assert area(main.App.size) == 9
+S     end
+S end
+S
+S
+T 9
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@1e9e1db2
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 36a70951561d2f5a62b785f8d3ce228ae67cc49a9922b1f7992ad1d975582358
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- nomi.toml 63 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok main.nomi :: main
+T ok main.nomi :: same
+T test result: ok. 2 passed, 0 failed
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@23663c81
+A test --all --timeout 0 loose.nomi
+E 0
+N 1
+H fc7b7c334a721126fc6d4e22b921b3348408402c6aa4bd4785ae0436e92f44a5
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok loose.nomi :: loose
+T test result: ok. 1 passed, 0 failed
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@27dbc7df
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- main.nomi 93 --
+S import
+S     std::io
+S     shapes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3)))
+S end
+S
+S -- shapes.nomi 143 --
+S import std::calendar.Date
+S
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "a day"
+S     assert Date"2026-13-04" == Date"2026-12-04"
+S end
+S
+S
+T 9
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@2c301446
+A check main.nomi
+E 1
+N 0
+H 5e4c6e095f488862ba4c47fd11e92e6b9d18d8b7b0bddb17589b93745d150599
+S -- main.nomi 5 --
+S fn (
+S
+S
+T --- stderr ---
+T error: unexpected the end of the file in pattern
+T  --> main.nomi:2:1
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@48b63e75
+A test --all --timeout 0 shapes.nomi
+E 0
+N 1
+H def2fff5ffd6fd7dd9e502ec29c04b927a2a4eef37486f765fef1210ffb0d374
+S -- main.nomi 214 --
+S import
+S     std::io
+S     shapes
+S end
+S
+S pub struct App
+S     size: Int
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{size: 3})
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(App.size)))
+S end
+S
+S -- shapes.nomi 297 --
+S import
+S     std::io
+S     main
+S end
+S
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S fn arguments() -> List<String>
+S     io.print("starting")
+S     []
+S end
+S
+S group "booted"
+S     boot main.boot(Startup.new(args: arguments()))
+S
+S     test "the app's size"
+S         assert area(main.App.size) == 9
+S     end
+S end
+S
+S
+T ok shapes.nomi :: booted / the app's size
+T   starting
+T test result: ok. 1 passed, 0 failed
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@67ccaad7
+A run main.nomi
+E 1
+N 0
+H daf688d6e549460e9652a7cde6b08606eb6acfdee66e17bcf3bd69a1372f18b1
+S -- main.nomi 49 --
+S import std::io
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S -- nomi.toml 101 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S [dependencies]
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::io, and [effects.self] allows it only std::fs
+T  --> main.nomi:4:5
+T   |
+T 4 |     io.print("hi")
+T   |     ^^
+T   = help: reached from `main`
+T   = help: add "std::io" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@d04ca7fe
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 36a70951561d2f5a62b785f8d3ce228ae67cc49a9922b1f7992ad1d975582358
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok main.nomi :: main
+T ok main.nomi :: same
+T test result: ok. 2 passed, 0 failed
+T
+C TestMarkedBlock_OneLoadAnswersTheMarksAndTheProgram@e247a80a
+A test --all --timeout 0 loose.nomi
+E 0
+N 1
+H fc7b7c334a721126fc6d4e22b921b3348408402c6aa4bd4785ae0436e92f44a5
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- nomi.toml 63 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok loose.nomi :: loose
+T test result: ok. 1 passed, 0 failed
+T
+C TestMarkedBlock_TheRunsOptionsReachALoadedProgram@53389efb
+A test --all --timeout 0 loose.nomi
+E 0
+N 1
+H fc7b7c334a721126fc6d4e22b921b3348408402c6aa4bd4785ae0436e92f44a5
+S -- loose.nomi 35 --
+S test "loose"
+S     assert 1 == 1
+S end
+S
+S -- main.nomi 131 --
+S import
+S     std::canvas
+S     std::io
+S     std::picture
+S end
+S
+S fn main()
+S     io.eprint("drawing")
+S     canvas.show(picture.circle(5))
+S end
+S
+S
+T ok loose.nomi :: loose
+T test result: ok. 1 passed, 0 failed
+T

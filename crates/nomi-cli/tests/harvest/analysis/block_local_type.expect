@@ -1,0 +1,42 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestBlockLocalType_IsKnownToAnnotationsInItsBlockOnly@bcfb991f
+A check main.nomi
+E 1
+N 0
+H 06bb7f565579f93da622b885201f38bbfca6080d7301434144b28833f16286e8
+S -- main.nomi 318 --
+S
+S fn main()
+S   inner = begin
+S     type Meters Int end
+S     m: Meters = Meters(3)
+S     f = fn d: Meters = Meters(1) -> case d
+S         Meters(n) -> n
+S     end
+S     g: (Meters) -> Int = fn Meters(n) -> n
+S     _ = begin
+S       n: Meters = m
+S       n
+S     end
+S     f(m) + g(m)
+S   end
+S   _ = inner
+S   outside: Meters = 1
+S   _ = outside
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Meters"
+T   --> main.nomi:17:12
+T    |
+T 17 |   outside: Meters = 1
+T    |            ^^^^^^
+T

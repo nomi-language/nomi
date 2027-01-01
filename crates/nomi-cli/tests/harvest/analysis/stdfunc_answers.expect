@@ -1,0 +1,122 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestStdFuncOf_AProgramSearchesOncePerDeclaration@11f197c3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 3093 --
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     a = Int.abs(twice(-3))
+S     dbg a
+S     ax = Int.abs(twice(-3))
+S     dbg ax
+S     axx = Int.abs(twice(-3))
+S     dbg axx
+S     axxx = Int.abs(twice(-3))
+S     dbg axxx
+S     axxxx = Int.abs(twice(-3))
+S     dbg axxxx
+S     axxxxx = Int.abs(twice(-3))
+S     dbg axxxxx
+S     axxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxx
+S     axxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxx
+S     axxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxx
+S     axxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxx
+S     axxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxx
+S     axxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxx
+S     axxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxx
+S     axxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxx
+S     axxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S     axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx = Int.abs(twice(-3))
+S     dbg axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S end
+S
+S
+T ok main.nomi
+T
+C TestStdFuncOf_AProgramSearchesOncePerDeclaration@d4689b1d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 90 --
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     a = Int.abs(twice(-3))
+S     dbg a
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,75 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestHandleInspect_EverySpellingPrintsTheSpecsText@ba45439c
+A run entry.nomi
+E 0
+N 0
+H d44de546ba51eeb6191949c9ed5e71a4cddd47b4ff1ff29764b85feace359272
+S -- entry.nomi 880 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct Counter
+S     job: Task<Int>
+S end
+S
+S struct Config
+S     counter: Counter
+S end
+S
+S enum Slot
+S     Empty
+S     Full Task<Int>
+S end
+S
+S fn show<T>(x: T) -> String
+S     Debug.inspect(x)
+S end
+S
+S fn main()
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         io.print(Task.inspect(t))
+S         io.print(Debug.inspect(t))
+S         io.inspect(t)
+S         dbg t
+S         io.print(show(t))
+S         io.inspect(Config{counter: Counter{job: t}})
+S         io.print(Debug.inspect([t]))
+S         io.print(Debug.inspect(Vector[t]))
+S         io.print(Debug.inspect((t, 1)))
+S         io.print(Debug.inspect({"a" => t}))
+S         m: Option<Task<Int>> = Some(t)
+S         io.print(Debug.inspect(m))
+S         r: Result<Task<Int>, String> = Ok(t)
+S         dbg r
+S         io.inspect(Slot.Full(t))
+S         io.inspect([Counter{job: t}])
+S         _ = Task.await(t)
+S     end
+S end
+S
+S
+T <task>
+T <task>
+T <task>
+T dbg line 29: t = <task>
+T <task>
+T Config{counter: Counter{job: <task>}}
+T [<task>]
+T Vector[<task>]
+T (<task>, 1)
+T {"a" => <task>}
+T Some(<task>)
+T dbg line 39: r = Ok(<task>)
+T Full(<task>)
+T [Counter{job: <task>}]
+T

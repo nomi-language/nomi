@@ -1,0 +1,41 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestOwnerOnce_ReadAsAParameterDefault@fd85ea97
+A run owner_once_default.nomi
+E 0
+N 0
+H fffc27deeed10684821a50775e672f2283d6cb5beaf959b380b1e78a1ce83a25
+S -- owner_once_default.nomi 426 --
+S import std::io
+S
+S struct Count
+S     n: Int
+S
+S     once zero: Count = Count{n: 0}
+S end
+S
+S fn bump(by: Int, c: Count = Count.zero) -> Count
+S     Count{n: c.n + by}
+S end
+S
+S fn main()
+S     total = Iter.reduce([1, 2], Count.zero, fn c: Count, x -> Count{n: c.n + x})
+S     io.print(total.n)
+S     io.print(bump(5).n)
+S     io.print(bump(5, Count{n: 10}).n)
+S     add = fn by: Int, c: Count = Count.zero -> Count{n: c.n + by}
+S     io.print(add(7).n)
+S end
+S
+S
+T 3
+T 5
+T 15
+T 7
+T

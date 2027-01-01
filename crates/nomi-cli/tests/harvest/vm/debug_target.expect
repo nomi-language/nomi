@@ -1,0 +1,25 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDebug_StepInTargetsOfAStatement@8fde456e
+A run dbg.nomi
+E 0
+N 0
+H f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06
+S -- dbg.nomi 146 --
+S import std::io
+S
+S fn main()
+S   f = fn k: Int -> k + 1
+S   y = f(2) + Option.with_default(Option.map(Some(1), fn x -> x + 1), 0)
+S   io.print("${y}")
+S end
+S
+S
+T 5
+T

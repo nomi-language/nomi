@@ -1,0 +1,353 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestPatternNameThatNamesAOnceIsRefused@2a8264a9
+A check main.nomi
+E 1
+N 0
+H 20e2838a7a1bbd544e7618c29e52f3c6cab40cfed1908534cc204d022372f57f
+S -- main.nomi 141 --
+S once not_found: Int = 404
+S
+S pub fn describe(r: Result<Int, Int>) -> String
+S   case r
+S     Err(not_found) -> "missing"
+S     _ -> "fine"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:5:9
+T   |
+T 5 |     Err(not_found) -> "missing"
+T   |         ^^^^^^^^^
+T   = help: to compare with it, bind `value` here and add `when value == not_found`
+T
+C TestPatternNameThatNamesAOnceIsRefused@59ea1639
+A check main.nomi
+E 1
+N 0
+H 64fe6aa644a13d17094f5ebfc2dd37934ca89401daee9b88d07c2ef35e76e751
+S -- main.nomi 130 --
+S once not_found: Int = 404
+S
+S pub fn describe(code: Int) -> String
+S   case code
+S     not_found -> "missing"
+S     _ -> "other"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:5:5
+T   |
+T 5 |     not_found -> "missing"
+T   |     ^^^^^^^^^
+T   = help: to compare with it, write `code when code == not_found`
+T
+C TestPatternNameThatNamesAOnceIsRefused@6a12358d
+A check main.nomi
+E 1
+N 0
+H 75d5865c3f4a75fd4bda2fe08d515f7e5ee4304159c19f5a14c705575214b2bc
+S -- main.nomi 132 --
+S once not_found: Int = 404
+S
+S test "assert"
+S   r: Result<Int, Int> = Err(404)
+S   assert Err(not_found) = r
+S   assert not_found == 404
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:5:14
+T   |
+T 5 |   assert Err(not_found) = r
+T   |              ^^^^^^^^^
+T   = help: to compare with it, bind `value` here and compare `value == not_found`
+T
+C TestPatternNameThatNamesAOnceIsRefused@8fa86e9f
+A check main.nomi
+E 1
+N 0
+H e248133066a2fe1233d141d1853d9c179b0a56025682ae2340247072cb15ad80
+S -- main.nomi 130 --
+S once not_found: Int = 404
+S
+S pub fn describe(m: Option<Int>) -> Int
+S   Some(not_found) = m else
+S       return 0
+S   end
+S   not_found
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:4:8
+T   |
+T 4 |   Some(not_found) = m else
+T   |        ^^^^^^^^^
+T   = help: to compare with it, bind `value` here and compare `value == not_found`
+T
+C TestPatternNameThatNamesAOnceIsRefused@a3ce972a
+A check main.nomi
+E 1
+N 0
+H dfb3dad8a35ef0afb470ecf29007fe2f96a7740dd2ba3f07b2e3ae3d98d670f9
+S -- main.nomi 136 --
+S once not_found: Int = 404
+S
+S pub fn describe(code: Int) -> String
+S   case code
+S     400 or not_found -> "client"
+S     _ -> "other"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:5:12
+T   |
+T 5 |     400 or not_found -> "client"
+T   |            ^^^^^^^^^
+T   = help: to compare with it, bind `value` here and add `when value == not_found`
+T
+T error: `not_found` is bound by `not_found` but not by `400`; every alternative of an `or` pattern must bind the same names
+T  --> main.nomi:5:12
+T   |
+T 5 |     400 or not_found -> "client"
+T   |            ^^^^^^^^^
+T
+C TestPatternNameThatNamesAOnceIsRefused@b53d3d37
+A check main.nomi
+E 1
+N 0
+H 3b76399ecfcb54a38cd8ab2e7a64b39184ae07bcb275bcdded7eb67129afffb5
+S -- main.nomi 133 --
+S once not_found: Int = 404
+S
+S pub fn describe(m: Option<Int>) -> Int
+S   if Some(not_found) = m then
+S     not_found
+S   else
+S     0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:4:11
+T   |
+T 4 |   if Some(not_found) = m then
+T   |           ^^^^^^^^^
+T   = help: to compare with it, bind `value` here and compare `value == not_found`
+T
+C TestPatternNameThatNamesAOnceIsRefused@c4165735
+A check main.nomi
+E 1
+N 0
+H 2be209272b4c8a249e65d1aa94664f9948d812009aabc0acaefebcd50b7982ce
+S -- main.nomi 134 --
+S once not_found: Int = 404
+S
+S pub fn describe(code: Int) -> String
+S   case code + 1
+S     not_found -> "missing"
+S     _ -> "other"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:5:5
+T   |
+T 5 |     not_found -> "missing"
+T   |     ^^^^^^^^^
+T   = help: to compare with it, write `value when value == not_found`
+T
+C TestPatternNameThatNamesAOnceIsRefused@e3b521d4
+A check main.nomi
+E 1
+N 0
+H 4ebcccc37547b4828f43728de04ab49ea4e40f64cc9e6ed5866087b83c724dea
+S -- main.nomi 133 --
+S once not_found: Int = 404
+S
+S pub fn describe(r: Result<Int, Int>) -> Int
+S   Ok(n) = r else
+S     Err(not_found) -> return 0
+S   end
+S   n
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:5:9
+T   |
+T 5 |     Err(not_found) -> return 0
+T   |         ^^^^^^^^^
+T   = help: to compare with it, bind `value` here and add `when value == not_found`
+T
+C TestPatternNameThatNamesAnImportedOnceIsRefused@95c4278d
+A check main.nomi
+E 1
+N 0
+H d5bdc5c7a235892e57deb6144dc42a9a9f47ece4efa3d9eac2ae8a3d1671605a
+S -- codes.nomi 30 --
+S pub once not_found: Int = 404
+S
+S -- main.nomi 127 --
+S import codes.not_found
+S
+S pub fn describe(code: Int) -> String
+S   case code
+S     not_found -> "missing"
+S     _ -> "other"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: this binds a new `not_found`, which matches every value; `not_found` is a `once`
+T  --> main.nomi:5:5
+T   |
+T 5 |     not_found -> "missing"
+T   |     ^^^^^^^^^
+T   = help: to compare with it, write `code when code == not_found`
+T
+T error: imported name 'not_found' is unused — remove it from the import
+T  --> main.nomi:1:14
+T   |
+T 1 | import codes.not_found
+T   |              ^^^^^^^^^
+T
+C TestPatternNameWithNoOnceVisibleIsAccepted@21a70dd9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S pub fn describe(code: Int) -> Int
+S   case code
+S     not_found -> not_found
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternNameWithNoOnceVisibleIsAccepted@469e7138
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S once not_found: Int = 404
+S
+S pub fn describe(code: Int) -> Int
+S   not_found = 3
+S   case code + not_found
+S     not_found -> not_found
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternNameWithNoOnceVisibleIsAccepted@82040ac9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- codes.nomi 30 --
+S pub once not_found: Int = 404
+S
+S -- main.nomi 115 --
+S import codes
+S
+S pub fn describe(code: Int) -> Int
+S   case code
+S     not_found -> not_found + codes.not_found
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternNameWithNoOnceVisibleIsAccepted@d00d5530
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 231 --
+S once not_found: Int = 404
+S
+S pub fn plain() -> Int
+S   not_found = 3
+S   not_found
+S end
+S
+S pub fn param(not_found: Int) -> Int
+S   not_found
+S end
+S
+S pub fn destructure(pair: (Int, Int)) -> Int
+S   (not_found, other) = pair
+S   not_found + other
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternNameWithNoOnceVisibleIsAccepted@d9bc80f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 128 --
+S once _not_found: Int = 404
+S
+S pub fn describe(code: Int) -> String
+S   _ = _not_found
+S   case code
+S     _not_found -> "any"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternNameWithNoOnceVisibleIsAccepted@eb25da89
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 148 --
+S once not_found: Int = 404
+S
+S pub fn describe(code: Int) -> String
+S   case code
+S     code when code == not_found -> "missing"
+S     _ -> "other"
+S   end
+S end
+S
+S
+T ok main.nomi
+T

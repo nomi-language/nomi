@@ -1,0 +1,314 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@18cb67e1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 125 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg list != Iter.to_list(Iter.map(list, double))
+S end
+S
+S
+T ok main.nomi
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@3016a344
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 157 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg Iter.to_list(Iter.map(list, double)) == Iter.to_list(Iter.map(list, double))
+S end
+S
+S
+T ok main.nomi
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@303bec07
+A check main.nomi
+E 1
+N 0
+H b929b37fbd856def7cfc50601237ed33677f5b62571a1af113e42378cc9465ea
+S -- main.nomi 129 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg Iter.map(list, double) == Iter.map(list, double)
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Iter<Int>`: an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements
+T  --> main.nomi:7:32
+T   |
+T 7 |     dbg Iter.map(list, double) == Iter.map(list, double)
+T   |                                ^^
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@8202d812
+A check main.nomi
+E 1
+N 0
+H 0a58799dc54121c3551e5e0b691f2e96405729be1e2b6c72904075c6f076c726
+S -- main.nomi 111 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg list != Iter.map(list, double)
+S end
+S
+S
+T --- stderr ---
+T error: `!=` cannot compare `Iter<Int>`: an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements
+T  --> main.nomi:7:14
+T   |
+T 7 |     dbg list != Iter.map(list, double)
+T   |              ^^
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@87ae4eed
+A check main.nomi
+E 1
+N 0
+H abda1f1888bf5c6fa9a2434da756a67cb016b972ec9a782877d29a388d9e7c46
+S -- main.nomi 117 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "equal"
+S     list = [1, 2]
+S     assert list == Iter.map(list, double)
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Iter<Int>`: an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements
+T  --> main.nomi:7:17
+T   |
+T 7 |     assert list == Iter.map(list, double)
+T   |                 ^^
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@8973d462
+A check main.nomi
+E 1
+N 0
+H c28f9b17d8a12a91dd8b313d7f9f47d896eb89cec1eecfae06e925efec4cf8b1
+S -- main.nomi 111 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg list == Iter.map(list, double)
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Iter<Int>`: an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements
+T  --> main.nomi:7:14
+T   |
+T 7 |     dbg list == Iter.map(list, double)
+T   |              ^^
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@8a65eb34
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "equal"
+S     list = [1, 2]
+S     assert list == Iter.to_list(Iter.map(list, double))
+S end
+S
+S
+T ok main.nomi
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@c5902777
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 125 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg Iter.to_list(Iter.map(list, double)) == list
+S end
+S
+S
+T ok main.nomi
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@c68a3533
+A check main.nomi
+E 1
+N 0
+H c3788f66cec1bafb37e809f98bc3873719437cbb8898086d5355a5ba2f2b2c5f
+S -- main.nomi 111 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg Iter.map(list, double) == list
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Iter<Int>`: an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements
+T  --> main.nomi:7:32
+T   |
+T 7 |     dbg Iter.map(list, double) == list
+T   |                                ^^
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@c922a47f
+A check main.nomi
+E 1
+N 0
+H 497e25478a073d73aea2ac046806e5236e2b0e4e9b54b7ff14344ce2d9c65bb3
+S -- main.nomi 121 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg (1, list) == (1, Iter.map(list, double))
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `(Int, Iter<Int>)`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements
+T  --> main.nomi:7:19
+T   |
+T 7 |     dbg (1, list) == (1, Iter.map(list, double))
+T   |                   ^^
+T
+C TestEquality_AnIterOperandIsRejectedOnEitherSide@d7f55c81
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 125 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     list = [1, 2]
+S     dbg list == Iter.to_list(Iter.map(list, double))
+S end
+S
+S
+T ok main.nomi
+T
+C TestEquality_CollectionNeighborsOfAnIter@5546e34c
+A check main.nomi
+E 1
+N 0
+H 4bb1ba7486095610eb2fa7a2b4e0e747b379c625bb692d60c85c51fd73bc615a
+S -- main.nomi 111 --
+S fn main()
+S     list = [1, 2]
+S     shown: Display = 1
+S     dbg list
+S     dbg shown
+S     dbg list == Vector[1, 2]
+S end
+S
+S
+T --- stderr ---
+T error: equality type mismatch: List<Int> vs Vector<Int>
+T  --> main.nomi:6:14
+T   |
+T 6 |     dbg list == Vector[1, 2]
+T   |              ^^
+T
+C TestEquality_CollectionNeighborsOfAnIter@cc33659a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S fn main()
+S     list = [1, 2]
+S     shown: Display = 1
+S     dbg list
+S     dbg shown
+S     dbg shown == 1
+S end
+S
+S
+T ok main.nomi
+T
+C TestEquality_CollectionNeighborsOfAnIter@d4716897
+A check main.nomi
+E 1
+N 0
+H e695258c6554fcd70fbf5e5150c80186b2b30313115c80ed60c74006ec6c92ad
+S -- main.nomi 108 --
+S fn main()
+S     list = [1, 2]
+S     shown: Display = 1
+S     dbg list
+S     dbg shown
+S     dbg Set[1, 2] == list
+S end
+S
+S
+T --- stderr ---
+T error: equality type mismatch: Set<Int> vs List<Int>
+T  --> main.nomi:6:19
+T   |
+T 6 |     dbg Set[1, 2] == list
+T   |                   ^^
+T
+C TestEquality_CollectionNeighborsOfAnIter@f5ce28f6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S fn main()
+S     list = [1, 2]
+S     shown: Display = 1
+S     dbg list
+S     dbg shown
+S     dbg list == [1, 2]
+S end
+S
+S
+T ok main.nomi
+T

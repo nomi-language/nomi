@@ -44,7 +44,7 @@ tour.css under "Home page". A blank line after each opening tag lets the
 Markdown inside it render, the live example included. -->
 
 <!-- The install box under the hero's buttons: a tab group as
-rust/nomi-docgen writes one for docs/install.md's first step, with
+crates/nomi-docgen writes one for docs/install.md's first step, with
 the same key, so a system chosen here is chosen there too. -->
 
 <div class="nomi-home-install">

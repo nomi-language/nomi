@@ -1,0 +1,90 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestStdSiblingBinds_AProgramBindsEachModuleOnce@14eac31c
+A run main.nomi
+E 0
+N 0
+H ebc7f4572b0bd816b234b79b35fa0269839af36b67dc285404b398e711b7571c
+S -- main.nomi 670 --
+S struct P0
+S     n: Int
+S end
+S
+S struct P1
+S     n: Int
+S end
+S
+S struct P2
+S     n: Int
+S end
+S
+S struct P3
+S     n: Int
+S end
+S
+S struct P4
+S     n: Int
+S end
+S
+S struct P5
+S     n: Int
+S end
+S
+S struct P6
+S     n: Int
+S end
+S
+S struct P7
+S     n: Int
+S end
+S
+S fn main()
+S     dbg Vector.remove_at(Vector[P0{n: 1}, P0{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P1{n: 1}, P1{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P2{n: 1}, P2{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P3{n: 1}, P3{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P4{n: 1}, P4{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P5{n: 1}, P5{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P6{n: 1}, P6{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P7{n: 1}, P7{n: 2}], 0)
+S end
+S
+S
+T dbg line 34: Vector.remove_at(Vector[P0{n: 1}, P0{n: 2}], 0) = Some(Vector[P0{n: 2}])
+T dbg line 35: Vector.remove_at(Vector[P1{n: 1}, P1{n: 2}], 0) = Some(Vector[P1{n: 2}])
+T dbg line 36: Vector.remove_at(Vector[P2{n: 1}, P2{n: 2}], 0) = Some(Vector[P2{n: 2}])
+T dbg line 37: Vector.remove_at(Vector[P3{n: 1}, P3{n: 2}], 0) = Some(Vector[P3{n: 2}])
+T dbg line 38: Vector.remove_at(Vector[P4{n: 1}, P4{n: 2}], 0) = Some(Vector[P4{n: 2}])
+T dbg line 39: Vector.remove_at(Vector[P5{n: 1}, P5{n: 2}], 0) = Some(Vector[P5{n: 2}])
+T dbg line 40: Vector.remove_at(Vector[P6{n: 1}, P6{n: 2}], 0) = Some(Vector[P6{n: 2}])
+T dbg line 41: Vector.remove_at(Vector[P7{n: 1}, P7{n: 2}], 0) = Some(Vector[P7{n: 2}])
+T
+C TestStdSiblingBinds_AProgramBindsEachModuleOnce@638993ee
+A run main.nomi
+E 0
+N 0
+H 82cf9e1dd7d160e3eb61251bae098cf9fa5ff50aa16d5279edafea70c9f3a018
+S -- main.nomi 178 --
+S struct P0
+S     n: Int
+S end
+S
+S struct P1
+S     n: Int
+S end
+S
+S fn main()
+S     dbg Vector.remove_at(Vector[P0{n: 1}, P0{n: 2}], 0)
+S     dbg Vector.remove_at(Vector[P1{n: 1}, P1{n: 2}], 0)
+S end
+S
+S
+T dbg line 10: Vector.remove_at(Vector[P0{n: 1}, P0{n: 2}], 0) = Some(Vector[P0{n: 2}])
+T dbg line 11: Vector.remove_at(Vector[P1{n: 1}, P1{n: 2}], 0) = Some(Vector[P1{n: 2}])
+T

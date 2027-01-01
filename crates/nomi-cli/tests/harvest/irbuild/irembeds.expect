@@ -1,0 +1,93 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIREmbeds_TourEventList@b5e74261
+A run main.nomi
+E 0
+N 0
+H dc39ead4f64b883ef29944526a7488241925106d4803abd6273c5478baa833c0
+S -- main.nomi 287 --
+S struct Click
+S   x: Int
+S   y: Int
+S end
+S
+S struct KeyDown
+S   key: String
+S end
+S
+S type FocusLost end // bare — zero-sized
+S
+S enum Event
+S   embeds Click
+S   embeds KeyDown
+S   embeds FocusLost
+S end
+S
+S fn main()
+S   events: List<Event> = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
+S   dbg events
+S end
+S
+S
+T dbg line 20: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
+T
+C TestIREmbeds_WideningCasesAndDebug@49b32a22
+A run main.nomi
+E 0
+N 0
+H 619852f16804f0e468a3fbab4f9248328c9363d2587ca53f4c2c4c4ff678c32b
+S -- main.nomi 576 --
+S import std::io
+S
+S struct Click
+S   x: Int
+S   y: Int
+S end
+S
+S struct KeyDown
+S   key: String
+S end
+S
+S type FocusLost end
+S
+S enum Event
+S   embeds Click
+S   embeds KeyDown
+S   embeds FocusLost
+S end
+S
+S fn click_at(x: Int) -> Event
+S   Click{x:, y: x + 1}
+S end
+S
+S fn describe(e: Event) -> String
+S   case e
+S     Event.Click{x:, y:} -> "click ${x},${y}"
+S     Event.KeyDown(k) -> "key ${k.key}"
+S     Event.FocusLost -> "focus lost"
+S   end
+S end
+S
+S fn main()
+S   a = click_at(3)
+S   dbg a
+S   io.print(describe(a))
+S   io.print(describe(KeyDown{key: "Esc"}))
+S   io.print(describe(FocusLost))
+S   lost: Event = FocusLost
+S   dbg lost
+S end
+S
+S
+T dbg line 34: a = Click{x: 3, y: 4}
+T click 3,4
+T key Esc
+T focus lost
+T dbg line 39: lost = FocusLost
+T

@@ -1,0 +1,111 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestCheckLowering_AnErrorOutsideAFunctionMarksNothing@ad24a958
+A run main.nomi
+E 1
+N 0
+H 9850de4c34aac73ad0c8057728ab3babd54df2a3c44266ffc774adde8e985897
+S -- main.nomi 85 --
+S import std::io
+S
+S struct Order
+S     total: Amount
+S end
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T --- stderr ---
+T error: unknown type "Amount"
+T  --> main.nomi:4:12
+T   |
+T 4 |     total: Amount
+T   |            ^^^^^^
+T
+C TestReachedMarked_ABlockWithAFunctionThatDoesNotCheck@7e615185
+A run main.nomi
+E 1
+N 0
+H 043cc29436e7df4d08d6a5f4c608869da0c777ab7426d8775d7174d404809111
+S -- main.nomi 317 --
+S import std::io
+S
+S enum Payment
+S     Card String
+S     Cash
+S end
+S
+S fn describe(payment: Payment) -> String
+S     io.print("describing")
+S     case payment
+S         .Card(last4) -> "card ${last4}"
+S     end
+S end
+S
+S fn noted(n: Int) -> Int
+S     dbg n
+S end
+S
+S fn main()
+S     dbg describe(.Card("4242"))
+S     io.print("hi")
+S     _ = noted(1)
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Payment: missing Cash
+T   --> main.nomi:10:5
+T    |
+T 10 |     case payment
+T    |     ^^^^^^^^^^^^
+T    = help: add an arm for each missing variant, or a `_` arm
+T
+C TestReachedMarked_AFunctionThatDoesNotCheckInAnImportedFile@6bdcc206
+A run main.nomi
+E 1
+N 0
+H 8f04575a9ef020ec0e62016fbf32cb5da4849ce4472a1dff4b6bc44e44be590c
+S -- main.nomi 71 --
+S import store
+S
+S fn main()
+S     store.save(1)
+S     _ = store.broken(2)
+S end
+S
+S
+S -- store.nomi 151 --
+S import std::io
+S
+S pub fn save(n: Int)
+S     io.print("${n}")
+S end
+S
+S pub fn broken(n: Int) -> Int
+S     io.print("lost")
+S     label: Int = "n"
+S     n + label
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got String
+T  --> store.nomi:9:18
+T   |
+T 9 |     label: Int = "n"
+T   |                  ^^^
+T

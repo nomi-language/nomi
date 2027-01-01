@@ -1,0 +1,137 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestCatalogLoad_ABuiltProgramChecksAsTheProgramDoes@64b0ffa8
+A run main.nomi
+E 0
+N 0
+H 1c961ea55a150ad213f9a92fd8e8ea22c9bb835b4ae1d2193b3a5e9d6d222e79
+S -- locales/pl/text.toml 562 --
+S [items]
+S source = '''
+S .input {$count :integer}
+S .match $count
+S one {{{$count} item}}
+S * {{{$count} items}}
+S '''
+S text = '''
+S .input {$count :integer}
+S .match $count
+S one {{{$count} rzecz}}
+S few {{{$count} rzeczy}}
+S many {{{$count} rzeczy}}
+S * {{{$count} rzeczy}}
+S '''
+S
+S [status]
+S source = '''
+S .input {$status :string}
+S .match $status
+S Open {{open}}
+S Closed {{closed}}
+S * {{open}}
+S '''
+S text = '''
+S .input {$status :string}
+S .match $status
+S Open {{otwarte}}
+S Closed {{zamknięte}}
+S * {{otwarte}}
+S '''
+S
+S [unused]
+S source = '''{$name} is never shown'''
+S text = '''{$name} nie jest pokazywane'''
+S
+S -- main.nomi 1063 --
+S import
+S     std::io
+S     std::phrase.Catalog
+S     text
+S end
+S
+S fn main()
+S     loaded = """
+S     [text.items]
+S     source = '''
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item}}
+S     * {{{$count} items}}
+S     '''
+S     text = '''
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} sztuka}}
+S     few {{{$count} sztuki}}
+S     many {{{$count} sztuk}}
+S     * {{{$count} sztuki}}
+S     '''
+S
+S     [text.status]
+S     source = '''
+S     .input {$status :string}
+S     .match $status
+S     Open {{open}}
+S     Closed {{closed}}
+S     * {{open}}
+S     '''
+S     text = '''
+S     .input {$status :string}
+S     .match $status
+S     Open {{czynne}}
+S     * {{czynne}}
+S     '''
+S
+S     [text.unused]
+S     source = '''{$name} is never shown'''
+S     text = '''{$name} nigdy'''
+S     """
+S     (catalog, rejected) = Catalog.load(loaded, Locale"pl")
+S     Iter.each(rejected, fn r -> io.print("${r.key}: ${r.reason}"))
+S     io.print(text.items(3) |> Phrase.format(Locale"pl", catalogs: [catalog]))
+S     io.print(text.status(text.Status.Closed) |> Phrase.format(Locale"pl", catalogs: [catalog]))
+S end
+S
+S -- nomi.toml 78 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [i18n]
+S locales = ["en", "pl"]
+S
+S -- text.nomi 380 --
+S pub enum Status
+S     Open
+S     Closed
+S end
+S
+S pub phrase items(count: Int) `
+S     .input {$count :integer}
+S     .match $count
+S     one {{{$count} item}}
+S     * {{{$count} items}}
+S     `
+S
+S pub phrase status(status: Status) `
+S     .input {$status :string}
+S     .match $status
+S     Open {{open}}
+S     Closed {{closed}}
+S     * {{open}}
+S     `
+S
+S pub phrase unused(name: String) `{$name} is never shown`
+S
+S
+T text.status: `status` has no `Closed` arm; `.match $status` needs an arm for every variant of `Status`
+T text.unused: `text.unused` is not a phrase or noun the program uses
+T 3 sztuki
+T zamknięte
+T

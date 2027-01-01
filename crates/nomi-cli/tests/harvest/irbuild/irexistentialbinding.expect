@@ -1,0 +1,61 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRExistentialBindingHoldsTheInterface_Runs@1f1af9a8
+A run entry.nomi
+E 0
+N 0
+H 15470937ddb88ab2d89acd7e4f86b989f65d6c8914201dbb362669eecfc89acd
+S -- entry.nomi 226 --
+S import std::io
+S
+S fn main()
+S     d: Display = 1
+S     rs = [{x: 1, d:}, {x: 2, d:}]
+S     io.inspect(rs |> Iter.map(fn r -> r.x) |> Iter.to_list())
+S     io.print(rs |> Iter.map(fn r -> Display.to_string(r.d)) |> String.join(","))
+S end
+S
+S
+T [1, 2]
+T 1,1
+T
+C TestIRExistentialElementPositions_Run@fe8089f6
+A run entry.nomi
+E 0
+N 0
+H 325c62783c571d3f438c5510bb5e555a3b82e9399b14424e31418894696a8494
+S -- entry.nomi 442 --
+S import std::io
+S import std::tasks.Task
+S
+S struct Holder
+S     ds: List<Display>
+S end
+S
+S fn all(ds: List<Display>) -> String
+S     Iter.map(ds, Display.to_string) |> String.join(",")
+S end
+S
+S fn show(x: Display) -> String
+S     "<" + Display.to_string(x) + ">"
+S end
+S
+S fn main()
+S     h = Holder{ds: [1, "a"]}
+S     io.print(all(h.ds))
+S     io.print(all([True, 2.5, "b"]))
+S     xs = [1, 2, 3] |> Task.map(show, max_running: 2) |> Iter.to_list()
+S     io.inspect(xs)
+S end
+S
+S
+T 1,a
+T True,2.5,b
+T ["<1>", "<2>", "<3>"]
+T

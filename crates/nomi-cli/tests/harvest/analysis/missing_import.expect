@@ -1,0 +1,635 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C TestMissingImport_CrossPackage@32db1c79
+A check todo/main.nomi
+E 1
+N 0
+H 700e89b44858756cefa156922291933047d477cd28fbb53b27ada5aab06f6d59
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 45 --
+S pub fn pad_left(s: String) -> String
+S   s
+S end
+S
+S -- todo/main.nomi 67 --
+S import stringkit::pda.pad_left
+S
+S fn main()
+S   _ = pad_left("hi")
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T --- stderr ---
+T error: no module `stringkit::pda`: package `stringkit` has no file pda.nomi
+T  --> todo/main.nomi:1:8
+T   |
+T 1 | import stringkit::pda.pad_left
+T   |        ^^^^^^^^^^^^^^
+T   = help: did you mean 'stringkit::pad'?
+T
+C TestMissingImport_CrossPackageRootIsNotAFile@2965a447
+A check todo/main.nomi
+E 1
+N 0
+H ae9b681ccf49da14eaa83c386ad3c1504a49624a0bd82dd61db8f161de4e2e23
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 45 --
+S pub fn pad_left(s: String) -> String
+S   s
+S end
+S
+S -- todo/main.nomi 61 --
+S import stringkit.pad
+S
+S fn main()
+S   _ = pad.pad_left("hi")
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T --- stderr ---
+T error: `stringkit` is a package, not a file; an import names a file in it
+T  --> todo/main.nomi:1:8
+T   |
+T 1 | import stringkit.pad
+T   |        ^^^^^^^^^
+T   = help: did you mean `import stringkit::pad`?
+T
+C TestMissingImport_DottedFilePathStaysAccepted@26038069
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S import std.io.print
+S
+S fn main()
+S     print("hi")
+S end
+S
+S
+T ok main.nomi
+T
+C TestMissingImport_DottedFilePathStaysAccepted@295070ab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S import std.io.{self}
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S
+T ok main.nomi
+T
+C TestMissingImport_IsAnErrorAtThePath@11d8e2be
+A check main.nomi
+E 1
+N 0
+H d45620c7489e68917d7a221eb2a901b8a390a92203c934544a31da557fec2c68
+S -- main.nomi 52 --
+S import lib.Thing
+S
+S fn main()
+S     _ = Thing.new()
+S end
+S
+S
+T --- stderr ---
+T error: no module `lib`: no file lib.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import lib.Thing
+T   |        ^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@23bdf234
+A check main.nomi
+E 1
+N 0
+H 2c5b85b5af71b0c1315bf511c4255f1c4c70e1a587b1e989ea8e4d3c169f0fd9
+S -- main.nomi 46 --
+S import utlis
+S
+S fn main()
+S     utlis.greet()
+S end
+S
+S -- utils.nomi 32 --
+S pub fn greet() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: no module `utlis`: no file utlis.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import utlis
+T   |        ^^^^^
+T   = help: did you mean 'utils'?
+T
+C TestMissingImport_IsAnErrorAtThePath@36da3219
+A check main.nomi
+E 1
+N 0
+H c75064053fafde5ee31341cf0a3be9ca9ee2e0d81cc46a3b7ed2daba287c15bf
+S -- main.nomi 67 --
+S import std::storage_testing
+S
+S fn main()
+S     storage_testing.x()
+S end
+S
+S
+T --- stderr ---
+T error: no module `std::storage_testing`: the standard library has no storage_testing.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std::storage_testing
+T   |        ^^^^^^^^^^^^^^^^^^^^
+T   = help: did you mean 'std::storage::testing'?
+T
+C TestMissingImport_IsAnErrorAtThePath@472ebda7
+A check main.nomi
+E 1
+N 0
+H 780328621269d1d90c55f2470ee30153caa2018be91931a68168fadb41b181a8
+S -- main.nomi 61 --
+S import std::nosuchmodule
+S
+S fn main()
+S     nosuchmodule.x()
+S end
+S
+S
+T --- stderr ---
+T error: no module `std::nosuchmodule`: the standard library has no nosuchmodule.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std::nosuchmodule
+T   |        ^^^^^^^^^^^^^^^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@4f7c5e72
+A check main.nomi
+E 1
+N 0
+H e4b94498ae1f5d22aebe7bcaa1595d92d1a14ad4745e04b7c3917ea83f5f4933
+S -- main.nomi 44 --
+S import sub.greet
+S
+S fn main()
+S     greet()
+S end
+S
+S -- sub/helper.nomi 32 --
+S pub fn greet() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: no module `sub`: no file sub.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import sub.greet
+T   |        ^^^
+T   = help: `sub` is a directory; import a file in it, such as `sub::helper`
+T
+C TestMissingImport_IsAnErrorAtThePath@53ab5684
+A check main.nomi
+E 1
+N 0
+H e9c518b8f9c15c57602103ffd4e7ff6cfd5074c3dc457db9c6c6c049845de603
+S -- main.nomi 42 --
+S import lib
+S
+S fn main()
+S     lib.greet()
+S end
+S
+S
+T --- stderr ---
+T error: no module `lib`: no file lib.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import lib
+T   |        ^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@83d3ce12
+A check main.nomi
+E 1
+N 0
+H f4b60ba4f7945207cbb4efb6cf0ed243bf3bc57125ab58e50aab1082ed3f2827
+S -- main.nomi 49 --
+S import lib.{a, b}
+S
+S fn main()
+S     a()
+S     b()
+S end
+S
+S
+T --- stderr ---
+T error: no module `lib`: no file lib.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import lib.{a, b}
+T   |        ^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@877f6a2f
+A check main.nomi
+E 1
+N 0
+H c5a2676dddc31a958c517bcb2911c076f11db79d8635e5bffa009fc7cb5e21b1
+S -- main.nomi 46 --
+S import utlis.greet
+S
+S fn main()
+S     greet()
+S end
+S
+S -- utils.nomi 32 --
+S pub fn greet() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: no module `utlis`: no file utlis.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import utlis.greet
+T   |        ^^^^^
+T   = help: did you mean 'utils'?
+T
+C TestMissingImport_IsAnErrorAtThePath@9011f5ad
+A check main.nomi
+E 1
+N 0
+H e4adfdbe5dc2cd680fa8d5881d6500b07117969aa44de1bf6f4409fc3213e3f2
+S -- main.nomi 61 --
+S import utils::inner.Thing
+S
+S fn main()
+S     _ = Thing.new()
+S end
+S
+S -- utils.nomi 32 --
+S pub fn greet() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: no module `utils::inner`: no file inner.nomi in utils/
+T  --> main.nomi:1:8
+T   |
+T 1 | import utils::inner.Thing
+T   |        ^^^^^^^^^^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@c1942b5e
+A check main.nomi
+E 1
+N 0
+H d3a82e279bd5c82232178c8406492f93ffbcd526479de75e600b25c3bef2c287
+S -- main.nomi 48 --
+S fn main()
+S     import lib.greet
+S
+S     greet()
+S end
+S
+S
+T --- stderr ---
+T error: no module `lib`: no file lib.nomi in this file's directory
+T  --> main.nomi:2:12
+T   |
+T 2 |     import lib.greet
+T   |            ^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@c8a61c02
+A check main.nomi
+E 1
+N 0
+H e9c518b8f9c15c57602103ffd4e7ff6cfd5074c3dc457db9c6c6c049845de603
+S -- main.nomi 26 --
+S import lib
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no module `lib`: no file lib.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import lib
+T   |        ^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@d1233854
+A check main.nomi
+E 1
+N 0
+H 34f3706c18775a12d5a1a6ed2043e0d3f5053d3387938250010a801e1ae403d4
+S -- main.nomi 49 --
+S import tools::lib
+S
+S fn main()
+S     lib.greet()
+S end
+S
+S
+T --- stderr ---
+T error: no module `tools::lib`: no file lib.nomi in tools/
+T  --> main.nomi:1:8
+T   |
+T 1 | import tools::lib
+T   |        ^^^^^^^^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@dbc2a528
+A check main.nomi
+E 1
+N 0
+H 5f75da18e16b9806b07365e2309ec4c70ff16912bca1aceb86618848ee850070
+S -- main.nomi 51 --
+S import std::fs_host
+S
+S fn main()
+S     fs_host.x()
+S end
+S
+S
+T --- stderr ---
+T error: no module `std::fs_host`: the standard library has no fs_host.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std::fs_host
+T   |        ^^^^^^^^^^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@f0ad242d
+A check main.nomi
+E 1
+N 0
+H ef222b19dabd8b56e806052cbf1c2658e72edaf4c71a9c3ebc895b25e6816f57
+S -- main.nomi 63 --
+S import shape.Shape.{Circle}
+S
+S fn main()
+S     _ = Circle(1.0)
+S end
+S
+S
+T --- stderr ---
+T error: no module `shape`: no file shape.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import shape.Shape.{Circle}
+T   |        ^^^^^
+T
+C TestMissingImport_IsAnErrorAtThePath@fa3a100b
+A check main.nomi
+E 1
+N 0
+H 471751ec8699c7af6479ffb60f19af7b829e88552a894e853e3e4b5e02d41ccf
+S -- main.nomi 47 --
+S import std::lsits
+S
+S fn main()
+S     lsits.x()
+S end
+S
+S
+T --- stderr ---
+T error: no module `std::lsits`: the standard library has no lsits.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std::lsits
+T   |        ^^^^^^^^^^
+T   = help: did you mean 'std::lists'?
+T
+C TestMissingImport_NameInAnExistingModule@3a0c7ef7
+A check main.nomi
+E 1
+N 0
+H 30dd42c46bc3abec186fc4fdd7db239df23cf17f4b17df20bdfe9d1c7c5723cf
+S -- main.nomi 58 --
+S import std::io.nosuchname
+S
+S fn main()
+S     nosuchname()
+S end
+S
+S -- utils.nomi 19 --
+S pub fn greet() end
+S
+S
+T --- stderr ---
+T error: file 'std::io' has no exported name 'nosuchname'
+T  --> main.nomi:1:16
+T   |
+T 1 | import std::io.nosuchname
+T   |                ^^^^^^^^^^
+T
+C TestMissingImport_NameInAnExistingModule@44b799bc
+A check main.nomi
+E 1
+N 0
+H c3406421fa818ba500b258b0ed33252bf9b2e7cb4411d8f3090816e1adfb7aa8
+S -- main.nomi 44 --
+S import utils.gret
+S
+S fn main()
+S     gret()
+S end
+S
+S -- utils.nomi 19 --
+S pub fn greet() end
+S
+S
+T --- stderr ---
+T error: file 'utils' has no exported name 'gret'
+T  --> main.nomi:1:14
+T   |
+T 1 | import utils.gret
+T   |              ^^^^
+T   = help: did you mean 'greet'?
+T
+C TestMissingImport_PackageRootIsNotAFile@29a0434f
+A check main.nomi
+E 1
+N 0
+H 935bf77654435290525ce507dca2455376bd0c516ea11adae3abf96ba8337552
+S -- main.nomi 50 --
+S import std.{io}
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S
+T --- stderr ---
+T error: `std` is a package, not a file; an import names a file in it
+T  --> main.nomi:1:8
+T   |
+T 1 | import std.{io}
+T   |        ^^^
+T   = help: did you mean `import std::io`?
+T
+C TestMissingImport_PackageRootIsNotAFile@573e6bdd
+A check main.nomi
+E 1
+N 0
+H 753e167af99696fb1c407d163dad8215c80ec6c6f01d556b8b06e84c087b30c0
+S -- main.nomi 56 --
+S import std.nosuchfile
+S
+S fn main()
+S     nosuchfile.x()
+S end
+S
+S
+T --- stderr ---
+T error: `std` is a package, not a file; an import names a file in it
+T  --> main.nomi:1:8
+T   |
+T 1 | import std.nosuchfile
+T   |        ^^^
+T   = help: import a file in it, such as `std::io`
+T
+C TestMissingImport_PackageRootIsNotAFile@86a358e8
+A check main.nomi
+E 1
+N 0
+H 7eb52e435c58a6d7fff48fb28e74facc835f6624d90bb4bff42b51460c304bd4
+S -- main.nomi 48 --
+S import std.io
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S
+T --- stderr ---
+T error: `std` is a package, not a file; an import names a file in it
+T  --> main.nomi:1:8
+T   |
+T 1 | import std.io
+T   |        ^^^
+T   = help: did you mean `import std::io`?
+T
+C TestMissingImport_PackageRootIsNotAFile@caa7c181
+A check main.nomi
+E 1
+N 0
+H 0e8adf61186b0780f2a19db6fb85e8b3d196c26f6c70b4dbed7d364014152086
+S -- main.nomi 72 --
+S import
+S     std.io as console
+S end
+S
+S fn main()
+S     console.print("hi")
+S end
+S
+S
+T --- stderr ---
+T error: `std` is a package, not a file; an import names a file in it
+T  --> main.nomi:2:5
+T   |
+T 2 |     std.io as console
+T   |     ^^^
+T   = help: did you mean `import std::io as console`?
+T
+C TestMissingImport_PackageRootIsNotAFile@fa7654a5
+A check main.nomi
+E 1
+N 0
+H 55a29eaeed7349a8d31e906ebd348175bc26bc18918789d88f7eb92b285850c9
+S -- main.nomi 64 --
+S import std.io as console
+S
+S fn main()
+S     console.print("hi")
+S end
+S
+S
+T --- stderr ---
+T error: `std` is a package, not a file; an import names a file in it
+T  --> main.nomi:1:8
+T   |
+T 1 | import std.io as console
+T   |        ^^^
+T   = help: did you mean `import std::io as console`?
+T
+C TestMissingImport_PresentModulesStayAccepted@ae6b38e2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 169 --
+S import
+S     std::io
+S     tools::shape.Shape.{Circle}
+S     utils
+S     utils.greet
+S end
+S
+S fn main()
+S     _ = Circle(1.0)
+S     io.print(Int.to_string(utils.greet() + greet()))
+S end
+S
+S -- tools/shape.nomi 132 --
+S import utils
+S
+S pub enum Shape
+S     Circle(Float)
+S end
+S
+S pub fn area() -> Int
+S     1
+S end
+S
+S pub fn twice() -> Int
+S     utils.greet() + 1
+S end
+S
+S -- utils.nomi 64 --
+S import tools::shape
+S
+S pub fn greet() -> Int
+S     shape.area()
+S end
+S
+S
+T ok main.nomi
+T

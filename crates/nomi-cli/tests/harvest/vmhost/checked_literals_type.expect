@@ -1,0 +1,316 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@307b3d25
+A run main.nomi
+E 1
+N 0
+H 2ee861a48aaf4735a47bb12bdc0a811fba525b12641e063df1089a00a4915c2f
+S -- main.nomi 1104 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S pub opaque type Pat<P> String end
+S
+S impl CheckedLiteral<String, Pat<P>> for Pat<P>
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if statics == ["bad"] then
+S             Err(LiteralError{fragment: 0, offset: 0, message: "bad pattern"})
+S         else
+S             Ok(Unit)
+S         end
+S     end
+S
+S     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
+S         try check(statics)
+S
+S         if arguments == ["String"] then
+S             Ok(Unit)
+S         else
+S             Err(LiteralError{fragment: 0, offset: 1, message: "got ${arguments}"})
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> Pat<P>
+S         text = Iter.reduce(fragments, "", fn acc, frag ->
+S             case frag
+S                 .Static(s) -> acc + s
+S                 .Dynamic(v) -> acc + v
+S             end
+S         end)
+S
+S         Pat(text)
+S     end
+S end
+S
+S fn text_of<P>(p: Pat<P>) -> String
+S     Pat(t) = p
+S     t
+S end
+S
+S fn main()
+S     a: Pat<String> = "bad"
+S     io.print(text_of(a))
+S end
+S
+S
+T --- stderr ---
+T error: `Pat` literal "bad" is invalid: bad pattern
+T   --> main.nomi:45:22
+T    |
+T 45 |     a: Pat<String> = "bad"
+T    |                      ^^^^^
+T
+C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@4ee6fdfb
+A run main.nomi
+E 1
+N 0
+H 714bfef1362085e63782d2b1a89dd0d5517022687f7777845a2ff6d9332ea0b7
+S -- main.nomi 1102 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S pub opaque type Pat<P> String end
+S
+S impl CheckedLiteral<String, Pat<P>> for Pat<P>
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if statics == ["bad"] then
+S             Err(LiteralError{fragment: 0, offset: 0, message: "bad pattern"})
+S         else
+S             Ok(Unit)
+S         end
+S     end
+S
+S     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
+S         try check(statics)
+S
+S         if arguments == ["String"] then
+S             Ok(Unit)
+S         else
+S             Err(LiteralError{fragment: 0, offset: 1, message: "got ${arguments}"})
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> Pat<P>
+S         text = Iter.reduce(fragments, "", fn acc, frag ->
+S             case frag
+S                 .Static(s) -> acc + s
+S                 .Dynamic(v) -> acc + v
+S             end
+S         end)
+S
+S         Pat(text)
+S     end
+S end
+S
+S fn text_of<P>(p: Pat<P>) -> String
+S     Pat(t) = p
+S     t
+S end
+S
+S fn main()
+S     a: Pat<Int> = "nope"
+S     io.print(text_of(a))
+S end
+S
+S
+T --- stderr ---
+T error: `Pat` literal "nope" is invalid: got [Int]
+T   --> main.nomi:45:21
+T    |
+T 45 |     a: Pat<Int> = "nope"
+T    |                     ^
+T
+C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@6632facb
+A run main.nomi
+E 1
+N 0
+H 3a4ea848526b3639aa2c4b1d762a3bda9f6a1987ab8a82795ef5f5b7b5f544fa
+S -- main.nomi 1105 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S pub opaque type Pat<P> String end
+S
+S impl CheckedLiteral<String, Pat<P>> for Pat<P>
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if statics == ["bad"] then
+S             Err(LiteralError{fragment: 0, offset: 0, message: "bad pattern"})
+S         else
+S             Ok(Unit)
+S         end
+S     end
+S
+S     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
+S         try check(statics)
+S
+S         if arguments == ["String"] then
+S             Ok(Unit)
+S         else
+S             Err(LiteralError{fragment: 0, offset: 1, message: "got ${arguments}"})
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> Pat<P>
+S         text = Iter.reduce(fragments, "", fn acc, frag ->
+S             case frag
+S                 .Static(s) -> acc + s
+S                 .Dynamic(v) -> acc + v
+S             end
+S         end)
+S
+S         Pat(text)
+S     end
+S end
+S
+S fn text_of<P>(p: Pat<P>) -> String
+S     Pat(t) = p
+S     t
+S end
+S
+S fn main()
+S     a: Pat<Int> = Pat"nope"
+S     io.print(text_of(a))
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Pat"nope" is invalid: got [Int]
+T   --> main.nomi:45:24
+T    |
+T 45 |     a: Pat<Int> = Pat"nope"
+T    |                        ^
+T
+C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@7fcdb2e8
+A run main.nomi
+E 0
+N 0
+H d6f09840733a22099a0665daf752ed1a09fb6868a231c7b0bb27f01f18f67d01
+S -- main.nomi 1163 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S pub opaque type Pat<P> String end
+S
+S impl CheckedLiteral<String, Pat<P>> for Pat<P>
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if statics == ["bad"] then
+S             Err(LiteralError{fragment: 0, offset: 0, message: "bad pattern"})
+S         else
+S             Ok(Unit)
+S         end
+S     end
+S
+S     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
+S         try check(statics)
+S
+S         if arguments == ["String"] then
+S             Ok(Unit)
+S         else
+S             Err(LiteralError{fragment: 0, offset: 1, message: "got ${arguments}"})
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> Pat<P>
+S         text = Iter.reduce(fragments, "", fn acc, frag ->
+S             case frag
+S                 .Static(s) -> acc + s
+S                 .Dynamic(v) -> acc + v
+S             end
+S         end)
+S
+S         Pat(text)
+S     end
+S end
+S
+S fn text_of<P>(p: Pat<P>) -> String
+S     Pat(t) = p
+S     t
+S end
+S
+S fn main()
+S     a: Pat<String> = "hello"
+S     b: Pat<String> = Pat"there"
+S     io.print(text_of(a))
+S     io.print(text_of(b))
+S end
+S
+S
+T hello
+T there
+T
+C TestCheckedLiteral_CheckTypeSeesTheTypeArguments@9fbc9ace
+A run main.nomi
+E 1
+N 0
+H f6f6f579c136cbb4ad351b7ef8041701661420d326790ee898f306ef9c78378c
+S -- main.nomi 1130 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S pub opaque type Pat<P> String end
+S
+S impl CheckedLiteral<String, Pat<P>> for Pat<P>
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if statics == ["bad"] then
+S             Err(LiteralError{fragment: 0, offset: 0, message: "bad pattern"})
+S         else
+S             Ok(Unit)
+S         end
+S     end
+S
+S     fn check_type(statics: List<String>, arguments: List<String>) -> Result<Unit, LiteralError>
+S         try check(statics)
+S
+S         if arguments == ["String"] then
+S             Ok(Unit)
+S         else
+S             Err(LiteralError{fragment: 0, offset: 1, message: "got ${arguments}"})
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> Pat<P>
+S         text = Iter.reduce(fragments, "", fn acc, frag ->
+S             case frag
+S                 .Static(s) -> acc + s
+S                 .Dynamic(v) -> acc + v
+S             end
+S         end)
+S
+S         Pat(text)
+S     end
+S end
+S
+S fn text_of<P>(p: Pat<P>) -> String
+S     Pat(t) = p
+S     t
+S end
+S
+S fn main()
+S     a: Pat<{id: Option<Int>, name: String}> = "nope"
+S     io.print(text_of(a))
+S end
+S
+S
+T --- stderr ---
+T error: `Pat` literal "nope" is invalid: got [{id: Option<Int>, name: String}]
+T   --> main.nomi:45:49
+T    |
+T 45 |     a: Pat<{id: Option<Int>, name: String}> = "nope"
+T    |                                                 ^
+T

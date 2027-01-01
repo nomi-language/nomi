@@ -1,0 +1,92 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestTypeOnlyParams_Run@4fced1f3
+A run main.nomi
+E 0
+N 0
+H 20af17d5b5da3265b0df89ff985417db1754e577474469ef85f2185a6b4abda9
+S -- main.nomi 975 --
+S import std::io
+S
+S struct Request
+S     path: String
+S end
+S
+S enum Method
+S     Get
+S     Post
+S end
+S
+S type Cents Int end
+S
+S typealias Id Int
+S
+S interface Handler
+S     fn handle(h: self, Request) -> String
+S end
+S
+S struct Static end
+S
+S impl Handler for Static
+S     fn handle(Static, r: Request) -> String
+S         "static " + r.path
+S     end
+S end
+S
+S fn stats(Request) -> String
+S     "ok"
+S end
+S
+S fn verb(Method, n: Int) -> Int
+S     n + 1
+S end
+S
+S fn cents(Cents) -> Int
+S     2
+S end
+S
+S fn id(Id) -> Int
+S     3
+S end
+S
+S fn second<T>(T, b: T) -> T
+S     b
+S end
+S
+S fn apply(f: (Request) -> String) -> String
+S     f(Request{path: "/"})
+S end
+S
+S fn main()
+S     fn inner(Int) -> Int
+S         4
+S     end
+S     io.print(stats(Request{path: "/"}))
+S     io.print(verb(.Post, 1))
+S     io.print(cents(Cents(5)))
+S     io.print(id(7))
+S     io.print(second(1, 5))
+S     io.print(inner(0))
+S     io.print(apply(fn Request -> "lambda"))
+S     g = fn Request -> "free"
+S     io.print(g(Request{path: "/x"}))
+S     io.print(Handler.handle(Static{}, Request{path: "/h"}))
+S end
+S
+S
+T ok
+T 2
+T 2
+T 3
+T 5
+T 4
+T lambda
+T free
+T static /h
+T

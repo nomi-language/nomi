@@ -1,0 +1,115 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRStructVariant_OrderDefaultsAndBindings@c42d0eea
+A run main.nomi
+E 0
+N 0
+H 1f20adb182fb869b4de499f223b7bc445400ee9802fcd46c918b0088d87b91c1
+S -- main.nomi 648 --
+S import std::io
+S fn mark(label: String, n: Int) -> Int
+S   io.print(label)
+S   n
+S end
+S enum Event
+S   Idle
+S   Move {dx: Int, dy: Int = mark("dy", 7), tag: String = "m"}
+S   Say {text: String}
+S end
+S fn describe(e: Event) -> String
+S   case e
+S     Event.Move{tag:, dx: horizontal, ..} -> "${tag}:${horizontal}"
+S     .Say{text:} -> text
+S     _ -> "idle"
+S   end
+S end
+S fn total(e: Event) -> Int
+S   case e
+S     .Move{dy:, dx:, ..} -> dx + dy
+S     _ -> 0
+S   end
+S end
+S fn main()
+S   a = Event.Move{tag: "t", dx: mark("dx", 2)}
+S   io.print(describe(a))
+S   io.print(total(a))
+S   io.print(describe(.Say{text: "hi"}))
+S   io.print(describe(Event.Idle))
+S   io.inspect(Event.Move{dx: 1, dy: 2})
+S end
+S
+S
+T dx
+T dy
+T t:2
+T 9
+T hi
+T idle
+T Move{dx: 1, dy: 2, tag: "m"}
+T
+C TestIRStructVariant_TourDotArea@eb74c6a8
+A run main.nomi
+E 0
+N 0
+H 6c084cfa3c4d32836f93e32c46d77f62f5de65623c2dabd5231674d60e374347
+S -- main.nomi 291 --
+S enum Shape
+S   Circle Float
+S   Rectangle {width: Float, height: Float}
+S end
+S
+S fn area(s: Shape) -> Float
+S   case s
+S     .Circle(r) -> r * r * 3.14159
+S     .Rectangle{width:, height:} -> width * height
+S   end
+S end
+S
+S fn main()
+S   dbg area(.Circle(3.0))
+S   dbg area(.Rectangle{width: 4.0, height: 5.0})
+S end
+S
+S
+T dbg line 14: area(.Circle(3.0)) = 28.27431
+T dbg line 15: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
+T
+C TestIRStructVariant_TourShapeDebug@a95a8836
+A run main.nomi
+E 0
+N 0
+H dc5d10561384c90bcfd162c700b3d04eea6cc2ac5744299c64bb221a7d67fb62
+S -- main.nomi 248 --
+S enum Direction
+S   North
+S   South
+S   East
+S   West
+S end
+S
+S enum Shape
+S   Circle Float
+S   Rectangle {width: Float, height: Float}
+S end
+S
+S fn main()
+S   dbg Direction.North
+S
+S   c = Shape.Circle(3.0)
+S   dbg c
+S
+S   r = Shape.Rectangle{width: 4.0, height: 5.0}
+S   dbg r
+S end
+S
+S
+T dbg line 14: Direction.North = North
+T dbg line 17: c = Circle(3.0)
+T dbg line 20: r = Rectangle{width: 4.0, height: 5.0}
+T

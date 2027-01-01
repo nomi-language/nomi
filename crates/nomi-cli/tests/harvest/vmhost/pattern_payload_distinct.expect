@@ -1,0 +1,77 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRun_ABareCollectionPatternInAPayloadMatchesADistinctsInner@7eacb276
+A run main.nomi
+E 0
+N 0
+H 502932d10d334eac47a8b9b3509f486287a0b64ab2e4f5acdd53fd57edd324ce
+S -- main.nomi 937 --
+S import std::io
+S
+S type Items List<Int> end
+S type Kvs Map<String, Int> end
+S
+S fn first(m: Option<Items>) -> Int
+S   case m
+S     Some([a, ..]) -> a
+S     Some([]) -> 0
+S     None -> -1
+S   end
+S end
+S
+S fn look(m: Option<Kvs>) -> Int
+S   case m
+S     Some({"a" => v}) -> v
+S     Some(_) -> 0
+S     None -> -1
+S   end
+S end
+S
+S fn bound(m: Option<Items>) -> Int
+S   Some([a, b]) = m else
+S     return -1
+S   end
+S   a + b
+S end
+S
+S fn in_if(m: Option<Kvs>) -> String
+S   if Some({"b" => v}) = m then
+S     "if: ${v}"
+S   else
+S     "if: no match"
+S   end
+S end
+S
+S fn main()
+S   io.print(first(Some(Items([4, 5]))))
+S   io.print(first(Some(Items([]))))
+S   io.print(first(None))
+S   io.print(look(Some(Kvs({"a" => 7}))))
+S   io.print(look(Some(Kvs({"z" => 7}))))
+S   io.print(bound(Some(Items([2, 3]))))
+S   io.print(bound(Some(Items([2]))))
+S   io.print(in_if(Some(Kvs({"b" => 1}))))
+S   io.print(in_if(Some(Kvs({}))))
+S   io.print(Some(Items([9])) is Some([9]))
+S   io.print(Some(Kvs({"a" => 1})) is Some({"a" => 2}))
+S end
+S
+S
+T 4
+T 0
+T -1
+T 7
+T 0
+T 5
+T -1
+T if: 1
+T if: no match
+T True
+T False
+T

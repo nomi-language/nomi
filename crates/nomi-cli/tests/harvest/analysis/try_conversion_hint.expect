@@ -1,0 +1,184 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestTryMismatch_WritesTheConversion@1e3514ac
+A check main.nomi
+E 1
+N 0
+H 7b3f98c80d771e48fd249224d9af0bece4200126078a8ac745451e7791bee559
+S -- main.nomi 315 --
+S struct Bad
+S   code: Int
+S end
+S
+S impl Display for Bad
+S   fn to_string(b: Bad) -> String
+S     "bad ${b.code}"
+S   end
+S end
+S
+S struct Quiet
+S   code: Int
+S end
+S
+S fn bad() -> Result<Int, Bad>
+S   Err(Bad{code: 1})
+S end
+S
+S fn quiet() -> Result<Int, Quiet>
+S   Err(Quiet{code: 1})
+S end
+S
+S fn f() -> Result<Int, String>
+S   n = try bad()
+S   Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected String, got Bad (the enclosing function returns Result<Int, String>); write `impl From<Bad> for String` and the `try` converts the error, or convert it before the `try` with Result.map_err
+T   --> main.nomi:24:7
+T    |
+T 24 |   n = try bad()
+T    |       ^^^
+T    = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
+T
+C TestTryMismatch_WritesTheConversion@a5d0b68c
+A check main.nomi
+E 1
+N 0
+H 26ecbbfcca54933ca18cec98e42b33bfe49bb26bfd8ecb32bdd26bff601d4b0b
+S -- main.nomi 317 --
+S struct Bad
+S   code: Int
+S end
+S
+S impl Display for Bad
+S   fn to_string(b: Bad) -> String
+S     "bad ${b.code}"
+S   end
+S end
+S
+S struct Quiet
+S   code: Int
+S end
+S
+S fn bad() -> Result<Int, Bad>
+S   Err(Bad{code: 1})
+S end
+S
+S fn quiet() -> Result<Int, Quiet>
+S   Err(Quiet{code: 1})
+S end
+S
+S fn f() -> Result<Int, String>
+S   n = try quiet()
+S   Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected String, got Quiet (the enclosing function returns Result<Int, String>); write `impl From<Quiet> for String` and the `try` converts the error, or convert it before the `try` with Result.map_err
+T   --> main.nomi:24:7
+T    |
+T 24 |   n = try quiet()
+T    |       ^^^
+T
+C TestTryMismatch_WritesTheConversion@c6bc74cb
+A check main.nomi
+E 1
+N 0
+H e0600caf6373a349f728ef7c80afa6691e25bbbfb64547af5076f48bfdfd9492
+S -- main.nomi 363 --
+S struct Bad
+S   code: Int
+S end
+S
+S impl Display for Bad
+S   fn to_string(b: Bad) -> String
+S     "bad ${b.code}"
+S   end
+S end
+S
+S struct Quiet
+S   code: Int
+S end
+S
+S fn bad() -> Result<Int, Bad>
+S   Err(Bad{code: 1})
+S end
+S
+S fn quiet() -> Result<Int, Quiet>
+S   Err(Quiet{code: 1})
+S end
+S
+S enum AppError
+S   First(Bad)
+S   Second(Bad)
+S end
+S
+S fn f() -> Result<Int, AppError>
+S   n = try bad()
+S   Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected AppError, got Bad (the enclosing function returns Result<Int, AppError>); write `impl From<Bad> for AppError` and the `try` converts the error, or convert it before the `try` with Result.map_err
+T   --> main.nomi:29:7
+T    |
+T 29 |   n = try bad()
+T    |       ^^^
+T
+C TestTryMismatch_WritesTheConversion@ddc9eff4
+A check main.nomi
+E 1
+N 0
+H 98cf67f585a9cf3a13556f5140faef50d7867f9ffd5d0e58d83e52c38c33ebdd
+S -- main.nomi 366 --
+S struct Bad
+S   code: Int
+S end
+S
+S impl Display for Bad
+S   fn to_string(b: Bad) -> String
+S     "bad ${b.code}"
+S   end
+S end
+S
+S struct Quiet
+S   code: Int
+S end
+S
+S fn bad() -> Result<Int, Bad>
+S   Err(Bad{code: 1})
+S end
+S
+S fn quiet() -> Result<Int, Quiet>
+S   Err(Quiet{code: 1})
+S end
+S
+S enum AppError
+S   Failed(Bad)
+S   Other(String)
+S end
+S
+S fn f() -> Result<Int, AppError>
+S   n = try bad()
+S   Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected AppError, got Bad (the enclosing function returns Result<Int, AppError>); write `impl From<Bad> for AppError` and the `try` converts the error, or convert it before the `try` with Result.map_err
+T   --> main.nomi:29:7
+T    |
+T 29 |   n = try bad()
+T    |       ^^^
+T    = help: wrap the error in `AppError.Failed`: `|> try Result.map_err(AppError.Failed)`
+T

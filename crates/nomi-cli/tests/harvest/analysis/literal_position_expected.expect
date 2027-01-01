@@ -1,0 +1,584 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestBraceLiteral_ANestedLambdaTakesNoParameterTypeFromOutside@bb011894
+A check main.nomi
+E 1
+N 0
+H 011e3aa79b17919edbe664bbd807236c7e830ea77c8e39b2d5c7ee73bc44dc6b
+S -- main.nomi 414 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Box<Int> = case (Box{item: fn s -> String.length(s), n: 1}, "ab")
+S         (b, s) -> Box{item: b.item(s), n: 1}
+S     end
+S     dbg x
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer type for parameter s
+T   --> main.nomi:22:38
+T    |
+T 22 |     x: Box<Int> = case (Box{item: fn s -> String.length(s), n: 1}, "ab")
+T    |                                      ^
+T    = help: annotate the parameter with its type, as in `fn s: T -> ...`; a later use of the lambda does not give it one
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@2b175e93
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 348 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Kvs<String, Int> = case 1
+S         _ -> Kvs{}
+S     end
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@2cb4bcd6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 320 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Kvs<String, Int> = Kvs{}
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@6c4915d0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 392 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Full<Int> = case Full{item: "a", n: 1}
+S         Box{item: _, n: _} -> Full{item: 2, n: 1}
+S     end
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@7b9bffa2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 380 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Kvs<String, Int> = case (Kvs{}, 1)
+S         (k, n) -> Kvs{"n" => n + size(k)}
+S     end
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@7ee89631
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 422 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Box<Int> = case (Box{item: fn s: String -> String.length(s), n: 1}, "ab")
+S         (b, s) -> Box{item: b.item(s), n: 1}
+S     end
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@8d629173
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 331 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Full<Float> = Full{item: 1.5, n: 1}
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@d74ea02f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 431 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Full<Int> = case (Full{item: "a", n: 1}, 1)
+S         (b, _) -> if width(b) > 0 then Full{item: 1, n: 1} else Full{item: 2, n: 1}
+S     end
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@dbc9eca6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 354 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Box<(Int) -> Int> = Box{item: fn y -> y + 1, n: 1}
+S     dbg x.item(2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestBraceLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@eec3f474
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 356 --
+S type Kvs<K, V> Map<K, V> end
+S
+S struct Box<T>
+S     item: T
+S     n:    Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.n > 0
+S end
+S
+S fn size(k: Kvs<Float, Float>) -> Int
+S     Kvs(m) = k
+S     Map.size(m)
+S end
+S
+S fn width(b: Box<String>) -> Int
+S     String.length(b.item)
+S end
+S
+S fn main()
+S     x: Box<(Int) -> Int> = Box({item: fn y -> y + 1, n: 1})
+S     dbg x.item(2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@297f302f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 186 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     x: Route<{id: Int}> = (Route"GET /users/{id}")
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@324df70c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 343 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     t: (Route<{id: Int}>, Int) = (
+S         case (Route"GET /users/{id}", "/users/x")
+S             (r, s) -> if takes(r) == s then Route"GET /a/{id}" else Route"GET /b/{id}"
+S         end,
+S         2,
+S     )
+S     dbg t.first
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@76d85d98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 173 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     r = Route"GET /users/{id}"
+S     dbg takes(r)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@899db817
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 294 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     x: Route<{id: Int}> = case (Route"GET /users/{id}", "/users/x")
+S         (r, s) -> if takes(r) == s then Route"GET /a/{id}" else Route"GET /b/{id}"
+S     end
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@8e53802b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 308 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     f: () -> Route<{id: Int}> = fn -> case (Route"GET /users/{id}", "/users/x")
+S         (r, s) -> if takes(r) == s then Route"GET /a/{id}" else Route"GET /b/{id}"
+S     end
+S     dbg f()
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@ec8f72a4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 163 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     dbg takes(Route"GET /users/{id}")
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@f52ef817
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 212 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     x: Route<{id: Int}> = case 1
+S         _ -> Route"GET /users/{id}"
+S     end
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@fc888850
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 179 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     x: Route<{id: Int}> = "GET /users/{id}"
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralDoesNotTakeAnOuterExpectedType@fe45cbdc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 184 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     x: Route<{id: Int}> = Route"GET /users/{id}"
+S     dbg x
+S end
+S
+S
+T ok main.nomi
+T
+C TestTypedLiteral_ANestedLiteralKeepsTheTypeOfItsText@87193b2c
+A check main.nomi
+E 1
+N 0
+H 33030240b2af35db10af2f326e0b44afe55ea14d7df90930b5b44e3aadf26a01
+S -- main.nomi 222 --
+S import std::http.Route
+S
+S fn takes(r: Route<{id: String}>) -> String
+S     "${Route.path_with(r, {id: "x"})}"
+S end
+S
+S fn main()
+S     x: Route<{id: Int}> = case (Route"GET /users/{id}", 1)
+S         (r, _) -> r
+S     end
+S     dbg x
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Route<{id: Int}>, got Route<{id: String}>
+T  --> main.nomi:8:27
+T   |
+T 8 |     x: Route<{id: Int}> = case (Route"GET /users/{id}", 1)
+T   |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 10)
+T   = help: Route<{id: String}> does not convert to Route<{id: Int}>: Route's type arguments compare exactly, since its values carry them; build a new Route<{id: Int}> from the value's parts
+T

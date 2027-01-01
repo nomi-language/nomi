@@ -1,0 +1,164 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestIRDistinct_WhichShapesAreRetained@39e2fadb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 49 --
+S type Ns List<Int> end
+S
+S fn f(p: Ns) -> Ns
+S   p
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@59145c2b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S type Tag String end
+S
+S fn f(s: String) -> Tag
+S   Tag(s)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@76a0accb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S type Wrapped Option<Int> end
+S
+S fn f(p: Wrapped) -> Wrapped
+S   p
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@809190d7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S type Pair (Int, Int) end
+S
+S fn f(p: Pair) -> Pair
+S   p
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@8750e595
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S type Meters Int end
+S
+S fn f(n: Int) -> Meters
+S   Meters(n * 3)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@9114a1dc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 88 --
+S struct Node
+S   next: Option<Link>
+S end
+S
+S type Link Node end
+S
+S fn f(p: Link) -> Link
+S   p
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@91d2110e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S type Expired end
+S
+S fn f() -> Expired
+S   Expired
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@c8297082
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S type Meters Int end
+S
+S fn f(m: Meters) -> Int
+S   Meters(n) = m
+S   n + 1
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@d7b51695
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S type Meters Int end
+S
+S fn f(m: Meters) -> Meters
+S   Meters(n) = m
+S   Meters(n * 2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRDistinct_WhichShapesAreRetained@fdd36f38
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S type Fs List<(Int) -> Int> end
+S
+S fn f(p: Fs) -> Fs
+S   p
+S end
+S
+S
+T ok main.nomi
+T

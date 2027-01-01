@@ -1,0 +1,825 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 2
+failing 0
+C TestEffectCallsNotAllowed_ADependencysOwnEntriesAreNotRead@3586968b
+A run app/main.nomi
+E 0
+N 0
+H de6cae70efb3c67927f8a3256e59de271b541892945058b0395b97166cee09ad
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 173 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io", "std::fs"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 82 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core", effects = [] }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T get
+T
+T daily
+T
+C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@5b2b52e8
+A run app/main.nomi
+E 1
+N 0
+H 2ddb3df8393a20a6dad15ec6e22e3af76ada90520329891a0b2df0faf55590a3
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 162 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T --- stderr ---
+T error: core has the effect std::fs, and the entry for fetch under [dependencies], through which the project reaches it, allows it only std::io
+T  --> core/files.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `get`; `get` calls `read`
+T   = help: add "std::fs" to effects of fetch under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in core here: `main` calls `get`: app/main.nomi:8:14
+T
+C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@7dc2740e
+A run app/main.nomi
+E 0
+N 0
+H 0195a654f79013bc1667bcb38133008eff38980abde6ea97084579cd0e0b9fe1
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 148 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io"] }
+S reports = { dir = "../reports" }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 77 --
+S import core::files
+S
+S pub fn daily() -> String
+S     files.read("daily.csv")
+S end
+S
+S -- reports/nomi.toml 70 --
+S [package]
+S name = "reports"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S
+T get
+T
+T
+T
+C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@a3c3a881
+A run app/main.nomi
+E 1
+N 0
+H fdd7d04435f1a8511441864020a80e11aad01c562ba955af8de2eb55df3e94ac
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 162 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 77 --
+S import core::files
+S
+S pub fn daily() -> String
+S     files.read("daily.csv")
+S end
+S
+S -- reports/nomi.toml 70 --
+S [package]
+S name = "reports"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S
+T --- stderr ---
+T error: core has the effect std::fs, and the entries for fetch and reports under [dependencies], through which the project reaches it, allow it only std::io
+T  --> core/files.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `daily`; `daily` calls `read`
+T   = help: the project reaches core through fetch and reports, and core may have what any of their entries allows
+T   = help: add "std::fs" to effects of fetch under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in core here: `main` calls `get`; and 1 more place in your code; --all-calls lists it: app/main.nomi:8:14
+T
+C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@cdc4b651
+A run app/main.nomi
+E 0
+N 0
+H de6cae70efb3c67927f8a3256e59de271b541892945058b0395b97166cee09ad
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 173 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io", "std::fs"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T get
+T
+T daily
+T
+C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@e501c162
+A run app/main.nomi
+E 0
+N 0
+H 0195a654f79013bc1667bcb38133008eff38980abde6ea97084579cd0e0b9fe1
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 173 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io", "std::fs"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 77 --
+S import core::files
+S
+S pub fn daily() -> String
+S     files.read("daily.csv")
+S end
+S
+S -- reports/nomi.toml 70 --
+S [package]
+S name = "reports"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S
+T get
+T
+T
+T
+C TestEffectCallsNotAllowed_AnEntryCoversWhatItLeadsTo@eff3a7fe
+A run app/main.nomi
+E 1
+N 0
+H b598f20f88f920fb27da813f83b20b253a1d1d1745605d604fc78f5e3b7b3d88
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 185 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch" }
+S reports = { dir = "../reports", effects = [] }
+S
+S [effects.dependencies]
+S effects = ["std::io"]
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T --- stderr ---
+T error: core has the effect std::fs, and [effects.dependencies] allows dependencies only std::io
+T  --> core/files.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `get`; `get` calls `read`
+T   = help: add "std::fs" to effects under [effects.dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in core here: `main` calls `get`: app/main.nomi:8:14
+T
+C TestEffectCallsNotAllowed_AnEntrysEffectsInTests@0ef782e3
+A test --all --timeout 0 app/main.nomi
+E 0
+N 1
+H eae4425d127b7bbe43bf112c7cc6dc3ac184aad74c7530dcec2dc13e590d0f1e
+S -- app/main.nomi 221 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(daily.daily())
+S     io.print(later())
+S end
+S
+S test "gets"
+S     assert client.get("x") == ""
+S end
+S
+S fn later() -> String
+S     client.get("y")
+S end
+S
+S -- app/nomi.toml 194 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io"], effects_in_tests = ["std::fs"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T ok app/main.nomi :: gets
+T   get
+T test result: ok. 1 passed, 0 failed
+T
+C TestEffectCallsNotAllowed_AnEntrysEffectsInTests@5c764ce1
+A test --all --timeout 0 app/main.nomi
+E 0
+N 1
+H eae4425d127b7bbe43bf112c7cc6dc3ac184aad74c7530dcec2dc13e590d0f1e
+S -- app/main.nomi 153 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(daily.daily())
+S end
+S
+S test "gets"
+S     assert client.get("x") == ""
+S end
+S
+S -- app/nomi.toml 194 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::io"], effects_in_tests = ["std::fs"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T ok app/main.nomi :: gets
+T   get
+T test result: ok. 1 passed, 0 failed
+T
+C TestEffectLists_EntriesRequiredFixWritesTheKey@17df165c
+A run app/main.nomi
+E 1
+N 0
+H b7824650a4986b06d0bcfa29fc1e524b5481a41735baf42554270f1f1d5280c0
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 187 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch" }
+S reports = { dir = "../reports", effects = [] }
+S
+S [effects.dependencies]
+S entries_required = true
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T --- stderr ---
+T error: [effects.dependencies] entries_required: the [dependencies] entry fetch has no effects key
+T   --> app/nomi.toml:10
+T    |
+T 10 | entries_required = true
+T    | ^
+T    = help: add effects = [...] to fetch under [dependencies] in nomi.toml, or give fetch an [effects.self] table in its own nomi.toml
+T
+C TestEffectLists_EntriesRequiredFixWritesTheKey@8cfc8908
+A run app/main.nomi
+E 0
+N 0
+H de6cae70efb3c67927f8a3256e59de271b541892945058b0395b97166cee09ad
+S -- app/main.nomi 133 --
+S import
+S     std::io
+S     fetch::client
+S     reports::daily
+S end
+S
+S fn main()
+S     io.print(client.get("x"))
+S     io.print(daily.daily())
+S end
+S
+S -- app/nomi.toml 221 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fetch = { dir = "../fetch", effects = ["std::fs", "std::io"] }
+S reports = { dir = "../reports", effects = [] }
+S
+S [effects.dependencies]
+S entries_required = true
+S
+S -- core/files.nomi 106 --
+S import std::fs
+S
+S pub fn read(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S -- core/nomi.toml 24 --
+S [package]
+S name = "core"
+S
+S -- fetch/client.nomi 120 --
+S import
+S     std::io
+S     core::files
+S end
+S
+S pub fn get(path: String) -> String
+S     io.print("get")
+S     files.read(path)
+S end
+S
+S -- fetch/nomi.toml 68 --
+S [package]
+S name = "fetch"
+S
+S [dependencies]
+S core = { dir = "../core" }
+S
+S -- reports/daily.nomi 41 --
+S pub fn daily() -> String
+S     "daily"
+S end
+S
+S -- reports/nomi.toml 27 --
+S [package]
+S name = "reports"
+S
+S
+T get
+T
+T daily
+T

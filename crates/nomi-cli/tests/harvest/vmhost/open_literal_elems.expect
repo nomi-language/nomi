@@ -1,0 +1,148 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestOpenLiteralElems_MapsRun@e688962f
+A run main.nomi
+E 0
+N 0
+H dc8a0b04f1f7f1dfb5465531f266ac374ec9cdf7193734a5d2d16a2af5e45548
+S -- main.nomi 596 --
+S import std::io
+S
+S fn main()
+S     a = {Some(1) => 1, None => 2}
+S     b: Map<Option<Int>, Int> = {Some(1) => 1, None => 2}
+S     c = {None => 1, Some(2) => 3}
+S     d = {1 => None, 2 => Some(1)}
+S     e = {1 => [], 2 => [1]}
+S     f = {[] => 1, [1] => 2}
+S     g = {Ok(1) => 1, Err("e") => 2}
+S     h = {1 => {None => [Some(1)]}, 2 => {Some(2) => [None]}}
+S     i: Map<Int, Option<Int>> = {1 => None, 2 => Some(3)}
+S     l = [None, Some(1)]
+S     io.print(Debug.inspect((a, b, c, d)))
+S     io.print(Debug.inspect((e, f, g)))
+S     io.print(Debug.inspect((h, i, l)))
+S     io.print("${Map.get(a, None)} ${Map.get(e, 1)}")
+S end
+S
+S
+T ({Some(1) => 1, None => 2}, {Some(1) => 1, None => 2}, {None => 1, Some(2) => 3}, {1 => None, 2 => Some(1)})
+T ({1 => [], 2 => [1]}, {[] => 1, [1] => 2}, {Ok(1) => 1, Err("e") => 2})
+T ({1 => {None => [Some(1)]}, 2 => {Some(2) => [None]}}, {1 => None, 2 => Some(3)}, [None, Some(1)])
+T Some(2) Some([])
+T
+C TestOpenLiteralElems_NestedEmptyCollectionsRun@34d7e4ff
+A run main.nomi
+E 0
+N 0
+H 21285221707c4b650aafe3c864cc151ecf1d08facf51d14f53b12f65b3f911e4
+S -- main.nomi 964 --
+S import std::io
+S
+S struct P
+S   a: List<Int>
+S end
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S fn main()
+S     a = Vector[(1, []), (2, [3])]
+S     b = [[], [[]], [[1]]]
+S     c = {1 => (None, []), 2 => (Some(1), [2])}
+S     d = [Some([]), Some([1])]
+S     e = [P{a: []}, P{a: [1]}]
+S     f = [Box{v: []}, Box{v: [1]}]
+S     g = [{a: [], b: 1}, {a: [2], b: 3}]
+S     h = Set[(1, []), (2, [3])]
+S     i = Set[Set[[]], Set[[1]]]
+S     j = Vector[[Set[]], [Set[1]]]
+S     k = Vector[Some(Vector[]), Some(Vector[1])]
+S     l = {1 => [[]], 2 => [[1]]}
+S     m = {(1, []) => 1, (2, [3]) => 2}
+S     n = [(1, {}), (2, {"a" => 1})]
+S     o = [([], 1), ([2], 3)]
+S     io.print(Debug.inspect((a, b, c)))
+S     io.print(Debug.inspect((d, e, f, g)))
+S     io.print(Debug.inspect((h, i, j, k)))
+S     io.print(Debug.inspect((l, m, n, o)))
+S     io.print("${a == Vector[(1, []), (2, [3])]} ${Set.contains?(h, (1, []))} ${Map.get(m, (2, [3]))}")
+S     case b
+S         [[], [[]], [[x]]] -> io.print("${x}")
+S         _ -> io.print("no")
+S     end
+S end
+S
+S
+T (Vector[(1, []), (2, [3])], [[], [[]], [[1]]], {1 => (None, []), 2 => (Some(1), [2])})
+T ([Some([]), Some([1])], [P{a: []}, P{a: [1]}], [Box{v: []}, Box{v: [1]}], [{a: [], b: 1}, {a: [2], b: 3}])
+T (Set[(1, []), (2, [3])], Set[Set[[]], Set[[1]]], Vector[[Set[]], [Set[1]]], Vector[Some(Vector[]), Some(Vector[1])])
+T ({1 => [[]], 2 => [[1]]}, {(1, []) => 1, (2, [3]) => 2}, [(1, {}), (2, {"a" => 1})], [([], 1), ([2], 3)])
+T True True Some(2)
+T 1
+T
+C TestOpenLiteralElems_SetsAndVectorsRun@dcf6d833
+A run main.nomi
+E 0
+N 0
+H 177c52b942db7be24df2de445b272dc584acff42601ba27845882a71cd5aca5a
+S -- main.nomi 1105 --
+S import std::io
+S
+S struct Circle
+S   r: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Dot
+S end
+S
+S derive Equatable for Circle
+S derive Hashable for Circle
+S derive Equatable for Shape
+S derive Hashable for Shape
+S
+S fn main()
+S     a = Set[[], [1]]
+S     b = Vector[[1], []]
+S     c: Set<List<Int>> = Set[[], [1]]
+S     d: Vector<List<Int>> = Vector[[], [1]]
+S     e = Set[Set[], Set[1]]
+S     f = Vector[Vector[], Vector[1]]
+S     g: Set<Set<Int>> = Set[Set[], Set[1]]
+S     h = Vector[{}, {1 => 2}]
+S     i = Set[Set[[]], Set[[1]]]
+S     j = Vector[Vector[[]], Vector[[1]]]
+S     k: Set<List<Int>> = Set[[]]
+S     l = {1 => Set[[]], 2 => Set[[1]]}
+S     m = Set[None, Some(1)]
+S     n = Vector[Ok(1), Err("e")]
+S     o = Vector[None, Some([]), Some([1])]
+S     ci = Circle{r: 1}
+S     s: Shape = .Dot
+S     p = Vector[[ci], [], [s]]
+S     q = Set[Set[ci], Set[], Set[s]]
+S     io.print(Debug.inspect((a, b, c, d)))
+S     io.print(Debug.inspect((e, f, g, h)))
+S     io.print(Debug.inspect((i, j, k, l)))
+S     io.print(Debug.inspect((m, n, o)))
+S     io.print(Debug.inspect((p, q)))
+S     io.print("${Set.contains?(a, [])} ${Set.contains?(i, Set[[1]])} ${Vector.get(b, 1)}")
+S end
+S
+S
+T (Set[[], [1]], Vector[[1], []], Set[[], [1]], Vector[[], [1]])
+T (Set[Set[], Set[1]], Vector[Vector[], Vector[1]], Set[Set[], Set[1]], Vector[{}, {1 => 2}])
+T (Set[Set[[]], Set[[1]]], Vector[Vector[[]], Vector[[1]]], Set[[]], {1 => Set[[]], 2 => Set[[1]]})
+T (Set[None, Some(1)], Vector[Ok(1), Err("e")], Vector[None, Some([]), Some([1])])
+T (Vector[[Circle{r: 1}], [], [Dot]], Set[Set[Circle{r: 1}], Set[], Set[Dot]])
+T True True Some([])
+T

@@ -1,0 +1,84 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestStdObjects_DecodedForWhatAProcessReaches@3b76486d
+A check http.nomi
+E 0
+N 0
+H 5109f65232d4088db630f9d0f6a73c497aed7712a26b27e800e6ccad28171294
+S -- hello.nomi 52 --
+S import std::io
+S
+S fn main()
+S     io.print("hello")
+S end
+S
+S -- http.nomi 533 --
+S import
+S     std::http.{self, Response, Status}
+S     std::http::testing
+S     std::url.Url
+S end
+S
+S fn greeting(name: String) -> Result<String, http.Error>
+S     response = try http.get(Url"https://api.example.com/greet/${name}")
+S     if not Status.success?(response.status) then return Ok("no greeting: ${response.status}")
+S     Response.text(response)
+S end
+S
+S fn main()
+S     ran = testing.run(fn request ->
+S         Ok(Response{body: .Text("hello from ${request.url.path}")})
+S     end, fn ->
+S         greeting("ann b")
+S     end)
+S
+S     dbg ran.value
+S end
+S
+S
+T ok http.nomi
+T
+C TestStdObjects_DecodedForWhatAProcessReaches@858cfd03
+A check hello.nomi
+E 0
+N 0
+H 19bab547a598896f285e840b36b5069a445eacd97cca80bb2b648895bbda3d6d
+S -- hello.nomi 52 --
+S import std::io
+S
+S fn main()
+S     io.print("hello")
+S end
+S
+S -- http.nomi 533 --
+S import
+S     std::http.{self, Response, Status}
+S     std::http::testing
+S     std::url.Url
+S end
+S
+S fn greeting(name: String) -> Result<String, http.Error>
+S     response = try http.get(Url"https://api.example.com/greet/${name}")
+S     if not Status.success?(response.status) then return Ok("no greeting: ${response.status}")
+S     Response.text(response)
+S end
+S
+S fn main()
+S     ran = testing.run(fn request ->
+S         Ok(Response{body: .Text("hello from ${request.url.path}")})
+S     end, fn ->
+S         greeting("ann b")
+S     end)
+S
+S     dbg ran.value
+S end
+S
+S
+T ok hello.nomi
+T

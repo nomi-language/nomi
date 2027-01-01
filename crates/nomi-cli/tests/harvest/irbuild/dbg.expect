@@ -1,0 +1,127 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C a_multi_line_string_reads_as_its_literal@49f1fa42
+A run dbg_shapes.nomi
+E 0
+N 0
+H 3fd34d39bba249841538407c2c9456675035bbff75cc770c742ce1c9dff0f575
+S -- dbg_shapes.nomi 2583 --
+S // `dbg`'s THREE LAYOUT SHAPES, which are decided by the operand's SOURCE TEXT
+S // and not by its value.
+S //
+S // This fixture exists because the corpus cannot produce it. `dbg` appears 72
+S // times across the tour's runnable blocks and barely at all under `tests/`,
+S // so the corpus leaves two of the three shapes unexecuted. This file covers
+S // them.
+S //
+S //	single-line   dbg line 9: 41 + 1 = 42
+S //	multi-line    dbg line N:
+S //	                Rev{
+S //	                  zeta: 100000001,
+S //	                }
+S //	                = Rev{zeta: 100000001, alpha: 100000002}
+S //	empty         dbg line N: = 42        NOT reachable from source; see below
+S //
+S // The MULTI-LINE shape is reached by making the FORMATTER wrap, not by writing
+S // a newline: `format.RenderNode` re-prints the operand from the AST, so the
+S // shape depends on the rendered width rather than on how the source was typed.
+S // The two wide operands below are wide on purpose and their literals must stay
+S // long enough to wrap — `TestDbg_MultiLineShapeIsExercised` fails with a reason
+S // if a later edit shortens them, because a fixture that silently stops
+S // exercising a shape is worse than no fixture.
+S //
+S // The EMPTY shape is not here, and its absence is the measurement rather than a
+S // gap: the pipe form renders `n.Left`, and `format.RenderNode` of a real node is
+S // never empty, so no Nomi source produces it. It is pinned directly on rt.Dbg
+S // in rt/dbg_test.go.
+S //
+S // The PIPE rows are the other half. `21 |> double() |> dbg` renders the LEFT
+S // operand — the text of the thing piped IN — and `5 |> double() |> dbg` in a
+S // binding's value is the SAME shape: a `dbg` in a pipeline is always a stage
+S // of its own, so both are a `dbg` stage after `double()`, and both call one
+S // function on one node.
+S import std::io
+S
+S struct Rev
+S     zeta: Int
+S     alpha: Int
+S end
+S
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     a = dbg 41 + 1
+S     io.print("a=${a}")
+S
+S     r = Rev{zeta: 1, alpha: 2}
+S     b = dbg r
+S     io.print("b=${b.zeta}")
+S
+S     _c = dbg [1, 2, 3]
+S
+S     d = 21 |> double() |> dbg
+S
+S     io.print("d=${d}")
+S
+S     _e = dbg [
+S         100000001,
+S         100000002,
+S         100000003,
+S         100000004,
+S         100000005,
+S         100000006,
+S         100000007,
+S         100000008,
+S         100000009,
+S         100000010,
+S     ]
+S
+S     f = dbg Rev{
+S         zeta: 100000001,
+S         alpha: 100000002,
+S     }
+S     io.print("f=${f.zeta}")
+S
+S     g = 5 |> double() |> dbg
+S     io.print("g=${g}")
+S
+S     // A String is its literal, so a multi-line one reads on one line.
+S     h = dbg "first\nsecond\tthird"
+S     io.print("h=${h}")
+S end
+S
+S
+T dbg line 47: 41 + 1 = 42
+T a=42
+T dbg line 51: r = Rev{zeta: 1, alpha: 2}
+T b=1
+T dbg line 54: [1, 2, 3] = [1, 2, 3]
+T dbg line 56: 21 |> double() = 42
+T d=42
+T dbg line 60:
+T   [
+T       100000001, 100000002, 100000003, 100000004, 100000005, 100000006, 100000007, 100000008,
+T       100000009, 100000010,
+T   ]
+T   = [100000001, 100000002, 100000003, 100000004, 100000005, 100000006, 100000007, 100000008, 100000009, 100000010]
+T dbg line 73:
+T   Rev{
+T       zeta:  100000001,
+T       alpha: 100000002,
+T   }
+T   = Rev{zeta: 100000001, alpha: 100000002}
+T f=100000001
+T dbg line 79: 5 |> double() = 10
+T g=10
+T dbg line 83: "first\nsecond\tthird" = "first\nsecond\tthird"
+T h=first
+T second	third
+T

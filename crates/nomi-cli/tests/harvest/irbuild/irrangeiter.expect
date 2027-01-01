@@ -1,0 +1,132 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRRangeIter_AWalkCrossesSixtyFourBits@1cf12e17
+A run main.nomi
+E 0
+N 0
+H 85e69fc16206b07f1fca9ca09caed6ee7651fc06fa5724675b8e2e692099ea51
+S -- main.nomi 221 --
+S import std::io
+S fn main()
+S   top = 9223372036854775807
+S   io.inspect(Iter.to_list(top - 1..=top + 1))
+S   io.inspect(Range.from(top - 1) |> Iter.take(4) |> Iter.to_list())
+S   io.print(Iter.known_count(1..=Int.pow(10, 30)))
+S end
+S
+S
+T [9223372036854775806, 9223372036854775807, 9223372036854775808]
+T [9223372036854775806, 9223372036854775807, 9223372036854775808, 9223372036854775809]
+T Some(1000000000000000000000000000000)
+T
+C TestIRRangeIter_BoundsAndStages@5b50ae22
+A run main.nomi
+E 0
+N 0
+H 420a9d372805e2e3429c3cc4fdf5337ae25d42e206ebb3e47a1c73c63f78ccf0
+S -- main.nomi 546 --
+S import std::io
+S fn span(lo: Int, hi: Int) -> Range<Int>
+S     lo..=hi
+S end
+S fn main()
+S   io.inspect(Iter.to_list(5..1))
+S   io.inspect(Iter.to_list(3..3))
+S   io.inspect(Iter.to_list(3..=3))
+S   io.inspect(Iter.to_list(-2..=2))
+S   io.inspect(span(4, 6) |> Iter.map(fn n: Int -> n * n) |> Iter.to_list())
+S   io.inspect(1..=10 |> Iter.filter(fn n: Int -> Int.remainder(n, 3) == 0) |> Iter.to_list())
+S   io.print(1..=100 |> Iter.reduce(0, fn acc, n: Int -> acc + n))
+S   io.inspect(Range.from(7) |> Iter.take(2) |> Iter.to_list())
+S   io.inspect(Iter.sort(3..=1))
+S end
+S
+S
+T []
+T []
+T [3]
+T [-2, -1, 0, 1, 2]
+T [16, 25, 36]
+T [3, 6, 9]
+T 5050
+T [7, 8]
+T []
+T
+C TestIRRangeIter_CardinalityAgrees@0d78c9a5
+A run main.nomi
+E 0
+N 0
+H f8ca8c9b352c9d231a3d71597132a18e027c78c4d22a3fe1e80d6fccadabb673
+S -- main.nomi 89 --
+S import std::io
+S fn main()
+S   io.print(Iter.count(1..=4))
+S   io.print(Iter.empty?(3..3))
+S end
+S
+S
+T 4
+T True
+T
+C TestIRRangeIter_TourCodepointRange@de0c5bda
+A run main.nomi
+E 0
+N 0
+H 904ea78f9b1b666671e5c1f3583c10ee42c5f38b7cf1e6dc5a42500f4c1c53d6
+S -- main.nomi 237 --
+S fn run() -> Option<List<String>>
+S   a = try Int.to_codepoint(97)
+S   d = try Int.to_codepoint(100)
+S
+S   letters =
+S     a..=d
+S     |> Iter.map(Codepoint.to_string)
+S     |> Iter.to_list()
+S     |> dbg
+S
+S   Some(letters)
+S end
+S
+S fn main()
+S   _ = run()
+S end
+S
+S
+T dbg line 9:
+T   a..=d
+T   |> Iter.map(Codepoint.to_string)
+T   |> Iter.to_list()
+T   = ["a", "b", "c", "d"]
+T
+C TestIRRangeIter_TourCollectionsRanges@765c3e8d
+A run main.nomi
+E 0
+N 0
+H 48f4f538f70bf0c6d1657f46f634c215ca968617f50a7ed2393b0b89347d5c5c
+S -- main.nomi 202 --
+S fn main()
+S   dbg Iter.to_list(1..5)
+S   dbg Iter.to_list(1..=5)
+S
+S   // Unbounded ranges work too; bound them with Iter.take downstream.
+S   Range.naturals()
+S   |> Iter.take(3)
+S   |> Iter.to_list()
+S   |> dbg
+S end
+S
+S
+T dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
+T dbg line 3: Iter.to_list(1..=5) = [1, 2, 3, 4, 5]
+T dbg line 9:
+T   Range.naturals()
+T   |> Iter.take(3)
+T   |> Iter.to_list()
+T   = [0, 1, 2]
+T

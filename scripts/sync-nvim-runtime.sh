@@ -6,8 +6,8 @@
 #   scripts/sync-nvim-runtime.sh --parser DIR  compile the parser to DIR/nomi.so (no query regeneration)
 #
 # A snapshot install is `nomi editor install nvim`
-# (rust/nomi-cli/src/editor/nvim.rs), which `make install-nvim` runs from this
-# checkout after regenerating; rust/nomi-repo/tests/repo/generated.rs runs
+# (crates/nomi-cli/src/editor/nvim.rs), which `make install-nvim` runs from this
+# checkout after regenerating; crates/nomi-repo/tests/repo/generated.rs runs
 # --check.
 #
 # The queries are GENERATED. Do not edit editors/nvim/queries/nomi/*.scm by hand:

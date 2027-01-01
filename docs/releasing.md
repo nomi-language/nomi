@@ -40,7 +40,7 @@ it. To try the build without publishing, name a prerelease such as
 ```console
 $ export NOMI_RELEASE_DIST="$(mktemp -d)"
 $ scripts/release.sh v0.0.0-dryrun
-$ cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
+$ cargo test -p nomi-repo --test release
 ```
 
 The test installs that release from a server on this machine and runs it.

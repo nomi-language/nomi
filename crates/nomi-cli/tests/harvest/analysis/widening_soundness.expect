@@ -1,0 +1,1224 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@29773935
+A check main.nomi
+E 1
+N 0
+H f23aa3c6ab0b7be503e4d8d145eb48d729100656fcc5e2550ff7b7c83be9525d
+S -- main.nomi 857 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = ints(List.concat([n], [i]))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'circle' is never read
+T   --> main.nomi:55:5
+T    |
+T 55 |     circle = Circle{r: 1}
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'shape' is never read
+T   --> main.nomi:56:5
+T    |
+T 56 |     shape: Shape = Square{s: 2}
+T    |     ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@77332564
+A check main.nomi
+E 1
+N 0
+H cda522005c385e8200d2e169ed7dd8c56d4849eb5b3c8276f577076f6af280b8
+S -- main.nomi 853 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = apply(shape_of, circle)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'shape' is never read
+T   --> main.nomi:56:5
+T    |
+T 56 |     shape: Shape = Square{s: 2}
+T    |     ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@8514d384
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 911 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = ints([n] |> List.concat([i, 5]))
+S     _ = shapes([circle] |> List.concat([shape]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@8d179587
+A check main.nomi
+E 1
+N 0
+H f23aa3c6ab0b7be503e4d8d145eb48d729100656fcc5e2550ff7b7c83be9525d
+S -- main.nomi 869 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     xs = List.concat([n], [i])
+S     _ = ints(xs)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'circle' is never read
+T   --> main.nomi:55:5
+T    |
+T 55 |     circle = Circle{r: 1}
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'shape' is never read
+T   --> main.nomi:56:5
+T    |
+T 56 |     shape: Shape = Square{s: 2}
+T    |     ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@8ec42f5a
+A check main.nomi
+E 1
+N 0
+H 9d8d5f1aea4118255edf56a011872887327d77f142150ed338994ffd57d9878d
+S -- main.nomi 866 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = apply_all(shape_of, [circle, shape])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@954028ab
+A check main.nomi
+E 1
+N 0
+H 9d8d5f1aea4118255edf56a011872887327d77f142150ed338994ffd57d9878d
+S -- main.nomi 892 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     cs = [circle]
+S     ss = [shape]
+S     _ = shapes(List.concat(cs, ss))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@ab1f4be1
+A check main.nomi
+E 1
+N 0
+H 9d8d5f1aea4118255edf56a011872887327d77f142150ed338994ffd57d9878d
+S -- main.nomi 868 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = shapes(List.concat([circle], [shape]))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@d4bd0bfc
+A check main.nomi
+E 1
+N 0
+H 9d8d5f1aea4118255edf56a011872887327d77f142150ed338994ffd57d9878d
+S -- main.nomi 862 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = shape_of(pick(c, circle, shape))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@d80ed993
+A check main.nomi
+E 1
+N 0
+H 9d8d5f1aea4118255edf56a011872887327d77f142150ed338994ffd57d9878d
+S -- main.nomi 862 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = shape_of(pick(c, shape, circle))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_ATypeParameterWidensOnlyWhereEarlierArgumentsStillFit@f87f2173
+A check main.nomi
+E 1
+N 0
+H f23aa3c6ab0b7be503e4d8d145eb48d729100656fcc5e2550ff7b7c83be9525d
+S -- main.nomi 857 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = ints(List.concat([i], [n]))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'circle' is never read
+T   --> main.nomi:55:5
+T    |
+T 55 |     circle = Circle{r: 1}
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'shape' is never read
+T   --> main.nomi:56:5
+T    |
+T 56 |     shape: Shape = Square{s: 2}
+T    |     ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestWiden_NotPastAFunctionArgument@a7970051
+A check main.nomi
+E 1
+N 0
+H fd83df1bdd1f0fc32827d235c4dc5a5221fa9d9694a933e26fb8cb44072de13d
+S -- main.nomi 845 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = apply(count, i)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'circle' is never read
+T   --> main.nomi:55:5
+T    |
+T 55 |     circle = Circle{r: 1}
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'shape' is never read
+T   --> main.nomi:56:5
+T    |
+T 56 |     shape: Shape = Square{s: 2}
+T    |     ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected NonNegativeInt, got Int
+T   --> main.nomi:59:22
+T    |
+T 59 |     _ = apply(count, i)
+T    |                      ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestWiden_NotPastAFunctionArgument@b5516c69
+A check main.nomi
+E 1
+N 0
+H 433379bf658debd31fe21c594db696a6d1f7462055b222e1e37be23ef1cd668b
+S -- main.nomi 851 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = apply_all(count, [i])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'circle' is never read
+T   --> main.nomi:55:5
+T    |
+T 55 |     circle = Circle{r: 1}
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'shape' is never read
+T   --> main.nomi:56:5
+T    |
+T 56 |     shape: Shape = Square{s: 2}
+T    |     ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: list element type mismatch: expected NonNegativeInt, got Int
+T   --> main.nomi:59:27
+T    |
+T 59 |     _ = apply_all(count, [i])
+T    |                           ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestWiden_NotPastAFunctionArgument@cbe64a81
+A check main.nomi
+E 1
+N 0
+H b88b5796e031c6e596a290e5d844616f607e7ff29a268e3b3aa566fc5a0b05fe
+S -- main.nomi 854 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = apply_all(area, [shape])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'circle' is never read
+T   --> main.nomi:55:5
+T    |
+T 55 |     circle = Circle{r: 1}
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: list element type mismatch: expected Circle, got Shape
+T   --> main.nomi:59:26
+T    |
+T 59 |     _ = apply_all(area, [shape])
+T    |                          ^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C TestWiden_NotPastAFunctionArgument@ecaf1ed1
+A check main.nomi
+E 1
+N 0
+H 377b9261bcceb0b37143c0689d120202714d6d462d63bebe2c52a234fdfc947c
+S -- main.nomi 848 --
+S struct Circle
+S     r: Int
+S end
+S
+S struct Square
+S     s: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Square
+S end
+S
+S fn area(c: Circle) -> Int
+S     c.r
+S end
+S
+S fn count(n: NonNegativeInt) -> Int
+S     n
+S end
+S
+S fn int_of(c: Bool) -> Int
+S     if c then 1 else -1
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn apply_all<T>(f: (T) -> Int, xs: List<T>) -> Int
+S     xs |> Iter.map(f) |> Iter.sum()
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn shapes(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn ints(xs: List<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn shape_of(s: Shape) -> Int
+S     case s
+S         .Circle{..} -> 1
+S         .Square{..} -> 2
+S     end
+S end
+S
+S fn main()
+S     c = int_of(True) > 0
+S     circle = Circle{r: 1}
+S     shape: Shape = Square{s: 2}
+S     n: NonNegativeInt = 1
+S     i = int_of(c)
+S     _ = apply(area, shape)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'circle' is never read
+T   --> main.nomi:55:5
+T    |
+T 55 |     circle = Circle{r: 1}
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'n' is never read
+T   --> main.nomi:57:5
+T    |
+T 57 |     n: NonNegativeInt = 1
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'i' is never read
+T   --> main.nomi:58:5
+T    |
+T 58 |     i = int_of(c)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected Circle, got Shape
+T   --> main.nomi:59:21
+T    |
+T 59 |     _ = apply(area, shape)
+T    |                     ^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T

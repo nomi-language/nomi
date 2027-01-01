@@ -1,0 +1,257 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestRouteLiteral_AdmitsStandardPatterns@7163a39b
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 448 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`GET /`
+S     _ = Route`HEAD /a`
+S     _ = Route`POST /a`
+S     _ = Route`PUT /a`
+S     _ = Route`PATCH /a`
+S     _ = Route`DELETE /a`
+S     _ = Route`CONNECT /a`
+S     _ = Route`OPTIONS /a`
+S     _ = Route`TRACE /a`
+S     _ = Route`/any`
+S     _ = Route`GET	/tab`
+S     _ = Route`GET /users/{id}`
+S     _ = Route`/files/{rest...}`
+S     _ = Route`/{$}`
+S     _ = Route`GET example.com/a/{x}`
+S     _ = Route`/a/%7Bliteral%7D`
+S end
+S
+S
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@2d825c48
+A run main.nomi
+E 1
+N 0
+H 161eb469e35af36745b94d3420299598c2f3370f71a43ae930c9d60cfb81495e
+S -- main.nomi 69 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`GET /files/v{n}`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`GET /files/v{n}` is invalid: pattern GET /files/v{n}: a `{` outside a wildcard; a wildcard is a whole segment, `{name}`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`GET /files/v{n}`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@3915d6e1
+A run main.nomi
+E 1
+N 0
+H a54fc1ceb36bb1d03c5a4190486e183dd5e0e5013bff40d48399ab9f9cfd5489
+S -- main.nomi 83 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`GETX /complete-profile/token}`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`GETX /complete-profile/token}` is invalid: pattern GETX /complete-profile/token}: unknown method `GETX`; did you mean `GET`?
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`GETX /complete-profile/token}`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@39f2b0bd
+A run main.nomi
+E 1
+N 0
+H 01afb44ac51fa8620904aed5979981be79f9c14c7101038545893fa3c78d9871
+S -- main.nomi 59 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`/a}/b`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`/a}/b` is invalid: pattern /a}/b: a `}` outside a wildcard; a wildcard is a whole segment, `{name}`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`/a}/b`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@4c5f87c5
+A run main.nomi
+E 1
+N 0
+H 2d266e273176351be0e1e99ac04bb0cf46f5897d067d6e5d1cd7a3aaa1dcd75f
+S -- main.nomi 68 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`example.com{/a`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`example.com{/a` is invalid: pattern example.com{/a: a `{` outside a wildcard; a wildcard is a whole segment, `{name}`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`example.com{/a`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@53bc5728
+A run main.nomi
+E 1
+N 0
+H 0eea35c820db7e4f4891a5315ff66b059825b5d5a400c88bb3682784ee4d9a40
+S -- main.nomi 72 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`DELET /orders/{id}`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`DELET /orders/{id}` is invalid: pattern DELET /orders/{id}: unknown method `DELET`; did you mean `DELETE`?
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`DELET /orders/{id}`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@591fde9f
+A run main.nomi
+E 1
+N 0
+H 312127bac17f8a223d1cd16b9a43377d3697198ddb45f22545c7a6f25af9149b
+S -- main.nomi 71 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`GET /files/{a}{b}`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`GET /files/{a}{b}` is invalid: pattern GET /files/{a}{b}: a `{` outside a wildcard; a wildcard is a whole segment, `{name}`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`GET /files/{a}{b}`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@a8bf64b0
+A run main.nomi
+E 1
+N 0
+H 72b72767a11b949432522107a73280c90988f12d1c223f394b5cb69b0caa2c77
+S -- main.nomi 65 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`get /orders`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`get /orders` is invalid: pattern get /orders: unknown method `get`; did you mean `GET`?
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`get /orders`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@be12ecf3
+A run main.nomi
+E 1
+N 0
+H 1601a0e9960caed17c33c83aea82cecd2419e05288ad070c0ff478b32f5ee606
+S -- main.nomi 82 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`GET /complete-profile/token}`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`GET /complete-profile/token}` is invalid: pattern GET /complete-profile/token}: a `}` outside a wildcard; a wildcard is a whole segment, `{name}`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`GET /complete-profile/token}`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@d3477ba6
+A run main.nomi
+E 1
+N 0
+H a0ee344f019573918a25fe33138fdec6d5cff3c867249afc959d4b8c702a04e8
+S -- main.nomi 66 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`PUTT /orders`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`PUTT /orders` is invalid: pattern PUTT /orders: unknown method `PUTT`; did you mean `PUT`?
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`PUTT /orders`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@e25ed2ee
+A run main.nomi
+E 1
+N 0
+H 6d0f9554fd9ce5b871491289e39b58a7a42f88fda30b0de2c94a897d3704f59b
+S -- main.nomi 66 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`Post /orders`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`Post /orders` is invalid: pattern Post /orders: unknown method `Post`; did you mean `POST`?
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`Post /orders`
+T   |         ^
+T
+C TestRouteLiteral_RefusesWhatGoAccepts@f5e40ad5
+A run main.nomi
+E 1
+N 0
+H ed24fd7e12c8d0a9a35d54c2da0274c7f78960b4b440f101f7c0263f131a7fde
+S -- main.nomi 69 --
+S import std::http.Route
+S
+S fn main()
+S     _ = Route`PROPFIND /files`
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route`PROPFIND /files` is invalid: pattern PROPFIND /files: unknown method `PROPFIND`; a route's method is GET, HEAD, POST, PUT, PATCH, DELETE, CONNECT, OPTIONS or TRACE, and `Route.with_method` takes any other
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Route`PROPFIND /files`
+T   |         ^
+T

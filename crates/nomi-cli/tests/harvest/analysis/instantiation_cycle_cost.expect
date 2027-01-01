@@ -1,0 +1,1523 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestInstantiationCycle_WalksEachTypeDeclarationOnce@9ad00234
+A check main.nomi
+E 1
+N 0
+H 1a3520793cc82edbf0a447d95e56158ff0dbe7b918c6e3e24038f98e81b28f4f
+S -- main.nomi 15686 --
+S struct S0<T>
+S   value: T
+S   next: List<S1<T>>
+S end
+S
+S struct S1<T>
+S   value: T
+S   next: List<S2<T>>
+S end
+S
+S struct S2<T>
+S   value: T
+S   next: List<S3<T>>
+S end
+S
+S struct S3<T>
+S   value: T
+S   next: List<S4<T>>
+S end
+S
+S struct S4<T>
+S   value: T
+S   next: List<S5<T>>
+S end
+S
+S struct S5<T>
+S   value: T
+S   next: List<S6<T>>
+S end
+S
+S struct S6<T>
+S   value: T
+S   next: List<S7<T>>
+S end
+S
+S struct S7<T>
+S   value: T
+S   next: List<S8<T>>
+S end
+S
+S struct S8<T>
+S   value: T
+S   next: List<S9<T>>
+S end
+S
+S struct S9<T>
+S   value: T
+S   next: List<S10<T>>
+S end
+S
+S struct S10<T>
+S   value: T
+S   next: List<S11<T>>
+S end
+S
+S struct S11<T>
+S   value: T
+S   next: List<S12<T>>
+S end
+S
+S struct S12<T>
+S   value: T
+S   next: List<S13<T>>
+S end
+S
+S struct S13<T>
+S   value: T
+S   next: List<S14<T>>
+S end
+S
+S struct S14<T>
+S   value: T
+S   next: List<S15<T>>
+S end
+S
+S struct S15<T>
+S   value: T
+S   next: List<S16<T>>
+S end
+S
+S struct S16<T>
+S   value: T
+S   next: List<S17<T>>
+S end
+S
+S struct S17<T>
+S   value: T
+S   next: List<S18<T>>
+S end
+S
+S struct S18<T>
+S   value: T
+S   next: List<S19<T>>
+S end
+S
+S struct S19<T>
+S   value: T
+S   next: List<S20<T>>
+S end
+S
+S struct S20<T>
+S   value: T
+S   next: List<S21<T>>
+S end
+S
+S struct S21<T>
+S   value: T
+S   next: List<S22<T>>
+S end
+S
+S struct S22<T>
+S   value: T
+S   next: List<S23<T>>
+S end
+S
+S struct S23<T>
+S   value: T
+S   next: List<S24<T>>
+S end
+S
+S struct S24<T>
+S   value: T
+S   next: List<S25<T>>
+S end
+S
+S struct S25<T>
+S   value: T
+S   next: List<S26<T>>
+S end
+S
+S struct S26<T>
+S   value: T
+S   next: List<S27<T>>
+S end
+S
+S struct S27<T>
+S   value: T
+S   next: List<S28<T>>
+S end
+S
+S struct S28<T>
+S   value: T
+S   next: List<S29<T>>
+S end
+S
+S struct S29<T>
+S   value: T
+S   next: List<S30<T>>
+S end
+S
+S struct S30<T>
+S   value: T
+S   next: List<S31<T>>
+S end
+S
+S struct S31<T>
+S   value: T
+S   next: List<S32<T>>
+S end
+S
+S struct S32<T>
+S   value: T
+S   next: List<S33<T>>
+S end
+S
+S struct S33<T>
+S   value: T
+S   next: List<S34<T>>
+S end
+S
+S struct S34<T>
+S   value: T
+S   next: List<S35<T>>
+S end
+S
+S struct S35<T>
+S   value: T
+S   next: List<S36<T>>
+S end
+S
+S struct S36<T>
+S   value: T
+S   next: List<S37<T>>
+S end
+S
+S struct S37<T>
+S   value: T
+S   next: List<S38<T>>
+S end
+S
+S struct S38<T>
+S   value: T
+S   next: List<S39<T>>
+S end
+S
+S struct S39<T>
+S   value: T
+S   next: List<S40<T>>
+S end
+S
+S struct S40<T>
+S   value: T
+S   next: List<S41<T>>
+S end
+S
+S struct S41<T>
+S   value: T
+S   next: List<S42<T>>
+S end
+S
+S struct S42<T>
+S   value: T
+S   next: List<S43<T>>
+S end
+S
+S struct S43<T>
+S   value: T
+S   next: List<S44<T>>
+S end
+S
+S struct S44<T>
+S   value: T
+S   next: List<S45<T>>
+S end
+S
+S struct S45<T>
+S   value: T
+S   next: List<S46<T>>
+S end
+S
+S struct S46<T>
+S   value: T
+S   next: List<S47<T>>
+S end
+S
+S struct S47<T>
+S   value: T
+S   next: List<S48<T>>
+S end
+S
+S struct S48<T>
+S   value: T
+S   next: List<S49<T>>
+S end
+S
+S struct S49<T>
+S   value: T
+S   next: List<S50<T>>
+S end
+S
+S struct S50<T>
+S   value: T
+S   next: List<S51<T>>
+S end
+S
+S struct S51<T>
+S   value: T
+S   next: List<S52<T>>
+S end
+S
+S struct S52<T>
+S   value: T
+S   next: List<S53<T>>
+S end
+S
+S struct S53<T>
+S   value: T
+S   next: List<S54<T>>
+S end
+S
+S struct S54<T>
+S   value: T
+S   next: List<S55<T>>
+S end
+S
+S struct S55<T>
+S   value: T
+S   next: List<S56<T>>
+S end
+S
+S struct S56<T>
+S   value: T
+S   next: List<S57<T>>
+S end
+S
+S struct S57<T>
+S   value: T
+S   next: List<S58<T>>
+S end
+S
+S struct S58<T>
+S   value: T
+S   next: List<S59<T>>
+S end
+S
+S struct S59<T>
+S   value: T
+S   next: List<S60<T>>
+S end
+S
+S struct S60<T>
+S   value: T
+S   next: List<S61<T>>
+S end
+S
+S struct S61<T>
+S   value: T
+S   next: List<S62<T>>
+S end
+S
+S struct S62<T>
+S   value: T
+S   next: List<S63<T>>
+S end
+S
+S struct S63<T>
+S   value: T
+S   next: List<S64<T>>
+S end
+S
+S struct S64<T>
+S   value: T
+S   next: List<S65<T>>
+S end
+S
+S struct S65<T>
+S   value: T
+S   next: List<S66<T>>
+S end
+S
+S struct S66<T>
+S   value: T
+S   next: List<S67<T>>
+S end
+S
+S struct S67<T>
+S   value: T
+S   next: List<S68<T>>
+S end
+S
+S struct S68<T>
+S   value: T
+S   next: List<S69<T>>
+S end
+S
+S struct S69<T>
+S   value: T
+S   next: List<S70<T>>
+S end
+S
+S struct S70<T>
+S   value: T
+S   next: List<S71<T>>
+S end
+S
+S struct S71<T>
+S   value: T
+S   next: List<S72<T>>
+S end
+S
+S struct S72<T>
+S   value: T
+S   next: List<S73<T>>
+S end
+S
+S struct S73<T>
+S   value: T
+S   next: List<S74<T>>
+S end
+S
+S struct S74<T>
+S   value: T
+S   next: List<S75<T>>
+S end
+S
+S struct S75<T>
+S   value: T
+S   next: List<S76<T>>
+S end
+S
+S struct S76<T>
+S   value: T
+S   next: List<S77<T>>
+S end
+S
+S struct S77<T>
+S   value: T
+S   next: List<S78<T>>
+S end
+S
+S struct S78<T>
+S   value: T
+S   next: List<S79<T>>
+S end
+S
+S struct S79<T>
+S   value: T
+S   next: List<S80<T>>
+S end
+S
+S struct S80<T>
+S   value: T
+S   next: List<S81<T>>
+S end
+S
+S struct S81<T>
+S   value: T
+S   next: List<S82<T>>
+S end
+S
+S struct S82<T>
+S   value: T
+S   next: List<S83<T>>
+S end
+S
+S struct S83<T>
+S   value: T
+S   next: List<S84<T>>
+S end
+S
+S struct S84<T>
+S   value: T
+S   next: List<S85<T>>
+S end
+S
+S struct S85<T>
+S   value: T
+S   next: List<S86<T>>
+S end
+S
+S struct S86<T>
+S   value: T
+S   next: List<S87<T>>
+S end
+S
+S struct S87<T>
+S   value: T
+S   next: List<S88<T>>
+S end
+S
+S struct S88<T>
+S   value: T
+S   next: List<S89<T>>
+S end
+S
+S struct S89<T>
+S   value: T
+S   next: List<S90<T>>
+S end
+S
+S struct S90<T>
+S   value: T
+S   next: List<S91<T>>
+S end
+S
+S struct S91<T>
+S   value: T
+S   next: List<S92<T>>
+S end
+S
+S struct S92<T>
+S   value: T
+S   next: List<S93<T>>
+S end
+S
+S struct S93<T>
+S   value: T
+S   next: List<S94<T>>
+S end
+S
+S struct S94<T>
+S   value: T
+S   next: List<S95<T>>
+S end
+S
+S struct S95<T>
+S   value: T
+S   next: List<S96<T>>
+S end
+S
+S struct S96<T>
+S   value: T
+S   next: List<S97<T>>
+S end
+S
+S struct S97<T>
+S   value: T
+S   next: List<S98<T>>
+S end
+S
+S struct S98<T>
+S   value: T
+S   next: List<S99<T>>
+S end
+S
+S struct S99<T>
+S   value: T
+S   next: List<S100<T>>
+S end
+S
+S struct S100<T>
+S   value: T
+S   next: List<S101<T>>
+S end
+S
+S struct S101<T>
+S   value: T
+S   next: List<S102<T>>
+S end
+S
+S struct S102<T>
+S   value: T
+S   next: List<S103<T>>
+S end
+S
+S struct S103<T>
+S   value: T
+S   next: List<S104<T>>
+S end
+S
+S struct S104<T>
+S   value: T
+S   next: List<S105<T>>
+S end
+S
+S struct S105<T>
+S   value: T
+S   next: List<S106<T>>
+S end
+S
+S struct S106<T>
+S   value: T
+S   next: List<S107<T>>
+S end
+S
+S struct S107<T>
+S   value: T
+S   next: List<S108<T>>
+S end
+S
+S struct S108<T>
+S   value: T
+S   next: List<S109<T>>
+S end
+S
+S struct S109<T>
+S   value: T
+S   next: List<S110<T>>
+S end
+S
+S struct S110<T>
+S   value: T
+S   next: List<S111<T>>
+S end
+S
+S struct S111<T>
+S   value: T
+S   next: List<S112<T>>
+S end
+S
+S struct S112<T>
+S   value: T
+S   next: List<S113<T>>
+S end
+S
+S struct S113<T>
+S   value: T
+S   next: List<S114<T>>
+S end
+S
+S struct S114<T>
+S   value: T
+S   next: List<S115<T>>
+S end
+S
+S struct S115<T>
+S   value: T
+S   next: List<S116<T>>
+S end
+S
+S struct S116<T>
+S   value: T
+S   next: List<S117<T>>
+S end
+S
+S struct S117<T>
+S   value: T
+S   next: List<S118<T>>
+S end
+S
+S struct S118<T>
+S   value: T
+S   next: List<S119<T>>
+S end
+S
+S struct S119<T>
+S   value: T
+S   next: List<S120<T>>
+S end
+S
+S struct S120<T>
+S   value: T
+S   next: List<S121<T>>
+S end
+S
+S struct S121<T>
+S   value: T
+S   next: List<S122<T>>
+S end
+S
+S struct S122<T>
+S   value: T
+S   next: List<S123<T>>
+S end
+S
+S struct S123<T>
+S   value: T
+S   next: List<S124<T>>
+S end
+S
+S struct S124<T>
+S   value: T
+S   next: List<S125<T>>
+S end
+S
+S struct S125<T>
+S   value: T
+S   next: List<S126<T>>
+S end
+S
+S struct S126<T>
+S   value: T
+S   next: List<S127<T>>
+S end
+S
+S struct S127<T>
+S   value: T
+S   next: List<S128<T>>
+S end
+S
+S struct S128<T>
+S   value: T
+S   next: List<S129<T>>
+S end
+S
+S struct S129<T>
+S   value: T
+S   next: List<S130<T>>
+S end
+S
+S struct S130<T>
+S   value: T
+S   next: List<S131<T>>
+S end
+S
+S struct S131<T>
+S   value: T
+S   next: List<S132<T>>
+S end
+S
+S struct S132<T>
+S   value: T
+S   next: List<S133<T>>
+S end
+S
+S struct S133<T>
+S   value: T
+S   next: List<S134<T>>
+S end
+S
+S struct S134<T>
+S   value: T
+S   next: List<S135<T>>
+S end
+S
+S struct S135<T>
+S   value: T
+S   next: List<S136<T>>
+S end
+S
+S struct S136<T>
+S   value: T
+S   next: List<S137<T>>
+S end
+S
+S struct S137<T>
+S   value: T
+S   next: List<S138<T>>
+S end
+S
+S struct S138<T>
+S   value: T
+S   next: List<S139<T>>
+S end
+S
+S struct S139<T>
+S   value: T
+S   next: List<S140<T>>
+S end
+S
+S struct S140<T>
+S   value: T
+S   next: List<S141<T>>
+S end
+S
+S struct S141<T>
+S   value: T
+S   next: List<S142<T>>
+S end
+S
+S struct S142<T>
+S   value: T
+S   next: List<S143<T>>
+S end
+S
+S struct S143<T>
+S   value: T
+S   next: List<S144<T>>
+S end
+S
+S struct S144<T>
+S   value: T
+S   next: List<S145<T>>
+S end
+S
+S struct S145<T>
+S   value: T
+S   next: List<S146<T>>
+S end
+S
+S struct S146<T>
+S   value: T
+S   next: List<S147<T>>
+S end
+S
+S struct S147<T>
+S   value: T
+S   next: List<S148<T>>
+S end
+S
+S struct S148<T>
+S   value: T
+S   next: List<S149<T>>
+S end
+S
+S struct S149<T>
+S   value: T
+S   next: List<S150<T>>
+S end
+S
+S struct S150<T>
+S   value: T
+S   next: List<S151<T>>
+S end
+S
+S struct S151<T>
+S   value: T
+S   next: List<S152<T>>
+S end
+S
+S struct S152<T>
+S   value: T
+S   next: List<S153<T>>
+S end
+S
+S struct S153<T>
+S   value: T
+S   next: List<S154<T>>
+S end
+S
+S struct S154<T>
+S   value: T
+S   next: List<S155<T>>
+S end
+S
+S struct S155<T>
+S   value: T
+S   next: List<S156<T>>
+S end
+S
+S struct S156<T>
+S   value: T
+S   next: List<S157<T>>
+S end
+S
+S struct S157<T>
+S   value: T
+S   next: List<S158<T>>
+S end
+S
+S struct S158<T>
+S   value: T
+S   next: List<S159<T>>
+S end
+S
+S struct S159<T>
+S   value: T
+S   next: List<S160<T>>
+S end
+S
+S struct S160<T>
+S   value: T
+S   next: List<S161<T>>
+S end
+S
+S struct S161<T>
+S   value: T
+S   next: List<S162<T>>
+S end
+S
+S struct S162<T>
+S   value: T
+S   next: List<S163<T>>
+S end
+S
+S struct S163<T>
+S   value: T
+S   next: List<S164<T>>
+S end
+S
+S struct S164<T>
+S   value: T
+S   next: List<S165<T>>
+S end
+S
+S struct S165<T>
+S   value: T
+S   next: List<S166<T>>
+S end
+S
+S struct S166<T>
+S   value: T
+S   next: List<S167<T>>
+S end
+S
+S struct S167<T>
+S   value: T
+S   next: List<S168<T>>
+S end
+S
+S struct S168<T>
+S   value: T
+S   next: List<S169<T>>
+S end
+S
+S struct S169<T>
+S   value: T
+S   next: List<S170<T>>
+S end
+S
+S struct S170<T>
+S   value: T
+S   next: List<S171<T>>
+S end
+S
+S struct S171<T>
+S   value: T
+S   next: List<S172<T>>
+S end
+S
+S struct S172<T>
+S   value: T
+S   next: List<S173<T>>
+S end
+S
+S struct S173<T>
+S   value: T
+S   next: List<S174<T>>
+S end
+S
+S struct S174<T>
+S   value: T
+S   next: List<S175<T>>
+S end
+S
+S struct S175<T>
+S   value: T
+S   next: List<S176<T>>
+S end
+S
+S struct S176<T>
+S   value: T
+S   next: List<S177<T>>
+S end
+S
+S struct S177<T>
+S   value: T
+S   next: List<S178<T>>
+S end
+S
+S struct S178<T>
+S   value: T
+S   next: List<S179<T>>
+S end
+S
+S struct S179<T>
+S   value: T
+S   next: List<S180<T>>
+S end
+S
+S struct S180<T>
+S   value: T
+S   next: List<S181<T>>
+S end
+S
+S struct S181<T>
+S   value: T
+S   next: List<S182<T>>
+S end
+S
+S struct S182<T>
+S   value: T
+S   next: List<S183<T>>
+S end
+S
+S struct S183<T>
+S   value: T
+S   next: List<S184<T>>
+S end
+S
+S struct S184<T>
+S   value: T
+S   next: List<S185<T>>
+S end
+S
+S struct S185<T>
+S   value: T
+S   next: List<S186<T>>
+S end
+S
+S struct S186<T>
+S   value: T
+S   next: List<S187<T>>
+S end
+S
+S struct S187<T>
+S   value: T
+S   next: List<S188<T>>
+S end
+S
+S struct S188<T>
+S   value: T
+S   next: List<S189<T>>
+S end
+S
+S struct S189<T>
+S   value: T
+S   next: List<S190<T>>
+S end
+S
+S struct S190<T>
+S   value: T
+S   next: List<S191<T>>
+S end
+S
+S struct S191<T>
+S   value: T
+S   next: List<S192<T>>
+S end
+S
+S struct S192<T>
+S   value: T
+S   next: List<S193<T>>
+S end
+S
+S struct S193<T>
+S   value: T
+S   next: List<S194<T>>
+S end
+S
+S struct S194<T>
+S   value: T
+S   next: List<S195<T>>
+S end
+S
+S struct S195<T>
+S   value: T
+S   next: List<S196<T>>
+S end
+S
+S struct S196<T>
+S   value: T
+S   next: List<S197<T>>
+S end
+S
+S struct S197<T>
+S   value: T
+S   next: List<S198<T>>
+S end
+S
+S struct S198<T>
+S   value: T
+S   next: List<S199<T>>
+S end
+S
+S struct S199<T>
+S   value: T
+S   next: List<S200<T>>
+S end
+S
+S struct S200<T>
+S   value: T
+S   next: List<S201<T>>
+S end
+S
+S struct S201<T>
+S   value: T
+S   next: List<S202<T>>
+S end
+S
+S struct S202<T>
+S   value: T
+S   next: List<S203<T>>
+S end
+S
+S struct S203<T>
+S   value: T
+S   next: List<S204<T>>
+S end
+S
+S struct S204<T>
+S   value: T
+S   next: List<S205<T>>
+S end
+S
+S struct S205<T>
+S   value: T
+S   next: List<S206<T>>
+S end
+S
+S struct S206<T>
+S   value: T
+S   next: List<S207<T>>
+S end
+S
+S struct S207<T>
+S   value: T
+S   next: List<S208<T>>
+S end
+S
+S struct S208<T>
+S   value: T
+S   next: List<S209<T>>
+S end
+S
+S struct S209<T>
+S   value: T
+S   next: List<S210<T>>
+S end
+S
+S struct S210<T>
+S   value: T
+S   next: List<S211<T>>
+S end
+S
+S struct S211<T>
+S   value: T
+S   next: List<S212<T>>
+S end
+S
+S struct S212<T>
+S   value: T
+S   next: List<S213<T>>
+S end
+S
+S struct S213<T>
+S   value: T
+S   next: List<S214<T>>
+S end
+S
+S struct S214<T>
+S   value: T
+S   next: List<S215<T>>
+S end
+S
+S struct S215<T>
+S   value: T
+S   next: List<S216<T>>
+S end
+S
+S struct S216<T>
+S   value: T
+S   next: List<S217<T>>
+S end
+S
+S struct S217<T>
+S   value: T
+S   next: List<S218<T>>
+S end
+S
+S struct S218<T>
+S   value: T
+S   next: List<S219<T>>
+S end
+S
+S struct S219<T>
+S   value: T
+S   next: List<S220<T>>
+S end
+S
+S struct S220<T>
+S   value: T
+S   next: List<S221<T>>
+S end
+S
+S struct S221<T>
+S   value: T
+S   next: List<S222<T>>
+S end
+S
+S struct S222<T>
+S   value: T
+S   next: List<S223<T>>
+S end
+S
+S struct S223<T>
+S   value: T
+S   next: List<S224<T>>
+S end
+S
+S struct S224<T>
+S   value: T
+S   next: List<S225<T>>
+S end
+S
+S struct S225<T>
+S   value: T
+S   next: List<S226<T>>
+S end
+S
+S struct S226<T>
+S   value: T
+S   next: List<S227<T>>
+S end
+S
+S struct S227<T>
+S   value: T
+S   next: List<S228<T>>
+S end
+S
+S struct S228<T>
+S   value: T
+S   next: List<S229<T>>
+S end
+S
+S struct S229<T>
+S   value: T
+S   next: List<S230<T>>
+S end
+S
+S struct S230<T>
+S   value: T
+S   next: List<S231<T>>
+S end
+S
+S struct S231<T>
+S   value: T
+S   next: List<S232<T>>
+S end
+S
+S struct S232<T>
+S   value: T
+S   next: List<S233<T>>
+S end
+S
+S struct S233<T>
+S   value: T
+S   next: List<S234<T>>
+S end
+S
+S struct S234<T>
+S   value: T
+S   next: List<S235<T>>
+S end
+S
+S struct S235<T>
+S   value: T
+S   next: List<S236<T>>
+S end
+S
+S struct S236<T>
+S   value: T
+S   next: List<S237<T>>
+S end
+S
+S struct S237<T>
+S   value: T
+S   next: List<S238<T>>
+S end
+S
+S struct S238<T>
+S   value: T
+S   next: List<S239<T>>
+S end
+S
+S struct S239<T>
+S   value: T
+S   next: List<S240<T>>
+S end
+S
+S struct S240<T>
+S   value: T
+S   next: List<S241<T>>
+S end
+S
+S struct S241<T>
+S   value: T
+S   next: List<S242<T>>
+S end
+S
+S struct S242<T>
+S   value: T
+S   next: List<S243<T>>
+S end
+S
+S struct S243<T>
+S   value: T
+S   next: List<S244<T>>
+S end
+S
+S struct S244<T>
+S   value: T
+S   next: List<S245<T>>
+S end
+S
+S struct S245<T>
+S   value: T
+S   next: List<S246<T>>
+S end
+S
+S struct S246<T>
+S   value: T
+S   next: List<S247<T>>
+S end
+S
+S struct S247<T>
+S   value: T
+S   next: List<S248<T>>
+S end
+S
+S struct S248<T>
+S   value: T
+S   next: List<S249<T>>
+S end
+S
+S struct S249<T>
+S   value: T
+S   next: List<S250<T>>
+S end
+S
+S struct S250<T>
+S   value: T
+S   next: List<S251<T>>
+S end
+S
+S struct S251<T>
+S   value: T
+S   next: List<S252<T>>
+S end
+S
+S struct S252<T>
+S   value: T
+S   next: List<S253<T>>
+S end
+S
+S struct S253<T>
+S   value: T
+S   next: List<S254<T>>
+S end
+S
+S struct S254<T>
+S   value: T
+S   next: List<S255<T>>
+S end
+S
+S struct S255<T>
+S   value: T
+S   next: List<S256<T>>
+S end
+S
+S struct S256<T>
+S   value: T
+S   next: List<S257<T>>
+S end
+S
+S struct S257<T>
+S   value: T
+S   next: List<S258<T>>
+S end
+S
+S struct S258<T>
+S   value: T
+S   next: List<S259<T>>
+S end
+S
+S struct S259<T>
+S   value: T
+S   next: List<S260<T>>
+S end
+S
+S struct S260<T>
+S   value: T
+S   next: List<S261<T>>
+S end
+S
+S struct S261<T>
+S   value: T
+S   next: List<S262<T>>
+S end
+S
+S struct S262<T>
+S   value: T
+S   next: List<S263<T>>
+S end
+S
+S struct S263<T>
+S   value: T
+S   next: List<S264<T>>
+S end
+S
+S struct S264<T>
+S   value: T
+S   next: List<S265<T>>
+S end
+S
+S struct S265<T>
+S   value: T
+S   next: List<S266<T>>
+S end
+S
+S struct S266<T>
+S   value: T
+S   next: List<S267<T>>
+S end
+S
+S struct S267<T>
+S   value: T
+S   next: List<S268<T>>
+S end
+S
+S struct S268<T>
+S   value: T
+S   next: List<S269<T>>
+S end
+S
+S struct S269<T>
+S   value: T
+S   next: List<S270<T>>
+S end
+S
+S struct S270<T>
+S   value: T
+S   next: List<S271<T>>
+S end
+S
+S struct S271<T>
+S   value: T
+S   next: List<S272<T>>
+S end
+S
+S struct S272<T>
+S   value: T
+S   next: List<S273<T>>
+S end
+S
+S struct S273<T>
+S   value: T
+S   next: List<S274<T>>
+S end
+S
+S struct S274<T>
+S   value: T
+S   next: List<S275<T>>
+S end
+S
+S struct S275<T>
+S   value: T
+S   next: List<S276<T>>
+S end
+S
+S struct S276<T>
+S   value: T
+S   next: List<S277<T>>
+S end
+S
+S struct S277<T>
+S   value: T
+S   next: List<S278<T>>
+S end
+S
+S struct S278<T>
+S   value: T
+S   next: List<S279<T>>
+S end
+S
+S struct S279<T>
+S   value: T
+S   next: List<S280<T>>
+S end
+S
+S struct S280<T>
+S   value: T
+S   next: List<S281<T>>
+S end
+S
+S struct S281<T>
+S   value: T
+S   next: List<S282<T>>
+S end
+S
+S struct S282<T>
+S   value: T
+S   next: List<S283<T>>
+S end
+S
+S struct S283<T>
+S   value: T
+S   next: List<S284<T>>
+S end
+S
+S struct S284<T>
+S   value: T
+S   next: List<S285<T>>
+S end
+S
+S struct S285<T>
+S   value: T
+S   next: List<S286<T>>
+S end
+S
+S struct S286<T>
+S   value: T
+S   next: List<S287<T>>
+S end
+S
+S struct S287<T>
+S   value: T
+S   next: List<S288<T>>
+S end
+S
+S struct S288<T>
+S   value: T
+S   next: List<S289<T>>
+S end
+S
+S struct S289<T>
+S   value: T
+S   next: List<S290<T>>
+S end
+S
+S struct S290<T>
+S   value: T
+S   next: List<S291<T>>
+S end
+S
+S struct S291<T>
+S   value: T
+S   next: List<S292<T>>
+S end
+S
+S struct S292<T>
+S   value: T
+S   next: List<S293<T>>
+S end
+S
+S struct S293<T>
+S   value: T
+S   next: List<S294<T>>
+S end
+S
+S struct S294<T>
+S   value: T
+S   next: List<S295<T>>
+S end
+S
+S struct S295<T>
+S   value: T
+S   next: List<S296<T>>
+S end
+S
+S struct S296<T>
+S   value: T
+S   next: List<S297<T>>
+S end
+S
+S struct S297<T>
+S   value: T
+S   next: List<S298<T>>
+S end
+S
+S struct S298<T>
+S   value: T
+S   next: List<S299<T>>
+S end
+S
+S struct S299<T>
+S   value: T
+S   next: List<S0<List<T>>>
+S end
+S
+S
+S
+T --- stderr ---
+T error: `S299` holds `S0` at `T = List<T>` in `next`, and `S0` holds `S299` again (S299 → S0 → S1 → S2 → S3 → S4 → S5 → S6 → S7 → S8 → S9 → S10 → S11 → S12 → S13 → S14 → S15 → S16 → S17 → S18 → S19 → S20 → S21 → S22 → S23 → S24 → S25 → S26 → S27 → S28 → S29 → S30 → S31 → S32 → S33 → S34 → S35 → S36 → S37 → S38 → S39 → S40 → S41 → S42 → S43 → S44 → S45 → S46 → S47 → S48 → S49 → S50 → S51 → S52 → S53 → S54 → S55 → S56 → S57 → S58 → S59 → S60 → S61 → S62 → S63 → S64 → S65 → S66 → S67 → S68 → S69 → S70 → S71 → S72 → S73 → S74 → S75 → S76 → S77 → S78 → S79 → S80 → S81 → S82 → S83 → S84 → S85 → S86 → S87 → S88 → S89 → S90 → S91 → S92 → S93 → S94 → S95 → S96 → S97 → S98 → S99 → S100 → S101 → S102 → S103 → S104 → S105 → S106 → S107 → S108 → S109 → S110 → S111 → S112 → S113 → S114 → S115 → S116 → S117 → S118 → S119 → S120 → S121 → S122 → S123 → S124 → S125 → S126 → S127 → S128 → S129 → S130 → S131 → S132 → S133 → S134 → S135 → S136 → S137 → S138 → S139 → S140 → S141 → S142 → S143 → S144 → S145 → S146 → S147 → S148 → S149 → S150 → S151 → S152 → S153 → S154 → S155 → S156 → S157 → S158 → S159 → S160 → S161 → S162 → S163 → S164 → S165 → S166 → S167 → S168 → S169 → S170 → S171 → S172 → S173 → S174 → S175 → S176 → S177 → S178 → S179 → S180 → S181 → S182 → S183 → S184 → S185 → S186 → S187 → S188 → S189 → S190 → S191 → S192 → S193 → S194 → S195 → S196 → S197 → S198 → S199 → S200 → S201 → S202 → S203 → S204 → S205 → S206 → S207 → S208 → S209 → S210 → S211 → S212 → S213 → S214 → S215 → S216 → S217 → S218 → S219 → S220 → S221 → S222 → S223 → S224 → S225 → S226 → S227 → S228 → S229 → S230 → S231 → S232 → S233 → S234 → S235 → S236 → S237 → S238 → S239 → S240 → S241 → S242 → S243 → S244 → S245 → S246 → S247 → S248 → S249 → S250 → S251 → S252 → S253 → S254 → S255 → S256 → S257 → S258 → S259 → S260 → S261 → S262 → S263 → S264 → S265 → S266 → S267 → S268 → S269 → S270 → S271 → S272 → S273 → S274 → S275 → S276 → S277 → S278 → S279 → S280 → S281 → S282 → S283 → S284 → S285 → S286 → S287 → S288 → S289 → S290 → S291 → S292 → S293 → S294 → S295 → S296 → S297 → S298 → S299), so the argument grows at every level and `S299` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T     --> main.nomi:1498:9
+T      |
+T 1498 |   next: List<S0<List<T>>>
+T      |         ^^^^^^^^^^^^^^^^^
+T

@@ -1,0 +1,321 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestLoop_ACanceledTaskStopsInItsLoop@17a8d7fc
+A run main.nomi
+E 0
+N 0
+H e8c1906be67e614808ed938e0295cad85b0beadad5eef0f68162fbb8f91e6de2
+S -- main.nomi 596 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S fn spin(i: Int, n: Int) -> Int
+S     if i == n then i else spin(i + 1, n)
+S end
+S
+S // The stream's producer is the task: Stream.stop cancels it while it
+S // spins, and the block waits for it to unwind.
+S fn main()
+S     concurrent scope
+S         started = Stream.new(scope, fn emit ->
+S             defer io.print("cleanup ran")
+S             Emitter.emit(emit, 1)
+S             n = spin(0, 1000000000000)
+S             io.print("finished ${n}")
+S         end)
+S         _ = Stream.next(started)
+S         Stream.stop(started)
+S     end
+S     io.print("stopped")
+S end
+S
+S
+T cleanup ran
+T stopped
+T
+C TestLoop_ARedirectedLoopRunsTheReplacement@e017f81c
+A run main.nomi
+E 0
+N 0
+H b4e957e0334779b159abb9d00b7a560197095163204852ec43dc2cacc130f372
+S -- main.nomi 322 --
+S import std::io
+S
+S fn ones(i: Int, n: Int, acc: Int) -> Int
+S     if i == n then acc else ones(i + 1, n, acc + 1)
+S end
+S
+S fn twos(i: Int, n: Int, acc: Int) -> Int
+S     if i == n then acc else twos(i + 1, n, acc + 2)
+S end
+S
+S fn count(n: Int) -> Int
+S     ones(0, n, 0) * 1
+S end
+S
+S fn main()
+S     io.print("${count(5)} ${twos(0, 5, 0)}")
+S end
+S
+S -- nomi.toml 52 --
+S [package]
+S name = "dbgprobe"
+S entry_points = ["main"]
+S
+S
+T 5 10
+T
+C TestLoop_ASelfTailCallMovesOnlyTheOperandsThatChange@cccdd535
+A run main.nomi
+E 0
+N 0
+H 654ee9da442fa353f59f11beb688fc7f76c8de62a6c18b2a181fdde2a27cc3ef
+S -- main.nomi 243 --
+S import std::io
+S
+S fn scan(i: Int, n: Int, acc: Int, s: String, xs: List<Int>) -> Int
+S     if i == n then acc + String.length(s) + List.length(xs) else scan(i + 1, n, acc + i, s, xs)
+S end
+S
+S fn main()
+S     io.print("${scan(0, 10, 0, "ab", [1])}")
+S end
+S
+S
+T 48
+T
+C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@2c6ddc73
+A run main.nomi
+E 0
+N 0
+H 6850a352a977ecc25dd3b728f01b57e158208866f61a4f99194b985130ab1470
+S -- main.nomi 325 --
+S import std::io
+S
+S struct Acc
+S     n: Int
+S     v: Vector<Int>
+S end
+S
+S fn fill(i: Int, n: Int, a: Acc) -> Acc
+S     if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: must Vector.set(a.v, Int.remainder(i, 8), i)})
+S end
+S
+S fn main()
+S     a = fill(0, 20, Acc{n: 0, v: Vector[0, 0, 0, 0, 0, 0, 0, 0]})
+S     io.print("${a.n} ${a.v}")
+S end
+S
+S
+T 190 Vector[16, 17, 18, 19, 12, 13, 14, 15]
+T
+C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@55c93149
+A run main.nomi
+E 0
+N 0
+H d41f3a7774ec56a7748b619fa4eb660b65d8e82b2a1983c711a389f85e3334d2
+S -- main.nomi 324 --
+S import std::io
+S
+S struct Acc
+S     n: Int
+S     v: Vector<Int>
+S end
+S
+S fn fill(i: Int, n: Int, a: Acc) -> Acc
+S     if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: must Vector.set(a.v, Int.remainder(i, 8), i)})
+S end
+S
+S fn main()
+S     a = fill(0, 1, Acc{n: 0, v: Vector[0, 0, 0, 0, 0, 0, 0, 0]})
+S     io.print("${a.n} ${a.v}")
+S end
+S
+S
+T 0 Vector[0, 0, 0, 0, 0, 0, 0, 0]
+T
+C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@9d5e94a2
+A run main.nomi
+E 0
+N 0
+H 1000203562181def98cc35e3dc34e75e4e30b713613af58f60c09372de6c4b70
+S -- main.nomi 326 --
+S import std::io
+S
+S struct Acc
+S     n: Int
+S     v: Vector<Int>
+S end
+S
+S fn fill(i: Int, n: Int, a: Acc) -> Acc
+S     if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: must Vector.set(a.v, Int.remainder(i, 8), i)})
+S end
+S
+S fn main()
+S     a = fill(0, 200, Acc{n: 0, v: Vector[0, 0, 0, 0, 0, 0, 0, 0]})
+S     io.print("${a.n} ${a.v}")
+S end
+S
+S
+T 19900 Vector[192, 193, 194, 195, 196, 197, 198, 199]
+T
+C TestLoop_AnOwnedValueIsWrittenInPlaceRoundTheLoop@e0ef7643
+A run main.nomi
+E 0
+N 0
+H 659e5aa18834ee7b108066616a1b8fdeae039938b7a90a950998eb3b65e3f6a3
+S -- main.nomi 325 --
+S import std::io
+S
+S struct Acc
+S     n: Int
+S     v: Vector<Int>
+S end
+S
+S fn fill(i: Int, n: Int, a: Acc) -> Acc
+S     if i == n then a else fill(i + 1, n, {..a, n: a.n + i, v: must Vector.set(a.v, Int.remainder(i, 8), i)})
+S end
+S
+S fn main()
+S     a = fill(0, 50, Acc{n: 0, v: Vector[0, 0, 0, 0, 0, 0, 0, 0]})
+S     io.print("${a.n} ${a.v}")
+S end
+S
+S
+T 1225 Vector[48, 49, 42, 43, 44, 45, 46, 47]
+T
+C TestLoop_EveryOperandReachesItsParameter@8f035ea1
+A run main.nomi
+E 0
+N 0
+H 7fcd041f250a4891c5dccbc45479ac313ecd62fd1fc3e0ccf86e1338eb16889d
+S -- main.nomi 883 --
+S import std::io
+S
+S fn grow(n: Int, x: Int) -> Int
+S     if n == 0 then x else grow(n - 1, x * 1000000007)
+S end
+S
+S fn swap(n: Int, a: String, b: String, xs: List<String>) -> String
+S     if n == 0 then "${a}${b}${xs}" else swap(n - 1, b, a, [a, ..xs])
+S end
+S
+S fn rotate(n: Int, a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int, i: Int) -> Int
+S     if n == 0 then a * 1 + b * 10 + c * 100 + d * 1000 else rotate(n - 1, i, a, b, c, d, e, f, g, h)
+S end
+S
+S fn floats(n: Int, x: Float, y: Float) -> Float
+S     if n == 0 then x - y else floats(n - 1, y, x + 1.5)
+S end
+S
+S fn bigs(n: Int, a: Int, b: Int) -> Int
+S     if n == 0 then a - b else bigs(n - 1, b, a * 1000000007 * 1000000007)
+S end
+S
+S fn main()
+S     io.print("${grow(5, 3)}")
+S     io.print(swap(3, "a", "b", []))
+S     io.print("${rotate(3, 1, 2, 3, 4, 5, 6, 7, 8, 9)}")
+S     io.print("${floats(5, 0.0, 0.0)}")
+S     io.print("${bigs(5, 1, 2)}")
+S end
+S
+S
+T 3000000105000001470000010290000036015000050421
+T ba[a, b, a]
+T 1987
+T -1.5
+T -1000000042000000733000006804000035427000098098000112847
+T
+C TestLoop_EveryOperandReachesItsParameter@989e8868
+A run main.nomi
+E 0
+N 0
+H d8f5314d464e6b221a20f87c83cdefa8c918d98776e9ea98b49930d3ba5f26d5
+S -- main.nomi 167 --
+S import std::io
+S
+S fn deferred(n: Int) -> Int
+S     defer io.print("left ${n}")
+S     if n == 0 then 0 else deferred(n - 1)
+S end
+S
+S fn main()
+S     io.print("${deferred(2)}")
+S end
+S
+S
+T left 0
+T left 1
+T left 2
+T 0
+T
+C TestLoop_HookedMachinesCompileTheTailCall@3fd60849
+A run main.nomi
+E 0
+N 0
+H 1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2
+S -- main.nomi 140 --
+S import std::io
+S
+S fn count(i: Int, n: Int) -> Int
+S     if i == n then i else count(i + 1, n)
+S end
+S
+S fn main()
+S     io.print("${count(0, 3)}")
+S end
+S
+S -- nomi.toml 52 --
+S [package]
+S name = "dbgprobe"
+S entry_points = ["main"]
+S
+S
+T 3
+T
+C TestLoop_TrapsAndEarlyExitsLeaveTheLoopAsTheTailCallDoes@031add0c
+A run main.nomi
+E 1
+N 0
+H edb0b5ae18f55b45c6f7ab387f13aaa28517e15e078342929a4527a1be7ad062
+S -- main.nomi 744 --
+S import std::io
+S
+S fn first_odd(i: Int, n: Int, xs: Vector<Int>) -> Result<Int, String>
+S     if i == n then
+S         Err("none")
+S     else
+S         x = Vector.get(xs, i) |> try Option.to_result("short")
+S         if Int.remainder(x, 2) == 1 then Ok(x) else first_odd(i + 1, n, xs)
+S     end
+S end
+S
+S fn long(i: Int, n: Int, acc: Int) -> Int
+S     if i == n then acc else long(i + 1, n, acc + Int.remainder(i, 3))
+S end
+S
+S fn pick(i: Int, acc: Int, v: Vector<Int>) -> Int
+S     if i == 5 then acc else pick(i + 1, acc + must Vector.get(v, i), v)
+S end
+S
+S fn main()
+S     io.print("${first_odd(0, 3, Vector[2, 4, 5])} ${first_odd(0, 3, Vector[2, 4])} ${first_odd(0, 2, Vector[2, 4])}")
+S     io.print("${long(0, 300000, 0)}")
+S     io.print("${pick(0, 0, Vector[1, 2, 3])}")
+S end
+S
+S
+T Ok(5) Err(short) Err(none)
+T 300000
+T --- stderr ---
+T line 17: `Vector.get(v, i)` found nothing
+T

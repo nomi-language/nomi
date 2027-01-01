@@ -1,0 +1,108 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDbgCrossFile_RendersAnotherFilesTypes@1e81ff70
+A run main.nomi
+E 0
+N 0
+H 89f24f595630d7712981eb4b2ba0fefebdf1334eee328239eae60e0dfc0d4cd4
+S -- main.nomi 577 --
+S // `dbg` over values of another file's types, alone and inside containers,
+S // beside `Debug.inspect` of the same values.
+S import
+S     std::io
+S     notes
+S end
+S
+S fn main()
+S     n = notes.Note{title: "x"}
+S     m = notes.Mood.Loud(3)
+S     d = notes.meters(4)
+S     s = notes.secret("k")
+S     w = notes.Shown{n: 5}
+S     b = notes.Box{v: 1}
+S     dbg n
+S     dbg m
+S     dbg d
+S     dbg s
+S     dbg w
+S     dbg b
+S     dbg [n]
+S     dbg [d]
+S     dbg (n, w)
+S     dbg (b, n)
+S     dbg Some(m)
+S     dbg {"k" => w}
+S     n |> dbg
+S
+S     same = dbg n
+S     io.print(Debug.inspect(same))
+S     io.print(Debug.inspect((n, w)))
+S end
+S
+S -- nomi.toml 57 --
+S [package]
+S name = "dbg_crossfile"
+S entry_points = ["main"]
+S
+S -- notes.nomi 501 --
+S // Types main.nomi renders with `dbg`: each one's Debug impl, universal or
+S // written, lives here.
+S pub struct Note
+S     title: String
+S end
+S
+S pub enum Mood
+S     Calm
+S     Loud Int
+S end
+S
+S pub type Meters Int end
+S
+S pub fn meters(n: Int) -> Meters
+S     Meters(n)
+S end
+S
+S pub opaque type Secret String end
+S
+S pub fn secret(s: String) -> Secret
+S     Secret(s)
+S end
+S
+S pub struct Shown
+S     n: Int
+S end
+S
+S impl Debug for Shown
+S     fn inspect(s: Shown) -> String
+S         "Shown<${s.n}>"
+S     end
+S end
+S
+S pub struct Box<T>
+S     v: T
+S end
+S
+S
+T dbg line 15: n = Note{title: "x"}
+T dbg line 16: m = Loud(3)
+T dbg line 17: d = Meters(4)
+T dbg line 18: s = <opaque Secret>
+T dbg line 19: w = Shown<5>
+T dbg line 20: b = Box{v: 1}
+T dbg line 21: [n] = [Note{title: "x"}]
+T dbg line 22: [d] = [Meters(4)]
+T dbg line 23: (n, w) = (Note{title: "x"}, Shown<5>)
+T dbg line 24: (b, n) = (Box{v: 1}, Note{title: "x"})
+T dbg line 25: Some(m) = Some(Loud(3))
+T dbg line 26: {"k" => w} = {"k" => Shown<5>}
+T dbg line 27: n = Note{title: "x"}
+T dbg line 29: n = Note{title: "x"}
+T Note{title: "x"}
+T (Note{title: "x"}, Shown<5>)
+T

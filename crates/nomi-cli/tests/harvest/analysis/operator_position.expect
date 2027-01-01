@@ -1,0 +1,180 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@104c929c
+A check main.nomi
+E 1
+N 0
+H 4d180fcc5430b694cd5869f83ed37deff62be9633f139e6e45d3047cc5851695
+S -- main.nomi 31 --
+S fn main()
+S     _ = 1 == "a"
+S end
+S
+S
+T --- stderr ---
+T error: equality type mismatch: Int vs String
+T  --> main.nomi:2:11
+T   |
+T 2 |     _ = 1 == "a"
+T   |           ^^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@6a2d0c82
+A check main.nomi
+E 1
+N 0
+H 91015fec993525bde2ec957de28038460d3c7376e2f63799d58a4ce429918d29
+S -- main.nomi 128 --
+S import std::duration.Duration
+S import std::instant.Instant
+S
+S fn main()
+S     _ = Subtract.subtract(Instant.from_seconds(15), 5)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:1:22
+T   |
+T 1 | import std::duration.Duration
+T   |                      ^^^^^^^^
+T
+T error: no matching Subtract impl for Instant - Int
+T  --> main.nomi:5:9
+T   |
+T 5 |     _ = Subtract.subtract(Instant.from_seconds(15), 5)
+T   |         ^^^^^^^^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@bd53051e
+A check main.nomi
+E 1
+N 0
+H 1bcc9cb0538aa8eb8ef552c019010ca3de79a0c7209af0a02bd77ac523b77c0f
+S -- main.nomi 38 --
+S fn main()
+S     _ = (1 + 2) or True
+S end
+S
+S
+T --- stderr ---
+T error: 'or' operands must be Bool, got Int
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = (1 + 2) or True
+T   |         ^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@c61baf9f
+A check main.nomi
+E 1
+N 0
+H 2f87ccb5b7ead155fc564f1479f5aae7f317836458396c105d86ace93092484c
+S -- main.nomi 27 --
+S fn main()
+S     _ = -"x"
+S end
+S
+S
+T --- stderr ---
+T error: unary - operand must be numeric, got String
+T  --> main.nomi:2:9
+T   |
+T 2 |     _ = -"x"
+T   |         ^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@d4b2105f
+A check main.nomi
+E 1
+N 0
+H 06272b60dffe03edf8763f2713251d8756cdc5882877cb94e0b600bfc2aa8c70
+S -- main.nomi 33 --
+S fn main()
+S     _ = True and 3
+S end
+S
+S
+T --- stderr ---
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:2:18
+T   |
+T 2 |     _ = True and 3
+T   |                  ^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@d9ece110
+A check main.nomi
+E 1
+N 0
+H 2c86cf6632d2e82541ef1398fe7d4d6ba122a9cfec12c2f213c7d154b8d4be99
+S -- main.nomi 30 --
+S fn main()
+S     _ = 1 + "a"
+S end
+S
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are Int and String
+T  --> main.nomi:2:11
+T   |
+T 2 |     _ = 1 + "a"
+T   |           ^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@e1c790bc
+A check main.nomi
+E 1
+N 0
+H 31e5e18329f87fae3579fc7d611d9171044da93bce856ce54d78006e17cb702a
+S -- main.nomi 38 --
+S fn main()
+S     _ = {a: 1} < {a: 2}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `{a: Int}` (required via ordering operator `<`); anonymous struct types cannot implement `Comparable`
+T  --> main.nomi:2:16
+T   |
+T 2 |     _ = {a: 1} < {a: 2}
+T   |                ^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@e794815c
+A check main.nomi
+E 1
+N 0
+H 4858fbbb0e4fec570d2f045316f89f00819819c9fedee1f0d58b771df75e7cb5
+S -- main.nomi 30 --
+S fn main()
+S     _ = 1 < "a"
+S end
+S
+S
+T --- stderr ---
+T error: comparison type mismatch: Int vs String
+T  --> main.nomi:2:11
+T   |
+T 2 |     _ = 1 < "a"
+T   |           ^
+T
+C TestOperatorDiagnosticsPointAtTheOperatorOrOperand@f9e2db51
+A check main.nomi
+E 1
+N 0
+H 189ec7b030b9577e958538c58acba91713f3198eb57b05852353c6afba608ee5
+S -- main.nomi 41 --
+S fn main()
+S     _ = True and
+S         3
+S end
+S
+S
+T --- stderr ---
+T error: 'and' operands must be Bool, got Int
+T  --> main.nomi:3:9
+T   |
+T 3 |         3
+T   |         ^
+T

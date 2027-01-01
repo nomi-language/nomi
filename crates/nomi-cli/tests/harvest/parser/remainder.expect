@@ -1,0 +1,284 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestPercentIsNotAnOperator@053604e5
+A check main.nomi
+E 1
+N 0
+H 7a841e6ae47572fbd326908fe651849409ecccf2cb43de5e5d8e4302afbb8d4e
+S -- main.nomi 35 --
+S fn f() -> Int
+S     x = % 2
+S     x
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:9
+T   |
+T 2 |     x = % 2
+T   |         ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@094666bc
+A check main.nomi
+E 1
+N 0
+H 465ed99e78dc3a45e967aa78b09b5ee1cc28d59f251e03436b45017d667b43e0
+S -- main.nomi 39 --
+S fn f(a: Int) -> Int
+S     g(a % 2, 1)
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:9
+T   |
+T 2 |     g(a % 2, 1)
+T   |         ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@112dbb89
+A check main.nomi
+E 1
+N 0
+H c9b9bdbcf23fabca7758511019099d9ef4dea66506e02112a186fb2cf708f452
+S -- main.nomi 43 --
+S fn f(a: Int) -> Int
+S     x = a % 2
+S     x
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:11
+T   |
+T 2 |     x = a % 2
+T   |           ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@13d5768e
+A check main.nomi
+E 1
+N 0
+H 5bcda004c2a33f58dd2381de671fbdc69878aeca01269adcd012e0879794f69e
+S -- main.nomi 30 --
+S fn f()
+S   x |> subtests % 2
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:17
+T   |
+T 2 |   x |> subtests % 2
+T   |                 ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@16a788ae
+A check main.nomi
+E 1
+N 0
+H 815e0ad05b7bd95746bc261c80f729d94e93423726b8c95e3f0709b58372edfb
+S -- main.nomi 31 --
+S fn f(a: Int) -> Int
+S     7%a
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:6
+T   |
+T 2 |     7%a
+T   |      ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@16e53b86
+A check main.nomi
+E 1
+N 0
+H b28b778fff43fe83c7d2ca2847f9db3705cc1c29ee70c08d794f25aa54252d5b
+S -- main.nomi 31 --
+S fn f(a: Int) -> Int
+S     a%2
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:6
+T   |
+T 2 |     a%2
+T   |      ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@21491bb7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S fn f(a: Int) -> Int
+S     Int.remainder(a, 2)
+S end
+S
+T ok main.nomi
+T
+C TestPercentIsNotAnOperator@2bbea2ce
+A check main.nomi
+E 1
+N 0
+H d9d663afe521ccff77eaa89cf5cb94a690baaa56284290d104c6d6c42b32d6bd
+S -- main.nomi 41 --
+S fn f(a: Int) -> String
+S     "${a % 2}"
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:10
+T   |
+T 2 |     "${a % 2}"
+T   |          ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@6ede6bd8
+A check main.nomi
+E 1
+N 0
+H e2676c59a463bd6fa4e537055bf27a79203e045ae749ab30a90ba387573a210b
+S -- main.nomi 51 --
+S fn f(a: Int) -> Int
+S     x = a
+S         % 2
+S     x
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:3:9
+T   |
+T 3 |         % 2
+T   |         ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@a91e2691
+A check main.nomi
+E 1
+N 0
+H eab50edc5ab2332bb773b6198a1ba59283db84575f1cbdea791147f433502067
+S -- main.nomi 25 --
+S fn f() -> Int
+S     7%3
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:6
+T   |
+T 2 |     7%3
+T   |      ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@c5e9cd0a
+A check main.nomi
+E 1
+N 0
+H 018d617401dec3b11fda36ced86b5b48190de22b71b5e90c5b17ae2a062332bd
+S -- main.nomi 40 --
+S fn f(a: Int) -> Int
+S     a %= 2
+S     a
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:7
+T   |
+T 2 |     a %= 2
+T   |       ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@e88bb812
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 34 --
+S fn f() -> String
+S     "50% off"
+S end
+S
+T ok main.nomi
+T
+C TestPercentIsNotAnOperator@ef8afacb
+A check main.nomi
+E 1
+N 0
+H d40bed53a44c5da2022d84391071425e0ea55cd688555bafa64549118e0821fe
+S -- main.nomi 78 --
+S fn f(xs: List<Int>) -> List<Int>
+S     xs |> Iter.filter(fn n -> n % 2 == 0)
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:33
+T   |
+T 2 |     xs |> Iter.filter(fn n -> n % 2 == 0)
+T   |                                 ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@f3a3cd45
+A check main.nomi
+E 1
+N 0
+H dad43082ebcba4ee235881ef38a4dda629b9ce23f69f5c96fe231cf6da76eb77
+S -- main.nomi 38 --
+S fn f(a: Int) -> Int
+S     10%(a + 1)
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:7
+T   |
+T 2 |     10%(a + 1)
+T   |       ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C TestPercentIsNotAnOperator@f7c4469a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S fn f() -> Int
+S     // 7 % 2 is no operator
+S     1
+S end
+S
+T ok main.nomi
+T
+C TestPercentIsNotAnOperator@faee4014
+A check main.nomi
+E 1
+N 0
+H 964cd48d95f8cca9af1c616e03b7fa3b2c7e2c7ba6dbaa9730b1e894ba8ca588
+S -- main.nomi 43 --
+S fn f?(a: Int) -> Bool
+S     g(a) % 2 == 0
+S end
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:2:10
+T   |
+T 2 |     g(a) % 2 == 0
+T   |          ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T

@@ -1,0 +1,40 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestFiles_TasksShareTheirFileSystem@e11b097d
+A run main.nomi
+E 0
+N 0
+H ad874630a248c566e09cdb610284acbe11c27cad15ff8fb685d2400e50dae45a
+S -- main.nomi 620 --
+S import
+S     std::fs
+S     std::fs::testing.{self, Sandbox}
+S     std::io
+S     std::tasks.Task
+S end
+S
+S fn write_all(prefix: String) -> List<Result<Unit, io.Error>>
+S     concurrent scope
+S         tasks = 1..=8 |> Iter.map(fn i -> Task.spawn(scope, fn -> fs.write_text("${prefix}${i}.txt", "${i}"))) |> Iter.to_list()
+S         tasks |> Iter.map(fn t -> Task.await(t)) |> Iter.to_list()
+S     end
+S end
+S
+S fn main()
+S     ran = testing.run(Sandbox{}, fn -> write_all("sandbox-"))
+S     io.print(Iter.count(Map.keys(ran.files)))
+S     io.print(Iter.all_match?(write_all("page-"), fn r -> r == Ok(Unit)))
+S     io.print(fs.read_text("page-3.txt"))
+S end
+S
+S
+T 8
+T True
+T Ok(3)
+T

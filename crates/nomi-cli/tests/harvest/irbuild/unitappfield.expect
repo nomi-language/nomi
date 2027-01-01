@@ -1,0 +1,47 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestUnitAppField_Runs@1d098faa
+A run main.nomi
+E 0
+N 0
+H cb5955af196c0428b11583add10ba4fdd581ee425866bccf25ddd1b1a55ad49b
+S -- main.nomi 389 --
+S import std::io
+S
+S struct App
+S     v: Unit
+S     n: Int
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{v: Unit, n: 1})
+S end
+S
+S fn show() -> String
+S     "${Debug.inspect(App.v)} ${App.n}"
+S end
+S
+S fn main()
+S     io.print(show())
+S     begin
+S         with App.v = Unit
+S         with App.n = 2
+S         io.print(show())
+S     end
+S     io.print(show())
+S     f = fn -> App.v
+S     io.inspect(f())
+S end
+S
+S
+T Unit 1
+T Unit 2
+T Unit 1
+T Unit
+T

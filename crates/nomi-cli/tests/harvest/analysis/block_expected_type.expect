@@ -1,0 +1,188 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@065878ab
+A check main.nomi
+E 1
+N 0
+H 7084da393d1dd7a6e0697a05907441dc6b0f4cf28364234c37907292049aa224
+S -- main.nomi 161 --
+S enum Shape
+S     Circle Int
+S     Square Int
+S end
+S
+S fn take(s: Shape) -> Shape
+S     s
+S end
+S
+S fn f() -> Shape
+S     take(begin
+S         b = .Circle(2)
+S         b
+S     end)
+S end
+S
+S
+T --- stderr ---
+T error: .Circle requires a determinable enum type at this position; annotate the binding or qualify the variant
+T   --> main.nomi:12:13
+T    |
+T 12 |         b = .Circle(2)
+T    |             ^
+T
+C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@4c327f13
+A check main.nomi
+E 1
+N 0
+H 4eda69c49a5936075074b8715678c238a7f24b8b1cd7882d3c304a5e0f477de4
+S -- main.nomi 170 --
+S enum Shape
+S     Circle Int
+S     Square Int
+S end
+S
+S fn take(s: Shape) -> Shape
+S     s
+S end
+S
+S fn f() -> Int
+S     s: Shape = begin
+S         b = .Circle(2)
+S         b
+S     end
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:11:5
+T    |
+T 11 |     s: Shape = begin
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: .Circle requires a determinable enum type at this position; annotate the binding or qualify the variant
+T   --> main.nomi:12:13
+T    |
+T 12 |         b = .Circle(2)
+T    |             ^
+T
+C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@7b229976
+A check main.nomi
+E 1
+N 0
+H f3c458e4b22a183a27bfd8c760c708c5feaa291b6b038ed741ed77f4743b1238
+S -- main.nomi 129 --
+S enum Shape
+S     Circle Int
+S     Square Int
+S end
+S
+S fn take(s: Shape) -> Shape
+S     s
+S end
+S
+S fn f() -> Shape
+S     b = .Circle(2)
+S     b
+S end
+S
+S
+T --- stderr ---
+T error: .Circle requires a determinable enum type at this position; annotate the binding or qualify the variant
+T   --> main.nomi:11:9
+T    |
+T 11 |     b = .Circle(2)
+T    |         ^
+T
+C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@a0a4eee6
+A check main.nomi
+E 1
+N 0
+H 85d7e4f525c56495191b337bd1fe2c39a51b75dedec8a714936f3077a262464c
+S -- main.nomi 207 --
+S enum Shape
+S     Circle Int
+S     Square Int
+S end
+S
+S fn take(s: Shape) -> Shape
+S     s
+S end
+S
+S fn f(n: Int) -> Shape
+S     case n
+S         0 ->
+S             b = .Circle(2)
+S             b
+S         _ -> .Square(n)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: .Circle requires a determinable enum type at this position; annotate the binding or qualify the variant
+T   --> main.nomi:13:17
+T    |
+T 13 |             b = .Circle(2)
+T    |                 ^
+T
+C TestBlockExpectedType_DoesNotReachABindingBeforeTheTail@e5706c25
+A check main.nomi
+E 1
+N 0
+H f3c458e4b22a183a27bfd8c760c708c5feaa291b6b038ed741ed77f4743b1238
+S -- main.nomi 135 --
+S enum Shape
+S     Circle Int
+S     Square Int
+S end
+S
+S fn take(s: Shape) -> Shape
+S     s
+S end
+S
+S once o: Shape = begin
+S     b = .Circle(2)
+S     b
+S end
+S
+S
+T --- stderr ---
+T error: .Circle requires a determinable enum type at this position; annotate the binding or qualify the variant
+T   --> main.nomi:11:9
+T    |
+T 11 |     b = .Circle(2)
+T    |         ^
+T
+C TestBlockExpectedType_ReachesTheTail@aeb259d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 156 --
+S enum Shape
+S     Circle Int
+S     Square Int
+S end
+S
+S once o: Shape = begin
+S     n = 2
+S     .Circle(n)
+S end
+S
+S once p: Shape = begin
+S     b: Shape = .Square(1)
+S     b
+S end
+S
+S
+T ok main.nomi
+T

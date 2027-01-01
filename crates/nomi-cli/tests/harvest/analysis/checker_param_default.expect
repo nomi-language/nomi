@@ -1,0 +1,109 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestParamDefault_RightTypeIsAccepted@610f690f
+A check main.nomi
+E 1
+N 0
+H bc8cb3a61cd9cb0114d869774142baf0ff435cc4db8de9383b3c3244edf5b421
+S -- main.nomi 322 --
+S struct Count
+S   n: Int
+S
+S   once zero: Count = Count{n: 0}
+S end
+S
+S fn bump(by: Int, c: Count = Count.zero, seen: List<Int> = []) -> Count
+S   Count{n: c.n + by}
+S end
+S
+S fn main() -> Unit
+S   total = Iter.reduce([1, 2], Count.zero, fn c: Count, x -> Count{n: c.n + x})
+S   add = fn by: Int, c: Count = Count.zero -> Count{n: c.n + by}
+S end
+S
+T --- stderr ---
+T error: parameter 'seen' is never read
+T  --> main.nomi:7:41
+T   |
+T 7 | fn bump(by: Int, c: Count = Count.zero, seen: List<Int> = []) -> Count
+T   |                                         ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'total' is never read
+T   --> main.nomi:12:3
+T    |
+T 12 |   total = Iter.reduce([1, 2], Count.zero, fn c: Count, x -> Count{n: c.n + x})
+T    |   ^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'add' is never read
+T   --> main.nomi:13:3
+T    |
+T 13 |   add = fn by: Int, c: Count = Count.zero -> Count{n: c.n + by}
+T    |   ^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestParamDefault_WrongTypeIsRejected@0b13ba93
+A check main.nomi
+E 1
+N 0
+H 3ff88d9b9405bc4ed401519af06cbaf51a8df666a6fc98b8cef0458c190cfeca
+S -- main.nomi 33 --
+S fn f(x: Int = "s") -> Int
+S   x
+S end
+S
+T --- stderr ---
+T error: default value for parameter 'x' is String, expected Int
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(x: Int = "s") -> Int
+T   |      ^
+T
+C TestParamDefault_WrongTypeIsRejected@859c29f0
+A check main.nomi
+E 1
+N 0
+H 8b7e30ed1a3f23ea5e06e2a989cf66aa055e7d4df6eaa9f2fe43b546644ed77c
+S -- main.nomi 60 --
+S fn main() -> Unit
+S   g = fn a: Int = "t", b: Int -> a + b
+S end
+S
+T --- stderr ---
+T error: binding 'g' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   g = fn a: Int = "t", b: Int -> a + b
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: default value for parameter 'a' is String, expected Int
+T  --> main.nomi:2:10
+T   |
+T 2 |   g = fn a: Int = "t", b: Int -> a + b
+T   |          ^
+T
+C TestParamDefault_WrongTypeIsRejected@8abbc3a6
+A check main.nomi
+E 1
+N 0
+H 0a503f41bb4a1c8c5d7325aee43e5b67a1a8ff50f0c1e66d7f18349d080efec0
+S -- main.nomi 88 --
+S fn main() -> Unit
+S   _ = Iter.map([1, 2], fn c: Int = "u" -> c + 1) |> Iter.to_list()
+S end
+S
+T --- stderr ---
+T error: default value for parameter 'c' is String, expected Int
+T  --> main.nomi:2:27
+T   |
+T 2 |   _ = Iter.map([1, 2], fn c: Int = "u" -> c + 1) |> Iter.to_list()
+T   |                           ^
+T

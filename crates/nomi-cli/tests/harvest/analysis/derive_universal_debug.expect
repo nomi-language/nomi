@@ -1,0 +1,184 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestSynthesizeAutoDebug_ExternIsBareName@7c95eee3
+A check main.nomi
+E 1
+N 0
+H 771217cb810c8c392588294194d8ed3e0ad964f2f63c6d83e9c5344783212341
+S -- main.nomi 22 --
+S pub host type True end
+S
+T --- stderr ---
+T error: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:1:15
+T   |
+T 1 | pub host type True end
+T   |               ^^^^
+T
+C TestSynthesizeAutoDebug_OpaqueIsNameOnly@b11374c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 23 --
+S opaque type Baz Int end
+S
+T ok main.nomi
+T
+C TestSynthesizeUniversalDebug_CoversDeclaredTypes@4c97691a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 192 --
+S
+S struct Foo
+S     a: Int
+S end
+S
+S enum Bar
+S     Red
+S     Green
+S end
+S
+S opaque type Baz Int end
+S
+S struct Qux
+S     q: Int
+S end
+S
+S impl Debug for Qux
+S   fn inspect(_value: Qux) -> String
+S       "custom"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestSynthesizeUniversalDebug_CoversExternTypes@b8f87424
+A check main.nomi
+E 1
+N 0
+H 64e620125c9bdacd784d9f2107178ca5aa6cd0f844389adc79b1211fed651d18
+S -- main.nomi 167 --
+S
+S pub host type True end
+S
+S pub host type Task<T> end
+S
+S pub host type Dynamic end
+S
+S impl Debug for Dynamic
+S   fn inspect(_value: Dynamic) -> String
+S       "custom"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: orphan impl: `Debug` (declared in package "std") for `True` (declared in package "std") cannot be implemented in package "<dir>" (function `inspect`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:2:15
+T   |
+T 2 | pub host type True end
+T   |               ^^^^
+T
+C TestSynthesizeUniversalDebug_ExplicitDeriveSuppressesAuto@815a6ce7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S
+S opaque type NonZeroCount Int end
+S derive Debug for NonZeroCount
+S
+S
+T ok main.nomi
+T
+C TestSynthesizeUniversalDebug_ExplicitImplSuppressesAuto@40564db0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 123 --
+S
+S struct Custom
+S     a: Int
+S end
+S
+S impl Debug for Custom
+S   fn inspect(_value: Custom) -> String
+S       "hand-written"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestSynthesizeUniversalDebug_Idempotent@163bba6e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 99 --
+S
+S opaque struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S opaque enum Shape
+S     Circle Float
+S     Nothing
+S end
+S
+S
+T ok main.nomi
+T
+C TestUniversalDebug_ImportIndependent_BareBuild@2df38505
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 125 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S pub host type Handle end
+S
+S opaque type Token Int end
+S
+T ok main.nomi
+T
+C TestUniversalDebug_ImportIndependent_BareBuild@41f2218e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 99 --
+S struct P
+S     x: Int
+S end
+S
+S impl Display for P
+S   fn to_string(_value: P) -> String
+S       "p"
+S   end
+S end
+S
+T ok main.nomi
+T

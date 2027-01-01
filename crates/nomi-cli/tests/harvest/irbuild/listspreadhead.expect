@@ -1,0 +1,41 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRListSpreadDotVariantHead_Runs@4b78a3c7
+A run entry.nomi
+E 0
+N 0
+H 2ab55adf2d3b9f3644ee3004ec362cae18d8c71f7e6bc44872d9380f8efe6598
+S -- entry.nomi 313 --
+S import std::io
+S
+S enum Color
+S     Red
+S     Blue
+S end
+S
+S enum Crumb<T>
+S     Left T
+S     Right T
+S end
+S
+S fn push<T>(x: T, rest: List<Crumb<T>>) -> List<Crumb<T>>
+S     [.Right(x), ..rest]
+S end
+S
+S fn main()
+S     rest: List<Color> = [.Blue]
+S     a: List<Color> = [.Red, ..rest]
+S     io.inspect(a)
+S     io.inspect(push(1, [.Left(2)]))
+S end
+S
+S
+T [Red, Blue]
+T [Right(1), Left(2)]
+T

@@ -1,0 +1,262 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 9
+failing 2
+C TestAsPattern_NestedRecordPatternsRun@bd74c389
+A test --all --timeout 0 record_as_test.nomi
+E 1
+N 6
+H 4104f5a7ada61ee39d2e67a2ddb94894ea8b42fd4d05aef5b9bccce62c8248df
+S -- record_as_test.nomi 1365 --
+S struct Holder
+S     r: {a: Int, b: Int}
+S end
+S
+S test "assertion"
+S     rec: Result<{a: Int, b: Int}, String> = Ok({a: 1, b: 2})
+S     assert Ok({a: x, b:} as whole) = rec
+S     assert x + b == whole.a + whole.b
+S     assert Some({a: y, b: _} as w) = Some({a: 3, b: 4})
+S     assert y + w.b == 7
+S end
+S
+S test "case arm"
+S     rec: Option<{a: Int, b: Int}> = Some({a: 1, b: 2})
+S     n = case rec
+S         Some({a: 2, b:} as whole) -> b + whole.a
+S         Some({a: x, b: _} as whole) -> x + whole.b
+S         None -> 0
+S     end
+S     assert n == 3
+S end
+S
+S test "binding with else"
+S     rec: Result<{a: Int, b: Int}, String> = Ok({a: 1, b: 2})
+S     Ok({a: x, b:} as whole) = rec else
+S         Err(_) ->
+S             assert False
+S             return
+S     end
+S     assert x + b + whole.b == 5
+S end
+S
+S test "lambda parameter"
+S     pairs = [({a: 1, b: 2}, 3), ({a: 4, b: 5}, 6)]
+S     sums = pairs |> Iter.map(fn ({a: x, b:} as whole, c) -> x + b + c + whole.a) |> Iter.to_list()
+S     assert sums == [7, 19]
+S end
+S
+S test "struct field and tuple"
+S     h = Holder{r: {a: 1, b: 2}}
+S     assert Holder{r: {a: x, b:}} = h
+S     assert Holder{r: {a: 1, b: y} as whole} = h
+S     assert ({a: p, b: q} as rec, c) = (whole, 3)
+S     assert x + b + y + p + q + c + rec.a == 12
+S end
+S
+S test "a record test fails"
+S     rec: Result<{a: Int, b: Int}, String> = Ok({a: 1, b: 2})
+S     assert Ok({a: 9, b:} as whole) = rec
+S     assert b == whole.b
+S end
+S
+S
+T ok record_as_test.nomi :: assertion
+T ok record_as_test.nomi :: case arm
+T ok record_as_test.nomi :: binding with else
+T ok record_as_test.nomi :: lambda parameter
+T ok record_as_test.nomi :: struct field and tuple
+T FAIL record_as_test.nomi :: a record test fails
+T   line 49: pattern did not match
+T     assert Ok({a: 9, b:} as whole) = rec
+T     defined as:
+T       Ok({a: 1, b: 2})
+T     actual: Ok({a: 1, b: 2})
+T test result: FAILED. 5 passed, 1 failed
+T
+C TestAsPattern_RunsInEveryPosition@2de98aab
+A run main.nomi
+E 0
+N 0
+H 9cbe5f9d64f15fedc610d7e7a3a8a9f2e811d2c82276327aab2d63d88222768c
+S -- main.nomi 2820 --
+S import std::io
+S
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn failure(r: Result<Tx, String>) -> String
+S     case r
+S         Err(m) -> m
+S         Ok(_) -> "?"
+S     end
+S end
+S
+S fn describe(result: Result<Tx, String>) -> String
+S     case result
+S         Ok(Tx{kind: .Deposit, ..} as t) -> "deposited ${t.stop - t.start}"
+S         Ok(t) -> "other ${t.start}"
+S         Err(_) as e -> "failed: ${failure(e)}"
+S     end
+S end
+S
+S fn head(xs: List<Option<Int>>) -> String
+S     case xs
+S         [Some(n) as first, ..rest] as all -> "${n} ${Option.with_default(first, 0)} ${Iter.count(rest)} of ${Iter.count(all)}"
+S         [None, ..] -> "none first"
+S         [] -> "empty"
+S     end
+S end
+S
+S fn entry(m: Map<String, Int>) -> String
+S     case m
+S         {"k" => 1 as one} as all -> "one ${one} of ${Map.size(all)}"
+S         _ -> "other"
+S     end
+S end
+S
+S fn start_of(l: Line) -> Int
+S     case l
+S         Line{from: Tx{kind: .Withdrawal, ..} as src, ..} -> src.start
+S         _ -> 0
+S     end
+S end
+S
+S fn tuple_arm(p: (Option<Int>, String)) -> String
+S     case p
+S         (Some(_) as m, label) -> "${label} ${Option.with_default(m, 0)}"
+S         (None, label) as whole -> "${label} none ${whole.second}"
+S     end
+S end
+S
+S fn param({start:, stop:, ..} as tx: Tx) -> Int
+S     start + stop + tx.start
+S end
+S
+S fn binding(m: Option<Int>, pair: (Int, Int)) -> String
+S     (x, y) as both = pair
+S     Some(n) as found = m else
+S         return "none"
+S     end
+S     "${x} ${y} ${both.first} ${n} ${Option.with_default(found, 0)}"
+S end
+S
+S fn fallback(r: Result<(Int, Int), String>) -> Int
+S     Ok((w, h) as size) = r else
+S         (10, 20)
+S     end
+S     w + h + size.first
+S end
+S
+S fn if_pattern(r: Result<Int, String>) -> String
+S     if Ok(v) as res = r then
+S         "${v} ${case res
+S             Ok(_) -> "ok"
+S             Err(_) -> "err"
+S         end}"
+S     else
+S         "not ok"
+S     end
+S end
+S
+S fn main()
+S     io.print(describe(Ok(Tx{kind: .Deposit, start: 1, stop: 5})))
+S     io.print(describe(Ok(Tx{kind: .Withdrawal, start: 1, stop: 5})))
+S     io.print(describe(Err("boom")))
+S     io.print(head([Some(4), None, Some(6)]))
+S     io.print(head([None]))
+S     io.print(entry({"k" => 1, "j" => 2}))
+S     io.print(entry({"k" => 2}))
+S     io.print(start_of(Line{from: Tx{kind: .Withdrawal, start: 7, stop: 8}, to: Tx{kind: .Deposit, start: 0, stop: 0}}))
+S     io.print(tuple_arm((Some(3), "three")))
+S     io.print(tuple_arm((None, "nothing")))
+S     io.print(param(Tx{kind: .Deposit, start: 2, stop: 3}))
+S     io.print(binding(Some(5), (1, 2)))
+S     io.print(binding(None, (1, 2)))
+S     io.print(fallback(Ok((1, 2))))
+S     io.print(fallback(Err("no")))
+S     io.print(if_pattern(Ok(9)))
+S     io.print(if_pattern(Err("e")))
+S     sums = [(1, 2), (3, 4)] |> Iter.map(fn (a, b) as p -> a + b + p.first) |> Iter.to_list()
+S     io.print("${sums}")
+S end
+S
+S
+T deposited 4
+T other 1
+T failed: boom
+T 4 4 2 of 3
+T none first
+T one 1 of 2
+T other
+T 7
+T three 3
+T nothing none nothing
+T 7
+T 1 2 1 5 5
+T none
+T 4
+T 40
+T 9 ok
+T not ok
+T [4, 10]
+T
+C TestAsPattern_RunsInTests@d2693736
+A test --all --timeout 0 as_test.nomi
+E 1
+N 3
+H 48a426bffb5eda37a1eb786578cbab0531ef39942ae0032672b434c6532aa92f
+S -- as_test.nomi 491 --
+S fn find(n: Int) -> Option<Int>
+S     if n > 0 then Some(n) else None
+S end
+S
+S test "assert binds the name"
+S     assert Some(n) as m = find(3)
+S     assert n == 3
+S     assert m == Some(3)
+S end
+S
+S test "assert fails on a mismatch"
+S     assert Some(_) as m = find(0)
+S     assert m == None
+S end
+S
+S group "setup"
+S     setup begin
+S         (1, "one")
+S     end
+S
+S     test "binds the whole setup value", (n, word) as pair
+S         assert n == 1
+S         assert word == "one"
+S         assert pair.second == "one"
+S     end
+S end
+S
+S
+T ok as_test.nomi :: assert binds the name
+T FAIL as_test.nomi :: assert fails on a mismatch
+T   line 12: pattern did not match
+T     assert Some(_) as m = find(0)
+T     actual: None
+T ok as_test.nomi :: setup / binds the whole setup value
+T test result: FAILED. 2 passed, 1 failed
+T

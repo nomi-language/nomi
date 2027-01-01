@@ -1,0 +1,340 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@1f8b119e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S struct Box<T>
+S   items: List<T> = []
+S   inner: T
+S end
+S fn main()
+S     _ = Box{inner: 7}.items
+S end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@20c52486
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S struct Cfg
+S   tasks: Map<Int, String> = {}
+S end
+S fn main()
+S     _ = Cfg{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@2ffaafdf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 240 --
+S interface Clock
+S   fn at(c: self) -> Int
+S end
+S struct FakeClock
+S   t: Int
+S end
+S impl Clock for FakeClock
+S   fn at(c: FakeClock) -> Int
+S       c.t
+S   end
+S end
+S struct Cfg
+S   clock: Clock = FakeClock{t: 1}
+S end
+S fn main()
+S     _ = Clock.at(Cfg{}.clock)
+S end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@a4d3cf37
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 116 --
+S enum Restart
+S   Temporary
+S   Permanent
+S end
+S struct Cfg
+S   restart: Restart = .Temporary
+S end
+S fn main()
+S     _ = Cfg{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@b4ed7242
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 99 --
+S struct Box<T>
+S   label: String = "unnamed"
+S   inner: T
+S end
+S fn main()
+S     _ = Box{inner: 7}.label
+S end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@d1e4b642
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 107 --
+S interface Zeroed
+S   fn zero() -> self
+S end
+S struct Box<T> where T: Zeroed
+S   v: T = T.zero()
+S end
+S fn main() end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@d53bd3bf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 108 --
+S
+S pub struct Cfg
+S   data: Bytes = Bytes.from_list([])
+S   port: Int = 3000
+S end
+S fn main()
+S     _ = Cfg{}.port
+S end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_LeavesTheLegitimateFormsAlone@d73a3037
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 120 --
+S
+S pub struct MyApp<T>
+S   data: Bytes = Bytes.from_list([])
+S   config: T
+S end
+S fn main()
+S     _ = MyApp{config: 42}.config
+S end
+S
+S
+T ok main.nomi
+T
+C TestFieldDefault_RejectsAtTheDeclaration@788325dd
+A check main.nomi
+E 1
+N 0
+H 637a85f8726c07ec1a9bdc269f86c0d99a744a9ca0e3b7ea7b0c32daab0bc0b4
+S -- main.nomi 146 --
+S interface Clock
+S   fn at(c: self) -> Int
+S end
+S struct NoClock
+S   t: Int
+S end
+S struct Cfg
+S   clock: Clock = NoClock{t: 7}
+S end
+S fn main()
+S     _ = Cfg{}
+S end
+S
+S
+T --- stderr ---
+T error: field 'clock' of Cfg: expected Clock, got NoClock
+T  --> main.nomi:8:18
+T   |
+T 8 |   clock: Clock = NoClock{t: 7}
+T   |                  ^^^^^^^
+T   = help: write an `impl Clock for NoClock` block with `fn at(c: NoClock) -> Int`
+T
+C TestFieldDefault_RejectsAtTheDeclaration@8e00c40f
+A check main.nomi
+E 1
+N 0
+H 0659f974c1b8dd1f5c0a991fec27e41a2461818ca13b7da690ac14edea33c924
+S -- main.nomi 55 --
+S struct Box<T>
+S   items: List<T> = [1]
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: field 'items' of Box: expected List<T>, got List<Int>
+T  --> main.nomi:2:20
+T   |
+T 2 |   items: List<T> = [1]
+T   |                    ^
+T
+C TestFieldDefault_RejectsAtTheDeclaration@93a99535
+A check main.nomi
+E 1
+N 0
+H 5d41b57afae355421eda2ae9ebc080bd7e2b0511831a41ee20af1e182276867e
+S -- main.nomi 96 --
+S fn f() -> Int
+S   struct Local
+S     v: Int = "bad"
+S   end
+S   Local{}.v
+S end
+S fn main()
+S     _ = f()
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of Local: expected Int, got String
+T  --> main.nomi:3:14
+T   |
+T 3 |     v: Int = "bad"
+T   |              ^^^^^
+T
+C TestFieldDefault_RejectsAtTheDeclaration@a6e12b1e
+A check main.nomi
+E 1
+N 0
+H 46aba17bf4d8469a992bf37b873ac022f165c8051035523ee7f6e310d52a4980
+S -- main.nomi 106 --
+S interface Clock
+S   fn at(c: self) -> Int
+S end
+S struct Cfg
+S   clock: Clock = 5
+S end
+S fn main()
+S     _ = Cfg{}
+S end
+S
+S
+T --- stderr ---
+T error: field 'clock' of Cfg: expected Clock, got Int
+T  --> main.nomi:5:18
+T   |
+T 5 |   clock: Clock = 5
+T   |                  ^
+T   = help: write an `impl Clock for Int` block with `fn at(c: Int) -> Int`
+T
+C TestFieldDefault_RejectsAtTheDeclaration@ab49ce0f
+A check main.nomi
+E 1
+N 0
+H 44d18c06f67d0975704ed9effeba7691e823483313c7ab226bfa70ee99b22999
+S -- main.nomi 75 --
+S struct Cfg
+S   port: Int = "not an int"
+S end
+S fn main()
+S     _ = Cfg{}.port
+S end
+S
+S
+T --- stderr ---
+T error: field 'port' of Cfg: expected Int, got String
+T  --> main.nomi:2:15
+T   |
+T 2 |   port: Int = "not an int"
+T   |               ^^^^^^^^^^^^
+T
+C TestFieldDefault_RejectsAtTheDeclaration@ac2b2d53
+A check main.nomi
+E 1
+N 0
+H 1f5016ad9a21a58e2559085037e6b717ddc2468e0741002347037b193544be19
+S -- main.nomi 43 --
+S struct Box<T>
+S   v: T = 0
+S end
+S fn main() end
+S
+S
+T --- stderr ---
+T error: field 'v' of Box: expected T, got Int
+T  --> main.nomi:2:10
+T   |
+T 2 |   v: T = 0
+T   |          ^
+T
+C TestFieldDefault_RejectsAtTheDeclaration@c0fef269
+A check main.nomi
+E 1
+N 0
+H e45c0bd36363675975713e2fff426db6ae9d09b23788766985634b39cc76a1d9
+S -- main.nomi 87 --
+S enum Status
+S   Active {since: Int = "bad"}
+S   Gone
+S end
+S fn main()
+S     _ = Status.Gone
+S end
+S
+S
+T --- stderr ---
+T error: field 'since' of Status.Active: expected Int, got String
+T  --> main.nomi:2:24
+T   |
+T 2 |   Active {since: Int = "bad"}
+T   |                        ^^^^^
+T
+C TestFieldDefault_RejectsAtTheDeclaration@ed238a58
+A check main.nomi
+E 1
+N 0
+H 49b4a484c30018edb5670da7df515fddac735e97faded2dcd7aad902f752fe71
+S -- main.nomi 105 --
+S struct Owner
+S   n: Int
+S end
+S struct Owner.Options
+S   flag: Int = "bad"
+S end
+S fn main()
+S     _ = Owner{n: 1}
+S end
+S
+S
+T --- stderr ---
+T error: field 'flag' of Owner.Options: expected Int, got String
+T  --> main.nomi:5:15
+T   |
+T 5 |   flag: Int = "bad"
+T   |               ^^^^^
+T

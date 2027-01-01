@@ -1,0 +1,344 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestFindUnusedImports_BraceItemOneOfSeveral@877f5e9a
+A check main.nomi
+E 1
+N 0
+H 70c4cbcf4b252027ced532c6a465e93d5adb1484a5339d4ce2c695ac204a4ebd
+S -- main.nomi 96 --
+S import std::comparable.{Comparable, Ordering}
+S
+S fn f<T>(x: T) -> T where T: Comparable
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Ordering' is unused — remove it from the import
+T  --> main.nomi:1:37
+T   |
+T 1 | import std::comparable.{Comparable, Ordering}
+T   |                                     ^^^^^^^^
+T
+T error: imported name 'Comparable' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:25
+T   |
+T 1 | import std::comparable.{Comparable, Ordering}
+T   |                         ^^^^^^^^^^
+T
+T error: imported name 'Ordering' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:37
+T   |
+T 1 | import std::comparable.{Comparable, Ordering}
+T   |                                     ^^^^^^^^
+T
+C TestFindUnusedImports_BraceItemSole@993ec26b
+A check main.nomi
+E 1
+N 0
+H 1a58664a5c64fa1842d2f2b8734940bbdced724327951ea40d6b95e428bd55f5
+S -- main.nomi 58 --
+S import std::comparable.{Ordering}
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Ordering' is unused — remove it from the import
+T  --> main.nomi:1:25
+T   |
+T 1 | import std::comparable.{Ordering}
+T   |                         ^^^^^^^^
+T
+T error: imported name 'Ordering' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:25
+T   |
+T 1 | import std::comparable.{Ordering}
+T   |                         ^^^^^^^^
+T
+C TestFindUnusedImports_SelfMarker@c28ac8f2
+A check main.nomi
+E 1
+N 0
+H d3960195115d9b66edfc4c984e4c0465632bebc9b6bc5217c53ee5954e661215
+S -- main.nomi 99 --
+S import std::results.Result.{self, Ok}
+S
+S fn f() -> Option<Int>
+S     o = Ok<Int, String>(1)
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'Result') is unused — remove it from the import
+T  --> main.nomi:1:29
+T   |
+T 1 | import std::results.Result.{self, Ok}
+T   |                             ^^^^
+T
+T error: imported name 'Ok' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:35
+T   |
+T 1 | import std::results.Result.{self, Ok}
+T   |                                   ^^
+T
+T error: imported name 'Result' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:29
+T   |
+T 1 | import std::results.Result.{self, Ok}
+T   |                             ^^^^
+T
+T error: binding 'o' is never read
+T  --> main.nomi:4:5
+T   |
+T 4 |     o = Ok<Int, String>(1)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestFindUnusedImports_WholeModule@c4f4539a
+A check main.nomi
+E 1
+N 0
+H b34f5b02d2331d6e8d3cbc9271427d30e6022a8899e893f139532aada1809b16
+S -- main.nomi 39 --
+S import std::io
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+C TestUnusedImport_DeriveArgIsUse@745d6f1c
+A check main.nomi
+E 1
+N 0
+H 24f69581a3e1afc63261ffd41141f2c98316a8ba94efa4335ce0bfbe32b56478
+S -- main.nomi 81 --
+S import std::equatable.{Equatable}
+S
+S struct P
+S   x: Int
+S
+S end
+S derive Equatable for P
+S
+S
+T --- stderr ---
+T error: imported name 'Equatable' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:24
+T   |
+T 1 | import std::equatable.{Equatable}
+T   |                        ^^^^^^^^^
+T
+C TestUnusedImport_DiscardBindingValueUsesImport@6d9c6700
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S import std::io
+S
+S fn main()
+S   _ = io.inspect("hi")
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedImport_DrillThroughPerItem@b3048801
+A check main.nomi
+E 1
+N 0
+H 088c63d9a03b382d1c1b71f305d39854edeb4dc2aea000de6d4e5f024b087a8c
+S -- main.nomi 78 --
+S import std::option.Option.{Some, None}
+S
+S fn f() -> Option<Int>
+S     Some(1)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'None' is unused — remove it from the import
+T  --> main.nomi:1:34
+T   |
+T 1 | import std::option.Option.{Some, None}
+T   |                                  ^^^^
+T
+T error: imported name 'Some' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:28
+T   |
+T 1 | import std::option.Option.{Some, None}
+T   |                            ^^^^
+T
+T error: imported name 'None' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:34
+T   |
+T 1 | import std::option.Option.{Some, None}
+T   |                                  ^^^^
+T
+C TestUnusedImport_IntersectionMemberIsUse@1f1fbadd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S import std::int.Int64
+S
+S fn f(n: NonNegativeInt and Int64) -> Int
+S   n
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedImport_ModuleUses@456d232a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S import std::instant.Instant
+S
+S fn f(t: Instant) -> Instant
+S     t
+S end
+S
+S
+T ok main.nomi
+T
+C TestUnusedImport_PatternIsUse@2fde133e
+A check main.nomi
+E 1
+N 0
+H c6a1c3fcadc6cc0753c5bcd4e92fbc5ae0321104e291538a25851be0b4806d4d
+S -- main.nomi 118 --
+S import std::option.Option.{Some, None}
+S
+S fn f(m: Option<Int>) -> Int
+S   case m
+S     Some(v) -> v
+S     None -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Some' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:28
+T   |
+T 1 | import std::option.Option.{Some, None}
+T   |                            ^^^^
+T
+T error: imported name 'None' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:34
+T   |
+T 1 | import std::option.Option.{Some, None}
+T   |                                  ^^^^
+T
+C TestUnusedImport_ReExportIsUse@20de3472
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 32 --
+S pub import std::option.{Option}
+S
+S
+T ok main.nomi
+T
+C TestUnusedImport_ReExportIsUse@671a2478
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S pub import std::results.Result.{self, Ok}
+S
+S
+T ok main.nomi
+T
+C TestUnusedImport_SelectiveAlias@acbf71b2
+A check main.nomi
+E 1
+N 0
+H 80970e99418c573d9b9ca48cb8424fed514d2f38ec9d66c406ebbc86cbe097fa
+S -- main.nomi 98 --
+S import std::option.Option.{Some as Just, None as Nothing}
+S
+S fn f() -> Option<Int>
+S     Just(42)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'None' (bound as 'Nothing') is unused — remove it from the import
+T  --> main.nomi:1:42
+T   |
+T 1 | import std::option.Option.{Some as Just, None as Nothing}
+T   |                                          ^^^^
+T
+C TestUnusedImport_SelfItem@b006d917
+A check main.nomi
+E 1
+N 0
+H aa6a4253d7ee9dfff1c7d622a8056396e9901a34619cec159c0cf0ded16e1e76
+S -- main.nomi 83 --
+S import std::results.Result.{self, Ok}
+S
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Ok' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:35
+T   |
+T 1 | import std::results.Result.{self, Ok}
+T   |                                   ^^
+T
+T error: imported name 'Result' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:29
+T   |
+T 1 | import std::results.Result.{self, Ok}
+T   |                             ^^^^
+T
+C TestUnusedImport_TypedLiteralTagIsUse@582ce993
+A check main.nomi
+E 1
+N 0
+H 4f2dd8d1ec4244244f9cf270a54085bd1c4aabd497acca70dbcaccfe4f6d398f
+S -- main.nomi 71 --
+S import std::calendar.Date
+S
+S fn main()
+S   d = Date"2024-01-15"
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: binding 'd' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   d = Date"2024-01-15"
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

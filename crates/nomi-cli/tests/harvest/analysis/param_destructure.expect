@@ -1,0 +1,364 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestParamDestructure_AnonStruct_Annotated@28158c14
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S fn sum({x:, y:}: Point) -> Int
+S     x + y
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_Distinct_RedundantAnnotation@22d70e12
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S type Dur Int end
+S fn unwrap(Dur(x): Dur) -> Int
+S     x
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_Distinct_SelfTyped@48e59771
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S type Dur Int end
+S fn unwrap(Dur(x)) -> Int
+S     x
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_EmbeddedDistinctVariant_Accepted@64e80531
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S type UserId Int end
+S enum Identifier
+S     embeds UserId
+S end
+S fn open(Identifier.UserId(n)) -> Int
+S     n
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_EmbeddedStructVariant_Accepted@2e034f50
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 100 --
+S struct Circle
+S     r: Int
+S end
+S enum S
+S     embeds Circle
+S end
+S fn area(S.Circle{r:}) -> Int
+S     r * 2
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_Lambda_Distinct_SelfTyped@99503f87
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 73 --
+S type Dur Int end
+S fn run() -> Int
+S   f = fn Dur(x) -> x + 1
+S   f(Dur(5))
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_Lambda_Reject_MapPattern@30d4804b
+A check main.nomi
+E 1
+N 0
+H 6b5a6f7861c285c860ce0351a87b2f65222bda7e01cd0786ad11319b605748fa
+S -- main.nomi 114 --
+S type Kvs Map<String, Int> end
+S fn run() -> Int
+S   f = fn {"k" => v}: Kvs -> v
+S   f(g())
+S end
+S fn g() -> Kvs
+S     g()
+S end
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:3:10
+T   |
+T 3 |   f = fn {"k" => v}: Kvs -> v
+T   |          ^
+T
+T error: every path through g calls g() with the arguments it was given, so it never returns
+T  --> main.nomi:6:4
+T   |
+T 6 | fn g() -> Kvs
+T   |    ^
+T
+C TestParamDestructure_NestedTupleOfDistinct@53bdb177
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S type Dur Int end
+S fn pair((Dur(a), n): (Dur, Int)) -> Int
+S     a + n
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_Reject_AnonStructNoAnnotation@68dc78e4
+A check main.nomi
+E 1
+N 0
+H 15573ce8ec6851b42885192abb752dfa4a0de16d9e8691b852e98103a5c8ddf4
+S -- main.nomi 35 --
+S fn f({x:, y:}) -> Int
+S     x + y
+S end
+S
+T --- stderr ---
+T error: struct parameter needs a type annotation
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f({x:, y:}) -> Int
+T   |      ^
+T
+C TestParamDestructure_Reject_DotEnumNoAnnotation@d6a3795d
+A check main.nomi
+E 1
+N 0
+H a2c52145ffac3a6fa92b4c7a6984d3bf86daa8b3c6b5bec2489c85930c4f788e
+S -- main.nomi 70 --
+S enum Opt
+S     Some(Int)
+S     Nothing
+S end
+S fn f(.Some(x)) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: variant parameter needs a type annotation
+T  --> main.nomi:5:6
+T   |
+T 5 | fn f(.Some(x)) -> Int
+T   |      ^
+T
+C TestParamDestructure_Reject_ListPattern@b76c6443
+A check main.nomi
+E 1
+N 0
+H ed5c3c17a59c4ed708f7ba687865049ce63c2e2e7e3db8f0f01cfceb5acffe38
+S -- main.nomi 44 --
+S fn f([a, b]: List<Int>) -> Int
+S     a + b
+S end
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f([a, b]: List<Int>) -> Int
+T   |      ^
+T
+C TestParamDestructure_Reject_MapPattern@c476fafb
+A check main.nomi
+E 1
+N 0
+H e2aefba07a031d76484c4bcdfce24d2a036da52820fa2e6960a8412d4f34a3a4
+S -- main.nomi 68 --
+S type Kvs Map<String, Int> end
+S fn f({"k" => v}: Kvs) -> Int
+S     v
+S end
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:2:6
+T   |
+T 2 | fn f({"k" => v}: Kvs) -> Int
+T   |      ^
+T
+C TestParamDestructure_Reject_MultiVariantEnum@c59d26c3
+A check main.nomi
+E 1
+N 0
+H b8aa5dbe03a53f860ce75dfbac864eaed76a033eaa9ca90e1bd57b9d5a9a68d0
+S -- main.nomi 75 --
+S enum Opt
+S     Some(Int)
+S     Nothing
+S end
+S fn f(.Some(x): Opt) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:5:6
+T   |
+T 5 | fn f(.Some(x): Opt) -> Int
+T   |      ^
+T
+C TestParamDestructure_Reject_NestedRefutable@63e7ae47
+A check main.nomi
+E 1
+N 0
+H a1c5f4d1174e153311d946fb81090c0ca35ebf5b3b957490fde9b7987c2da6fd
+S -- main.nomi 91 --
+S enum Opt
+S     Some(Int)
+S     Nothing
+S end
+S fn f((.Some(x), n): (Opt, Int)) -> Int
+S     x + n
+S end
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:5:7
+T   |
+T 5 | fn f((.Some(x), n): (Opt, Int)) -> Int
+T   |       ^
+T
+C TestParamDestructure_Reject_TupleNoAnnotation@10aba0b9
+A check main.nomi
+E 1
+N 0
+H f29d445f1369024bbc790dedb6365e9304b702eb7ae3a419efa6c4c58f85df14
+S -- main.nomi 33 --
+S fn f((a, b)) -> Int
+S     a + b
+S end
+S
+T --- stderr ---
+T error: tuple parameter needs a type annotation
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f((a, b)) -> Int
+T   |      ^
+T
+C TestParamDestructure_SelfTyped_BindsInnerType@f3aeed92
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S type Dur Int end
+S fn dbl(Dur(x)) -> Int
+S     x + 1
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_SelfTyped_CallSiteAccepts@466a8723
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S type Dur Int end
+S fn unwrap(Dur(x)) -> Int
+S     x
+S end
+S fn caller() -> Int
+S     unwrap(Dur(5))
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_SelfTyped_CallSiteTyped@a01c3a1b
+A check main.nomi
+E 1
+N 0
+H 216910c69573dd1bb23bc0c6bb8a964d171c59b1fa444230eadc5a8a619c9142
+S -- main.nomi 93 --
+S type Dur Int end
+S fn unwrap(Dur(x)) -> Int
+S     x
+S end
+S fn caller() -> Int
+S     unwrap("oops")
+S end
+S
+T --- stderr ---
+T error: argument 1: expected Dur, got String
+T  --> main.nomi:6:12
+T   |
+T 6 |     unwrap("oops")
+T   |            ^^^^^^
+T
+C TestParamDestructure_SingleVariantEnum_Qualified@4b7a86f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S enum Wrapper
+S     Only(Int)
+S end
+S fn open(Wrapper.Only(n)) -> Int
+S     n
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_Tuple_Annotated@2eb0f132
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S fn add((a, b): (Int, Int)) -> Int
+S     a + b
+S end
+S
+T ok main.nomi
+T
+C TestParamDestructure_TypedStruct_SelfTyped@91cb6712
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S fn sum(Point{x:, y:}) -> Int
+S     x + y
+S end
+S
+T ok main.nomi
+T

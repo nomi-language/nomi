@@ -1,0 +1,577 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 35
+declared-cases 0
+failing 0
+C TestDollarWarning_DoesNotFire@04598bee
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S pub fn f(name: String) -> String
+S     "$" + name + "a $ b"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@122017ed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S pub fn f(name: String) -> String
+S     "\u{24}name" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@13c32006
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S pub fn f(name: String) -> String
+S     "cost: $total" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@1469b74f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S pub fn f() -> String
+S     text = "$later"
+S     later = "x"
+S     text + later
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@2c14ee6f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S pub fn f(name: String) -> String
+S     "\${name}" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@4223269d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 51 --
+S pub fn f(name: String) -> String
+S     "${name}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@5143708a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S pub fn f(name: String) -> String
+S     "$$name" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@53682ee9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 34 --
+S pub fn f() -> String
+S     "$f"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@59316e23
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S pub struct Total
+S     n: Int
+S end
+S
+S pub fn f(t: Total) -> String
+S     "$Total ${t.n}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@84aaa757
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S pub fn f(name: String) -> String
+S     "$names" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@8e15bc5a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S pub fn f(name: String) -> String
+S     `Hello, $name` + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@a2bab0ea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S import std::regex.Regex
+S
+S pub fn f?(name: String) -> Bool
+S     String.captures(name, Regex`^(a)$name`) == None
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@adb6416b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S pub fn f(name: String) -> String
+S     "$5" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@c15a7976
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 65 --
+S pub fn f(name: String) -> String
+S     "Hello, {$name}" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@d00cb2bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S pub fn f(name: String) -> String
+S     """
+S     echo \$name
+S     """ + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_DoesNotFire@ee22bf67
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S import std::regex.Regex
+S
+S pub fn f?(name: String) -> Bool
+S     String.captures(name, Regex"^(a)$name") == None
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresForEachValueAndForm@1b89cbcc
+A check main.nomi
+E 0
+N 0
+H 05adbc63a9035ff9062501ab2d4af19e68c09f6a879b1d522fa9483440d8c4d8
+S -- main.nomi 71 --
+S pub fn f() -> String
+S     total = 3
+S     "cost: $total" + "${total}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$total` is text here, not the value of `total`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:3:12
+T   |
+T 3 |     "cost: $total" + "${total}"
+T   |            ^^^^^^
+T   = help: to interpolate, write `"cost: ${total}"`
+T
+C TestDollarWarning_FiresForEachValueAndForm@3453fac0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S pub fn f(a: Int, b: Int) -> String
+S     "${a} and ${b} and ${a}" + "${a}${b}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresForEachValueAndForm@38846bce
+A check main.nomi
+E 0
+N 0
+H 848a83814d813767a628738063c98c17b49e903cfff5121ea390540b8aa1bb5c
+S -- main.nomi 75 --
+S pub fn f(a: Int, b: Int) -> String
+S     "$a and $b and $a" + "${a}${b}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$a` is text here, not the value of `a`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:2:6
+T   |
+T 2 |     "$a and $b and $a" + "${a}${b}"
+T   |      ^^
+T   = help: to interpolate, write `"${a} and ${b} and ${a}"`
+T
+C TestDollarWarning_FiresForEachValueAndForm@3dbc04cc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S pub fn f(name: String, n: Int) -> String
+S     """
+S     ${
+S         String.length("}") +
+S             n} for ${name}
+S     """ + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresForEachValueAndForm@47b5c695
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 120 --
+S pub fn f(m: Option<Int>) -> String
+S     case m
+S         Some(n) -> "got ${n}" + "${n}"
+S         None -> "none"
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresForEachValueAndForm@7a1c6b3d
+A check main.nomi
+E 0
+N 0
+H 75bdc8ad770ea28dc3380bf28c3537f7059ecd4062f71c65c57d9f23c96619f5
+S -- main.nomi 118 --
+S pub fn f(m: Option<Int>) -> String
+S     case m
+S         Some(n) -> "got $n" + "${n}"
+S         None -> "none"
+S     end
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$n` is text here, not the value of `n`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:3:25
+T   |
+T 3 |         Some(n) -> "got $n" + "${n}"
+T   |                         ^^
+T   = help: to interpolate, write `"got ${n}"`
+T
+C TestDollarWarning_FiresForEachValueAndForm@897ffa6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S once greeting: String = "hi"
+S
+S pub fn f() -> String
+S     "${greeting}!"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresForEachValueAndForm@8f385e98
+A check main.nomi
+E 0
+N 0
+H 9cdd2038f2b2649ce3269fa7cbc0d8f1d52964c750f318877f5bacfaaaf6938d
+S -- main.nomi 129 --
+S pub fn f(name: String, n: Int) -> String
+S     """
+S     ${
+S         String.length("}") +
+S             n} for $name
+S     """ + name
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$name` is text here, not the value of `name`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:5:20
+T   |
+T 5 |             n} for $name
+T   |                    ^^^^^
+T   = help: to interpolate, write `${name}`
+T
+C TestDollarWarning_FiresForEachValueAndForm@9998b8ef
+A check main.nomi
+E 0
+N 0
+H bfb8325380ad80a7e58efe4fc948ee14d9af2c53de87be8b4a7cb59f558946fe
+S -- main.nomi 72 --
+S once greeting: String = "hi"
+S
+S pub fn f() -> String
+S     "$greeting!"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$greeting` is text here, not the value of `greeting`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:4:6
+T   |
+T 4 |     "$greeting!"
+T   |      ^^^^^^^^^
+T   = help: to interpolate, write `"${greeting}!"`
+T
+C TestDollarWarning_FiresForEachValueAndForm@ad801732
+A check main.nomi
+E 0
+N 0
+H 20998ad0bd1e5165b3acb9fe6c517cfa175b13b149275a8948fd82cfc5616f21
+S -- main.nomi 76 --
+S pub fn f(name: String) -> String
+S     """
+S     Dear $name,
+S     """ + name
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$name` is text here, not the value of `name`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:3:10
+T   |
+T 3 |     Dear $name,
+T   |          ^^^^^
+T   = help: to interpolate, write `${name}`
+T
+C TestDollarWarning_FiresForEachValueAndForm@be861979
+A check main.nomi
+E 0
+N 0
+H 590ed5aaf5c84b7900ced068b7171271880c90530fac451e3350f9731a384645
+S -- main.nomi 89 --
+S pub fn f(a: Int, b: Int) -> String
+S     "${a + String.length("}{")} and $b." + "${b}"
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$b` is text here, not the value of `b`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:2:37
+T   |
+T 2 |     "${a + String.length("}{")} and $b." + "${b}"
+T   |                                     ^^
+T   = help: to interpolate, write `"${a + String.length("}{")} and ${b}."`
+T
+C TestDollarWarning_FiresForEachValueAndForm@c81ab4d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S pub fn f(name: String) -> String
+S     """
+S     Dear ${name},
+S     """ + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresForEachValueAndForm@e3130fa6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 91 --
+S pub fn f(a: Int, b: Int) -> String
+S     "${a + String.length("}{")} and ${b}." + "${b}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresForEachValueAndForm@f457874f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 73 --
+S pub fn f() -> String
+S     total = 3
+S     "cost: ${total}" + "${total}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_FiresWithTheRewrite@4e1144c3
+A check main.nomi
+E 0
+N 0
+H b04d3969251b262323a271079775e495d4e1bf5d87574dc6b24851fe17a0622b
+S -- main.nomi 67 --
+S pub fn greet(name: String) -> String
+S     "Hello, $name" + name
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `$name` is text here, not the value of `name`: Nomi interpolates with `${...}`, not `$`
+T  --> main.nomi:2:13
+T   |
+T 2 |     "Hello, $name" + name
+T   |             ^^^^^
+T   = help: to interpolate, write `"Hello, ${name}"`
+T
+C TestDollarWarning_FiresWithTheRewrite@abc27727
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 69 --
+S pub fn greet(name: String) -> String
+S     "Hello, ${name}" + name
+S end
+S
+S
+T ok main.nomi
+T
+C TestDollarWarning_UnreadBindingSaysTheStringIsText@0420a032
+A check main.nomi
+E 1
+N 0
+H 9f22a08c6e17463a190c98b711bf3d4ea21f27aa177bdf306197a38bca008551
+S -- main.nomi 66 --
+S pub fn f() -> String
+S     name = "Ada"
+S     "Hello, \u{24}name"
+S end
+S
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     name = "Ada"
+T   |     ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestDollarWarning_UnreadBindingSaysTheStringIsText@35f06b56
+A check main.nomi
+E 1
+N 0
+H 10998228d501853fa097f595956c6fed2d90c255140b4862eb81ade5a933d45e
+S -- main.nomi 61 --
+S pub fn f() -> String
+S     name = "Ada"
+S     "Hello, $name"
+S end
+S
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     name = "Ada"
+T   |     ^^^^
+T   = help: `$name` in a string is text and reads nothing: Nomi interpolates with `${name}`
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestDollarWarning_UnreadBindingSaysTheStringIsText@dd19e26e
+A check main.nomi
+E 1
+N 0
+H 9f22a08c6e17463a190c98b711bf3d4ea21f27aa177bdf306197a38bca008551
+S -- main.nomi 54 --
+S pub fn f() -> String
+S     name = "Ada"
+S     "Hello"
+S end
+S
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     name = "Ada"
+T   |     ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

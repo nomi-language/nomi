@@ -1,0 +1,252 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestEffectLead_NoneInTheProjectsOwnFile@bac0d337
+A run main.nomi
+E 1
+N 0
+H bb3974fe4932118a0f935631163648ea9f18f250894c868189470bc652c8254b
+S -- main.nomi 90 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S fn main()
+S     io.print(fs.read_text("notes.txt"))
+S end
+S
+S -- nomi.toml 85 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
+T  --> main.nomi:7:14
+T   |
+T 7 |     io.print(fs.read_text("notes.txt"))
+T   |              ^^
+T   = help: reached from `main`
+T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectLead_SeveralCalls@70f74e06
+A run app/main.nomi
+E 1
+N 0
+H 7cf91d101293ceacc3b3576e452409f8709ce817ac07c30aa70cd70433e5698d
+S -- app/main.nomi 159 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn main()
+S     io.print(rules.load("a.txt"))
+S     io.print(rules.load("b.txt"))
+S     io.print(rules.load("c.txt"))
+S end
+S
+S -- app/nomi.toml 172 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.dependencies]
+S
+S [dependencies]
+S pricing = { dir = "../pricing", effects = [] }
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 106 --
+S import std::fs
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T --- stderr ---
+T error: pricing has the effect std::fs, and its entry under [dependencies] allows it no effects
+T  --> pricing/rules.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `load`
+T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in pricing here: `main` calls `load`; and 2 more places in your code; --all-calls lists them: app/main.nomi:7:14
+T
+C TestEffectLead_TheProjectsLastStep@0344e354
+A run app/main.nomi
+E 1
+N 0
+H a15ca7c0a52e4fa667a7d26459cb3fdb5d4b1f114cee3cde37383db7669bc9c0
+S -- app/main.nomi 189 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn prices() -> String
+S     rules.load("prices.txt")
+S end
+S
+S fn report() -> String
+S     "Prices: ${prices()}"
+S end
+S
+S fn main()
+S     io.print(report())
+S end
+S
+S -- app/nomi.toml 172 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.dependencies]
+S
+S [dependencies]
+S pricing = { dir = "../pricing", effects = [] }
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 106 --
+S import std::fs
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T --- stderr ---
+T error: pricing has the effect std::fs, and its entry under [dependencies] allows it no effects
+T  --> pricing/rules.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `report`; `report` calls `prices`; `prices` calls `load`
+T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in pricing here: `prices` calls `load`: app/main.nomi:7:5
+T
+C TestEffectLead_TheProjectsLastStep@2d0a38a3
+A run app/main.nomi
+E 1
+N 0
+H 585dc3a537b4a10a7fb690da364cc0fd5d42bfaa43bf4e4cb101c9da78bd0df7
+S -- app/main.nomi 112 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn main()
+S     read = rules.load
+S     io.print(read("prices.txt"))
+S end
+S
+S -- app/nomi.toml 172 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.dependencies]
+S
+S [dependencies]
+S pricing = { dir = "../pricing", effects = [] }
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 106 --
+S import std::fs
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T --- stderr ---
+T error: pricing has the effect std::fs, and its entry under [dependencies] allows it no effects
+T  --> pricing/rules.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` uses `load` as a value, which counts whether or not it is called
+T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in pricing here: `main` uses `load` as a value, which counts whether or not it is called: app/main.nomi:7:17
+T
+C TestEffectLead_TheProjectsLastStep@ffca2172
+A run app/main.nomi
+E 1
+N 0
+H e728ec07c294e09dd299fea11098b52359c4f99b67b622be22ff2c9d4c6b62b3
+S -- app/main.nomi 96 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S end
+S
+S -- app/nomi.toml 172 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.dependencies]
+S
+S [dependencies]
+S pricing = { dir = "../pricing", effects = [] }
+S
+S -- pricing/nomi.toml 27 --
+S [package]
+S name = "pricing"
+S
+S -- pricing/rules.nomi 106 --
+S import std::fs
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T --- stderr ---
+T error: pricing has the effect std::fs, and its entry under [dependencies] allows it no effects
+T  --> pricing/rules.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `load`
+T   = help: add "std::fs" to effects of pricing under [dependencies] in nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
+T

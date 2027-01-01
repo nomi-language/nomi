@@ -1,0 +1,75 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIREmptyLiteralAtItsFixedType_Runs@31c29105
+A run entry.nomi
+E 0
+N 0
+H 076a18831cfe6cfd7f2b8b5c1a34f37663b6333b7832086570b2f8084c9b7d26
+S -- entry.nomi 1292 --
+S import std::io
+S import std::io.Captured
+S
+S fn main()
+S     g = fn x: Int ->
+S         if x > 0 then return []
+S         if x < 0 then return [x]
+S         [x, x]
+S     end
+S     io.inspect([g(1), g(-1), g(0)])
+S     fn none_list(x: Int) -> List<Int>
+S         if x > 5 then return [x]
+S         []
+S     end
+S     io.inspect(none_list(1))
+S     fn r(n: Int) -> List<Int>
+S         if n > 0 then
+S             io.inspect(r(n - 1))
+S         end
+S         []
+S     end
+S     io.inspect(r(1))
+S     ys = [1, 2, 3]
+S         |> Iter.map(fn x ->
+S             if x > 2 then break []
+S             if x > 1 then break [x]
+S             [x, x]
+S         end)
+S         |> Iter.to_list()
+S     io.inspect(ys)
+S     a = Iter.loop([1], fn acc: List<Int> ->
+S         if Iter.count(acc) > 2 then break []
+S         [1, ..acc]
+S     end)
+S     b = Iter.loop([1], fn acc: List<Int> ->
+S         if Iter.count(acc) > 2 then break acc
+S         if Iter.count(acc) == 0 then return []
+S         [1, ..acc]
+S     end)
+S     c = Iter.loop([], fn acc: List<Int> ->
+S         if Iter.count(acc) == 1 then break acc
+S         if Iter.count(acc) > 3 then [] else [2, ..acc]
+S     end)
+S     io.inspect((a, b, c))
+S     io.print((1, []) == (1, [2]))
+S     io.print((1, []) == (1, []))
+S     k: Captured<List<Int>> = Captured{value: [], output: "", errors: "", transcript: ""}
+S     io.inspect(k.value)
+S end
+S
+S
+T [[], [-1], [0, 0]]
+T []
+T []
+T []
+T [[1, 1], [2]]
+T ([], [1, 1, 1], [2])
+T False
+T True
+T []
+T

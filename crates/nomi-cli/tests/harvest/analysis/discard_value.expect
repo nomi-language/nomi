@@ -1,0 +1,1403 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 38
+declared-cases 0
+failing 0
+C TestDiscard_AnArgumentsHelpWritesALambda@1a671a0e
+A check main.nomi
+E 1
+N 0
+H bedde2cbf2ad3c9f038b1190761417b65ffa84b825d0bde9ba59073c6730b2ce
+S -- main.nomi 227 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     10 |> add(100, _)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 3 (counting the piped value)
+T   --> main.nomi:20:20
+T    |
+T 20 |     10 |> add(100, _)
+T    |                    ^
+T
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:20
+T    |
+T 20 |     10 |> add(100, _)
+T    |                    ^
+T    = help: a pipe fills the first argument; write `|> then fn x -> add(100, x)`
+T
+C TestDiscard_AnArgumentsHelpWritesALambda@1dd44922
+A check main.nomi
+E 1
+N 0
+H b4531dafa9a0b7213a202c3dc7f7b1d7e08bdba2a63b1d4a376aacd6d35a4bd3
+S -- main.nomi 228 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Int
+S     add(1, _)
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:12
+T    |
+T 20 |     add(1, _)
+T    |            ^
+T    = help: for a function of the missing arguments, write a lambda: `fn x -> add(1, x)`
+T    = help: as a hole, it stands for a value of type `Int`
+T
+T error: return type mismatch: expected (Int) -> Int, got Int
+T   --> main.nomi:20:5
+T    |
+T 20 |     add(1, _)
+T    |     ^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_AnArgumentsHelpWritesALambda@4ebe7f84
+A check main.nomi
+E 1
+N 0
+H 7af88c38e45e72f28dce87d775a74b1564425fc39ac5d53711f5bb639405bf1d
+S -- main.nomi 234 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Option<Int>
+S     Some(_)
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:10
+T    |
+T 20 |     Some(_)
+T    |          ^
+T    = help: for a function of the missing arguments, write a lambda: `fn x -> Some(x)`
+T    = help: as a hole, it stands for a value of type `T`
+T
+T error: return type mismatch: expected (Int) -> Option<Int>, got Option<_>
+T   --> main.nomi:20:5
+T    |
+T 20 |     Some(_)
+T    |     ^^^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_AnArgumentsHelpWritesALambda@9a7aa4a1
+A check main.nomi
+E 1
+N 0
+H ad6d1580d5a63f9cabe06b7a3bd22d585c4c2bcd66734c5b4303ced721fcd1da
+S -- main.nomi 225 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     10 |> add(_, _)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 3 (counting the piped value)
+T   --> main.nomi:20:18
+T    |
+T 20 |     10 |> add(_, _)
+T    |                  ^
+T
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:15
+T    |
+T 20 |     10 |> add(_, _)
+T    |               ^
+T    = help: a pipe fills the first argument; write `|> then fn x -> add(x, x)`
+T    = help: as a hole, it stands for a value of type `Int`
+T
+C TestDiscard_AnArgumentsHelpWritesALambda@fb1d8761
+A check main.nomi
+E 1
+N 0
+H 6c241861cba7d0a56e2e86c8a0fe78d4b01d724c6568029de8532e153eaaace4
+S -- main.nomi 249 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (String, Int) -> String
+S     connect(_, port: _)
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:13
+T    |
+T 20 |     connect(_, port: _)
+T    |             ^
+T    = help: for a function of the missing arguments, write a lambda: `fn a, b -> connect(a, port: b)`
+T    = help: as a hole, it stands for a value of type `String`
+T
+T error: return type mismatch: expected (String, Int) -> String, got String
+T   --> main.nomi:20:5
+T    |
+T 20 |     connect(_, port: _)
+T    |     ^^^^^^^^^^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_LegalPositionsAreAccepted@19f20ca5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 243 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(p: Point) -> Int
+S     Point{x:, y: _} = p
+S     x
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@1d6e74ac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 277 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         Some(_) -> 1
+S         None -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@1d869011
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 249 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     inc = fn x: Int -> add(1, x)
+S     inc(2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@2343ee1b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 259 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(e: E) -> Int
+S     case e
+S         .A -> 1
+S         _ -> 2
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@5ddb9d37
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 262 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(n: Int) -> Int
+S     case
+S         n > 3 -> 1
+S         _ -> 2
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@6aebeb21
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 255 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     inc = fn x: Int -> add(a: 1, b: x)
+S     inc(2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@764add0d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 271 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(m: Option<Int>) -> Int
+S     Some(_) = m else
+S         return 0
+S     end
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@793146d6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 218 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(_n: Int) -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@85a80f14
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 231 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     (a, _) = (1, 2)
+S     a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@a0e5fa2d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 270 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> List<Int>
+S     [(1, 2)] |> Iter.map(fn (_, v) -> v) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@b505cff2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 215 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     1_000
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@c1707b0b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 237 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     g = fn _: Int -> 3
+S     g(0)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@c338447f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 217 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(_: Int) -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@d90fa4d9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 277 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         [_, b, ..] -> b
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@edc9e16c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 263 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Option<Int>
+S     wrap: (Int) -> Option<Int> = Some
+S     wrap(1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@f5d89c04
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 229 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     _ = add(1, 2)
+S     3
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@f7237591
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 240 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     10 |> then fn x -> add(100, x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_LegalPositionsAreAccepted@fa6f586c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 238 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     10 |> then fn x -> add(x, x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDiscard_ReadAsAValueIsRejected@021045e3
+A check main.nomi
+E 1
+N 0
+H feb258abe40a6f8c54250313c6519f06343251792828bed689bbfdf5a11696f1
+S -- main.nomi 236 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Vector<Int>
+S     Vector[_]
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:12
+T    |
+T 20 |     Vector[_]
+T    |            ^
+T
+C TestDiscard_ReadAsAValueIsRejected@063c32bb
+A check main.nomi
+E 1
+N 0
+H 9df8ebec804c79b66593c07a77c7055c5fffd00b3132a8708fec27a9294d27b7
+S -- main.nomi 242 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Map<String, Int>
+S     {"k" => _}
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:13
+T    |
+T 20 |     {"k" => _}
+T    |             ^
+T
+T error: return type mismatch: expected (Int) -> Map<String, Int>, got Map<String, _>
+T   --> main.nomi:20:5
+T    |
+T 20 |     {"k" => _}
+T    |     ^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_ReadAsAValueIsRejected@0d74fa5e
+A check main.nomi
+E 1
+N 0
+H 48ca64e513573a3993171087ed0a50de9fdcbc4b6b54f8bd0c7918ada32b3e3b
+S -- main.nomi 260 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(e: E) -> Int
+S     case e
+S         .A -> _
+S         .B -> 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:21:15
+T    |
+T 21 |         .A -> _
+T    |               ^
+T    = help: as a hole, it stands for a value of type `Int`
+T
+C TestDiscard_ReadAsAValueIsRejected@2d6b88a1
+A check main.nomi
+E 1
+N 0
+H 4b43df6c8539d53c05a606ce39e635d161243a24e37ef212c52d231f4f770e3a
+S -- main.nomi 234 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Int
+S     fn _n: Int -> _
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:19
+T    |
+T 20 |     fn _n: Int -> _
+T    |                   ^
+T    = help: as a hole, it stands for a value of type `Int`
+T
+C TestDiscard_ReadAsAValueIsRejected@2f33d57a
+A check main.nomi
+E 1
+N 0
+H 797f00691464af1d59e55058f95a8cda093aa77e5105d04dfc032cccdcde9cfd
+S -- main.nomi 221 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     x = _
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:9
+T    |
+T 20 |     x = _
+T    |         ^
+T
+C TestDiscard_ReadAsAValueIsRejected@35b4d0c3
+A check main.nomi
+E 1
+N 0
+H 2967e668908f666323af38bf5d550b1ef07afbae3a7cfc642c266d745255e191
+S -- main.nomi 231 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(p: Point) -> Point
+S     {.._, x: 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'p' is never read
+T   --> main.nomi:19:6
+T    |
+T 19 | fn f(p: Point) -> Point
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:8
+T    |
+T 20 |     {.._, x: 1}
+T    |        ^
+T
+C TestDiscard_ReadAsAValueIsRejected@3883aa60
+A check main.nomi
+E 1
+N 0
+H cc745a4fe215291368363a6d1b4f252aa701f8ad918b33715ddb4d4c66e71747
+S -- main.nomi 228 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> String
+S     "${_}"
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:8
+T    |
+T 20 |     "${_}"
+T    |        ^
+T
+T error: return type mismatch: expected (Int) -> String, got String
+T   --> main.nomi:20:5
+T    |
+T 20 |     "${_}"
+T    |     ^^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_ReadAsAValueIsRejected@78733d2d
+A check main.nomi
+E 1
+N 0
+H 502cc2ab1b6e9a3333fba0e40f9aa2fd1fe8bd840be15f3513fbb4b8bc63c1a4
+S -- main.nomi 230 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Set<Int>
+S     Set[_]
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:9
+T    |
+T 20 |     Set[_]
+T    |         ^
+T
+C TestDiscard_ReadAsAValueIsRejected@82a5f857
+A check main.nomi
+E 1
+N 0
+H 6199cc9048268e71cea0052e5e721ac3159571bc72c5e73fd038774fef11622d
+S -- main.nomi 226 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Int
+S     (_) + 1
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:6
+T    |
+T 20 |     (_) + 1
+T    |      ^
+T
+C TestDiscard_ReadAsAValueIsRejected@8a50f351
+A check main.nomi
+E 1
+N 0
+H c5891873c9bbad4cc9f149c0d860a2842c6e62c5a06f5c16736658880adf80b9
+S -- main.nomi 230 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Int
+S     _ |> add(1)
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:5
+T    |
+T 20 |     _ |> add(1)
+T    |     ^
+T    = help: as a hole, it stands for a value of type `Int`
+T
+T error: return type mismatch: expected (Int) -> Int, got Int
+T   --> main.nomi:20:5
+T    |
+T 20 |     _ |> add(1)
+T    |     ^^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_ReadAsAValueIsRejected@a0ffcc65
+A check main.nomi
+E 1
+N 0
+H 35819a1cb5a986bff6cb69fe39080608c32233bd433f72520d0c2150f0049abd
+S -- main.nomi 222 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> List<Int>
+S     [1, _]
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:9
+T    |
+T 20 |     [1, _]
+T    |         ^
+T    = help: as a hole, it stands for a value of type `Int`
+T
+C TestDiscard_ReadAsAValueIsRejected@a3627b2b
+A check main.nomi
+E 1
+N 0
+H b380a6e63554ec59429e45bad8a60bfa927c08630585f06276a3d615d1eaff33
+S -- main.nomi 238 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Point
+S     Point{x: _, y: 0}
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:14
+T    |
+T 20 |     Point{x: _, y: 0}
+T    |              ^
+T    = help: as a hole, it stands for a value of type `Int`
+T
+T error: return type mismatch: expected (Int) -> Point, got Point
+T   --> main.nomi:20:5
+T    |
+T 20 |     Point{x: _, y: 0}
+T    |     ^^^^^^^^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_ReadAsAValueIsRejected@b4e4a2d0
+A check main.nomi
+E 1
+N 0
+H 7c1beb564b47070ff4163740c806b94fdcb7d89ef1b62745142547cb40edfae3
+S -- main.nomi 235 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f(b: Bool) -> Int
+S     if b then _ else 2
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:15
+T    |
+T 20 |     if b then _ else 2
+T    |               ^
+T    = help: as a hole, it stands for a value of type `Int`
+T
+C TestDiscard_ReadAsAValueIsRejected@bd8d7e1d
+A check main.nomi
+E 1
+N 0
+H 30f878b129d3a148fa0521f3ed3ca224b9f66d4f115c3d4ec292a4c141a25c17
+S -- main.nomi 225 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> (Int) -> Bool
+S     _ > 2
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:5
+T    |
+T 20 |     _ > 2
+T    |     ^
+T
+T error: return type mismatch: expected (Int) -> Bool, got Bool
+T   --> main.nomi:20:5
+T    |
+T 20 |     _ > 2
+T    |     ^^^^^
+T    = note: the return type is declared here: main.nomi:19:11
+T
+C TestDiscard_ReadAsAValueIsRejected@f8bef7c9
+A check main.nomi
+E 1
+N 0
+H f6ae182c20227cfbf241f2547692113d106adb2f2f06c8fd5f55e0509a61b59d
+S -- main.nomi 211 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum E
+S     A
+S     B
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn connect(host: String, port: Int = 80) -> String
+S     "${host}:${port}"
+S end
+S
+S fn f() -> Int
+S     _
+S end
+S
+S
+T --- stderr ---
+T error: `_` is a discard name, not a value
+T   --> main.nomi:20:5
+T    |
+T 20 |     _
+T    |     ^
+T    = help: as a hole, it stands for a value of type `Int`
+T

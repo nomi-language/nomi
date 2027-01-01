@@ -1,0 +1,684 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 29
+declared-cases 0
+failing 0
+C TestTypeParamBound_BoundedFormsRun@918577d6
+A run main.nomi
+E 0
+N 0
+H a91fe40821746b229bde2d6a23dcbb30a572b0f2bb5de76c64d81b03dc99e911
+S -- main.nomi 943 --
+S import std::io
+S
+S fn shown<U>(u: U) -> String where U: Display
+S     Display.to_string(u)
+S end
+S
+S fn wrap<T>(x: T) -> String where T: Display
+S     "<${x}> ${shown(x)} ${x |> shown()}"
+S end
+S
+S fn least<T>(xs: List<T>) -> List<T> where T: Comparable
+S     Iter.sort(xs)
+S end
+S
+S struct Box<T>
+S     value: T
+S
+S     fn show(b: Box<T>) -> String where T: Display
+S         "box ${b.value}"
+S     end
+S end
+S
+S impl Display for Box<T> where T: Display
+S     fn to_string(b: Box<T>) -> String
+S         "[${b.value}]"
+S     end
+S end
+S
+S interface Holder<T>
+S     fn get(h: self) -> T
+S
+S     fn told(h: self) -> String where T: Display
+S         "holds ${get(h)}"
+S     end
+S end
+S
+S impl Holder<Int> for Box<Int>
+S     fn get(b: Box<Int>) -> Int
+S         b.value
+S     end
+S end
+S
+S fn main()
+S     io.print(wrap(1))
+S     io.print("${least([3, 1, 2])}")
+S     io.print("${Box{ value: 4 }}")
+S     io.print(Box.show(Box{ value: "s" }))
+S     io.print(Holder.told(Box{ value: 5 }))
+S     io.print("${[Box{ value: 6 }]}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T <1> 1 1
+T [1, 2, 3]
+T [4]
+T box s
+T holds 5
+T [[6]]
+T
+C TestTypeParamBound_ConditionalImplNamesTheElement@11febdaf
+A run main.nomi
+E 1
+N 0
+H 0793130598be3d9f54d705c3989252afe50cebdf3f648823110cfc7f0c1a9e1c
+S -- main.nomi 159 --
+S import std::io
+S
+S type Foo Int end
+S
+S fn show<T>(value: T) -> String where T: Display
+S     Display.to_string(value)
+S end
+S
+S fn main()
+S     io.print(show([Foo(1)]))
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Foo` (required by a `where` bound)
+T   --> main.nomi:10:14
+T    |
+T 10 |     io.print(show([Foo(1)]))
+T    |              ^^^^
+T    = help: add `derive Display` to `Foo` or write an `impl Display for Foo` block
+T
+C TestTypeParamBound_DebugAndEqualityNeedNone@280ff543
+A run main.nomi
+E 0
+N 0
+H 4fecece45bd6740cbe7679d9cb94c74c1cc3b88daf531ab997d46103eb3ecaca
+S -- main.nomi 174 --
+S import std::io
+S
+S fn look<T>(x: T) -> String
+S     "${Debug.inspect(x)} ${x == x}"
+S end
+S
+S type Plain Int end
+S
+S fn main()
+S     io.print(look(Plain(3)))
+S     io.print(look([1, 2]))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T Plain(3) True
+T [1, 2] True
+T
+C TestTypeParamBound_UnboundedUseIsAnError@03b0189e
+A run main.nomi
+E 1
+N 0
+H 7dffdaa154ab31d273274d25ad4073f66e9396c1040deed3f2f39b12c47a0b5a
+S -- main.nomi 134 --
+S interface Holder<T>
+S     fn get(h: self) -> T
+S
+S     fn shown(h: self) -> String
+S         "${get(h)}"
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: this value is a `T`, and `Holder.shown` does not require Display of `T`
+T  --> main.nomi:5:12
+T   |
+T 5 |         "${get(h)}"
+T   |            ^^^
+T   = help: require it in the signature: `fn shown(h: self) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@078d0f93
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 82 --
+S fn f<T>(x: T) -> String where T: Display
+S     "<${x}>"
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@0ad9c67e
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 161 --
+S fn shown<U>(u: U) -> String where U: Display
+S     Display.to_string(u)
+S end
+S
+S fn f<T>(x: T) -> String where T: Display
+S     x |> shown()
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@1c780168
+A run main.nomi
+E 1
+N 0
+H 8433427a5ad8b8755d951312a5e2b41983615f50c1679e0138cda8501d314d07
+S -- main.nomi 144 --
+S fn shown<U>(u: U) -> String where U: Display
+S     Display.to_string(u)
+S end
+S
+S fn f<T>(x: T) -> String
+S     x |> shown()
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `x` is a `T`, and `f` does not require Display of `T`
+T  --> main.nomi:6:5
+T   |
+T 6 |     x |> shown()
+T   |     ^
+T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@1f9d7d02
+A run main.nomi
+E 1
+N 0
+H 42be74f4491d48d5d73c0a7bc91cca3b250010c1650f8b230ef19d695f3a1b5c
+S -- main.nomi 120 --
+S struct Box<T>
+S     value: T
+S
+S     fn show(b: Box<T>) -> String
+S         "[${b.value}]"
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `b.value` is a `T`, and `Box.show` does not require Display of `T`
+T  --> main.nomi:5:13
+T   |
+T 5 |         "[${b.value}]"
+T   |             ^
+T   = help: require it in the signature: `fn show(b: Box<T>) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@20903fa3
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 98 --
+S fn f<T>(xs: List<T>) -> List<T> where T: Comparable
+S     Iter.sort(xs)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@34d165f5
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 137 --
+S struct Box<T>
+S     value: T
+S
+S     fn show(b: Box<T>) -> String where T: Display
+S         "[${b.value}]"
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@3caa9f19
+A run main.nomi
+E 1
+N 0
+H c1fa3a5f726ef0ebb6b48b27873a9bfe5bd2d5d1b793c27d685fcd94a40ff4db
+S -- main.nomi 70 --
+S fn f<T>(x: T) -> Int
+S     Hashable.hash(x)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `x` is a `T`, and `f` does not require Hashable of `T`
+T  --> main.nomi:2:19
+T   |
+T 2 |     Hashable.hash(x)
+T   |                   ^
+T   = help: require it in the signature: `fn f<T>(x: T) -> Int where T: Hashable`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@4023af86
+A run main.nomi
+E 1
+N 0
+H d6662e14c321bb848312a3f9dbaffab58d72fa3ae2e23bbcfbf058fd3aaaa59b
+S -- main.nomi 81 --
+S fn f<T>(x: T) -> String
+S     x |> Display.to_string()
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `x` is a `T`, and `f` does not require Display of `T`
+T  --> main.nomi:2:5
+T   |
+T 2 |     x |> Display.to_string()
+T   |     ^
+T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@4981796a
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 170 --
+S struct Box<T>
+S     value: T
+S end
+S
+S impl Display for Box<T> where T: Display
+S     fn to_string(b: Box<T>) -> String
+S         "[${b.value}]"
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@52887932
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 151 --
+S interface Holder<T>
+S     fn get(h: self) -> T
+S
+S     fn shown(h: self) -> String where T: Display
+S         "${get(h)}"
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@5e845084
+A run main.nomi
+E 1
+N 0
+H a5457cbd48cbbda241aea847bde7188b04f76f918231447fd3661e3a89beddee
+S -- main.nomi 65 --
+S fn f<T>(x: T) -> String
+S     "<${x}>"
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `x` is a `T`, and `f` does not require Display of `T`
+T  --> main.nomi:2:9
+T   |
+T 2 |     "<${x}>"
+T   |         ^
+T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@60bbc630
+A run main.nomi
+E 1
+N 0
+H 9f4c5d78f1db09861cfa56445674cd960ec393f19a214ac7907fe4afedafb2f9
+S -- main.nomi 77 --
+S fn f<T>(x: T) -> String
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `x` is a `T`, and `f` does not require Display of `T`
+T  --> main.nomi:2:23
+T   |
+T 2 |     Display.to_string(x)
+T   |                       ^
+T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@647d1424
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 87 --
+S fn f?<T>(a: T, b: T) -> Bool where T: Comparable
+S     a < b
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@69434663
+A run main.nomi
+E 1
+N 0
+H 405cd30a1eee55f868e8ba9ff9618bb563c2c50e5fa58127b1f278914470df9a
+S -- main.nomi 67 --
+S fn f?<T>(a: T, b: T) -> Bool
+S     a < b
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `a` is a `T`, and `f?` does not require Comparable of `T`
+T  --> main.nomi:2:5
+T   |
+T 2 |     a < b
+T   |     ^
+T   = help: require it in the signature: `fn f?<T>(a: T, b: T) -> Bool where T: Comparable`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@6ec5c1e7
+A run main.nomi
+E 1
+N 0
+H 35a71fcbc5315de4bebb21987cff47112c35c740858d580b6dbe7682e4e26ae9
+S -- main.nomi 94 --
+S fn f<A, B>(a: A, b: B) -> String where A: Display
+S     "${a} ${b}"
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `b` is a `B`, and `f` does not require Display of `B`
+T  --> main.nomi:2:13
+T   |
+T 2 |     "${a} ${b}"
+T   |             ^
+T   = help: require it in the signature: `fn f<A, B>(a: A, b: B) -> String where A: Display, B: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@79c0bb3e
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 98 --
+S fn f<T>(x: T) -> String where T: Display
+S     x |> Display.to_string()
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@83bf60b2
+A run main.nomi
+E 1
+N 0
+H c18f1af7b61e671be46b760d6c5b780ef5bfdaad171e230f957b8896a40a4c7c
+S -- main.nomi 71 --
+S fn f<T>(xs: List<T>) -> String
+S     "${xs}"
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `xs` holds values of `T`, and `f` does not require Display of `T`
+T  --> main.nomi:2:8
+T   |
+T 2 |     "${xs}"
+T   |        ^^
+T   = help: require it in the signature: `fn f<T>(xs: List<T>) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@a4664f6d
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 88 --
+S fn f<T>(x: T) -> Int where T: Hashable
+S     Hashable.hash(x)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@bda4c7a1
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 88 --
+S fn f<T>(xs: List<T>) -> String where T: Display
+S     "${xs}"
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@c3ea3b73
+A run main.nomi
+E 1
+N 0
+H 477dd669b068c965ce0cfa3e057e4108c583f0cb5058324bc335e54f37bb9a72
+S -- main.nomi 153 --
+S struct Box<T>
+S     value: T
+S end
+S
+S impl Display for Box<T>
+S     fn to_string(b: Box<T>) -> String
+S         "[${b.value}]"
+S     end
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `b.value` is a `T`, and `impl Display for Box<T>` does not require Display of `T`
+T  --> main.nomi:7:13
+T   |
+T 7 |         "[${b.value}]"
+T   |             ^
+T   = help: require it on the impl block: `impl Display for Box<T> where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@cccf76d1
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 157 --
+S fn shown<U>(u: U) -> String where U: Display
+S     Display.to_string(u)
+S end
+S
+S fn f<T>(x: T) -> String where T: Display
+S     shown(x)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@d59ab8df
+A run main.nomi
+E 1
+N 0
+H 64565cbec6432beae70e38c7242db0f68d74b9cff2351309cee59bc424205bce
+S -- main.nomi 140 --
+S fn shown<U>(u: U) -> String where U: Display
+S     Display.to_string(u)
+S end
+S
+S fn f<T>(x: T) -> String
+S     shown(x)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `x` is a `T`, and `f` does not require Display of `T`
+T  --> main.nomi:6:11
+T   |
+T 6 |     shown(x)
+T   |           ^
+T   = help: require it in the signature: `fn f<T>(x: T) -> String where T: Display`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@db6e9df0
+A run main.nomi
+E 1
+N 0
+H bd054ee4c72f8a8d813161a0043eb00f6c659a02267f1f499fbc76c7bf8bc7a8
+S -- main.nomi 78 --
+S fn f<T>(xs: List<T>) -> List<T>
+S     Iter.sort(xs)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T --- stderr ---
+T error: `xs` holds values of `T`, and `f` does not require Comparable of `T`
+T  --> main.nomi:2:15
+T   |
+T 2 |     Iter.sort(xs)
+T   |               ^^
+T   = help: require it in the signature: `fn f<T>(xs: List<T>) -> List<T> where T: Comparable`
+T
+C TestTypeParamBound_UnboundedUseIsAnError@e242e003
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 106 --
+S fn f<A, B>(a: A, b: B) -> String where A: Display, B: Display
+S     "${a} ${b}"
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T
+C TestTypeParamBound_UnboundedUseIsAnError@eb5b9b91
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 94 --
+S fn f<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn main()
+S     Unit
+S end
+S
+S
+T

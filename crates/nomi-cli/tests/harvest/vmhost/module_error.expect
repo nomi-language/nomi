@@ -1,0 +1,80 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestModuleErrors_FileQualifiedErrorsLiveSideBySide@df712a52
+A run main.nomi
+E 0
+N 0
+H 116b1d7b3ba731843344d88f7120d7f49d71cd63c54e4b01d0845450262731a9
+S -- main.nomi 611 --
+S import
+S     std::io
+S     std::random.{self, Generator}
+S     std::uuid.{self, Uuid}
+S end
+S
+S fn read_id(text: String) -> Result<Uuid, uuid.Error>
+S     Uuid.parse(text)
+S end
+S
+S fn pick() -> Result<Generator<String>, random.Error>
+S     Generator.weighted([(0.0, "never")])
+S end
+S
+S fn main()
+S     case read_id("6ba7b810")
+S         Err(uuid.Error.Length{length:}) -> io.print("length ${length}")
+S         _ -> io.print("other")
+S     end
+S     case pick()
+S         Err(random.Error.ZeroWeightTotal) -> io.print("zero total")
+S         _ -> io.print("other")
+S     end
+S     io.print(read_id("6ba7b810") == Err(uuid.Error.Length{length: 8}))
+S end
+S
+S
+T length 8
+T zero total
+T True
+T
+C TestModuleErrors_TwoBareErrorImportsAreRejected@2484238f
+A run main.nomi
+E 1
+N 0
+H f0463f25511da4a5d7f010ab530b5983aab0816fcce44ded312791ad2bb5f085
+S -- main.nomi 142 --
+S import
+S     std::io
+S     std::random.Error
+S     std::uuid.Error
+S end
+S
+S fn show(e: Error) -> String
+S     "${e}"
+S end
+S
+S fn main()
+S     io.print("x")
+S end
+S
+S
+T --- stderr ---
+T error: 'Error' is already imported on line 3 from another file; two imports cannot bind one name
+T  --> main.nomi:4:15
+T   |
+T 4 |     std::uuid.Error
+T   |               ^^^^^
+T   = help: import one of them under another name, as in `Error as OtherError`
+T
+T error: imported name 'Error' is unused — remove it from the import
+T  --> main.nomi:4:15
+T   |
+T 4 |     std::uuid.Error
+T   |               ^^^^^
+T

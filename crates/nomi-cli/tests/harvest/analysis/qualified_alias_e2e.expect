@@ -1,0 +1,51 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestQualifiedAlias_AcrossModulesIsAType_E2E@88032056
+A check main.nomi
+E 1
+N 0
+H a23b2fa7c94c3fc10758b2d050ec931f50cbbe76634b91423a6a870fa068d571
+S -- listing.nomi 327 --
+S // `items.Item` is another module's typealias of a third module's struct,
+S // named through the qualifier of the file that declares the alias.
+S import qualified_alias_dep::items
+S
+S pub once all: List<items.Item> = [items.Item{n: 1}, items.Item{n: 2}]
+S
+S pub fn total(xs: List<items.Item>) -> Int
+S     Iter.sum_by(xs, fn x -> x.n)
+S end
+S
+S -- main.nomi 96 --
+S import
+S     std::io
+S     listing
+S end
+S
+S fn main()
+S     io.print("${listing.total(listing.all)}")
+S end
+S
+S -- nomi.toml 193 --
+S [package]
+S name = "qualified_alias_app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S qualified_alias_dep = { dir = "../qualified_alias_dep" }
+S qualified_alias_src = { dir = "../qualified_alias_src" }
+S
+S
+T --- stderr ---
+T error: <dir>/nomi.toml: [dependencies] qualified_alias_dep: directory ../qualified_alias_dep does not exist
+T  --> main.nomi:1:1
+T   |
+T 1 | import
+T   | ^^^^^^
+T

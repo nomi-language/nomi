@@ -1,0 +1,152 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestImplFunctionNames_DoNotDependOnWhichUseLowersFirst@0ba13f14
+A run main.nomi
+E 0
+N 0
+H 22bf46501eab2d59f20ad8cf7ad9585b16b75ea856ad391c0464f8bdf16ad7f8
+S -- main.nomi 969 --
+S import std::io
+S
+S struct Loud
+S     n: Int
+S
+S     fn twice(l: Loud) -> Int
+S         l.n * 2
+S     end
+S end
+S
+S impl Display for Loud
+S     fn to_string(l: Loud) -> String
+S         "loud ${l.n}"
+S     end
+S end
+S
+S struct Score
+S     points: Int
+S end
+S
+S impl Equatable for Score
+S     fn equal?(a: Score, b: Score) -> Bool
+S         a.points == b.points
+S     end
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S impl Display for Box<T>
+S     fn to_string(_b: Box<T>) -> String
+S         "box"
+S     end
+S end
+S
+S struct Pair
+S     a: Int
+S end
+S
+S derive Comparable for Pair
+S
+S fn main()
+S     io.print("${Loud{n: 1}}")
+S     io.inspect(Score{points: 1} == Score{points: 2})
+S     shown: Display = Box{v: 1}
+S     io.print(Display.to_string(shown))
+S     io.inspect(Pair{a: 1} < Pair{a: 2})
+S     io.print(Display.to_string(Loud{n: 1}))
+S     io.inspect(Equatable.equal?(Score{points: 1}, Score{points: 2}))
+S     io.print(Display.to_string(Box{v: 1}))
+S     io.inspect(Comparable.compare(Pair{a: 1}, Pair{a: 2}))
+S     io.inspect(Loud.twice(Loud{n: 2}))
+S end
+S
+S
+T loud 1
+T False
+T box
+T True
+T loud 1
+T False
+T box
+T Less
+T 4
+T
+C TestImplFunctionNames_DoNotDependOnWhichUseLowersFirst@efc7327a
+A run main.nomi
+E 0
+N 0
+H c330fc7552cb27869aec64f93ee5f5399f1fb58dc4fc0b59426d211ccb82b2e5
+S -- main.nomi 969 --
+S import std::io
+S
+S struct Loud
+S     n: Int
+S
+S     fn twice(l: Loud) -> Int
+S         l.n * 2
+S     end
+S end
+S
+S impl Display for Loud
+S     fn to_string(l: Loud) -> String
+S         "loud ${l.n}"
+S     end
+S end
+S
+S struct Score
+S     points: Int
+S end
+S
+S impl Equatable for Score
+S     fn equal?(a: Score, b: Score) -> Bool
+S         a.points == b.points
+S     end
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S impl Display for Box<T>
+S     fn to_string(_b: Box<T>) -> String
+S         "box"
+S     end
+S end
+S
+S struct Pair
+S     a: Int
+S end
+S
+S derive Comparable for Pair
+S
+S fn main()
+S     io.inspect(Loud.twice(Loud{n: 2}))
+S     io.print(Display.to_string(Loud{n: 1}))
+S     io.inspect(Equatable.equal?(Score{points: 1}, Score{points: 2}))
+S     io.print(Display.to_string(Box{v: 1}))
+S     io.inspect(Comparable.compare(Pair{a: 1}, Pair{a: 2}))
+S     io.print("${Loud{n: 1}}")
+S     io.inspect(Score{points: 1} == Score{points: 2})
+S     shown: Display = Box{v: 1}
+S     io.print(Display.to_string(shown))
+S     io.inspect(Pair{a: 1} < Pair{a: 2})
+S end
+S
+S
+T 4
+T loud 1
+T False
+T box
+T Less
+T loud 1
+T False
+T box
+T True
+T

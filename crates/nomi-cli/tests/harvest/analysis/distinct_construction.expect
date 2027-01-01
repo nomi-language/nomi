@@ -1,0 +1,1112 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 32
+declared-cases 0
+failing 0
+C TestDistinctCtor_AcceptedForms@330acef5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 230 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Shape = Shape.Expired
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@5cec7ebd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 230 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Pair = Pair((1, "x"))
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@9f8a37d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 227 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Tags = Tags(["a"])
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@a9849d98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 234 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Pair = (1, "x") |> Pair()
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@b67ded86
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 223 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Id = 5 |> Id()
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@c1b3e75d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 219 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Id = Id(5)
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@c254a46a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 232 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Shape = 5 |> Shape.Id()
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@e717ebcd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 226 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Expired = Expired
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@e8649ed8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 239 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Callback = Callback(fn s -> s)
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@ed262308
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 228 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Shape = Shape.Id(5)
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_AcceptedForms@fe477276
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 228 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   a: Pair = Pair(1, "x")
+S   _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@26328e05
+A check main.nomi
+E 1
+N 0
+H 5c5abd4bf3ab7c9e51237b1e02c6278005506cf856e93be4efdf0aa030b4a877
+S -- main.nomi 210 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = Id(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: Id wraps Int, so Id(...) takes one argument, an Int; got 2
+T   --> main.nomi:18:7
+T    |
+T 18 |   _ = Id(1, 2)
+T    |       ^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@281ab221
+A check main.nomi
+E 1
+N 0
+H 6fc964ff92925b276f4989c1f69e27309605a7d7a49434fa2bff6ff952b69352
+S -- main.nomi 209 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = Tags(5)
+S end
+S
+S
+T --- stderr ---
+T error: Tags wraps List<String>, so Tags(...) takes a List<String>; got Int
+T   --> main.nomi:18:12
+T    |
+T 18 |   _ = Tags(5)
+T    |            ^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@35418d4f
+A check main.nomi
+E 1
+N 0
+H 047a58a41590c3e060b5f936ff88529bbf8dbe48c6e439dc06a43c96dc378417
+S -- main.nomi 216 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = 5 |> Expired()
+S end
+S
+S
+T --- stderr ---
+T error: Expired is a zero-sized type and takes no arguments; write Expired
+T   --> main.nomi:18:12
+T    |
+T 18 |   _ = 5 |> Expired()
+T    |            ^^^^^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@421e0dcd
+A check main.nomi
+E 1
+N 0
+H 65cc863c388623e55f5dbeb900ea97798c07e8b71ec96a57e57ea35bf43c40fe
+S -- main.nomi 213 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = 1 |> Pair()
+S end
+S
+S
+T --- stderr ---
+T error: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got Int
+T   --> main.nomi:18:7
+T    |
+T 18 |   _ = 1 |> Pair()
+T    |       ^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@44b43562
+A check main.nomi
+E 1
+N 0
+H 031e64f75e034eeeb46d30ed0f04c4de4fbbbffcb4c12b169a903d68a0004c89
+S -- main.nomi 209 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = Id("x")
+S end
+S
+S
+T --- stderr ---
+T error: Id wraps Int, so Id(...) takes an Int; got String
+T   --> main.nomi:18:10
+T    |
+T 18 |   _ = Id("x")
+T    |          ^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@c8dacba4
+A check main.nomi
+E 1
+N 0
+H 3135b93009b4189cc5f902607bbd82214964be2818f594b1a75fcc245b7c44d9
+S -- main.nomi 216 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = 1 |> Pair("x")
+S end
+S
+S
+T --- stderr ---
+T error: Pair takes the piped value as its only argument, got 1 more
+T   --> main.nomi:18:12
+T    |
+T 18 |   _ = 1 |> Pair("x")
+T    |            ^^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@e1164283
+A check main.nomi
+E 1
+N 0
+H a7c1bca49c29ae8071f574506979b95053c03486ecef0cfa1e1db0fad6d057da
+S -- main.nomi 211 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = Expired()
+S end
+S
+S
+T --- stderr ---
+T error: Expired is a zero-sized type and takes no arguments; write Expired
+T   --> main.nomi:18:7
+T    |
+T 18 |   _ = Expired()
+T    |       ^^^^^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@e13a38de
+A check main.nomi
+E 1
+N 0
+H 862b832999dd1d106b336d9dd028ad3ad245adf5a992b50821c36c76d7079195
+S -- main.nomi 213 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = "x" |> Id()
+S end
+S
+S
+T --- stderr ---
+T error: Id wraps Int, so Id(...) takes an Int; got String
+T   --> main.nomi:18:7
+T    |
+T 18 |   _ = "x" |> Id()
+T    |       ^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@ed3b005f
+A check main.nomi
+E 1
+N 0
+H 6354a054492722bff9dd69af338b60e9015c4bc7971a14657b6a680f1e5c8408
+S -- main.nomi 220 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = ("x", 1) |> Pair()
+S end
+S
+S
+T --- stderr ---
+T error: Pair wraps (Int, String), so Pair(...) takes a (Int, String); got (String, Int)
+T   --> main.nomi:18:7
+T    |
+T 18 |   _ = ("x", 1) |> Pair()
+T    |       ^^^^^^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@ee76bbd1
+A check main.nomi
+E 1
+N 0
+H f65393e039b45c8f14d402329faec8622902e1ddaaf879a078bd9af6818b679c
+S -- main.nomi 219 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = "x" |> Shape.Id()
+S end
+S
+S
+T --- stderr ---
+T error: Shape.Id builds an Id, which wraps Int, so Shape.Id(...) takes an Int; got String
+T   --> main.nomi:18:7
+T    |
+T 18 |   _ = "x" |> Shape.Id()
+T    |       ^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@f45c7be9
+A check main.nomi
+E 1
+N 0
+H d4f4998057a7a617f768cbf27194179bd8898414a22cb21da456e2541ea92fcf
+S -- main.nomi 217 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = Shape.Expired()
+S end
+S
+S
+T --- stderr ---
+T error: Shape.Expired is a zero-sized variant and takes no arguments; write Shape.Expired
+T   --> main.nomi:18:13
+T    |
+T 18 |   _ = Shape.Expired()
+T    |             ^^^^^^^
+T
+C TestDistinctCtor_RejectionsNameTheMistakeAndTheForm@f6051b8c
+A check main.nomi
+E 1
+N 0
+H c2df75cb778be638f61842ad004c48f6551fcf9c6b58014e67e73f594d36cc7c
+S -- main.nomi 215 --
+S type Id Int end
+S
+S type Expired end
+S
+S type Pair (Int, String) end
+S
+S type Callback (String) -> String end
+S
+S type Tags List<String> end
+S
+S enum Shape
+S   embeds Id
+S   embeds Expired
+S   Dot
+S end
+S
+S fn main()
+S   _ = Shape.Id("x")
+S end
+S
+S
+T --- stderr ---
+T error: Shape.Id builds an Id, which wraps Int, so Shape.Id(...) takes an Int; got String
+T   --> main.nomi:18:16
+T    |
+T 18 |   _ = Shape.Id("x")
+T    |                ^^^
+T
+C TestStructVariantValue_IsRejected@1df94a41
+A check main.nomi
+E 1
+N 0
+H 3620731007270bb79729b817fecf6168f41a3d7980bed0d570607131955e81f6
+S -- main.nomi 368 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   f = build(Shape.Rect)
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: Shape.Rect is a struct-shaped variant and is not a function value; build it with Shape.Rect{...} or Shape.Rect({...}), inside a lambda where a function is needed
+T   --> main.nomi:27:19
+T    |
+T 27 |   f = build(Shape.Rect)
+T    |                   ^^^^
+T
+C TestStructVariantValue_IsRejected@47c46c9a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 379 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   s = Shape.Rect({w: 1.0, h: 2.0})
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructVariantValue_IsRejected@713de564
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 369 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   s = apply_id(Shape.Id)
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructVariantValue_IsRejected@8b2111e6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 377 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   s = Shape.Rect{w: 1.0, h: 2.0}
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructVariantValue_IsRejected@95836f8c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 378 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   s = Shape.Circle({radius: 1.0})
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructVariantValue_IsRejected@aa106773
+A check main.nomi
+E 1
+N 0
+H 3a6d55811a4af763cc2f98cc1e1b15ab1404a25bd68eb740dd6f5c17ba09ea23
+S -- main.nomi 363 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   f = Shape.Circle
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: Shape.Circle is a struct-shaped variant and is not a function value; build it with Shape.Circle{...} or Shape.Circle({...}), inside a lambda where a function is needed
+T   --> main.nomi:27:13
+T    |
+T 27 |   f = Shape.Circle
+T    |             ^^^^^^
+T
+C TestStructVariantValue_IsRejected@d20f71e6
+A check main.nomi
+E 1
+N 0
+H fd52d417ad7b307fd171c7c6ee2b7850b71eddb6dd41a4b303bd004a8d58074a
+S -- main.nomi 361 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   f = Shape.Rect
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: Shape.Rect is a struct-shaped variant and is not a function value; build it with Shape.Rect{...} or Shape.Rect({...}), inside a lambda where a function is needed
+T   --> main.nomi:27:13
+T    |
+T 27 |   f = Shape.Rect
+T    |             ^^^^
+T
+C TestStructVariantValue_IsRejected@ed988f59
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 383 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   s = {w: 1.0, h: 2.0} |> Shape.Rect()
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructVariantValue_IsRejected@f2473955
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 367 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Id
+S   Rect {w: Float, h: Float}
+S   Dot Float
+S end
+S
+S fn apply(f: (Float) -> Shape) -> Shape
+S   f(1.0)
+S end
+S
+S fn apply_id(f: (Int) -> Shape) -> Shape
+S   f(1)
+S end
+S
+S fn build(f: ({w: Float, h: Float}) -> Shape) -> Shape
+S   f({w: 1.0, h: 2.0})
+S end
+S
+S fn main()
+S   s = apply(Shape.Dot)
+S   _ = s
+S end
+S
+S
+T ok main.nomi
+T

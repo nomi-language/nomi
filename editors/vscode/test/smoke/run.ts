@@ -14,9 +14,9 @@ const repo = path.resolve(extensionRoot, "../..");
 
 async function main(): Promise<void> {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "nomi-vscode-smoke-"));
-  const manifest = path.join(repo, "rust", "Cargo.toml");
+  const manifest = path.join(repo, "Cargo.toml");
   execFileSync("cargo", ["build", "--release", "--manifest-path", manifest, "-p", "nomi-cli"], { stdio: "inherit" });
-  const nomi = path.join(repo, "rust", "target", "release", "nomi-rs");
+  const nomi = path.join(repo, "target", "release", "nomi-rs");
 
   const workspace = path.join(scratch, "workspace");
   fs.mkdirSync(path.join(workspace, ".vscode"), { recursive: true });

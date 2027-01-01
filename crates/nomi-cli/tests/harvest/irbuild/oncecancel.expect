@@ -1,0 +1,147 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestOnceCancellation_RunsOnTheVM@066f9b7a
+A run main.nomi
+E 0
+N 0
+H 076b62ea632216062a8d95c81cdcf841ad60c2b620d60aeab581dbd6468456d7
+S -- main.nomi 325 --
+S import
+S   std::duration.Duration
+S   std::tasks.Task
+S   std::timer
+S end
+S
+S once slow: Int = begin
+S   timer.sleep(Duration.minutes(5))
+S   1
+S end
+S
+S fn main()
+S   outcome = concurrent scope
+S     t = Task.spawn(scope, fn -> slow)
+S     timer.sleep(Duration.milliseconds(20))
+S     Task.cancel(t)
+S     Task.outcome(t)
+S   end
+S   dbg outcome
+S   Unit
+S end
+S
+S
+T dbg line 19: outcome = Canceled
+T
+C TestOnceCancellation_RunsOnTheVM@c24de662
+A run main.nomi
+E 0
+N 0
+H 8947ef13e5fee9c3dc9ea74da7abb105fd84cc67228afa09bc9a515602ed005a
+S -- main.nomi 869 --
+S import
+S   std::actors.Actor
+S   std::duration.Duration
+S   std::io
+S   std::tasks.Task
+S   std::timer
+S end
+S
+S struct App
+S   started: Actor<Bool>
+S   gate: Actor<Bool>
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{started: Actor.new(Startup.scope(startup), False), gate: Actor.new(Startup.scope(startup), False)})
+S end
+S
+S fn wait_for(flag: Actor<Bool>) -> Unit
+S   Iter.loop(Unit, fn _ ->
+S     if Actor.get(flag, fn open -> open) == Ok(True) then break Unit
+S     timer.sleep(Duration.milliseconds(1))
+S   end
+S   )
+S end
+S
+S once slow: Int = begin
+S   io.print("forcing")
+S   _ = Actor.update(App.started, fn _ -> True)
+S   wait_for(App.gate)
+S   1
+S end
+S
+S fn main()
+S   outcome = concurrent scope
+S     t = Task.spawn(scope, fn -> slow)
+S     wait_for(App.started)
+S     Task.cancel(t)
+S     Task.outcome(t)
+S   end
+S   dbg outcome
+S   _ = Actor.update(App.gate, fn _ -> True)
+S   dbg slow
+S   dbg slow
+S   Unit
+S end
+S
+S
+T forcing
+T dbg line 40: outcome = Canceled
+T forcing
+T dbg line 42: slow = 1
+T dbg line 43: slow = 1
+T
+C TestOnceCancellation_RunsOnTheVM@d76c74da
+A run main.nomi
+E 0
+N 0
+H 17dbd36cae0a628a985e64daab04e8c0589b2b806ef8dedb900aad3ea32c10d6
+S -- main.nomi 75 --
+S struct P
+S   x: Int
+S end
+S
+S once p: P = P{x: 1}
+S
+S fn main()
+S   dbg p.x
+S   Unit
+S end
+S
+S
+T dbg line 8: p.x = 1
+T
+C TestOnceCancellation_RunsOnTheVM@f42a4b39
+A run main.nomi
+E 0
+N 0
+H 8cda274292eede3c6f07b4d5efb5f792881017edd1b2cbc1e87fc82458433d17
+S -- main.nomi 259 --
+S import
+S   std::duration.Duration
+S   std::io
+S   std::tasks.Task
+S   std::timer
+S end
+S
+S once slow: Int = begin
+S   timer.sleep(Duration.minutes(5))
+S   1
+S end
+S
+S fn main()
+S   io.print("entered")
+S   r = Task.with_timeout(Duration.milliseconds(50), fn -> slow)
+S   dbg r
+S   Unit
+S end
+S
+S
+T entered
+T dbg line 16: r = Err(TimedOut)
+T

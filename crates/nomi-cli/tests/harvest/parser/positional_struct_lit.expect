@@ -1,0 +1,69 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestPositionalStructLit_ParseErrors@0e567ca1
+A check main.nomi
+E 1
+N 0
+H 70a875c01ee3f47785d69a458b1e97a2045888f8cb2e950d67b64e6a3f2d1f56
+S -- main.nomi 8 --
+S Point{=}
+S
+T --- stderr ---
+T error: expected field name in struct literal
+T  --> main.nomi:1:7
+T   |
+T 1 | Point{=}
+T   |       ^
+T
+C TestPositionalStructLit_ParseErrors@97d0f70f
+A check main.nomi
+E 1
+N 0
+H 7e8c56a3c26812338512fc7bc24894f87054039f370ff9f7730405e74e26ec3d
+S -- main.nomi 14 --
+S Point{a.b c.d}
+S
+T --- stderr ---
+T error: expected `,` or `}` after the value
+T  --> main.nomi:1:11
+T   |
+T 1 | Point{a.b c.d}
+T   |           ^
+T
+C TestPositionalStructLit_ParseErrors@9cf9880d
+A check main.nomi
+E 1
+N 0
+H 03555b8199a05ac63b23ba271bef3efa5a62e2aa5131709430ff04031bd08aeb
+S -- main.nomi 12 --
+S Point{x = 1}
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:1:9
+T   |
+T 1 | Point{x = 1}
+T   |         ^
+T
+C TestPositionalStructLit_ParseErrors@c368bb0d
+A check main.nomi
+E 1
+N 0
+H 3af2d23b588e3bd7b98cee7374e14b3679e13986968afce9536fc260857d43f6
+S -- main.nomi 6 --
+S {1, 2}
+S
+T --- stderr ---
+T error: a `{` opens a struct, whose fields are `name: value`, or a map, whose entries are `key => value`: a tuple is `(a, b)`, and a set is `[a, b]` where one is expected, else `Set[a, b]`
+T  --> main.nomi:1:1
+T   |
+T 1 | {1, 2}
+T   | ^
+T   = help: a list is `[a, b]`
+T

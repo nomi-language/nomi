@@ -1,0 +1,107 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 6
+failing 2
+C TestAssertExit_TheCheckerHasTwoSpellingsForOneTestBoundary@f0ed5153
+A test --all --timeout 0 main.nomi
+E 0
+N 2
+H 7213613c0b10eef1afce8f5e7e708cce92c6554bc4ebdafaecbda8bc769ac625
+S -- main.nomi 119 --
+S //! assert doubled(3) == 6
+S //
+S fn doubled(n: Int) -> Int
+S   n * 2
+S end
+S
+S test "a declaration"
+S   assert doubled(4) == 8
+S end
+S
+S
+T ok main.nomi :: doubled //! test line 1
+T ok main.nomi :: a declaration
+T test result: ok. 2 passed, 0 failed
+T
+C TestAssertionSubjectSetsAgreeWithTheChecker@481ee9ec
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 9e190a5d06f2072f6e41e39af9b50e36f98e22e0508345fff1a2c8cd0a19371e
+S -- main.nomi 57 --
+S test "t"
+S   x: Result<Int, String> = Ok(1)
+S   assert x
+S end
+S
+S
+T ok main.nomi :: t
+T test result: ok. 1 passed, 0 failed
+T
+C TestAssertionSubjectSetsAgreeWithTheChecker@5ec7cbcf
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 9e190a5d06f2072f6e41e39af9b50e36f98e22e0508345fff1a2c8cd0a19371e
+S -- main.nomi 51 --
+S test "t"
+S   x: Option<Int> = Some(1)
+S   assert x
+S end
+S
+S
+T ok main.nomi :: t
+T test result: ok. 1 passed, 0 failed
+T
+C TestAssertionSubjectSetsAgreeWithTheChecker@b8cc8297
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H 393ef7343941df9933e0802dd9f96c0100ceb06f68edb2978e1c9d98e6ceefa5
+S -- main.nomi 98 --
+S import
+S   std::tasks.Outcome
+S end
+S
+S test "t"
+S   x: Outcome<Int> = Outcome.Completed(1)
+S   assert x
+S end
+S
+S
+T FAIL main.nomi
+T error: `assert` expects Bool, Result, Option, or Assertable, got Outcome<Int>
+T  --> main.nomi:7:3
+T   |
+T 7 |   assert x
+T   |   ^^^^^^
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestAssertionSubjectSetsAgreeWithTheChecker@eed3383b
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H 3d50cf1776db9c2def3b5571e513eb34fefda4be1520f5a63e36fbe88af2e10a
+S -- main.nomi 102 --
+S import
+S   std::literals.Fragment
+S end
+S
+S test "t"
+S   x: Fragment<Int> = Fragment.Dynamic(1)
+S   assert x
+S end
+S
+S
+T FAIL main.nomi
+T error: `assert` expects Bool, Result, Option, or Assertable, got Fragment<Int>
+T  --> main.nomi:7:3
+T   |
+T 7 |   assert x
+T   |   ^^^^^^
+T test result: FAILED. 0 passed, 1 failed
+T

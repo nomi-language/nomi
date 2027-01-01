@@ -1,0 +1,561 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@0712fd6d
+A check main.nomi
+E 1
+N 0
+H 523a9b550f171a8b38ef81794b7a0036ff29601928693d62a8f1b2fa0bfb6110
+S -- main.nomi 105 --
+S fn main()
+S   s = "${begin
+S     fn bad() -> Int
+S       "nope"
+S     end
+S     bad()
+S   end}"
+S   assert s == "1"
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert s == "1"
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert s == "1"
+T   |   ^^^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@23d979fd
+A check main.nomi
+E 1
+N 0
+H 3c281067890a019ec15d5e90466888bcd387af27d2011dc79c8387f1ff8c2302
+S -- main.nomi 110 --
+S fn main()
+S   xs = [begin
+S     fn bad() -> Int
+S       "nope"
+S     end
+S     bad()
+S   end, 2]
+S   assert xs == [1, 2]
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert xs == [1, 2]
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert xs == [1, 2]
+T   |   ^^^^^^^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@31aa30c0
+A check main.nomi
+E 1
+N 0
+H d62a956b1622a1df559a07148096b733d3ced0caa3bbb02d71d0bd3ed438bbb4
+S -- main.nomi 121 --
+S struct P
+S   x: Int
+S end
+S
+S fn main()
+S   n = begin
+S     fn bad() -> P
+S       "nope"
+S     end
+S     bad()
+S   end.x
+S   assert n == 1
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected P, got String
+T  --> main.nomi:8:7
+T   |
+T 8 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:7:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:12:3
+T    |
+T 12 |   assert n == 1
+T    |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T   --> main.nomi:12:3
+T    |
+T 12 |   assert n == 1
+T    |   ^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@5d3c4a2e
+A check main.nomi
+E 1
+N 0
+H 23c10eaa4938f2a19add57835a0401c912ec42d29dc5bbcfdad99b7cc084c0ae
+S -- main.nomi 125 --
+S fn main()
+S   fs = [fn k: Int ->
+S     fn bad() -> Int
+S       "nope"
+S     end
+S     bad() + k
+S   end]
+S   assert Iter.count(fs) == 1
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert Iter.count(fs) == 1
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert Iter.count(fs) == 1
+T   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@65cd6162
+A check main.nomi
+E 1
+N 0
+H 1f2626ec74c86432de7d6bda87cd97db356325f4750b2cfd04e09fee21eb79ac
+S -- main.nomi 124 --
+S fn main()
+S   n = begin
+S     fn bad() -> List<Int>
+S       "nope"
+S     end
+S     bad()
+S   end
+S     |> Iter.count()
+S   assert n == 2
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected List<Int>, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:9:3
+T   |
+T 9 |   assert n == 2
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:9:3
+T   |
+T 9 |   assert n == 2
+T   |   ^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@80c0f5ab
+A check main.nomi
+E 1
+N 0
+H eb9d627d97d9d6d4240157628624ead02b1a7ff58755aae1c05b60e546fc9fe4
+S -- main.nomi 129 --
+S struct P
+S   x: Int
+S end
+S
+S fn main()
+S   p = P{x: begin
+S     fn bad() -> Int
+S       "nope"
+S     end
+S     bad()
+S   end}
+S   assert p.x == 1
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:8:7
+T   |
+T 8 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:7:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:12:3
+T    |
+T 12 |   assert p.x == 1
+T    |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T   --> main.nomi:12:3
+T    |
+T 12 |   assert p.x == 1
+T    |   ^^^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@a5b92232
+A check main.nomi
+E 1
+N 0
+H 4918ec741ac080241dfb88a1cc906f6425b52fbfcf2a650123d748cd8a4cb5d3
+S -- main.nomi 102 --
+S fn main()
+S   n = 1 + begin
+S     fn bad() -> Int
+S       "nope"
+S     end
+S     bad()
+S   end
+S   assert n == 2
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert n == 2
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert n == 2
+T   |   ^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@a8bd43d0
+A check main.nomi
+E 1
+N 0
+H d336742dc5c8030136e317e246b02d17007e9ad8069bf837fae1d100c9b6863a
+S -- main.nomi 108 --
+S fn main()
+S   v = (begin
+S     fn bad() -> Int
+S       "nope"
+S     end
+S     bad()
+S   end, 2)
+S   assert v == (1, 2)
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert v == (1, 2)
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:8:3
+T   |
+T 8 |   assert v == (1, 2)
+T   |   ^^^^^^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@d2d78237
+A check main.nomi
+E 1
+N 0
+H fe52a9f74ed432a072fc9b5c946c7267a7cc50e04aaea8799431c68974420f63
+S -- main.nomi 160 --
+S fn main()
+S   xs = [begin
+S     fn bad() -> Option<Int>
+S       "nope"
+S     end
+S     case bad()
+S       Some(v) -> v
+S       None -> 0
+S     end
+S   end]
+S   assert xs == [1]
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Option<Int>, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T   --> main.nomi:11:3
+T    |
+T 11 |   assert xs == [1]
+T    |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T   --> main.nomi:11:3
+T    |
+T 11 |   assert xs == [1]
+T    |   ^^^^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInEveryExpressionPosition@d57c28da
+A check main.nomi
+E 1
+N 0
+H 20a52b234a01d22b559e403ee62271b54195c97d8ab1043268b5942ca65657cb
+S -- main.nomi 128 --
+S fn main()
+S   n = 1
+S     |> then fn k ->
+S       fn bad() -> Int
+S         "nope"
+S       end
+S       bad() + k
+S     end
+S   assert n == 2
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:5:9
+T   |
+T 5 |         "nope"
+T   |         ^^^^^^
+T   = note: the return type is declared here: main.nomi:4:19
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:9:3
+T   |
+T 9 |   assert n == 2
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:9:3
+T   |
+T 9 |   assert n == 2
+T   |   ^^^^^^^^^^^^^
+T
+C TestNestedFunc_BodyIsCheckedInsideAFunction@ad975ec4
+A check main.nomi
+E 1
+N 0
+H d479ec02882ecb4df5e05631c95ac34a805b5d77375f602fdd0e9f3c90f41dc3
+S -- main.nomi 61 --
+S fn main()
+S   fn bad() -> Int
+S     "nope"
+S   end
+S
+S   _ = bad()
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:3:5
+T   |
+T 3 |     "nope"
+T   |     ^^^^^^
+T   = note: the return type is declared here: main.nomi:2:15
+T
+C TestNestedFunc_BodyIsCheckedInsideAGroupedTestBody@76486d25
+A check main.nomi
+E 1
+N 0
+H 882c50f4a2102f6ce62ecb7618a3e20db7de4865e908575427e0a85560f1507d
+S -- main.nomi 98 --
+S group "group"
+S   test "t"
+S     fn bad() -> Int
+S       "nope"
+S     end
+S
+S     assert bad() == 1
+S   end
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:4:7
+T   |
+T 4 |       "nope"
+T   |       ^^^^^^
+T   = note: the return type is declared here: main.nomi:3:17
+T
+C TestNestedFunc_BodyIsCheckedInsideATestBody@fec6edf9
+A check main.nomi
+E 1
+N 0
+H d479ec02882ecb4df5e05631c95ac34a805b5d77375f602fdd0e9f3c90f41dc3
+S -- main.nomi 68 --
+S test "t"
+S   fn bad() -> Int
+S     "nope"
+S   end
+S
+S   assert bad() == 1
+S end
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got String
+T  --> main.nomi:3:5
+T   |
+T 3 |     "nope"
+T   |     ^^^^^^
+T   = note: the return type is declared here: main.nomi:2:15
+T
+C TestNestedFunc_ExternIsRejectedInEveryExpressionPosition@c06dfd12
+A check main.nomi
+E 1
+N 0
+H dba08918cc140302a0ebce8dcc3b0e50be30b39a744c1166b25bfe2856b04810
+S -- main.nomi 88 --
+S fn main()
+S   xs = [begin
+S     host fn now() -> Int
+S     now()
+S   end]
+S   assert xs == [1]
+S end
+S
+T --- stderr ---
+T error: a `host` declaration must be at the top level
+T  --> main.nomi:3:13
+T   |
+T 3 |     host fn now() -> Int
+T   |             ^^^
+T
+T error: undefined variable 'now'
+T  --> main.nomi:4:5
+T   |
+T 4 |     now()
+T   |     ^^^
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:6:3
+T   |
+T 6 |   assert xs == [1]
+T   |   ^^^^^^
+T
+T error: return type mismatch: expected Unit, got Bool
+T  --> main.nomi:6:3
+T   |
+T 6 |   assert xs == [1]
+T   |   ^^^^^^^^^^^^^^^^
+T
+C TestNestedFunc_IsNotCheckedAgainstAModuleSignatureOfTheSameName@2d178ffe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S fn helper() -> String
+S   "module"
+S end
+S
+S fn main()
+S   fn helper() -> Int
+S     101
+S   end
+S
+S   _ = helper()
+S   _ = 1
+S end
+S
+T ok main.nomi
+T
+C TestNestedFunc_SignaturesAreKeyedByPositionNotName@fae29ede
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 168 --
+S fn mk() -> Float
+S   1.5
+S end
+S
+S test "first"
+S   fn mk() -> Int
+S     1
+S   end
+S
+S   assert mk() == 1
+S end
+S
+S test "second"
+S   fn mk() -> String
+S     "s"
+S   end
+S
+S   assert mk() == "s"
+S end
+S
+T ok main.nomi
+T
+C TestNestedFunc_TwoTestBodiesDeclaringTheSameNameDoNotUnify@8bddacfb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 140 --
+S test "first"
+S   fn mk() -> Int
+S     1
+S   end
+S
+S   assert mk() == 1
+S end
+S
+S test "second"
+S   fn mk() -> String
+S     "s"
+S   end
+S
+S   assert mk() == "s"
+S end
+S
+T ok main.nomi
+T

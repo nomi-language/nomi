@@ -1,0 +1,189 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestImportFileSegments@1bb79430
+A check main.nomi
+E 1
+N 0
+H 8a3d51be8733dfa0115c80c77966e43f2a4656fd70168de91e28d0c53573626f
+S -- main.nomi 42 --
+S import std.a000000.A0000000000000000000000
+S
+T --- stderr ---
+T error: no module `std::a000000`: the standard library has no a000000.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std.a000000.A0000000000000000000000
+T   |        ^^^^^^^^^^^
+T
+C TestImportFileSegments@25ac88a9
+A check main.nomi
+E 1
+N 0
+H ad227176a0619de3c5eaaaf927276a7edaf89d6edb1909290b638d0a2e5684ab
+S -- main.nomi 54 --
+S fn main()
+S     begin
+S         import std.a.B
+S     end
+S end
+S
+T --- stderr ---
+T error: no module `std::a`: the standard library has no a.nomi
+T  --> main.nomi:3:16
+T   |
+T 3 |         import std.a.B
+T   |                ^^^^^
+T
+C TestImportFileSegments@3a15ffd3
+A check main.nomi
+E 1
+N 0
+H 43f039367bcbe45179cd9e5fcf5564edf10b7818004f48f75b5c773efa08ba5d
+S -- main.nomi 20 --
+S import foo.Bar.baz.Q
+S
+T --- stderr ---
+T error: no module `foo::Bar::baz`: no file baz.nomi in foo/Bar/
+T  --> main.nomi:1:8
+T   |
+T 1 | import foo.Bar.baz.Q
+T   |        ^^^^^^^^^^^
+T
+C TestImportFileSegments@57e915b9
+A check main.nomi
+E 1
+N 0
+H d712d0d6c13a79c92e374dd54a6d2ff932e97e0c4f2ad9d916c915d782b8dbc3
+S -- main.nomi 27 --
+S import std.io.{self, print}
+S
+T --- stderr ---
+T error: imported name 'print' is unused — remove it from the import
+T  --> main.nomi:1:22
+T   |
+T 1 | import std.io.{self, print}
+T   |                      ^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import std.io.{self, print}
+T   |                ^^^^
+T
+C TestImportFileSegments@61ba2d59
+A check main.nomi
+E 1
+N 0
+H fdcd76b4c64ec736d4154b6811850287a7a12242b5f91f5dd8782aab47002618
+S -- main.nomi 32 --
+S import calc: add, Shape.{Circle}
+S
+T --- stderr ---
+T error: no module `calc`: no file calc.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import calc: add, Shape.{Circle}
+T   |        ^^^^
+T
+T error: no module `calc`: no file calc.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import calc: add, Shape.{Circle}
+T   |        ^^^^
+T
+C TestImportFileSegments@7f206483
+A check main.nomi
+E 1
+N 0
+H 3bf430af8f2e9083b091811470c302ca3d13ac960c01e12390662f611d04f3e5
+S -- main.nomi 15 --
+S import a::b.C.d
+S
+T --- stderr ---
+T error: no module `a::b`: no file b.nomi in a/
+T  --> main.nomi:1:8
+T   |
+T 1 | import a::b.C.d
+T   |        ^^^^
+T
+C TestImportFileSegments@7f28a6c8
+A check main.nomi
+E 1
+N 0
+H f3fd6a5a1e9ef69406014c7466b157080027492e96af770b13ef3ffdeae4f4b2
+S -- main.nomi 35 --
+S import api.http.Header.{self, Name}
+S
+T --- stderr ---
+T error: no module `api::http`: no file http.nomi in api/
+T  --> main.nomi:1:8
+T   |
+T 1 | import api.http.Header.{self, Name}
+T   |        ^^^^^^^^
+T
+C TestImportFileSegments@8eabd1c6
+A check main.nomi
+E 1
+N 0
+H 2cc1f8307169aff4d3dc1fa850f2f0e94cfa18d009871ec74044b37296a6184e
+S -- main.nomi 43 --
+S import std::a000000.A0000000000000000000000
+S
+T --- stderr ---
+T error: no module `std::a000000`: the standard library has no a000000.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std::a000000.A0000000000000000000000
+T   |        ^^^^^^^^^^^^
+T
+C TestImportFileSegments@9674c8ff
+A check main.nomi
+E 1
+N 0
+H a81f8666df47df5eabb1d815f752970cf9d81f5e895e708d1ef7ad8a7bcd6737
+S -- main.nomi 31 --
+S import shape.Shape.Inner.Circle
+S
+T --- stderr ---
+T error: no module `shape`: no file shape.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import shape.Shape.Inner.Circle
+T   |        ^^^^^
+T
+C TestImportFileSegments@9ea7dbc8
+A check main.nomi
+E 1
+N 0
+H 88ad069526aa0fa654d3519956650d5ceb2955b8919831b21e07b3ab226935e3
+S -- main.nomi 19 --
+S import std.io.print
+S
+T --- stderr ---
+T error: imported name 'print' is unused — remove it from the import
+T  --> main.nomi:1:15
+T   |
+T 1 | import std.io.print
+T   |               ^^^^^
+T
+C TestImportFileSegments@fbd796b4
+A check main.nomi
+E 1
+N 0
+H ef222b19dabd8b56e806052cbf1c2658e72edaf4c71a9c3ebc895b25e6816f57
+S -- main.nomi 27 --
+S import shape.Shape.{Circle}
+S
+T --- stderr ---
+T error: no module `shape`: no file shape.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import shape.Shape.{Circle}
+T   |        ^^^^^
+T

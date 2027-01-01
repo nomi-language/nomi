@@ -1,0 +1,173 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestCodepointLiteralIsNotAString@f33f2012
+A check main.nomi
+E 1
+N 0
+H ffeda3a87b068103fc2b873e73c86ccc6768aaaf21c21fdb7ff7c0001b1ed8f0
+S -- main.nomi 33 --
+S fn f?() -> Bool
+S   "a" == 'a'
+S end
+S
+S
+T --- stderr ---
+T error: equality type mismatch: String vs Codepoint
+T  --> main.nomi:2:7
+T   |
+T 2 |   "a" == 'a'
+T   |       ^^
+T
+C TestCodepointLiteralIsNotAnInt@8735fd02
+A check main.nomi
+E 1
+N 0
+H c0d44cafc1ace51bc9f8c2af2ddb9e22fe7c9c6a10f42b4aaa7736f6a8e550b1
+S -- main.nomi 24 --
+S fn f() -> Int
+S   'a'
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got Codepoint
+T  --> main.nomi:2:3
+T   |
+T 2 |   'a'
+T   |   ^^^
+T   = note: the return type is declared here: main.nomi:1:11
+T
+C TestCodepointLiteralNeedsNoImport@f2a117b9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn f?() -> Bool
+S   'a' == 'b' or 'a' < 'b'
+S end
+S
+S
+T ok main.nomi
+T
+C TestCodepointLiteralPatternNeedsACodepointScrutinee@2083c705
+A check main.nomi
+E 1
+N 0
+H e3861da81816156194a70fab777172d2c5a519cf37f531386ac0b83ee82333c2
+S -- main.nomi 66 --
+S fn f(s: String) -> Int
+S   case s
+S     'a' -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern 'a' is a Codepoint, but the value is a String
+T  --> main.nomi:3:5
+T   |
+T 3 |     'a' -> 1
+T   |     ^^^
+T
+C TestCodepointLiteralPatternsCheck@4055dab9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 171 --
+S fn f(m: Option<Codepoint>, pair: (Codepoint, Int)) -> Int
+S   a = case m
+S     Some('a') -> 1
+S     _ -> 2
+S   end
+S   b = case pair
+S     ('\n', n) -> n
+S     _ -> 0
+S   end
+S   a + b
+S end
+S
+S
+T ok main.nomi
+T
+C TestCodepointLiteralPatternsNeedACatchAll@770d5f91
+A check main.nomi
+E 1
+N 0
+H a613d99721464f4df2a529ea4d099f357550c9ce0fc4a7732f7c05a3d22e412f
+S -- main.nomi 73 --
+S fn f(cp: Codepoint) -> Int
+S   case cp
+S     'a' -> 1
+S     'b' -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T  --> main.nomi:2:3
+T   |
+T 2 |   case cp
+T   |   ^^^^^^^
+T
+C TestCodepointLiteralRangeEndpointsMustAgree@582d10a2
+A check main.nomi
+E 1
+N 0
+H 8377dd92a219305ff474ea22a3670e1b20c4722863f0f2b5b70f24b1cc2ab84b
+S -- main.nomi 46 --
+S fn f() -> Int
+S   'a'..=122 |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: range endpoints must have the same type, got Codepoint and Int
+T  --> main.nomi:2:6
+T   |
+T 2 |   'a'..=122 |> Iter.count()
+T   |      ^^^
+T
+C TestCodepointLiteralRecordsItsType@fea1cad7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 41 --
+S fn f?() -> Bool
+S   x = 'q'
+S   x == 'r'
+S end
+S
+S
+T ok main.nomi
+T
+C TestCodepointLiteralTypesAsCodepoint@9167e10a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 180 --
+S fn first() -> Codepoint
+S   'a'
+S end
+S
+S fn f?(cp: Codepoint) -> Bool
+S   same = cp == ','
+S   lower = cp >= 'a' and cp <= 'z'
+S   n = 'a'..='z' |> Iter.count()
+S   same or lower or n == 26
+S end
+S
+S
+T ok main.nomi
+T

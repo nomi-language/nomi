@@ -1,0 +1,84 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestUnreachable_BareLoopResolvedBySymbol@5172b035
+A check main.nomi
+E 1
+N 0
+H 068d96b3870e3eb1b8d9aa59652e3c9e66ff7cd69a48ccff84d8658957a26014
+S -- main.nomi 273 --
+S import std::iter.Iter.{loop, loop as forever}
+S
+S fn bare()
+S   loop(fn ->
+S     _ = 1
+S   end)
+S   _ = 2
+S end
+S
+S fn aliased()
+S   _ = 0
+S   begin
+S     forever(fn ->
+S         _ = 1
+S     end)
+S   end
+S   _ = 3
+S end
+S
+S fn guarded()
+S   loop(0, fn n ->
+S     if n > 3 then break
+S     n + 1
+S   end)
+S   _ = 4
+S end
+S
+S
+T --- stderr ---
+T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T   --> main.nomi:21:3
+T    |
+T 21 |   loop(0, fn n ->
+T    |   ^^^^
+T
+T error: unreachable code after a loop that never breaks
+T  --> main.nomi:7:3
+T   |
+T 7 |   _ = 2
+T   |   ^
+T   = help: remove it, or give the loop a `break` that ends it
+T
+T error: unreachable code: the block above always loops forever
+T   --> main.nomi:17:3
+T    |
+T 17 |   _ = 3
+T    |   ^
+T    = help: remove it, or give the loop a `break` that ends it
+T
+C TestUnreachable_LocalFunctionNamedLoopIsACall@4a3fbc23
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S
+S fn loop(f: () -> Unit)
+S   f()
+S end
+S
+S fn caller()
+S   loop(fn ->
+S     _ = 1
+S   end)
+S   _ = 2
+S end
+S
+S
+T ok main.nomi
+T

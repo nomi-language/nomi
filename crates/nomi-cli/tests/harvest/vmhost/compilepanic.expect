@@ -1,0 +1,73 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 4
+failing 0
+C TestCompilePanic_IsAnInternalErrorOnEveryPath@03b9cb17
+A test --all --timeout 0 main.nomi
+E 0
+N 4
+H 81fffffc025156ddabe7521855108d7f55e3a658ab34a0e84f5a2e55fdb9c770
+S -- main.nomi 941 --
+S import std::io
+S import std::tasks.Task
+S
+S fn planted_compile_panic_target(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn direct() -> Int
+S     planted_compile_panic_target(1)
+S end
+S
+S fn through_callback() -> List<Int>
+S     [1, 2] |> Iter.map(planted_compile_panic_target) |> Iter.to_list()
+S end
+S
+S fn through_task() -> String
+S     outcome = concurrent scope
+S         t = Task.spawn(scope, fn -> planted_compile_panic_target(1))
+S         Task.outcome(t)
+S     end
+S     case outcome
+S         .Completed(_) -> "completed"
+S         .Canceled -> "canceled"
+S         .Failed(_) -> "failed"
+S     end
+S end
+S
+S fn fault(n: Int) -> Int
+S     10 / must NonZeroInt.option_from(n)
+S end
+S
+S fn main()
+S     io.print("before")
+S     io.print(direct())
+S end
+S
+S test "a direct call"
+S     assert direct() == 2
+S end
+S
+S test "a callback"
+S     assert through_callback() == [2, 3]
+S end
+S
+S test "a task observes nothing"
+S     assert through_task() == "completed"
+S end
+S
+S test "an unrelated case passes"
+S     assert 1 + 1 == 2
+S end
+S
+S
+T ok main.nomi :: a direct call
+T ok main.nomi :: a callback
+T ok main.nomi :: a task observes nothing
+T ok main.nomi :: an unrelated case passes
+T test result: ok. 4 passed, 0 failed
+T

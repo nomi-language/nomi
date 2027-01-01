@@ -1,0 +1,122 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestModuleNameIsNotAFileMember@20a2a81e
+A check main.nomi
+E 1
+N 0
+H 816fd445072e766db9ffa24baa358c6d7c834b645e477c7ad3bc6aaf6ede7b48
+S -- main.nomi 52 --
+S import std::io
+S
+S fn main()
+S   io.io.io.print("x")
+S end
+S
+S
+T --- stderr ---
+T error: file 'io' has no member 'io'
+T  --> main.nomi:4:6
+T   |
+T 4 |   io.io.io.print("x")
+T   |      ^^
+T
+C TestModuleNameIsNotAFileMember@34d6fb3c
+A check main.nomi
+E 1
+N 0
+H a3ec8ce50b3ca8b4c4077c60fe72cb1b1d27be7a496905f1c5161162d5ca4c58
+S -- main.nomi 49 --
+S import std::io
+S
+S fn main()
+S   io.io.print("x")
+S end
+S
+S
+T --- stderr ---
+T error: file 'io' has no member 'io'
+T  --> main.nomi:4:6
+T   |
+T 4 |   io.io.print("x")
+T   |      ^^
+T
+C TestModuleNameIsNotAFileMember@627318ce
+A check main.nomi
+E 1
+N 0
+H 7197ad5191a4085c3e41ae2628f3fe523f5530ddf7c99e302cd5ce9d851eebf7
+S -- main.nomi 54 --
+S import std::io
+S
+S fn main()
+S   io.print(io.io.print)
+S end
+S
+S
+T --- stderr ---
+T error: file 'io' has no member 'io'
+T  --> main.nomi:4:15
+T   |
+T 4 |   io.print(io.io.print)
+T   |               ^^
+T
+C TestModuleNameIsNotAFileMember@ea81340c
+A check main.nomi
+E 1
+N 0
+H a5b794f3c726163a95e132bf2cc45c7815137528617e5779ed860b033fd5941a
+S -- main.nomi 48 --
+S import std::io
+S
+S fn main()
+S   f = io.io.print
+S end
+S
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   f = io.io.print
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'io' has no member 'io'
+T  --> main.nomi:4:10
+T   |
+T 4 |   f = io.io.print
+T   |          ^^
+T
+C TestModuleNameIsNotAFileMember@fa9e76d0
+A check main.nomi
+E 1
+N 0
+H 10cbba37f9e37fd6e83af3422711fb0ddc558014db4d9c48d55fb0aa9911c05c
+S -- main.nomi 42 --
+S import std::io
+S
+S fn main()
+S   g = io.io
+S end
+S
+S
+T --- stderr ---
+T error: binding 'g' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   g = io.io
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'io' has no member 'io'
+T  --> main.nomi:4:10
+T   |
+T 4 |   g = io.io
+T   |          ^^
+T

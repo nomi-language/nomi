@@ -1,0 +1,1724 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 36
+declared-cases 0
+failing 0
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@1cd548ed
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 262 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   _ = eq?({a: 1}, 3)
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@2046a444
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 281 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   e: Equatable = (P{a: 1}, [1])
+S   _ = e
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@2dff1873
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 266 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   _ = hh((P{a: 1}, "x"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@494e1964
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 285 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   xs: List<Hashable> = [(1, 2), 3]
+S   _ = xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@52e98b7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 267 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   _ = eq?((1, 2), (1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@6ea84df5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 258 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   _ = hh((1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@6ed95f73
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 269 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   _ = hh({a: 1, b: (2, 3)})
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@78c49493
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 260 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   _ = show({a: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@9abcd9be
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 297 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   m: Map<Hashable, Int> = {(1, 2) => 1, 3 => 4}
+S   _ = m
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@bebac1c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 293 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   ds: List<Display> = [(1, "x"), {b: 2.5}]
+S   _ = ds
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesAdmitWhatTheirPartsImplement@e9648d19
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 262 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S   a == b
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn run() -> Unit
+S   _ = show((1, "a"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@3ae467f2
+A check main.nomi
+E 1
+N 0
+H 17b39d37d4a5098baac3281ffddcc7d51912d92444d3416c52b3ca67baa09860
+S -- main.nomi 315 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn sh(s: Shape) -> Int
+S   Shape.area(s)
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Unit
+S   xs: List<Hashable> = [(1, Q{a: 1})]
+S   _ = xs
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Hashable, got (Int, Q)
+T   --> main.nomi:26:25
+T    |
+T 26 |   xs: List<Hashable> = [(1, Q{a: 1})]
+T    |                         ^^^^^^^^^^^^
+T    = help: `(Int, Q)` is Hashable when each element is, and `Q` is not: add `derive Hashable` to `Q` or write an `impl Hashable for Q` block with `fn hash(value: Q) -> Int`
+T
+C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@67b17f85
+A check main.nomi
+E 1
+N 0
+H 9d63f090989022256ba6993a83a3c38799e251e5df139c951f984f2e371f3280
+S -- main.nomi 289 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn sh(s: Shape) -> Int
+S   Shape.area(s)
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Unit
+S   _ = show((1, inc))
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Display, got (Int, (Int) -> Int)
+T   --> main.nomi:26:12
+T    |
+T 26 |   _ = show((1, inc))
+T    |            ^^^^^^^^
+T    = help: `(Int, (Int) -> Int)` is Display when each part is, and `(Int) -> Int` is not: a function value has no `Display`
+T
+C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@9477f397
+A check main.nomi
+E 1
+N 0
+H 81c7757813116d3e4eb9cfd2dc6008d13874ddca5a31e31ba6c9b606d2301296
+S -- main.nomi 285 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn sh(s: Shape) -> Int
+S   Shape.area(s)
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Unit
+S   _ = sh((1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Shape, got (Int, Int)
+T   --> main.nomi:26:10
+T    |
+T 26 |   _ = sh((1, 2))
+T    |          ^^^^^^
+T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `Shape`
+T
+C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@a3f8a3f8
+A check main.nomi
+E 1
+N 0
+H d01d599f0313381b76cbf2517978e53b2d5e5c15196f3aaa98200332e3146ba8
+S -- main.nomi 285 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn sh(s: Shape) -> Int
+S   Shape.area(s)
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Unit
+S   _ = sh({a: 1})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Shape, got {a: Int}
+T   --> main.nomi:26:10
+T    |
+T 26 |   _ = sh({a: 1})
+T    |          ^^^^^^
+T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Shape`
+T
+C TestStructuralTypesAsInterfaceValuesRejectWhatTheyDoNotImplement@c58e546e
+A check main.nomi
+E 1
+N 0
+H f99e97143a17e173c4ee46d4dc06bee1a843cfcc70841000c42e24684e7fb74a
+S -- main.nomi 291 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S fn hh(h: Hashable) -> Int
+S   Hashable.hash(h)
+S end
+S
+S fn sh(s: Shape) -> Int
+S   Shape.area(s)
+S end
+S
+S fn show(d: Display) -> String
+S   "${d}"
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Unit
+S   _ = hh((1, Q{a: 1}))
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Hashable, got (Int, Q)
+T   --> main.nomi:26:10
+T    |
+T 26 |   _ = hh((1, Q{a: 1}))
+T    |          ^^^^^^^^^^^^
+T    = help: `(Int, Q)` is Hashable when each element is, and `Q` is not: add `derive Hashable` to `Q` or write an `impl Hashable for Q` block with `fn hash(value: Q) -> Int`
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@0f797fcf
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 307 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   h({a: 1, b: "x"})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@19afd6c4
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 301 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   h((1, "a"))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@425ec4c4
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 301 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   h([(1, 2)])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@480d1899
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 305 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   h(Some((1, 2)))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@615632b6
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 301 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   d((1, "a"))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@951d1139
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 301 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   c((1, "a"))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@9c3bc942
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 299 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   d({a: 1})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@ac158571
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 308 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   h((1, ("a", 2.0)))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@c7e2168f
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 305 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   h((P{a: 1}, 2))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@c7e3dd12
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 303 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   c([(1, "a")])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@de4a0dc0
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 307 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   e((1, [P{a: 1}]))
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundAdmitWhatTheirPartsImplement@e0241eac
+A check main.nomi
+E 0
+N 0
+H edbd0932678930ea2b00e4bc4e764db68e11f34792384541806e7bdf54eec261
+S -- main.nomi 301 --
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn c<T>(_x: T) -> Int where T: Comparable
+S   1
+S end
+S
+S fn d<T>(_x: T) -> Int where T: Display
+S   1
+S end
+S
+S fn run() -> Int
+S   e([(1, 2)])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Hashable`
+T  --> main.nomi:8:6
+T   |
+T 8 | fn h<T>(_x: T) -> Int where T: Hashable
+T   |      ^
+T   = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Equatable`
+T   --> main.nomi:12:6
+T    |
+T 12 | fn e<T>(_x: T) -> Int where T: Equatable
+T    |      ^
+T    = help: a parameter of type Equatable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Comparable`
+T   --> main.nomi:16:6
+T    |
+T 16 | fn c<T>(_x: T) -> Int where T: Comparable
+T    |      ^
+T    = help: a parameter of type Comparable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `_x`, under one bound: write `_x: Display`
+T   --> main.nomi:20:6
+T    |
+T 20 | fn d<T>(_x: T) -> Int where T: Display
+T    |      ^
+T    = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@0f710a8f
+A check main.nomi
+E 1
+N 0
+H 45f20633578049f6e403ce129d3371049de3dd737de16ba8edb12fecb16d6b60
+S -- main.nomi 334 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   total(inc)
+S end
+S
+S
+T --- stderr ---
+T error: (Int) -> Int does not implement Shape (required by `where T: Shape`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   total(inc)
+T    |   ^^^^^
+T    = help: a function value implements no interface but Debug; pass a value of a type that implements `Shape`
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@25d8f222
+A check main.nomi
+E 1
+N 0
+H 5b5f34cceda58d4529c6930386b67f60c5aeb87872c0d238ff95075d9c282d70
+S -- main.nomi 341 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   e((F{f: inc}, 2))
+S end
+S
+S
+T --- stderr ---
+T error: (F, Int) does not implement Equatable (required by `where T: Equatable`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   e((F{f: inc}, 2))
+T    |   ^
+T    = help: `(F, Int)` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@34cd4abd
+A check main.nomi
+E 1
+N 0
+H 5eea5986f1ee7edb0c7f4eda155fdbd29a173f1ef665f0d22940ac1cda58079f
+S -- main.nomi 337 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   total((1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, Int) does not implement Shape (required by `where T: Shape`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   total((1, 2))
+T    |   ^^^^^
+T    = help: no impl can be written for a tuple, which implements only Equatable, Hashable, Comparable and Display, each when every element does; declare a struct of your own that implements `Shape`
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@5a02b7ef
+A check main.nomi
+E 1
+N 0
+H 50a96a90058259cd1b0697ed789f5472b59ba0755e95396b7fceaa9d48f6a646
+S -- main.nomi 335 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   h((1, inc))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, (Int) -> Int) does not implement Hashable (required by `where T: Hashable`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   h((1, inc))
+T    |   ^
+T    = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@753a6acc
+A check main.nomi
+E 1
+N 0
+H 59c471707b1a16f57e9dbbb1d44218bffffa368fcfbf22b33d5d9f24372b2d1d
+S -- main.nomi 348 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   h((1, ("a", F{f: inc})))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, (String, F)) does not implement Hashable (required by `where T: Hashable`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   h((1, ("a", F{f: inc})))
+T    |   ^
+T    = help: `(Int, (String, F))` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@7d8e51b2
+A check main.nomi
+E 1
+N 0
+H f51175d5458fa4d256972be87a136609c2b7783072a03384f76c3d09e8be9ba3
+S -- main.nomi 341 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   h({q: F{f: inc}})
+S end
+S
+S
+T --- stderr ---
+T error: {q: F} does not implement Hashable (required by `where T: Hashable`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   h({q: F{f: inc}})
+T    |   ^
+T    = help: `{q: F}` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@e0996920
+A check main.nomi
+E 1
+N 0
+H d0f2fc2f085573a8d53f12737b1338cdea1ca219ac8d2f202d14d15082c84cdc
+S -- main.nomi 341 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   h((1, F{f: inc}))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, F) does not implement Hashable (required by `where T: Hashable`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   h((1, F{f: inc}))
+T    |   ^
+T    = help: `(Int, F)` holds `(Int) -> Int`, and a function value has no equality
+T
+C TestStructuralTypesAtABoundRejectWhatTheyDoNotImplement@f8e01795
+A check main.nomi
+E 1
+N 0
+H f6996e9172133fc6415787ee8a56030c6d2ff4cdb60f979bf5b1be4fbd880dd1
+S -- main.nomi 337 --
+S interface Shape
+S   fn area(value: self) -> Int
+S end
+S
+S struct Q
+S   a: Int
+S end
+S
+S struct F
+S   f: (Int) -> Int
+S end
+S
+S fn total<T>(x: T) -> Int where T: Shape
+S   Shape.area(x)
+S end
+S
+S fn h<T>(_x: T) -> Int where T: Hashable
+S   1
+S end
+S
+S fn e<T>(_x: T) -> Int where T: Equatable
+S   1
+S end
+S
+S fn inc(x: Int) -> Int
+S   x + 1
+S end
+S
+S fn run() -> Int
+S   total({a: 1})
+S end
+S
+S
+T --- stderr ---
+T error: {a: Int} does not implement Shape (required by `where T: Shape`)
+T   --> main.nomi:30:3
+T    |
+T 30 |   total({a: 1})
+T    |   ^^^^^
+T    = help: no impl can be written for an anonymous struct, which implements only Struct, and Equatable, Hashable, Display, ToJson and FromJson, each when every field does; declare a struct of your own that implements `Shape`
+T

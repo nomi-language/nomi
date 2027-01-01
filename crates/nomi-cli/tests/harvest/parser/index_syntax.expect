@@ -1,0 +1,401 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@04c78e91
+A check main.nomi
+E 1
+N 0
+H 90eb2eab7ef22ac83598972f5963bc6ad65dbf42b0779b015f752b0fcaef01b5
+S -- main.nomi 59 --
+S fn main()
+S   case xs
+S     [] -> 0
+S     [x, ..] -> x
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'xs'
+T  --> main.nomi:2:8
+T   |
+T 2 |   case xs
+T   |        ^^
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn main()
+T   |    ^^^^
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@16a3e058
+A check main.nomi
+E 1
+N 0
+H 3c1174c61793dd3161aef953160f36ae2b6576531efdc5902ce6a97786c8131a
+S -- main.nomi 33 --
+S fn main()
+S   [a, ..rest] = xs
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:4
+T   |
+T 2 |   [a, ..rest] = xs
+T   |    ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'rest' is never read
+T  --> main.nomi:2:9
+T   |
+T 2 |   [a, ..rest] = xs
+T   |         ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'xs'
+T  --> main.nomi:2:17
+T   |
+T 2 |   [a, ..rest] = xs
+T   |                 ^^
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@3db713a6
+A check main.nomi
+E 1
+N 0
+H 736dfb448254b3ba253cc96f9b1b93cfe0ef3e5d92a2e81d8351a57316fa980e
+S -- main.nomi 32 --
+S fn main()
+S   f(
+S     [1],
+S   )
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'f'
+T  --> main.nomi:2:3
+T   |
+T 2 |   f(
+T   |   ^
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@3f93675a
+A check main.nomi
+E 1
+N 0
+H 948a535b396153b3d98ce315b1338a361386cd69b01161ee3efaacb84e1459c4
+S -- main.nomi 33 --
+S fn main()
+S   v = Vector[1, 2]
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   v = Vector[1, 2]
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@40704f18
+A check main.nomi
+E 1
+N 0
+H 8a4cce3e5fa9d017d20f6e8228b6d4da9cc9c981a0e3af77466e4affd7786e21
+S -- main.nomi 35 --
+S fn main()
+S   p = Path["a", "b"]
+S end
+S
+S
+T --- stderr ---
+T error: binding 'p' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   p = Path["a", "b"]
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined type Path
+T  --> main.nomi:2:7
+T   |
+T 2 |   p = Path["a", "b"]
+T   |       ^^^^
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@7eb43161
+A check main.nomi
+E 1
+N 0
+H 825fc12daf5de37a444011a0e9acd1164cc21d18ec03f9d3b722429e3897594f
+S -- main.nomi 30 --
+S fn main()
+S   s = Set[1, 2]
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   s = Set[1, 2]
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@a2b6839c
+A check main.nomi
+E 1
+N 0
+H f61276bad642a9ae716cc71059dd40a124223a975d67ecf7fa657a7d404be49f
+S -- main.nomi 38 --
+S fn main()
+S   dbg List.empty<Int>()
+S end
+S
+S
+T --- stderr ---
+T error: type 'List' has no member 'empty'
+T  --> main.nomi:2:12
+T   |
+T 2 |   dbg List.empty<Int>()
+T   |            ^^^^^
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@c0b5bd3b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn main()
+S   Set[1] |> Set.size() |> dbg
+S end
+S
+S
+T ok main.nomi
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@c3036db6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 37 --
+S fn main()
+S   ys = [1, 2]
+S   dbg ys
+S end
+S
+S
+T ok main.nomi
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@dad8526b
+A check main.nomi
+E 1
+N 0
+H 6de18beaceb5f03c351407c91028ac5d18e804281cb4161f5a76ee48faf2ced3
+S -- main.nomi 37 --
+S fn main()
+S   g = fn Items[x] -> x
+S end
+S
+S
+T --- stderr ---
+T error: binding 'g' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   g = fn Items[x] -> x
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: list parameter needs a type annotation
+T  --> main.nomi:2:10
+T   |
+T 2 |   g = fn Items[x] -> x
+T   |          ^^^^^
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@f1a8aa03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 24 --
+S fn main()
+S   dbg [1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestParser_SubscriptCheckLeavesBracketFormsAlone@f73ea177
+A check main.nomi
+E 1
+N 0
+H b62c15cacd688774304741b5aba6e8236f42de279ca3261fe9f0eff7a63c9da0
+S -- main.nomi 26 --
+S fn main()
+S   f(x, [1])
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'f'
+T  --> main.nomi:2:3
+T   |
+T 2 |   f(x, [1])
+T   |   ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:2:5
+T   |
+T 2 |   f(x, [1])
+T   |     ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@056f43a0
+A check main.nomi
+E 1
+N 0
+H 348833d539e2a5c405c11ceece4d268b6fcdb547e3bd35ae9e969cb94cb7eb70
+S -- main.nomi 61 --
+S fn main()
+S   dbg some_long_module_name.some_long_field[1]
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:44
+T   |
+T 2 |   dbg some_long_module_name.some_long_field[1]
+T   |                                            ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@217f42be
+A check main.nomi
+E 1
+N 0
+H 61727f73a19ada2e9d6ed0f19a74a3e16a07f0f60e440b2ad6348ede6374a583
+S -- main.nomi 28 --
+S fn main()
+S   dbg f(x)[0]
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `f(x)[0]`: read an element with `List.get(f(x), 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:11
+T   |
+T 2 |   dbg f(x)[0]
+T   |           ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@36735e99
+A check main.nomi
+E 1
+N 0
+H 04e59406f3b51deb9db0386f01c5eb9036227e7f86ebbb2518485c0b80cbc238
+S -- main.nomi 38 --
+S fn main()
+S   dbg self.items[n - 1]
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `self.items[n - 1]`: read an element with `List.get(self.items, n - 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:17
+T   |
+T 2 |   dbg self.items[n - 1]
+T   |                 ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@5129fd6e
+A check main.nomi
+E 1
+N 0
+H 4cd57b936a3b9cb1b6aef96060adf3bed44b183e88a0386287b8f84cf911fa30
+S -- main.nomi 27 --
+S fn main()
+S   dbg m["k"]
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `m[i]`: read an element with `List.get(m, i)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:8
+T   |
+T 2 |   dbg m["k"]
+T   |        ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@56b8f16d
+A check main.nomi
+E 1
+N 0
+H 72752d6be3200663a5f63072fc697c42a8f10a41ad570e6afc3e79f527e07b2b
+S -- main.nomi 36 --
+S fn main()
+S   dbg Vector[1, 2][0]
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `Vector[1, 2][0]`: read an element with `List.get(Vector[1, 2], 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:19
+T   |
+T 2 |   dbg Vector[1, 2][0]
+T   |                   ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@874d0f80
+A check main.nomi
+E 1
+N 0
+H 563f8703f74a7cf703b7e8fc06759b58b31ef3083ac175b0c41e260a797795ab
+S -- main.nomi 26 --
+S fn main()
+S   dbg xs[1]
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:9
+T   |
+T 2 |   dbg xs[1]
+T   |         ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@c3161798
+A check main.nomi
+E 1
+N 0
+H 9a624b64d95d58299bf31e14607e70621281dbc585b7b8bd302d0205b7c309cc
+S -- main.nomi 30 --
+S fn main()
+S   y = xs[1] + 1
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:9
+T   |
+T 2 |   y = xs[1] + 1
+T   |         ^
+T
+C TestParser_SubscriptIsRefusedWithItsSpelling@de64e05f
+A check main.nomi
+E 1
+N 0
+H 4fd8ef6be64e1edb6452f394e0e0e2499cf17e42a8ce9679d7ac6803b33b6fa0
+S -- main.nomi 29 --
+S fn main()
+S   dbg f(xs[1])
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T  --> main.nomi:2:11
+T   |
+T 2 |   dbg f(xs[1])
+T   |           ^
+T

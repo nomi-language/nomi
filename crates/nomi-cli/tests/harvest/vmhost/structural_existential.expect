@@ -1,0 +1,71 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestStructuralExistentials_HashCompareAndRenderAsTheValueItself@4ef40e41
+A run main.nomi
+E 0
+N 0
+H e79a3dbf23ee1f86c94304ce69684ebe2b3ba91f5f69e03e0840670283d21128
+S -- main.nomi 1079 --
+S import std::io
+S
+S struct P
+S     a: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S
+S fn hh(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn eq?(a: Equatable, b: Equatable) -> Bool
+S     a == b
+S end
+S
+S fn show(d: Display) -> String
+S     "${d}"
+S end
+S
+S fn main()
+S     io.print(hh((1, 2)) == Hashable.hash((1, 2)))
+S     io.print(hh((1, 2)) == hh((2, 1)))
+S     io.print(hh((P{a: 1}, "x")) == Hashable.hash((P{a: 1}, "x")))
+S     io.print(hh((1, (2, 3))) == Hashable.hash((1, (2, 3))))
+S     io.print(hh({a: 1, b: 2}) == Hashable.hash({a: 1, b: 2}))
+S     io.print(eq?((1, 2), (1, 2)))
+S     io.print(eq?((1, 2), (1, 3)))
+S     io.print(eq?((1, 2), 3))
+S     io.print(eq?({a: 1}, {a: 1}))
+S     io.print(show((1, "a")))
+S     io.print(show({a: 1, b: (2.5, "z")}))
+S     xs: List<Hashable> = [(1, 2), 3]
+S     io.print(xs |> Iter.map(fn x -> Hashable.hash(x)) |> Iter.to_list() == [Hashable.hash((1, 2)), Hashable.hash(3)])
+S     ds: List<Display> = [(1, "x"), {b: 2.5}, 3]
+S     io.print(ds |> Iter.map(fn d -> "${d}") |> Iter.to_list())
+S     m: Map<Hashable, Int> = {(1, 2) => 1, 3 => 4}
+S     io.print(Map.size(m))
+S end
+S
+S
+T True
+T False
+T True
+T True
+T True
+T True
+T False
+T False
+T True
+T (1, a)
+T {a: 1, b: (2.5, z)}
+T True
+T [(1, x), {b: 2.5}, 3]
+T 2
+T

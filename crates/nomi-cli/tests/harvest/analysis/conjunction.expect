@@ -1,0 +1,382 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestConjunction_AcceptedAsValueType@c88cd3bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 818 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S struct Box
+S     item: Showable and Tagged
+S end
+S fn label(x: Showable and Tagged) -> String
+S     Showable.show(x) + Tagged.tag(x)
+S end
+S fn make(u: User) -> Showable and Tagged
+S     u
+S end
+S fn demo() -> String
+S     items: List<Showable and Tagged> = [User{name: "a"}, User{name: "b"}]
+S     b = Box{item: User{name: "c"}}
+S     _ = items
+S     label(b.item) + label(make(User{name: "d"}))
+S end
+S
+T ok main.nomi
+T
+C TestConjunction_AliasIsAValueType@98e0772d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 702 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S typealias ShowAndTag Showable and Tagged
+S struct Box
+S     field: ShowAndTag
+S end
+S fn announce(x: ShowAndTag) -> String
+S     Showable.show(x)
+S end
+S fn make(x: User) -> ShowAndTag
+S     x
+S end
+S fn demo() -> String
+S     announce(Box{field: make(User{name: "a"})}.field)
+S end
+S
+T ok main.nomi
+T
+C TestConjunction_DemandOutsideItsMembers@db4a7aa2
+A check main.nomi
+E 1
+N 0
+H 1be29668ca3e1f83af1d6a3cffa42565ee4938ec014b7b90374e3eb952547e51
+S -- main.nomi 559 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S interface Priced
+S     fn price(item: self) -> Int
+S end
+S fn demo(x: Showable and Tagged) -> Int
+S     Priced.price(x)
+S end
+S
+T --- stderr ---
+T error: `x` is a `Showable and Tagged`, and Showable and Tagged does not require Priced of its implementors
+T   --> main.nomi:33:18
+T    |
+T 33 |     Priced.price(x)
+T    |                  ^
+T    = help: take a type parameter bounded by both: `fn demo<T>(x: T) -> Int where T: Showable and Tagged and Priced`
+T
+C TestConjunction_HoldsOnlyInterfaces@452503c9
+A check main.nomi
+E 1
+N 0
+H 7ac1979570ff22467aaa9980b0cb2c35158dfe5605509477e3d8ab6fec31f29e
+S -- main.nomi 490 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn demo(_x: Showable and Int) -> Int
+S     0
+S end
+S
+T --- stderr ---
+T error: `and` joins interfaces or subtypes, and Int is neither
+T   --> main.nomi:29:26
+T    |
+T 29 | fn demo(_x: Showable and Int) -> Int
+T    |                          ^^^
+T
+C TestConjunction_MissingImplNamesTheMember@66a4c3c9
+A check main.nomi
+E 1
+N 0
+H 1f49cf5856ea2533433824d8ca8ee76d4cc8c605b0a27c54ef1669f8685811f4
+S -- main.nomi 520 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn demo() -> Int
+S     _x: Showable and Tagged = ShowOnly{name: "a"}
+S     0
+S end
+S
+T --- stderr ---
+T error: type mismatch: expected Showable and Tagged, got ShowOnly
+T   --> main.nomi:30:31
+T    |
+T 30 |     _x: Showable and Tagged = ShowOnly{name: "a"}
+T    |                               ^^^^^^^^^^^^^^^^^^^
+T    = help: ShowOnly does not implement Tagged; write an `impl Tagged for ShowOnly` block with `fn tag(value: ShowOnly) -> String`
+T
+C TestConjunction_OrderAndDuplicatesDoNotMatter@095eac00
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 578 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn take(x: Tagged and Showable) -> String
+S     Tagged.tag(x)
+S end
+S fn demo(x: Showable and Tagged and Showable) -> String
+S     take(x)
+S end
+S
+T ok main.nomi
+T
+C TestConjunction_WidensToAMemberAndNotBack@0ecfc648
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 530 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn demo(x: Showable and Tagged) -> String
+S     s: Showable = x
+S     Showable.show(s)
+S end
+S
+T ok main.nomi
+T
+C TestConjunction_WidensToAMemberAndNotBack@4275c817
+A check main.nomi
+E 1
+N 0
+H 30a0878551c43bc3f3a7b5cf5cc118c4638a772e98a80608d6fb1276dbca423e
+S -- main.nomi 527 --
+S interface Showable
+S   fn show(value: self) -> String
+S end
+S interface Tagged
+S   fn tag(value: self) -> String
+S end
+S struct User
+S   name: String
+S end
+S impl Showable for User
+S   fn show(value: User) -> String
+S       value.name
+S   end
+S end
+S impl Tagged for User
+S   fn tag(_value: User) -> String
+S       "user"
+S   end
+S end
+S struct Anon end
+S struct ShowOnly
+S     name: String
+S end
+S impl Showable for ShowOnly
+S   fn show(value: ShowOnly) -> String
+S       value.name
+S   end
+S end
+S fn demo(s: Showable) -> String
+S     x: Showable and Tagged = s
+S     Tagged.tag(x)
+S end
+S
+T --- stderr ---
+T error: type mismatch: expected Showable and Tagged, got Showable
+T   --> main.nomi:30:30
+T    |
+T 30 |     x: Showable and Tagged = s
+T    |                              ^
+T    = help: a Showable value need not implement Tagged, so it does not convert to Showable and Tagged
+T

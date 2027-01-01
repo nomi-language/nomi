@@ -1,0 +1,240 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestDroppedResult_ACallbackEndsInADbg@3ebc95d0
+A run main.nomi
+E 0
+N 0
+H 376698c31bbf6a9346987570e85725de06f2872c160cf2de4f27dd59062175bc
+S -- main.nomi 974 --
+S import std::io
+S
+S interface Runs
+S     fn run(value: self, f: (Int) -> Unit) -> Unit
+S end
+S
+S impl Runs for Int
+S     fn run(value: Int, f: (Int) -> Unit) -> Unit
+S         f(value)
+S     end
+S end
+S
+S fn plain(f: (Int) -> Unit) -> Unit
+S     f(5)
+S end
+S
+S fn show<T>(xs: List<T>) -> Unit
+S     Iter.each(xs, fn x -> dbg x)
+S end
+S
+S fn main()
+S     Iter.each([1, 2], fn n -> dbg n)
+S     Iter.each([1, 2, 3], fn n ->
+S         if n == 2 then
+S             continue
+S         end
+S         io.print("got one")
+S         dbg n
+S     end)
+S     Runs.run(4, fn n -> n |> dbg)
+S     plain(fn n -> dbg n + 1)
+S     show(["a"])
+S     Iter.loop(fn ->
+S         done = List.length([1]) == 1
+S         if done then
+S             break
+S         end
+S         dbg done
+S     end)
+S     kept = [6] |> Iter.map(fn n -> dbg n) |> Iter.to_list()
+S     io.print("${kept}")
+S     Iter.each([7, 8], fn n -> dbg half(n))
+S     plain(fn n -> half(n) |> dbg)
+S end
+S
+S fn half(n: Int) -> Result<Int, String>
+S     if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err("odd")
+S end
+S
+S
+T dbg line 22: n = 1
+T dbg line 22: n = 2
+T got one
+T dbg line 28: n = 1
+T got one
+T dbg line 28: n = 3
+T dbg line 30: n = 4
+T dbg line 31: n + 1 = 6
+T dbg line 18: x = "a"
+T dbg line 40: n = 6
+T [6]
+T dbg line 42: half(n) = Err("odd")
+T dbg line 42: half(n) = Ok(4)
+T dbg line 43: half(n) = Err("odd")
+T
+C TestDroppedResult_AGenericCallbackRunsTheFunction@ff464aa3
+A run main.nomi
+E 0
+N 0
+H 9cf5a6e7fb57378d82287bab68802e7113b798768779f2ce6a10fd958ba58ad2
+S -- main.nomi 194 --
+S import std::io
+S
+S fn five() -> Int
+S     io.print("five ran")
+S     5
+S end
+S
+S fn run3<T>(_x: T, body: () -> Unit) -> Unit
+S     body()
+S end
+S
+S fn main()
+S     run3(1, fn -> _ = five())
+S     io.print("done")
+S end
+S
+S
+T five ran
+T done
+T
+C TestDroppedResult_AProducerEndsInALoopThatNeverBreaks@2123d851
+A run main.nomi
+E 0
+N 0
+H 67358ed8fd6cd4d8aac33acaa376b58237beb891c3e984e505d3e57e43f7d320
+S -- main.nomi 439 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S fn main()
+S     firsts =
+S         concurrent scope
+S             stream = Stream.new(scope, fn emit ->
+S                 _ = Iter.loop(1, fn n ->
+S                     Emitter.emit(emit, n)
+S                     n + 1
+S                 end)
+S             end)
+S
+S             defer Stream.stop(stream)
+S             stream |> Iter.take(3) |> Iter.to_list()
+S         end
+S
+S     io.print("${firsts}")
+S end
+S
+S
+T [1, 2, 3]
+T
+C TestDroppedResult_ATypesFunctionRunsADiscardedLoop@d58e931f
+A run main.nomi
+E 0
+N 0
+H fdf3b4276f9bf493a8d258a9e4ee9c33c072dfbd0b1bb8360aad150836fc5f05
+S -- main.nomi 463 --
+S import std::io
+S
+S struct Box<T>
+S     value: T
+S
+S     fn run(seed: T, times: Int = 2, f: (T) -> Unit) -> Unit
+S         Iter.each(1..=times, fn _ -> f(seed))
+S     end
+S end
+S
+S fn main()
+S     Box.run(1, fn n ->
+S         io.print("got ${n}")
+S     end)
+S     Box.run(3, times: 1, fn n ->
+S         _ = Iter.loop(n, fn k ->
+S             io.print("at ${k}")
+S             if k > 4 then
+S                 break k
+S             else
+S                 k + 1
+S             end
+S         end)
+S     end)
+S end
+S
+S
+T got 1
+T got 1
+T at 3
+T at 4
+T at 5
+T
+C TestDroppedResult_IterEachRunsADiscardingLambda@ae7e2ae3
+A run main.nomi
+E 0
+N 0
+H cf2c7f63055d2e84af6e3f01ac1bb7fce598d20cf213fab2b56b8e8047b46ced
+S -- main.nomi 241 --
+S import std::io
+S
+S fn shout(s: String) -> String
+S     io.print(s)
+S     s
+S end
+S
+S fn main()
+S     Iter.each(["a", "b"], fn s -> _ = shout(s))
+S     f = fn s: String -> _ = shout(s)
+S     Iter.each(["c"], f)
+S     ["d"] |> Iter.each(fn s -> _ = shout(s))
+S end
+S
+S
+T a
+T b
+T c
+T d
+T
+C TestDroppedResult_TaskSpawnTakesABodyOfAnyResult@cbf04f70
+A run main.nomi
+E 0
+N 0
+H 36dd36296cbb6da882d1881ec051fce7f1e14b048ffa961b46a0500ff5d6e597
+S -- main.nomi 488 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S struct App
+S     work: ConcurrentScope
+S end
+S
+S fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{work: Startup.scope(startup)})
+S end
+S
+S fn five(who: String) -> Int
+S     io.print("five ran on ${who}")
+S     5
+S end
+S
+S fn main()
+S     concurrent scope
+S         s = Task.spawn(scope, fn -> five("a block's scope"))
+S         _ = Task.await(s)
+S     end
+S     t = Task.spawn(App.work, fn -> five("an app's scope"))
+S     _ = Task.await(t)
+S     io.print("done")
+S end
+S
+S
+T five ran on a block's scope
+T five ran on an app's scope
+T done
+T

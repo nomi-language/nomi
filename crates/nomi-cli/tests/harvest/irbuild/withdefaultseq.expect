@@ -1,0 +1,26 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRWithDefaultAtIterPayload_Runs@73275f8f
+A run entry.nomi
+E 0
+N 0
+H be68c8259a275e59bf04ba340a9b1a7c8bef1134a6a57240407e61eafeb9c60f
+S -- entry.nomi 282 --
+S import std::io
+S
+S fn main()
+S     f: (List<Bool>) -> Int = fn xs -> Iter.count(xs)
+S     io.inspect(f(Iter.filter(Result.with_default(Err("no"), [False, True]), fn x -> x) |> Iter.to_list()))
+S     io.inspect(Iter.filter(Option.with_default(None, [True]), fn x -> x) |> Iter.to_list())
+S end
+S
+S
+T 1
+T [True]
+T

@@ -1,0 +1,189 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRRetainedTry_BesideAFunctionMapFieldRuns@86f3d7c8
+A run main.nomi
+E 0
+N 0
+H c0be1033d638c703cf9964d7ff89f97f65b2dac1eb58c2dd4699bb5a51bba71d
+S -- main.nomi 300 --
+S import std::io
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S   p: List<Point>
+S   hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn get() -> Result<Int, String>
+S     Ok(42)
+S end
+S fn work() -> Result<Int, String>
+S   n = try get()
+S   io.inspect(Outer{p: [Point{x: n}]})
+S   Ok(n)
+S end
+S fn main()
+S     io.inspect(work())
+S end
+S
+S
+T Outer{p: [Point{x: 42}], hooks: {}}
+T Ok(42)
+T
+C TestIRRetainedTry_CompletePrograms@376bb212
+A run main.nomi
+E 0
+N 0
+H ad911a6097da1c4a0276255187ea223678b213e919df03ad7793c1482ec3d6c5
+S -- main.nomi 369 --
+S import std::io
+S fn get(ok: Bool) -> Result<Int, String>
+S     if ok then Ok(42) else Err("bad")
+S end
+S fn transform(ok: Bool) -> Result<String, String>
+S   n = try get(ok)
+S   io.print("success")
+S   Ok("value ${n}")
+S end
+S
+S fn show(ok: Bool) -> String
+S   case transform(ok)
+S       Ok(s) -> s
+S       Err(e) -> e
+S   end
+S end
+S fn main()
+S     io.print(show(True))
+S     io.print(show(False))
+S end
+S
+S
+T success
+T value 42
+T bad
+T
+C TestIRRetainedTry_OperandOrderAndNestedCalls@2c69bb1b
+A run main.nomi
+E 0
+N 0
+H 59494bd4ad68850bdff07e18cbf2a44899f778f1326ccd27628090bf57d899aa
+S -- main.nomi 576 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn get(ok: Bool) -> Result<Int, String>
+S   io.print("get")
+S   if ok then Ok(20) else Err("bad")
+S end
+S fn add(a: Int, b: Int, c: Int) -> Int
+S     a + b + c
+S end
+S fn inner(ok: Bool) -> Result<Int, String>
+S   Ok(add(mark(1), try get(ok), mark(3)))
+S end
+S fn outer(ok: Bool) -> Result<Int, String>
+S   n = try inner(ok)
+S   io.print("outer")
+S   Ok(n + 1)
+S end
+S fn show(ok: Bool) -> String
+S   case outer(ok)
+S       Ok(n) -> "value ${n}"
+S       Err(e) -> e
+S   end
+S end
+S fn main()
+S     io.print(show(True))
+S     io.print(show(False))
+S end
+S
+S
+T 1
+T get
+T 3
+T outer
+T value 25
+T 1
+T get
+T bad
+T
+C TestIRRetainedTry_OptionAndPipes@8c5c6f23
+A run main.nomi
+E 0
+N 0
+H bec295ac9f5126c10014aa1ad00e9a1e4803b8cc8ed5ff817e32aa670138798b
+S -- main.nomi 364 --
+S import std::io
+S fn get(ok: Bool) -> Option<Int>
+S     if ok then Some(42) else None
+S end
+S fn transform(ok: Bool) -> Option<String>
+S   n = ok
+S     |> try get()
+S   io.print("success")
+S   Some("value ${n}")
+S end
+S fn show(ok: Bool) -> String
+S   case transform(ok)
+S       Some(s) -> s
+S       None -> "empty"
+S   end
+S end
+S fn main()
+S     io.print(show(True))
+S     io.print(show(False))
+S end
+S
+S
+T success
+T value 42
+T empty
+T
+C TestIRRetainedTry_PureAndConditionalOperands@4c6f137e
+A run main.nomi
+E 0
+N 0
+H 2b4e7855fd6a319bdbd35243a127cf9f30ba7b574aaeaf749e2eec25363a36a3
+S -- main.nomi 616 --
+S import std::io
+S fn transform(r: Result<Int, String>, flag: Bool) -> Result<Int, String>
+S   if flag then Ok(try r) else Ok(try Ok(7))
+S end
+S fn option(m: Option<Int>) -> Option<Int>
+S     Some(try m)
+S end
+S fn show(r: Result<Int, String>) -> String
+S     case r
+S         Ok(n) -> "${n}"
+S         Err(e) -> e
+S     end
+S end
+S fn read(m: Option<Int>) -> Int
+S     case m
+S         Some(n) -> n
+S         None -> 0
+S     end
+S end
+S fn main()
+S   io.print(show(transform(Ok(42), True)))
+S   io.print(show(transform(Err("bad"), True)))
+S   io.print(show(transform(Err("ignored"), False)))
+S   io.print(read(option(Some(9))))
+S   io.print(read(option(None)))
+S end
+S
+S
+T 42
+T bad
+T 7
+T 9
+T 0
+T

@@ -1,0 +1,242 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestCheckedLiteral_ACheckThatReadsAnAppFieldIsAnError@df7339c7
+A run main.nomi
+E 1
+N 0
+H 5c45b08596e1066b9d32a315501381aacecba6e4ef00266abc25d62cb563b52a
+S -- main.nomi 695 --
+S import
+S     std::io
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S struct App
+S     limit: Int
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{limit: 3, label: "lim"})
+S end
+S
+S type Short end
+S
+S impl CheckedLiteral<String, String> for Short
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > App.limit then
+S             Err(LiteralError{message: "too long", fragment: 0, offset: 0})
+S         else
+S             Ok(Unit)
+S         end
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn main()
+S     io.print(Short"a")
+S     io.print(Short"b")
+S end
+S
+S
+T --- stderr ---
+T error: Short.check reads `App.limit`: a literal is built when the program is checked, and an app field exists only while the program runs
+T   --> main.nomi:18:8
+T    |
+T 18 |     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+T    |        ^^^^^
+T    = help: a checked literal's check runs when the program is checked, so it may not print, read files or the clock, start tasks, read an application field, read a hash or call a function whose cost grows with its argument
+T
+C TestEvaluate_RefusesAFunctionThatReadsAnAppField@c6cd5994
+A run evaluate.nomi
+E 0
+N 0
+H 440ccdeab7fcadec48186d7363269dbd6946350969b300e6219e9080e4eecd1a
+S -- evaluate.nomi 387 --
+S import std::io
+S
+S struct App
+S     limit: Int
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{limit: 3, label: "lim"})
+S end
+S
+S fn limit_plus_one() -> Int
+S     App.limit + 1
+S end
+S
+S fn relabeled() -> String
+S     with App.label = "other"
+S     shown()
+S end
+S
+S fn shown() -> String
+S     "${App.label}"
+S end
+S
+S fn main()
+S     io.print("${limit_plus_one()} ${relabeled()}")
+S end
+S
+S
+T 4 other
+T
+C TestLiteralWithoutSlots_AHandlerThatReadsAnAppFieldIsAnError@14c16353
+A run main.nomi
+E 1
+N 0
+H 3280a5be058b1a699c8be73b7bea39ca6a98697e0868eab905b866a4b13a71b2
+S -- main.nomi 449 --
+S import
+S     std::io
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct App
+S     limit: Int
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{limit: 3, label: "lim"})
+S end
+S
+S struct Capped
+S     n: Int
+S end
+S
+S impl Literal for Capped
+S     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Capped, String>
+S         Ok(Capped{n: Iter.count(fragments) + App.limit})
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Capped`x`)
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Capped`x` cannot be checked at compile time: its handler reads `App.limit`: a literal is built when the program is checked, and an app field exists only while the program runs
+T   --> main.nomi:26:16
+T    |
+T 26 |     io.inspect(Capped`x`)
+T    |                ^^^^^^^^^
+T    = help: a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Capped`'s functions instead, such as its `parse`, and handle its result
+T
+C TestSubtype_ARuleThatReadsAnAppFieldIsAnError@46b84f37
+A run main.nomi
+E 1
+N 0
+H 71c435cbef278b89b495d795f7830ec3c7d4fbbdccc6b2a3fa94628e129149cd
+S -- main.nomi 325 --
+S import std::io
+S
+S struct App
+S     limit: Int
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{limit: 3, label: "lim"})
+S end
+S
+S struct Tagged
+S     tag: String
+S     n: Int
+S     when fn t -> t.tag != App.label and t.n < App.limit
+S end
+S
+S fn main()
+S     io.inspect(Tagged.option_from({tag: "a", n: 1}))
+S end
+S
+S
+T --- stderr ---
+T error: the rule of Tagged reads `App.label`, `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs
+T   --> main.nomi:15:5
+T    |
+T 15 |     when fn t -> t.tag != App.label and t.n < App.limit
+T    |     ^^^^
+T    = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
+T
+C TestSubtype_ARuleThatReadsAnAppFieldIsAnError@5825bb0c
+A run main.nomi
+E 1
+N 0
+H 4d911a7d5014e9d07f01c7fd89986da94905a37157db0c721dbba668580727a7
+S -- main.nomi 320 --
+S import std::io
+S
+S struct App
+S     limit: Int
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{limit: 3, label: "lim"})
+S end
+S
+S fn below_limit?(n: Int) -> Bool
+S     n < App.limit
+S end
+S
+S subtype Bounded Int
+S     when fn n -> below_limit?(n)
+S end
+S
+S fn main()
+S     b: Bounded = 2
+S     io.inspect(b)
+S end
+S
+S
+T --- stderr ---
+T error: the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs
+T   --> main.nomi:17:5
+T    |
+T 17 |     when fn n -> below_limit?(n)
+T    |     ^^^^
+T    = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
+T
+C TestSubtype_ARuleThatReadsAnAppFieldIsAnError@a84dd928
+A run main.nomi
+E 0
+N 0
+H 2e51a31a57e51d51f9be62ca7dd6ca158cd06beb8da0fddce8567aef4232ed05
+S -- main.nomi 265 --
+S import std::io
+S
+S struct App
+S     limit: Int
+S     label: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{limit: 3, label: "lim"})
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 10
+S end
+S
+S fn main()
+S     s: Small = 2
+S     io.inspect((s, App.limit))
+S end
+S
+S
+T (2, 3)
+T

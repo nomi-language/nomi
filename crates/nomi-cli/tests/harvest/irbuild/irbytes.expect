@@ -1,0 +1,135 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRBytes_BoundariesAndImmutableViews@f2ba1017
+A run main.nomi
+E 0
+N 0
+H 23540fe3a404737d382df0e4fbbc364786b55d579027251917fade91bc3f12ec
+S -- main.nomi 730 --
+S import std::io
+S fn echo(data: Bytes) -> Bytes
+S     data
+S end
+S fn main()
+S  raw = echo(String.to_bytes("café"))
+S  io.inspect(raw)
+S  io.inspect(Bytes.get(raw, 3))
+S  io.inspect(Bytes.get(raw, -1))
+S  io.inspect(Bytes.get(raw, 5))
+S  io.inspect(Int.to_byte(255))
+S  io.inspect(Int.to_byte(-1))
+S  io.inspect(Int.to_byte(256))
+S  io.inspect(Bytes.to_string(Bytes.slice(raw, 0, 4)))
+S  io.inspect(Bytes.to_string(Bytes.slice(raw, 0, 3)))
+S  io.inspect(Bytes.slice(raw, -9, 99))
+S  io.inspect(Bytes.slice(raw, 4, 2))
+S  view = Bytes.slice(raw, 3, 5)
+S  stream = view |> Iter.map(Byte.to_int)
+S  io.inspect(stream |> Iter.to_list())
+S  io.inspect(stream |> Iter.to_list())
+S  io.inspect(raw)
+S  io.inspect(String.to_bytes("") |> Iter.map(Byte.to_int) |> Iter.to_list())
+S end
+S
+S
+T <<99, 97, 102, 195, 169>>
+T Some(195)
+T None
+T None
+T Some(255)
+T None
+T None
+T Err("invalid UTF-8")
+T Ok("caf")
+T <<99, 97, 102, 195, 169>>
+T <<>>
+T [195, 169]
+T [195, 169]
+T <<99, 97, 102, 195, 169>>
+T []
+T
+C TestIRBytes_TourProgram@7e44ad94
+A run main.nomi
+E 0
+N 0
+H 3fe741a74b1b4cd63a4e9d2786687538dde8976324ed7d4dfddd9f31957ab667
+S -- main.nomi 276 --
+S import std::io
+S fn main()
+S  raw = String.to_bytes("café")
+S  dbg Bytes.length(raw)
+S  raw |> Iter.map(Byte.to_int) |> Iter.to_list() |> dbg
+S  prefix = String.to_bytes("go:")
+S  case Bytes.to_string(prefix + raw)
+S   Ok(text) -> io.print(text)
+S   Err(reason) -> io.print(reason)
+S  end
+S end
+S
+S
+T dbg line 4: Bytes.length(raw) = 5
+T dbg line 5: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
+T go:café
+T
+C TestIRBytes_UserStructFieldDebug@71c7a358
+A run main.nomi
+E 0
+N 0
+H 76f5cd55ec2ad3c9bd56280df59fb16eea342f2652a500ebaf58d727304e76aa
+S -- main.nomi 102 --
+S struct Packet
+S     data: Bytes
+S end
+S fn main()
+S     dbg Packet{data: String.to_bytes("a")}
+S     return
+S end
+S
+S
+T dbg line 5: Packet{data: String.to_bytes("a")} = Packet{data: <<97>>}
+T
+C TestIRBytes_UserStructFieldsCrossCallsAndCallbacks@d4ebc711
+A run main.nomi
+E 0
+N 0
+H 27ae56d9b7fecf52feade346e6cbd74102b0d82f29ead85f9791299d66b89ff5
+S -- main.nomi 568 --
+S import std::io
+S struct Request
+S  path: String
+S  body: Bytes
+S  flag: Byte
+S end
+S fn first(data: Bytes) -> Byte
+S  case Bytes.get(data, 0)
+S   Some(b) -> b
+S   None -> first(String.to_bytes("?"))
+S  end
+S end
+S fn handle(req: Request) -> Result<Bytes, String>
+S     Ok(req.body)
+S end
+S fn apply(f: (Request) -> Result<Bytes, String>, r: Request) -> Result<Bytes, String>
+S     f(r)
+S end
+S fn main()
+S  body = String.to_bytes("xyz")
+S  r = Request{path: "/", body:, flag: first(body)}
+S  apply(handle, r) |> io.inspect()
+S  r |> io.inspect()
+S  (r == r) |> io.inspect()
+S  Bytes.length(r.body) |> io.print()
+S end
+S
+S
+T Ok(<<120, 121, 122>>)
+T Request{path: "/", body: <<120, 121, 122>>, flag: 120}
+T True
+T 3
+T

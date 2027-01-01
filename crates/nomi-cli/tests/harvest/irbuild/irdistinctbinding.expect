@@ -1,0 +1,62 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRDistinctBinding_CompletePrograms@2e7cc9f3
+A run main.nomi
+E 0
+N 0
+H 34fd382eb4fef6d43813e90fae8f5b7e8c26ca86bf51f61bb6a3a865c483a84a
+S -- main.nomi 273 --
+S import std::io
+S type Label String end
+S fn main()
+S   label = Label("hello")
+S   read = fn early: Bool ->
+S     if early then
+S       Label(text) = label
+S       return text
+S     end
+S
+S     Label(text) = label
+S     text + "!"
+S   end
+S   read(True) |> io.print()
+S   read(False) |> io.print()
+S end
+S
+T hello
+T hello!
+T
+C TestIRDistinctBinding_CompletePrograms@914b5002
+A run main.nomi
+E 0
+N 0
+H 5679e13ee2630295fa285f095e2269f74c6507ec7e4243cd8e044fa21413f633
+S -- main.nomi 233 --
+S import std::io
+S type Id Int end
+S fn mark(n: Int) -> Id
+S     io.print("make")
+S     Id(n)
+S end
+S fn read(id: Id) -> Int
+S   Id(value) = id
+S   value + 1
+S end
+S fn main()
+S   Id(value) = mark(
+S     4
+S   )
+S   io.print(value)
+S   read(Id(8)) |> io.print()
+S end
+S
+T make
+T 4
+T 9
+T

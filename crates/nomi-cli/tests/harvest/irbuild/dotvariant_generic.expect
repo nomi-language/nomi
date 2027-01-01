@@ -1,0 +1,136 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestDotVariant_GenericEnumBareVariant@f0a890ed
+A run main.nomi
+E 0
+N 0
+H 1f20679f71797fae88266602f11318f153c707e062263817beaa53b5c0831dba
+S -- main.nomi 952 --
+S import
+S     std::io
+S     trees.Slot
+S end
+S
+S enum Tree<T>
+S     Leaf
+S     Node (Tree<T>, T, Tree<T>)
+S end
+S
+S fn size<T>(t: Tree<T>) -> Int
+S     case t
+S         .Leaf -> 0
+S         .Node((l, _, r)) -> size(l) + 1 + size(r)
+S     end
+S end
+S
+S fn empty<T>() -> Tree<T>
+S     .Leaf
+S end
+S
+S fn insert(t: Tree<Int>, n: Int) -> Tree<Int>
+S     case t
+S         .Leaf -> .Node((.Leaf, n, .Leaf))
+S         .Node((l, v, r)) ->
+S             if n < v then
+S                 .Node((insert(l, n), v, r))
+S             else
+S                 .Node((l, v, insert(r, n)))
+S             end
+S     end
+S end
+S
+S fn count(trees: List<Tree<String>>) -> Int
+S     trees |> Iter.map(size) |> Iter.sum()
+S end
+S
+S fn slots() -> List<Slot<Int>>
+S     [.Empty, .Full(2), .Empty]
+S end
+S
+S fn main()
+S     t: Tree<Int> = empty()
+S     io.inspect(size([3, 1, 2] |> Iter.reduce(t, fn acc, n -> insert(acc, n))))
+S     io.inspect(count([.Leaf, .Node((.Leaf, "a", .Leaf))]))
+S     io.inspect(slots())
+S     s: Slot<String> = .Empty
+S     io.inspect(s)
+S end
+S
+S -- trees.nomi 42 --
+S pub enum Slot<T>
+S     Empty
+S     Full T
+S end
+S
+S
+T 3
+T 1
+T [Empty, Full(2), Empty]
+T Empty
+T
+C TestDotVariant_GenericSlotSolvedByItsSiblings@77834051
+A run main.nomi
+E 0
+N 0
+H 985a99b7ff1cf4d25cf0ce7ae3493d197568212835399f68edd86ef775fda67f
+S -- main.nomi 793 --
+S import std::io
+S
+S enum Tree<T>
+S     Leaf
+S     Node {
+S         left: Tree<T>
+S         value: T
+S     }
+S end
+S
+S enum Pos<T>
+S     Leaf
+S     Node (Pos<T>, T)
+S end
+S
+S enum Slot<T>
+S     Empty
+S     Full T
+S end
+S
+S struct Box<T>
+S     inner: Tree<T>
+S     v: T
+S end
+S
+S fn pair<T>(t: Tree<T>, v: T) -> Tree<T>
+S     .Node{left: t, value: v}
+S end
+S
+S fn both<T>(a: Slot<T>, b: Slot<T>) -> List<Slot<T>>
+S     [a, b]
+S end
+S
+S fn main()
+S     io.inspect(Tree.Node{left: .Leaf, value: 4})
+S     io.inspect(Tree.Node{left: .Node{left: .Leaf, value: 3}, value: 4})
+S     io.inspect(Pos.Node((.Node((.Leaf, 1)), 4)))
+S     io.inspect(Box{inner: .Leaf, v: "b"})
+S     io.inspect(pair(.Leaf, 2.5))
+S     io.inspect(pair(.Node{left: .Leaf, value: 1}, 2))
+S     io.inspect(both(.Empty, .Full("x")))
+S     io.inspect(Option.Some(Tree.Node{left: .Leaf, value: True}))
+S end
+S
+S
+T Node{left: Leaf, value: 4}
+T Node{left: Node{left: Leaf, value: 3}, value: 4}
+T Node(Node(Leaf, 1), 4)
+T Box{inner: Leaf, v: "b"}
+T Node{left: Leaf, value: 2.5}
+T Node{left: Node{left: Leaf, value: 1}, value: 2}
+T [Empty, Full("x")]
+T Some(Node{left: Leaf, value: True})
+T

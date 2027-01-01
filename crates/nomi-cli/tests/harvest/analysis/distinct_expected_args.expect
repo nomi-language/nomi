@@ -1,0 +1,1471 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 37
+declared-cases 0
+failing 0
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@0974dafb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 492 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn f(p: PositiveInt) -> Ids<Int>
+S     Ids([p])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@0e5a1ecd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 495 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Ids<PositiveInt> = Ids([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@2816d438
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 548 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Tagged<PositiveInt> = Tagged(("n", 1))
+S     _b: Tagged<PositiveInt> = Tagged("n", 1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@322de4e4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 499 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Short<PositiveInt> = Short([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@3faedbd3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 548 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Sorted2<PositiveInt> = Sorted2((1, 2))
+S     _b: Sorted2<PositiveInt> = Sorted2(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@4ed7eb92
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 479 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Short([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@7eeabe39
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 486 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = total(Short([1, 2]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@9d5ce3d1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 504 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: List<Short<PositiveInt>> = [Short([1])]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@bc8f36fe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 510 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Option<Short<PositiveInt>> = Some(Short([4]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@bd62ded7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 485 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = count(Short(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@bf118c88
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 487 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Box{held: Short([3])}
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@c75dadc4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 486 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn f() -> Short<Float>
+S     Short([1.5])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@cc60ed4e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 494 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Loud<PositiveInt> = Loud([1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheCallFormBuildsTheInstanceExpected@d7c829c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 496 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Short<Int> = Short<Int>([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@0629f527
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 368 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = total(Ids[1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@3bf65500
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 392 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: List<Ids<PositiveInt>> = [Ids[1], Ids[2]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@5122658e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 375 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Kvs<PositiveInt> = Kvs{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@5d98eaac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 367 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = count(Ids["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@7afe9c7b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 361 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a = Ids[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@84e482f5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 370 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f() -> Ids<PositiveInt>
+S     Ids[3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@8f302af0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 378 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Loud<PositiveInt> = Loud[1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@9688babc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 383 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Kvs<PositiveInt> = Kvs{"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@a6248349
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 379 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Ids<PositiveInt> = Ids[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@c062e607
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 390 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Option<Ids<PositiveInt>> = Some(Ids[4])
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@d8b1817b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 381 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Path<PositiveInt> = Path[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@e32aebea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 376 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(p: PositiveInt) -> Ids<Int>
+S     Ids[p]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralBuildsTheInstanceExpected@e578631b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 378 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Tags<PositiveInt> = Tags[1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@0fea3058
+A check main.nomi
+E 1
+N 0
+H 3b5efe18e1ca309a8cf98e00a926b22432b2661c2c533db93500b7f3c986b091
+S -- main.nomi 378 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Kvs<String> = Kvs{"a" => 1}
+S end
+S
+S
+T --- stderr ---
+T error: Kvs value type: expected String, got Int
+T   --> main.nomi:24:34
+T    |
+T 24 |     _a: Kvs<String> = Kvs{"a" => 1}
+T    |                                  ^
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@1aaf65f1
+A check main.nomi
+E 1
+N 0
+H 8c5d99c9a41ae9e5bf34ce8940a4ce163ebd35b31a8cdddf544e5f0445ca3796
+S -- main.nomi 373 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Tags<String> = Tags[1]
+S end
+S
+S
+T --- stderr ---
+T error: Tags element type: expected String, got Int
+T   --> main.nomi:24:29
+T    |
+T 24 |     _a: Tags<String> = Tags[1]
+T    |                             ^
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@418a64a8
+A check main.nomi
+E 1
+N 0
+H 21932a63d0406cf4c545a0595e69d709ae9d738f5d1da549fa99d95f99832539
+S -- main.nomi 371 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Ids<String> = Ids[1]
+S end
+S
+S
+T --- stderr ---
+T error: Ids element type: expected String, got Int
+T   --> main.nomi:24:27
+T    |
+T 24 |     _a: Ids<String> = Ids[1]
+T    |                           ^
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@7233bf6b
+A check main.nomi
+E 1
+N 0
+H b1891f3d52ccddc4c366b131d734ca3e16c76ac8ca3a0ec08d75557336c98cbc
+S -- main.nomi 376 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Ids<PositiveInt>
+S     Ids[n]
+S end
+S
+S
+T --- stderr ---
+T error: Ids element type: expected PositiveInt, got Int
+T   --> main.nomi:24:9
+T    |
+T 24 |     Ids[n]
+T    |         ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+C TestDistinctExpectedArgs_TheNamedLiteralsElementsAreCheckedAgainstTheInstance@96ac957a
+A check main.nomi
+E 1
+N 0
+H 3e52b7a697e037ba230247576214da320651239335a9aae1f04016eb1526f89b
+S -- main.nomi 373 --
+S type Ids<T> List<T> end
+S
+S type Path<T> Vector<T> end
+S
+S type Tags<T> Set<T> end
+S
+S type Kvs<V> Map<String, V> end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S fn total(ids: Ids<PositiveInt>) -> Int
+S     Ids(xs) = ids
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(ids: Ids<T>) -> Int
+S     Ids(xs) = ids
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Path<String> = Path[1]
+S end
+S
+S
+T --- stderr ---
+T error: Path element type: expected String, got Int
+T   --> main.nomi:24:29
+T    |
+T 24 |     _a: Path<String> = Path[1]
+T    |                             ^
+T
+C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@27511664
+A check main.nomi
+E 1
+N 0
+H dd366a4e7366060fcc07074eb7a26ec1709e50857b2ec152745affce81189be9
+S -- main.nomi 498 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Tagged<String> = Tagged(("n", 1))
+S end
+S
+S
+T --- stderr ---
+T error: cannot unify String with Int
+T   --> main.nomi:30:33
+T    |
+T 30 |     _a: Tagged<String> = Tagged(("n", 1))
+T    |                                 ^^^^^^^^
+T
+C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@2c602bae
+A check main.nomi
+E 1
+N 0
+H f300a70de8b33cd77f287b11802ca94894a0a818f1044dff60c4381cc9551c23
+S -- main.nomi 492 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn f(n: Int) -> Ids<PositiveInt>
+S     Ids([n])
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected PositiveInt, got Int
+T   --> main.nomi:30:10
+T    |
+T 30 |     Ids([n])
+T    |          ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@3d0f2e01
+A check main.nomi
+E 1
+N 0
+H 8defd65ba277893b0eaec9cbbbc8a674f71d7981a91ba3f60bf258cdfd7f5805
+S -- main.nomi 496 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Tagged<String> = Tagged("n", 1)
+S end
+S
+S
+T --- stderr ---
+T error: element 2 of Tagged: expected String, got Int
+T   --> main.nomi:30:38
+T    |
+T 30 |     _a: Tagged<String> = Tagged("n", 1)
+T    |                                      ^
+T
+C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@b2d12a6c
+A check main.nomi
+E 1
+N 0
+H 15549d546ab39eb6b35de015a70843d1a19be30e2b043ea7f8e43901bc762239
+S -- main.nomi 491 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Short<String> = Short([1])
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected String, got Int
+T   --> main.nomi:30:32
+T    |
+T 30 |     _a: Short<String> = Short([1])
+T    |                                ^
+T
+C TestDistinctExpectedArgs_TheValueIsCheckedAgainstTheInstance@d32b5787
+A check main.nomi
+E 1
+N 0
+H 9bfcc9bf7a9505a5829570853fdaed505fe034ebe41c86673117aa5701903a68
+S -- main.nomi 504 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Loud<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box
+S     held: Short<PositiveInt>
+S end
+S
+S fn total(xs: Short<PositiveInt>) -> Int
+S     Iter.sum(xs)
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn main()
+S     _a: Short<PositiveInt> = Short<Int>([1, 2])
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Short<PositiveInt>, got Short<Int>
+T   --> main.nomi:30:30
+T    |
+T 30 |     _a: Short<PositiveInt> = Short<Int>([1, 2])
+T    |                              ^^^^^^^^^^^^^^^^^^
+T

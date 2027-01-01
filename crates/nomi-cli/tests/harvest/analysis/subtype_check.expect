@@ -1,0 +1,4144 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 67
+declared-cases 0
+failing 0
+C TestRuleText_ARuleWithASyntaxErrorRenders@7d84bfe2
+A check main.nomi
+E 1
+N 0
+H bd366b178d43f253d8ee39143809ddbad02cef56659f0f2f08ce0d2b0ec45210
+S -- main.nomi 71 --
+S subtype Small Int
+S     when fn n -> case n 0 -> True _ -> False end
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `0`: a `case`'s arms starts on the line after its header and ends at `end`
+T  --> main.nomi:2:25
+T   |
+T 2 |     when fn n -> case n 0 -> True _ -> False end
+T   |                         ^
+T
+C TestRuleText_KeepsLinesARuleNeeds@0806eb98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 69 --
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S
+T ok main.nomi
+T
+C TestRuleText_KeepsLinesARuleNeeds@b88faff0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S subtype Port Int
+S     when fn port ->
+S         port >= 1 and port <= 65535
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestRuleText_KeepsLinesARuleNeeds@bd270af7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S subtype Small Int
+S     when fn n ->
+S         case n
+S             0 -> True
+S             _ -> False
+S         end
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_ALiteralOfAChainWithNoBase@9332105c
+A check main.nomi
+E 1
+N 0
+H 1f1db9b91571a7eceda046730778c422c92300b79e5ddd43812cfa97aa1a49e1
+S -- main.nomi 894 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Meters Missing
+S     when fn m -> m < 1.0e7
+S end
+S subtype Height Meters
+S     when fn h -> h < 9000.0
+S end
+S
+S fn main()
+S     h: Height = 250.0
+S     _ = Height(3.0)
+S     _ = h
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Missing"
+T   --> main.nomi:46:16
+T    |
+T 46 | subtype Meters Missing
+T    |                ^^^^^^^
+T
+C TestSubtype_ALiteralOfAChainWithNoBase@c0342768
+A check main.nomi
+E 1
+N 0
+H 3347501723cbe52200fd762778e0159e4f5c8c78982085d53d037391d82c3358
+S -- main.nomi 848 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Ring Loop
+S     when fn a -> True
+S end
+S subtype Loop Ring
+S     when fn b -> True
+S end
+S
+S fn main()
+S     r: Ring = 3
+S     _ = r
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:47:13
+T    |
+T 47 |     when fn a -> True
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:50:13
+T    |
+T 50 |     when fn b -> True
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type 'Loop' is defined in terms of itself (Loop → Ring → Loop)
+T   --> main.nomi:49:9
+T    |
+T 49 | subtype Loop Ring
+T    |         ^^^^
+T    = help: a subtype's parents are types its values already are, and their parents in turn, so none of them can be 'Loop' itself
+T
+C TestSubtype_Accepted@017b511a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 779 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(p: Positive) -> Positive
+S     Positive(x) = p
+S     x
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@07ffbd9f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 752 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     _ = Port(8080)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@209dc879
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 767 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(xs: Set<Port>) -> Int
+S     Set.size(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@26f08f48
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 786 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(x: Float) -> Option<Positive>
+S     Positive.option_from(x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@2b37b41f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 751 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     _ = serve(80)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@2cd22208
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 777 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(p: Port) -> String
+S     d: Display = p
+S     "${d}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@2d81da29
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 776 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(c: Bool, p: Port) -> Int
+S     if c then p else 5
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@32ee7b1e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 763 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     n: Name = "ada"
+S     _ = n
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@37a0b37f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 773 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     w: Weights = {"a" => 1.0}
+S     _ = w
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@459fc258
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 764 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     p: Pair = [1, 2]
+S     _ = p
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@52bcd574
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 782 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     ps: List<Pair> = [[1, 2], [3, 4]]
+S     _ = ps
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@562f72e9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 769 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     n: NonNegative = -0.0
+S     _ = n
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@67512737
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 776 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: Int) -> Option<Port>
+S     Port.option_from(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@67be3ef4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 763 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     _ = Span{low: 1, high: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@73b4b42d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 800 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(a: Int, b: Int) -> Option<Span>
+S     Span.option_from({low: a, high: b})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@803ea227
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 762 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(p: Positive) -> Float
+S     half(p)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@97900c10
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 762 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(p: Positive) -> Float
+S     p + 1.0
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@9c0350f2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 785 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     type Locals List<Port> end
+S     _ = Locals([80])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@9d8a76e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 762 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(p: Positive) -> NonNegative
+S     p
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@a433a0be
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 773 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: Int) -> Port
+S     must Port.option_from(n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@abf49c01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 775 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     xs: List<Port> = [80, 443]
+S     _ = xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@bff6cd47
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 831 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Low Int
+S     when fn n -> n < 1024
+S
+S     fn privileged?(port: Low) -> Bool
+S         port < 100
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@c101935e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 757 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn default_port() -> Port
+S     443
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@c5c38c65
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 770 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f?(p: Port) -> Bool
+S     p == 80 or p < 1024
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@c9f211b1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 773 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     type Local Int end
+S     _ = Local(1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@cc463e37
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 770 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(ps: List<Positive>) -> List<Float>
+S     ps
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@e2c131ae
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 808 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(p: Port) -> String
+S     case p
+S         80 -> "http"
+S         _ -> "other"
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@e3823e22
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 762 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     p: Port = 8080
+S     _ = p
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_Accepted@f65cc7ce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 774 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     m: Option<Port> = Some(22)
+S     _ = m
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_HasNoUnchecked@23518424
+A check main.nomi
+E 1
+N 0
+H 361daadb9ce0dd4ac4dbf3a8c34dc3a2a7538e24092e56416ae73e2924fb0f55
+S -- main.nomi 150 --
+S import units.{Meters, zero}
+S
+S fn main()
+S   ok = Meters.option_from(2.0)
+S   m: Meters = 3.0
+S   bad = Meters.unchecked(-1.0)
+S   _ = (ok, m, bad, zero())
+S end
+S
+S -- units.nomi 108 --
+S pub subtype Meters Float
+S     when fn m -> m >= 0.0
+S end
+S
+S pub fn zero() -> Meters
+S   Meters.unchecked(0.0)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Meters' has no member 'unchecked'
+T  --> main.nomi:6:16
+T   |
+T 6 |   bad = Meters.unchecked(-1.0)
+T   |                ^^^^^^^^^
+T
+T error: type 'Meters' has no member 'unchecked'
+T  --> units.nomi:6:10
+T   |
+T 6 |   Meters.unchecked(0.0)
+T   |          ^^^^^^^^^
+T
+C TestSubtype_Rejected@0bc1bb0d
+A check main.nomi
+E 1
+N 0
+H d7a2867a3780e4d3b3e72d22cccf004e6771e3c6e1ca1ca0e17ecf8e986a80e2
+S -- main.nomi 756 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: Int) -> Int
+S     serve(n)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Port, got Int
+T   --> main.nomi:47:11
+T    |
+T 47 |     serve(n)
+T    |           ^
+T    = help: Port is a subtype of Int; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not
+T
+C TestSubtype_Rejected@1cbf1199
+A check main.nomi
+E 1
+N 0
+H 1c90039e0a4e37e71cc49a7967e6476bac29dda9befface4d087047d4e249e74
+S -- main.nomi 750 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: Int) -> Port
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Port, got Int
+T   --> main.nomi:47:5
+T    |
+T 47 |     n
+T    |     ^
+T    = help: Port is a subtype of Int; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not
+T    = note: the return type is declared here: main.nomi:46:17
+T
+C TestSubtype_Rejected@3354dea8
+A check main.nomi
+E 1
+N 0
+H 1ccd6cd0406de5950b3e9f59ce36b3c843e02d6b35d539f1e1becfe8b4015d1e
+S -- main.nomi 776 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S struct Many<T>
+S     xs: List<T>
+S     when fn _ -> True
+S end
+S
+S
+T --- stderr ---
+T error: a validated struct takes no type parameters: `Many`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype Many<T> ...` with a `when` rule
+T   --> main.nomi:46:13
+T    |
+T 46 | struct Many<T>
+T    |             ^
+T
+C TestSubtype_Rejected@4906a0a7
+A check main.nomi
+E 1
+N 0
+H 81f2fdfb85887ad209e05a579497fb127e31acb535e85eaa09ea6dadb64f5411
+S -- main.nomi 830 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Taken Int
+S     when fn n -> n > 0
+S
+S     fn option_from(n: Int) -> Option<Taken>
+S         None
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:49:20
+T    |
+T 49 |     fn option_from(n: Int) -> Option<Taken>
+T    |                    ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: duplicate type-owned function: `Taken.option_from` is defined 2 times — a type may define each function at most once
+T   --> main.nomi:49:8
+T    |
+T 49 |     fn option_from(n: Int) -> Option<Taken>
+T    |        ^^^^^^^^^^^
+T
+T error: `Taken.option_from` is generated for `Taken`; name this function otherwise
+T   --> main.nomi:49:8
+T    |
+T 49 |     fn option_from(n: Int) -> Option<Taken>
+T    |        ^^^^^^^^^^^
+T
+C TestSubtype_Rejected@4b75276e
+A check main.nomi
+E 1
+N 0
+H da1e7a5ffdd2ff62dd60c7f6907bc175649fef5d68b9e82e619f9acf9508c9a6
+S -- main.nomi 805 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S impl Display for Port
+S     fn to_string(_p: Port) -> String
+S         "port"
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls
+T   --> main.nomi:46:1
+T    |
+T 46 | impl Display for Port
+T    | ^^^^
+T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Display`, declare a distinct type, `type Port Int`, and check values in its constructor
+T
+C TestSubtype_Rejected@73c2c1d7
+A check main.nomi
+E 1
+N 0
+H 02f68ebc13a857971ea9ab5accd13c6b106330617daf50a77e12bc6d6a38811e
+S -- main.nomi 834 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Add<Port, Box> for Box
+S     fn add(b: Box, _rhs: Port) -> Box
+S         b
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: an impl's interface cannot take the subtype `Port` as an argument: `Port` is an Int at run time, so the impl is Int's
+T   --> main.nomi:50:1
+T    |
+T 50 | impl Add<Port, Box> for Box
+T    | ^^^^
+T    = help: a Port passes wherever an Int is expected, so the impl at Int serves it already
+T
+C TestSubtype_Rejected@73fe1b7e
+A check main.nomi
+E 1
+N 0
+H 370f0d412eebb149a05b31a3273cb876ef0615885ace30f818305cb4539b45d5
+S -- main.nomi 755 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: Int) -> Pair
+S     [1, n]
+S end
+S
+S
+T --- stderr ---
+T error: Pair is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:47:9
+T    |
+T 47 |     [1, n]
+T    |         ^
+T    = help: build a Pair from values known only when the program runs with `Pair.option_from(...)`, an `Option<Pair>`, which checks `fn xs -> List.length(xs) == 2`
+T    = help: or test a value with the pattern `Pair(name)`: in a `case` arm, as `if Pair(name) = value`, or as `value is Pair(_)`
+T
+C TestSubtype_Rejected@757085d4
+A check main.nomi
+E 1
+N 0
+H 95799e32b504b2a9bdb3210053d29de80d654f808df623b4e2d7d1a50dcd0a1d
+S -- main.nomi 762 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     p: Port = "80"
+S     _ = p
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Port, got String
+T   --> main.nomi:47:15
+T    |
+T 47 |     p: Port = "80"
+T    |               ^^^^
+T
+C TestSubtype_Rejected@7af4fd0d
+A check main.nomi
+E 1
+N 0
+H d40c3ebc89a6e1b6e44abc38547376e28d71ab501c0232711c9d275de541d3f8
+S -- main.nomi 770 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: Int) -> Span
+S     Span{low: n, high: 4}
+S end
+S
+S
+T --- stderr ---
+T error: Span is a validated struct: a literal of it is checked when the program is compiled, so each field is a literal, and `low` is not
+T   --> main.nomi:47:15
+T    |
+T 47 |     Span{low: n, high: 4}
+T    |               ^
+T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn span -> span.low <= span.high`
+T
+C TestSubtype_Rejected@7ed4ddbf
+A check main.nomi
+E 1
+N 0
+H e228a56174e28a9f4c836d5d42a5e53326ce57a73d71c71eb44aca4cd3ff8f86
+S -- main.nomi 765 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(xs: List<Int>) -> Pair
+S     [..xs, 1]
+S end
+S
+S
+T --- stderr ---
+T error: Pair is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `xs` is not
+T   --> main.nomi:47:8
+T    |
+T 47 |     [..xs, 1]
+T    |        ^^
+T    = help: build a Pair from values known only when the program runs with `Pair.option_from(...)`, an `Option<Pair>`, which checks `fn xs -> List.length(xs) == 2`
+T    = help: or test a value with the pattern `Pair(name)`: in a `case` arm, as `if Pair(name) = value`, or as `value is Pair(_)`
+T
+C TestSubtype_Rejected@8041cf79
+A check main.nomi
+E 1
+N 0
+H 36d17f8f285895a0134cfd3b80d4c0773754e45aba33aea5926a075872f9444f
+S -- main.nomi 764 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Wrong Int
+S     when fn n -> n + 1
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected (Int) -> Bool, got (Int) -> Int
+T   --> main.nomi:47:10
+T    |
+T 47 |     when fn n -> n + 1
+T    |          ^^^^^^^^^^^^^
+T
+C TestSubtype_Rejected@852ade4d
+A check main.nomi
+E 1
+N 0
+H bc7f816f323ab3bf34da5fa06e09a5a5fc00eebde3181a0ef39784cf36ac56bd
+S -- main.nomi 761 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     _ = Iter.map([1], Port)
+S end
+S
+S
+T --- stderr ---
+T error: `Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal
+T   --> main.nomi:47:23
+T    |
+T 47 |     _ = Iter.map([1], Port)
+T    |                       ^^^^
+T    = help: to check values when the program runs, pass `Port.option_from`, a `(Int) -> Option<Port>`
+T
+C TestSubtype_Rejected@879c36bf
+A check main.nomi
+E 1
+N 0
+H 3cf951a2ecbad166151a30639cf4b0612e84b149bb72973890905a0c74c11e51
+S -- main.nomi 774 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(r: {low: Int, high: Int}) -> Span
+S     Span(r)
+S end
+S
+S
+T --- stderr ---
+T error: Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:47:10
+T    |
+T 47 |     Span(r)
+T    |          ^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
+T
+C TestSubtype_Rejected@9f6f71e8
+A check main.nomi
+E 1
+N 0
+H bd6ce7af55e4a2f9f672a7f2cd93a761fe5ca3e8e1d6c3b9a7e5e670a8f180ac
+S -- main.nomi 762 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: NonNegative) -> Positive
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Positive, got NonNegative
+T   --> main.nomi:47:5
+T    |
+T 47 |     n
+T    |     ^
+T    = help: Positive is a subtype of NonNegative; check the value with `Positive.option_from(...)`, which is `Some` when it satisfies `fn x -> x > 0.0` and `None` when not
+T    = note: the return type is declared here: main.nomi:46:25
+T
+C TestSubtype_Rejected@a36b05bc
+A check main.nomi
+E 1
+N 0
+H 8eec03d862db6840bfde22695dd4ac2827bcb05d2e4eaa97fa4719912e86c778
+S -- main.nomi 763 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(s: Span) -> Span
+S     {..s, low: 0}
+S end
+S
+S
+T --- stderr ---
+T error: a patch of the validated struct Span could break its rule `fn span -> span.low <= span.high`
+T   --> main.nomi:47:5
+T    |
+T 47 |     {..s, low: 0}
+T    |     ^
+T    = help: build a Span from values known only when the program runs with `Span.option_from({...})`, an `Option<Span>`, which checks `fn span -> span.low <= span.high`
+T
+C TestSubtype_Rejected@bc70d87b
+A check main.nomi
+E 1
+N 0
+H 3bd93a4799e32265a178e9766b538a111b50967483a350f0a76afece59b81bce
+S -- main.nomi 775 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     type Local Port end
+S     _ = Local(80)
+S end
+S
+S
+T --- stderr ---
+T error: a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.option_from`
+T   --> main.nomi:47:10
+T    |
+T 47 |     type Local Port end
+T    |          ^^^^^
+T
+C TestSubtype_Rejected@bfaacfde
+A check main.nomi
+E 1
+N 0
+H 3f5146252c79dc88b83ee3132f0f7da01cdd2d3e3f790b3be5ad56f2802a9b43
+S -- main.nomi 763 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S enum Endpoint
+S     embeds Port
+S     Local
+S end
+S
+S
+T --- stderr ---
+T error: an enum cannot embed the subtype `Port`: its values are values of its parent; embed that type, or declare a variant over it
+T   --> main.nomi:47:12
+T    |
+T 47 |     embeds Port
+T    |            ^^^^
+T
+C TestSubtype_Rejected@c46be707
+A check main.nomi
+E 1
+N 0
+H 9eeebf9bd6521f7d3457c7a543a1c59fdf77f5c50c7c5f16688c44f1058ced02
+S -- main.nomi 800 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     subtype Local Int
+S         when fn n -> n > 0
+S     end
+S     _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: a subtype is declared at the top of a file: move `Local` out of the body
+T   --> main.nomi:47:13
+T    |
+T 47 |     subtype Local Int
+T    |             ^^^^^
+T
+C TestSubtype_Rejected@d2c61c92
+A check main.nomi
+E 1
+N 0
+H 6ed71c0088d0913e87f3c6050f83d22e235b6af825936308a718ac55f405b1bf
+S -- main.nomi 776 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S pub opaque subtype Secret Int
+S     when fn n -> n > 0
+S end
+S
+S
+T --- stderr ---
+T error: a subtype cannot be opaque: `Secret`'s values are values of its parent, which every file sees; drop `opaque`, or declare a new type, `opaque type Secret ...`, and check values in its constructor
+T   --> main.nomi:46:20
+T    |
+T 46 | pub opaque subtype Secret Int
+T    |                    ^^^^^^
+T
+C TestSubtype_Rejected@df043086
+A check main.nomi
+E 1
+N 0
+H 6bc65629c9bf124887985ee21e3653ac0753b412e4fee0a20a0eae695a885732
+S -- main.nomi 764 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(x: Float) -> Weights
+S     {"a" => x}
+S end
+S
+S
+T --- stderr ---
+T error: Weights is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `x` is not
+T   --> main.nomi:47:13
+T    |
+T 47 |     {"a" => x}
+T    |             ^
+T    = help: build a Weights from values known only when the program runs with `Weights.option_from(...)`, an `Option<Weights>`, which checks `fn m -> Map.size(m) > 0`
+T    = help: or test a value with the pattern `Weights(name)`: in a `case` arm, as `if Weights(name) = value`, or as `value is Weights(_)`
+T
+C TestSubtype_Rejected@ed9da348
+A check main.nomi
+E 1
+N 0
+H da80f6768a5ae1724c761a50c538623753306c46b489d4b31148ede2d6ad4c8b
+S -- main.nomi 750 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(e: Even) -> Odd
+S     e
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Odd, got Even
+T   --> main.nomi:47:5
+T    |
+T 47 |     e
+T    |     ^
+T    = note: the return type is declared here: main.nomi:46:18
+T
+C TestSubtype_Rejected@f09d8607
+A check main.nomi
+E 1
+N 0
+H 151ef4a51f4199a5c673c4f952df06b77d9fb5c5ff5d20ae819b9007905e544c
+S -- main.nomi 756 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn f(n: Int) -> Port
+S     Port(n)
+S end
+S
+S
+T --- stderr ---
+T error: Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:47:10
+T    |
+T 47 |     Port(n)
+T    |          ^
+T    = help: check the value with `Port.option_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not
+T    = help: or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)`
+T
+C TestSubtype_Rejected@f586f0f2
+A check main.nomi
+E 1
+N 0
+H 7906249566589ebbbb4135d00ec59da48997accdbeb3f767daecd730395a54a3
+S -- main.nomi 784 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S fn main()
+S     type Local NonNegativeInt end
+S     _ = Local(1)
+S end
+S
+S
+T --- stderr ---
+T error: a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.option_from`
+T   --> main.nomi:47:10
+T    |
+T 47 |     type Local NonNegativeInt end
+T    |          ^^^^^
+T
+C TestSubtype_SeveralParentsConvertUpToEach@5d0ab3b0
+A check main.nomi
+E 1
+N 0
+H 0e18c22a97f41b0a62ff3bea651a64b957277f13efed484f84c357d3ec666669
+S -- main.nomi 998 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S fn main()
+S     n: NonNeg = 4
+S     p: Pos = n
+S     _ = p
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Pos, got NonNeg
+T   --> main.nomi:66:14
+T    |
+T 66 |     p: Pos = n
+T    |              ^
+T    = help: Pos is a subtype of NonNeg and NonZ; check the value with `Pos.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+C TestSubtype_SeveralParentsConvertUpToEach@8d5c9bdf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1142 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S fn main()
+S     p: Pos = 4
+S     _ = nonneg(p)
+S     _ = nonz(p)
+S     n: Int = p
+S     xs: List<Pos> = [1, 2]
+S     ys: List<NonZ> = xs
+S     zs: List<Int> = xs
+S     _ = Pos.option_from(n)
+S     _ = ys
+S     _ = zs
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_SeveralParentsConvertUpToEach@9e5fb2af
+A check main.nomi
+E 1
+N 0
+H a51545cf9dbb2f394ba86f87747cd98d1c89fa4a416df958a0915fcd8f24bcf7
+S -- main.nomi 999 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S fn main()
+S     n: NonZ = 4
+S     p: NonNeg = n
+S     _ = p
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected NonNeg, got NonZ
+T   --> main.nomi:66:17
+T    |
+T 66 |     p: NonNeg = n
+T    |                 ^
+T
+C TestSubtype_SeveralParentsConvertUpToEach@a2765f90
+A check main.nomi
+E 1
+N 0
+H 8f668556f9b4cb6aad36e2c68e03b4b22fe99da64538c78936689f31ee8d8d27
+S -- main.nomi 996 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S fn main()
+S     p: Pos = 4
+S     e: Even = p
+S     _ = e
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Even, got Pos
+T   --> main.nomi:66:15
+T    |
+T 66 |     e: Even = p
+T    |               ^
+T
+C TestSubtype_SeveralParentsLiteralSteps@54dfae74
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1029 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S subtype Small Pos
+S     when fn n -> n < 10
+S end
+S
+S fn main()
+S     s: Small = 3
+S     _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtype_SeveralParentsRejections@23250141
+A check main.nomi
+E 1
+N 0
+H 590be8d13b47386dbc7d1a12c23f0ca85725a33bc9ec7c95b37110641e329df5
+S -- main.nomi 1015 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S subtype Twice NonNeg and NonNeg
+S     when fn n -> n > 0
+S end
+S
+S fn main()
+S end
+S
+S
+T --- stderr ---
+T error: `Twice` names the parent NonNeg twice
+T   --> main.nomi:64:26
+T    |
+T 64 | subtype Twice NonNeg and NonNeg
+T    |                          ^^^^^^
+T
+C TestSubtype_SeveralParentsRejections@3d8fc38c
+A check main.nomi
+E 1
+N 0
+H 91f92a30deeb84e1986e37801d453adb5bf13417e9497c924f9de8bbcd5f5929
+S -- main.nomi 1057 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S subtype CycA NonNeg and CycB
+S     when fn n -> n > 0
+S end
+S subtype CycB CycA
+S     when fn n -> n > 0
+S end
+S
+S fn main()
+S end
+S
+S
+T --- stderr ---
+T error: type 'CycB' is defined in terms of itself (CycB → CycA → CycB)
+T   --> main.nomi:67:9
+T    |
+T 67 | subtype CycB CycA
+T    |         ^^^^
+T    = help: a subtype's parents are types its values already are, and their parents in turn, so none of them can be 'CycB' itself
+T
+C TestSubtype_SeveralParentsRejections@90f704cb
+A check main.nomi
+E 1
+N 0
+H 49c3f5b496c668989f9e2316bb831624965d1e9ace0345af9dc73aada15a161f
+S -- main.nomi 1014 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZ Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZ
+S     when fn n -> n > 0
+S end
+S
+S fn nonneg(n: NonNeg) -> Int
+S     n
+S end
+S
+S fn nonz(n: NonZ) -> Int
+S     n
+S end
+S
+S subtype Tagged NonNeg and Name
+S     when fn n -> n > 0
+S end
+S
+S fn main()
+S end
+S
+S
+T --- stderr ---
+T error: the parents of Tagged narrow different types: NonNeg is an Int and Name is a String
+T   --> main.nomi:64:27
+T    |
+T 64 | subtype Tagged NonNeg and Name
+T    |                           ^^^^
+T    = help: a subtype's value is one value at run time, its parents' base, so every parent narrows the same type
+T

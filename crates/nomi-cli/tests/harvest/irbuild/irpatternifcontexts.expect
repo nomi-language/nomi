@@ -1,0 +1,100 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRPatternIf_ElselessPatternRetains@e60a34de
+A run main.nomi
+E 0
+N 0
+H c417ffe33959173cd32a93ab9494474240fd7e551a7c9fe1e352fd49383f9b66
+S -- main.nomi 146 --
+S import std::io
+S fn show(m: Option<Int>)
+S   u = if Some(n) = m then io.print(n)
+S   io.print(u == Unit)
+S end
+S fn main()
+S   show(Some(7))
+S   show(None)
+S end
+S
+S
+T 7
+T True
+T True
+T
+C TestIRPatternIf_LambdaBody@23746a55
+A run main.nomi
+E 0
+N 0
+H 56ca6d52749e18cad62c6959c6e3c30cd7f0747b0389c234176f87343441c93a
+S -- main.nomi 143 --
+S import std::io
+S fn main()
+S   choose = fn m: Option<Int> -> if Some(n) = m then n else 0
+S   io.print(choose(Some(7)))
+S   io.print(choose(None))
+S end
+S
+S
+T 7
+T 0
+T
+C TestIRPatternIf_ListPayloadRetains@f7ce66af
+A run main.nomi
+E 0
+N 0
+H 61154b6a0cf7df4ed2b1d44e25e8cd43bf32b38b3ed96c3c334617c63b32bd72
+S -- main.nomi 195 --
+S import std::io
+S fn choose(m: Option<List<Int>>) -> Int
+S     if Some([x]) = m then x else 0
+S end
+S fn main()
+S   io.print(choose(Some([7])))
+S   io.print(choose(Some([7, 8])))
+S   io.print(choose(None))
+S end
+S
+S
+T 7
+T 0
+T 0
+T
+C TestIRPatternIf_ResultValueAndNestedBranches@1847fba8
+A run main.nomi
+E 0
+N 0
+H 9ebb940560c986743b6d1d7305f2f24c0af8295cc345a56518072320ad123042
+S -- main.nomi 435 --
+S import std::io
+S fn render(r: Result<Int, String>) -> String
+S   label = if Ok(n) = r then "value ${n}" else "error"
+S   "result " + label
+S end
+S fn classify(m: Option<Int>) -> String
+S   if Some(n) = m then
+S     if n < 0 then "negative" else "positive"
+S   else
+S       "empty"
+S   end
+S end
+S fn main()
+S   io.print(render(Ok(7)))
+S   io.print(render(Err("failed")))
+S   io.print(classify(Some(-1)))
+S   io.print(classify(Some(2)))
+S   io.print(classify(None))
+S end
+S
+S
+T result value 7
+T result error
+T negative
+T positive
+T empty
+T

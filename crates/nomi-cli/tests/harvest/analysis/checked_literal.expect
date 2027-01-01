@@ -1,0 +1,252 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestCheckedLiteral_BothHandlersIsRefused@34aafaab
+A check main.nomi
+E 1
+N 0
+H c44f265dca1b88d321ca68622bde56ab79687769a47923cf2758939e483dce28
+S -- main.nomi 573 --
+S import std::literals.{CheckedLiteral, Fragment, Literal, LiteralError}
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > 9 then Err(LiteralError{fragment: 0, offset: 0, message: "too many"}) else Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S impl Literal<Int, String> for Shout
+S     fn from_fragments(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: type `Shout` implements both `Literal` and `CheckedLiteral`; a typed literal has one handler
+T  --> main.nomi:5:1
+T   |
+T 5 | impl CheckedLiteral<Int, String> for Shout
+T   | ^^^^
+T   = help: keep `CheckedLiteral`, whose literal is checked when the program is checked, and parse text the program reads at run time with the type's own function
+T
+C TestCheckedLiteral_IsBuildsResult@11fb5065
+A check main.nomi
+E 1
+N 0
+H 4074b5c347e4942d852d15644e695da738927a1e59e04f6f1ab5034832eb2e5a
+S -- main.nomi 479 --
+S import std::literals.{CheckedLiteral, Fragment, LiteralError}
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > 9 then Err(LiteralError{fragment: 0, offset: 0, message: "too many"}) else Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn f(n: Int) -> String
+S     s: String = Shout"plain"
+S     s
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:15:6
+T    |
+T 15 | fn f(n: Int) -> String
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestCheckedLiteral_IsBuildsResult@37f8dec8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 482 --
+S import std::literals.{CheckedLiteral, Fragment, LiteralError}
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > 9 then Err(LiteralError{fragment: 0, offset: 0, message: "too many"}) else Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn f(n: Int) -> String
+S     s: String = Shout"a ${n} b"
+S     s
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckedLiteral_IsBuildsResult@579609a0
+A check main.nomi
+E 1
+N 0
+H fdd09ebdfb6af78076e28831fb8b0c2bff9e48234f03e7a223cf4a3775815b9d
+S -- main.nomi 473 --
+S import std::literals.{CheckedLiteral, Fragment, LiteralError}
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > 9 then Err(LiteralError{fragment: 0, offset: 0, message: "too many"}) else Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn f(n: Int) -> Int
+S     i: Int = Shout`plain`
+S     i
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:15:6
+T    |
+T 15 | fn f(n: Int) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Int, got String
+T   --> main.nomi:16:19
+T    |
+T 16 |     i: Int = Shout`plain`
+T    |                   ^^^^^^^
+T
+C TestCheckedLiteral_IsBuildsResult@6cf46be1
+A check main.nomi
+E 1
+N 0
+H 35914f126dc2c3b2557b6fb38459d8ea55b4d8d1c8aca4460b01550062e165b9
+S -- main.nomi 476 --
+S import std::literals.{CheckedLiteral, Fragment, LiteralError}
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > 9 then Err(LiteralError{fragment: 0, offset: 0, message: "too many"}) else Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn f(n: Int) -> Int
+S     i: Int = Shout"a ${n} b"
+S     i
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got String
+T   --> main.nomi:16:19
+T    |
+T 16 |     i: Int = Shout"a ${n} b"
+T    |                   ^^^^^^^^^^
+T
+C TestCheckedLiteral_IsBuildsResult@889c2c4b
+A check main.nomi
+E 1
+N 0
+H d1b519cf4e225c5b18c7d41944d8666bbcedf6441f0d309ebb5f8e912bfa97e0
+S -- main.nomi 473 --
+S import std::literals.{CheckedLiteral, Fragment, LiteralError}
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > 9 then Err(LiteralError{fragment: 0, offset: 0, message: "too many"}) else Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn f(n: Int) -> Int
+S     i: Int = Shout"plain"
+S     i
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:15:6
+T    |
+T 15 | fn f(n: Int) -> Int
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Int, got String
+T   --> main.nomi:16:19
+T    |
+T 16 |     i: Int = Shout"plain"
+T    |                   ^^^^^^^
+T
+C TestCheckedLiteral_IsBuildsResult@e3355f83
+A check main.nomi
+E 1
+N 0
+H 4074b5c347e4942d852d15644e695da738927a1e59e04f6f1ab5034832eb2e5a
+S -- main.nomi 479 --
+S import std::literals.{CheckedLiteral, Fragment, LiteralError}
+S
+S type Shout end
+S
+S impl CheckedLiteral<Int, String> for Shout
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         if Iter.count(statics) > 9 then Err(LiteralError{fragment: 0, offset: 0, message: "too many"}) else Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<Int>>) -> String
+S         "${Iter.count(fragments)}"
+S     end
+S end
+S
+S fn f(n: Int) -> String
+S     s: String = Shout`plain`
+S     s
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:15:6
+T    |
+T 15 | fn f(n: Int) -> String
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T

@@ -1,0 +1,101 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestReach_TheWalkIsTheSameEveryTime@2834b4e0
+A run order.nomi
+E 0
+N 0
+H 7da0810372718aaba44c608981aa81247cee8c3fc0ece1f7f7dd0e3152b41715
+S -- order.nomi 1075 --
+S import std::io
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct A end
+S struct B end
+S struct C end
+S struct D end
+S struct E end
+S struct F end
+S struct G end
+S struct H end
+S
+S fn shout(text: String)
+S     io.print(text)
+S end
+S
+S impl Named for A
+S     fn name(_value: A) -> String
+S         shout("a")
+S         "a"
+S     end
+S end
+S
+S impl Named for B
+S     fn name(_value: B) -> String
+S         shout("b")
+S         "b"
+S     end
+S end
+S
+S impl Named for C
+S     fn name(_value: C) -> String
+S         shout("c")
+S         "c"
+S     end
+S end
+S
+S impl Named for D
+S     fn name(_value: D) -> String
+S         shout("d")
+S         "d"
+S     end
+S end
+S
+S impl Named for E
+S     fn name(_value: E) -> String
+S         shout("e")
+S         "e"
+S     end
+S end
+S
+S impl Named for F
+S     fn name(_value: F) -> String
+S         shout("f")
+S         "f"
+S     end
+S end
+S
+S impl Named for G
+S     fn name(_value: G) -> String
+S         shout("g")
+S         "g"
+S     end
+S end
+S
+S impl Named for H
+S     fn name(_value: H) -> String
+S         shout("h")
+S         "h"
+S     end
+S end
+S
+S fn label(value: Named) -> String
+S     Named.name(value)
+S end
+S
+S fn main()
+S     io.print(label(A{}))
+S end
+S
+S
+T a
+T a
+T

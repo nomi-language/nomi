@@ -1,0 +1,141 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C TestDotVariant_PreludeVariantInANestedFnOfATestBody@6a30fbc0
+A test --all --timeout 0 dot_test.nomi
+E 0
+N 1
+H b479db4627da1b012213ad9d935b6a9dbfefbcb95866e2eb037d6c8f5132d9b5
+S -- dot_test.nomi 525 --
+S fn parse(s: String) -> Result<Int, String>
+S     case s
+S         "" -> Err("empty")
+S         _ -> Ok(String.length(s))
+S     end
+S end
+S
+S test "a recursive nested fn with try"
+S     fn total(xs: List<String>) -> Result<Int, String>
+S         case xs
+S             [] ->
+S                 .Ok(0)
+S             [x, ..rest] ->
+S                 n = try parse(x)
+S                 rest_total = try total(rest)
+S                 Ok(n + rest_total)
+S         end
+S     end
+S
+S     assert total(["a", "bb"]) == Ok(3)
+S     assert total(["a", ""]) == Err("empty")
+S end
+S
+S
+T ok dot_test.nomi :: a recursive nested fn with try
+T test result: ok. 1 passed, 0 failed
+T
+C TestDotVariant_PreludeVariantsWhereNoKindIsExpected@9e16169f
+A run main.nomi
+E 0
+N 0
+H a880c42d42ff26d1f45418a55ce7af94c9e0158440d59e0cf7d5c2e17b8d0368
+S -- main.nomi 1659 --
+S import std::io
+S
+S enum Shape
+S     Circle(Float)
+S     Dot
+S end
+S
+S fn parse(s: String) -> Result<Int, String>
+S     case s
+S         "" -> Err("empty")
+S         _ -> Ok(String.length(s))
+S     end
+S end
+S
+S fn main()
+S     fn none() -> Option<Int>
+S         .None
+S     end
+S
+S     fn total(xs: List<String>) -> Result<Int, String>
+S         case xs
+S             [] -> . Ok(0)
+S             [x, ..rest] ->
+S                 n = try parse(x)
+S                 rest_total = try total(rest)
+S                 .Ok(n + rest_total)
+S         end
+S     end
+S
+S     fn first(xs: List<Int>) -> Option<Int>
+S         Some(x) = List.first(xs) else
+S             return .None
+S         end
+S         .Some(x * 10)
+S     end
+S
+S     fn checked(s: String) -> Result<Int, String>
+S         Ok(n) = parse(s) else
+S             return .Err("bad")
+S         end
+S         .Ok(n)
+S     end
+S
+S     fn pick<T>(x: T, keep: Bool) -> Option<T>
+S         if keep then .Some(x) else .None
+S     end
+S
+S     fn shape(n: Int) -> Shape
+S         case n
+S             0 -> .Dot
+S             _ -> .Circle(2.0)
+S         end
+S     end
+S
+S     positive: (Int) -> Option<Int> = fn n -> if n > 0 then .Some(n) else .None
+S     length: (String) -> Result<Int, String> = fn s -> case s
+S         "" -> .Err("empty")
+S         _ -> .Ok(String.length(s))
+S     end
+S
+S     io.inspect(none())
+S     io.inspect(total(["a", "bb"]))
+S     io.inspect(total(["a", ""]))
+S     io.inspect(first([4]))
+S     io.inspect(first([]))
+S     io.inspect(checked(""))
+S     io.inspect(checked("xyz"))
+S     io.inspect(pick(5, True))
+S     io.inspect(pick("s", False))
+S     io.inspect(shape(0))
+S     io.inspect(shape(1))
+S     io.inspect(positive(1))
+S     io.inspect(positive(0))
+S     io.inspect(length(""))
+S     io.inspect(length("ab"))
+S end
+S
+S
+T None
+T Ok(3)
+T Err("empty")
+T Some(40)
+T None
+T Err("bad")
+T Ok(3)
+T Some(5)
+T None
+T Dot
+T Circle(2.0)
+T Some(1)
+T None
+T Err("empty")
+T Ok(2)
+T

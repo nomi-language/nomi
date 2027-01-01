@@ -1,0 +1,108 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRCaseDiscard_EffectsWithoutResultStorage@5b37af65
+A run main.nomi
+E 0
+N 0
+H 1fb1ba46d1b620f7ee9ea61ac43d220008f065d55be13ae65a3e23aa6e58dc2f
+S -- main.nomi 176 --
+S import std::io
+S fn source() -> Int
+S     io.print("subject")
+S     2
+S end
+S fn main()
+S   case source()
+S     1 -> io.print("one")
+S     _ -> io.print("other")
+S   end
+S   io.print("after")
+S end
+S
+S
+T subject
+T other
+T after
+T
+C TestIRCaseDiscard_ListPayloadThenClosure@a97bb125
+A run main.nomi
+E 0
+N 0
+H 7ae1068519ec444226a930209746d8ec6f59c0ce601d698a4c7e03f183a8013b
+S -- main.nomi 215 --
+S import std::io
+S fn main()
+S   nested = [[1, 2], [3]]
+S   case List.first(nested)
+S     Some(xs) -> io.inspect(List.tail(xs))
+S     None -> io.print("missing")
+S   end
+S   read = fn -> List.first(nested)
+S   io.inspect(read())
+S end
+S
+S
+T Some([2])
+T Some([1, 2])
+T
+C TestIRCaseDiscard_NestedGuardedScopes@34d8868d
+A run main.nomi
+E 0
+N 0
+H 4d43bd16f0a9b3311a23b7817cf3090f7cd2435bef1a1b58fb6814689f79cdc9
+S -- main.nomi 320 --
+S import std::io
+S fn main()
+S   name = "outer"
+S   case 2
+S     n when n > 1 ->
+S       name = "inner"
+S       case n
+S         2 -> io.print(name)
+S         _ -> io.print("missing")
+S       end
+S     _ -> io.print("fallback")
+S   end
+S   io.print(name)
+S   case
+S     False -> io.print("no")
+S     _ -> io.print("done")
+S   end
+S   io.print("after")
+S end
+S
+S
+T inner
+T outer
+T done
+T after
+T
+C TestIRCaseDiscard_OperandKeepsResultBeforeSubject@db7fda96
+A run main.nomi
+E 0
+N 0
+H 1d8cc97e06ee459cb4fe0005b17feb91e55cd06c86e2bcab99b139bbd8a7dafb
+S -- main.nomi 160 --
+S import std::io
+S fn source() -> Int
+S     io.print("subject")
+S     2
+S end
+S fn main()
+S   _ = case source()
+S     1 -> "one"
+S     _ -> "other"
+S   end
+S   io.print("after")
+S end
+S
+S
+T subject
+T after
+T

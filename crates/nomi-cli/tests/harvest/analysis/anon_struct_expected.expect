@@ -1,0 +1,358 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestAnonStructLit_AFieldThatDoesNotFitIsRejected@093533c0
+A check main.nomi
+E 1
+N 0
+H d54171d6b6970cc0486aa3e722b103b7de606bb060d2a884f3bb2b4410392eb4
+S -- main.nomi 182 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {c: Color} = {c: 1}
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected {c: Color}, got {c: Int}
+T   --> main.nomi:16:21
+T    |
+T 16 |     a: {c: Color} = {c: 1}
+T    |                     ^^^^^^
+T
+C TestAnonStructLit_AFieldThatDoesNotFitIsRejected@92df4655
+A check main.nomi
+E 1
+N 0
+H 12b80fa1b1cf2a1b3b547e67807e13836a0d56c233d24556e7504cf6e053d8ba
+S -- main.nomi 192 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {v: Vector<Int>} = {v: ["a"]}
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:16:32
+T    |
+T 16 |     a: {v: Vector<Int>} = {v: ["a"]}
+T    |                                ^^^
+T
+C TestAnonStructLit_AFieldThatDoesNotFitIsRejected@ae356e92
+A check main.nomi
+E 1
+N 0
+H a505f078311f6dc599b5c0716dc06807eea294c876f80458a99243cdce992777
+S -- main.nomi 193 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {c: Color, n: Int} = {c: .Red}
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected {c: Color, n: Int}, got {c: Color}
+T   --> main.nomi:16:29
+T    |
+T 16 |     a: {c: Color, n: Int} = {c: .Red}
+T    |                             ^^^^^^^^^
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@18f91219
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 237 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {inner: {c: Color}, t: (Color, Byte)} = {inner: {c: .Red}, t: (.Green, 7)}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@308e5aa0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 200 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {c: Color, b: Byte} = {b: 1, c: .Red}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@3f6fdd1f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 208 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     r = if True then {c: Color.Red} else {c: .Green}
+S     _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@4f0b0aaa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 190 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {v: Vector<Int>} = {v: [3]}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@50530af4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 182 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {b: Byte} = {b: 66}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@554fdcbd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     xs = [{c: Color.Red}, {c: .Green}]
+S     _ = xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@5c222aab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 187 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {c: Color} = {c: .Green}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@94677f98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 187 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     a: {p: Point} = {p: {x: 2}}
+S     _ = a
+S end
+S
+S
+T ok main.nomi
+T
+C TestAnonStructLit_AFieldValueTakesItsFieldsType@af010680
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 178 --
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int = 0
+S end
+S
+S fn call(r: {f: (Int) -> Int}) -> Int
+S     r.f(2)
+S end
+S
+S fn main()
+S     _ = call({f: fn x -> x + 1})
+S end
+S
+S
+T ok main.nomi
+T

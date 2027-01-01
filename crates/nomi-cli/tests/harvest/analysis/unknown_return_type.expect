@@ -1,0 +1,81 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestUnknownReturnType_IsTheOnlyError@16c613c4
+A check main.nomi
+E 1
+N 0
+H 62f1623f05d3d195af2fe75df10c2b088c8f494d0c165f62ad5701c103df3ab2
+S -- main.nomi 96 --
+S fn g(x: Int) -> Option<Itn>
+S     Some(x)
+S end
+S
+S fn main()
+S     _ = Option.with_default(g(1), 2)
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Itn"
+T  --> main.nomi:1:24
+T   |
+T 1 | fn g(x: Int) -> Option<Itn>
+T   |                        ^^^
+T   = help: did you mean 'Int'?
+T
+C TestUnknownReturnType_IsTheOnlyError@3c7a6b31
+A check main.nomi
+E 1
+N 0
+H 797b5a8087693ea77c799754d5cbad6791d8ad4709c40e290168e81e5d119956
+S -- main.nomi 55 --
+S fn f() -> Itn
+S     1
+S end
+S
+S fn main()
+S     _ = f() + 1
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Itn"
+T  --> main.nomi:1:11
+T   |
+T 1 | fn f() -> Itn
+T   |           ^^^
+T   = help: did you mean 'Int'?
+T
+C TestUnknownReturnType_IsTheOnlyError@eacf134b
+A check main.nomi
+E 1
+N 0
+H 8fac994ec726754a1b3a0f84842f72389370ecaff2dcd4986601afb5d5e7cdc3
+S -- main.nomi 113 --
+S struct P
+S     x: Int
+S
+S     fn x_of(p: P) -> Itn
+S         p.x
+S     end
+S end
+S
+S fn main()
+S     _ = P.x_of(P{x: 1}) + 1
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Itn"
+T  --> main.nomi:4:22
+T   |
+T 4 |     fn x_of(p: P) -> Itn
+T   |                      ^^^
+T   = help: did you mean 'Int'?
+T

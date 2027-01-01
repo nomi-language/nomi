@@ -1,0 +1,110 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestContinueValue_BareContinueIsAccepted@11e0d951
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S fn main()
+S   r = [1, 2] |> Iter.reduce(0, fn acc, x ->
+S     case x
+S       1 -> continue
+S       _ -> acc + x
+S     end
+S   end)
+S   _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C TestContinueValue_BareContinueIsAccepted@3142c592
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 115 --
+S fn main()
+S   xs = [1, 2] |> Iter.map(fn x ->
+S     if x > 1 then continue
+S     x
+S   end) |> Iter.to_list()
+S   _ = xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestContinueValue_BareContinueIsAccepted@a7bcc200
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 95 --
+S fn main()
+S   r = Iter.loop(0, fn n ->
+S     if n < 3 then continue
+S     break n
+S   end)
+S   _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C TestContinueValue_IsRejectedWithTheWorkingForm@1c976ad9
+A check main.nomi
+E 1
+N 0
+H 44e470669a44c48fecb690c65228698b2bc39a9a5d82a37ce5d7ffb2694623e5
+S -- main.nomi 145 --
+S fn main()
+S   r = Iter.loop((0, 0), fn p ->
+S     (i, s) = p
+S     if i >= 5 then
+S       break p
+S     end
+S     continue (i + 1, s + i)
+S   end)
+S   _ = r
+S end
+S
+S
+T --- stderr ---
+T error: continue takes no value; it goes to the next iteration with the loop state or accumulator unchanged. To carry a new value forward, make it the callback's result: write it as the last expression, without continue (in Iter.loop that result is the next state)
+T  --> main.nomi:7:5
+T   |
+T 7 |     continue (i + 1, s + i)
+T   |     ^^^^^^^^
+T
+C TestContinueValue_IsRejectedWithTheWorkingForm@dae10dfe
+A check main.nomi
+E 1
+N 0
+H 22c3c7e9208594bd93145fb3fce4abc4f59fe04f2cd44027de0709629759ad96
+S -- main.nomi 130 --
+S fn main()
+S   r = [1, 2] |> Iter.reduce(0, fn acc, x ->
+S     if x > 1 then
+S       continue acc
+S     end
+S     acc + x
+S   end)
+S   _ = r
+S end
+S
+S
+T --- stderr ---
+T error: continue takes no value; it goes to the next iteration with the loop state or accumulator unchanged. To carry a new value forward, make it the callback's result: write it as the last expression, without continue (in Iter.loop that result is the next state)
+T  --> main.nomi:4:7
+T   |
+T 4 |       continue acc
+T   |       ^^^^^^^^
+T

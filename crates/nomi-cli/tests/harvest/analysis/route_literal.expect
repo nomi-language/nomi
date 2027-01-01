@@ -1,0 +1,860 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@120101d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1172 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("GET /b/{id}", wrap(show))]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@15129c51
+A check main.nomi
+E 1
+N 0
+H 938309fa84dfdb2d74b74a2ce96ba300638c4fbc02713d051e73a646a40661bb
+S -- main.nomi 1177 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("GET /flags/{id}", wrap(flag3))]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T --- stderr ---
+T error: a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
+T   --> main.nomi:12:20
+T    |
+T 12 |     [Route.to_with("GET /flags/{id}", wrap(flag3))]
+T    |                    ^^^^^^^^^^^^^^^^^
+T
+T error: {id: Bool} does not implement ParseFields (required by `where P: ParseFields`)
+T   --> main.nomi:12:6
+T    |
+T 12 |     [Route.to_with("GET /flags/{id}", wrap(flag3))]
+T    |      ^^^^^
+T    = help: `{id: Bool}` is read from text and written as text field by field, so each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@1d70a124
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1181 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with(Route"GET /b/{id}", concrete(show))]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@1f7f4fad
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1179 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with(Route"PATCH /todos/{id}", update)]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@26fbaa46
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1177 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with(Route"GET /b/{id}", wrap(show))]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@3ece0a3b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1174 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("PATCH /todos/{id}", update)]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@54b30820
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1210 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("GET /n/{id}", fn _, p -> Response{body: Body.Text(p.id + "!")})]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@5f5c773e
+A check main.nomi
+E 1
+N 0
+H aff2f9ab535d0e63dfa0b36946e14d0a8cbcfa20c5bd19109a23c5708b08197b
+S -- main.nomi 1132 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     []
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Route' is unused — remove it from the import
+T  --> main.nomi:1:51
+T   |
+T 1 | import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+T   |                                                   ^^^^^
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@7f5b802c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1176 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     ["PATCH /todos/{id}" |> Route.to_with(update)]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@9915c02a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1181 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route"PATCH /todos/{id}" |> Route.to_with(update)]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@9eda75e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1174 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     ["GET /b/{id}" |> Route.to_with(wrap(show))]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@a852d4b0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1219 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("GET /b/{id}", wrap(fn _, p, _ -> Response{body: Body.Text(p.id + "!")}))]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@b2fd35a6
+A check main.nomi
+E 1
+N 0
+H 572004afe6400ce96f79998c133659cee720c011d106dc1496711cfbb2bb37bd
+S -- main.nomi 1213 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("GET /n/{id}", fn _, p -> Response{body: Body.Text("${p.id + 1}")})]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are String and Int
+T   --> main.nomi:12:79
+T    |
+T 12 |     [Route.to_with("GET /n/{id}", fn _, p -> Response{body: Body.Text("${p.id + 1}")})]
+T    |                                                                               ^
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@cb869a19
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with(Route"GET /b/{id}", wrap(wrap2(show2)))]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@f313a117
+A check main.nomi
+E 1
+N 0
+H 9f48d019ef449b64822fff03e48de609cc62b61928b5d40bd25960e17767b4dc
+S -- main.nomi 1170 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("GET /flags/{id}", flag)]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T --- stderr ---
+T error: a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
+T   --> main.nomi:12:20
+T    |
+T 12 |     [Route.to_with("GET /flags/{id}", flag)]
+T    |                    ^^^^^^^^^^^^^^^^^
+T
+T error: {id: Bool} does not implement ParseFields (required by `where P: ParseFields`)
+T   --> main.nomi:12:6
+T    |
+T 12 |     [Route.to_with("GET /flags/{id}", flag)]
+T    |      ^^^^^
+T    = help: `{id: Bool}` is read from text and written as text field by field, so each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
+T
+C TestTargetLiteral_RouteArgumentTypedByTheHandler@f43bbc4d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1233 --
+S import std::http.{Body, Entry, Request, Response, Route, ToResponse}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id + 1}")}
+S end
+S
+S fn flag(_: Request, _: {id: Bool}) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn f() -> List<Entry>
+S     [Route.to_with("GET /n/{id}", fn _: Request, p: {id: Int} -> Response{body: Body.Text("${p.id + 1}")})]
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn show2(_: Request, item: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${item.id + n + m}")}
+S end
+S
+S fn flag3(_: Request, _: {id: Bool}, _: Int) -> Response
+S     Response{body: Body.Text("flag")}
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S
+T ok main.nomi
+T
+C TestTargetLiteral_RouteParameters@36102c86
+A check main.nomi
+E 1
+N 0
+H 9424f9882fcd4d2a381774d502d5274596f365cea8cf9f55314bfc9a1e5d4322
+S -- main.nomi 84 --
+S import std::http.Route
+S
+S fn f() -> Int
+S     r = Route"GET /"
+S     n: Int = r
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got Route
+T  --> main.nomi:5:14
+T   |
+T 5 |     n: Int = r
+T   |              ^
+T
+C TestTargetLiteral_RouteParameters@9bf4f4d4
+A check main.nomi
+E 1
+N 0
+H 381d37f30b9efe740796d36653944f669b5eb4975a9b96b8b2fe64251e05f939
+S -- main.nomi 104 --
+S import std::http.Route
+S
+S fn f() -> Int
+S     r = Route"GET /users/{id}/{rest...}"
+S     n: Int = r
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Int, got Route<{id: String, rest: String}>
+T  --> main.nomi:5:14
+T   |
+T 5 |     n: Int = r
+T   |              ^
+T
+C TestTargetLiteral_RouteParameters@eb3cac7b
+A check main.nomi
+E 1
+N 0
+H aeff94d179ec13403020486d360da254d68a5bee7f414f8efa7f3d60faa4b316
+S -- main.nomi 103 --
+S import std::http.Route
+S
+S fn f() -> Int
+S     r: Route<{id: Bool}> = "GET /flags/{id}"
+S     _ = r
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
+T  --> main.nomi:4:28
+T   |
+T 4 |     r: Route<{id: Bool}> = "GET /flags/{id}"
+T   |                            ^^^^^^^^^^^^^^^^^
+T

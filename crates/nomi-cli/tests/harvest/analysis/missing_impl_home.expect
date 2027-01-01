@@ -1,0 +1,388 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestMissingImplHelp_ADemandRecordsWhereItsTypeIsDeclared@1d45a1ad
+A check main.nomi
+E 1
+N 0
+H 30a530143ae9c6510d88fd2f162fcdcf5126625c400406bb127d417deb14ff17
+S -- lib.nomi 38 --
+S pub struct Label
+S     text: String
+S end
+S
+S -- main.nomi 227 --
+S import lib.Label
+S
+S fn show<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn label() -> Label
+S     Label{text: "a"}
+S end
+S
+S fn main()
+S     l = label()
+S     dbg "${l}"
+S     dbg l < l
+S     r = Some(1)
+S     dbg r < r
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Label` (required via ordering operator `<`)
+T   --> main.nomi:14:11
+T    |
+T 14 |     dbg l < l
+T    |           ^
+T    = help: add `derive Comparable` to `Label` in `lib.nomi` or write an `impl Comparable for Label` block
+T
+T error: no impl of `Comparable` for `Option` (required via ordering operator `<`)
+T   --> main.nomi:16:11
+T    |
+T 16 |     dbg r < r
+T    |           ^
+T    = help: only std can implement `Comparable` for `Option`; wrap it in a type of your own that implements `Comparable`
+T
+T error: no impl of `Display` for `Label` (required to interpolate it)
+T   --> main.nomi:13:12
+T    |
+T 13 |     dbg "${l}"
+T    |            ^
+T    = help: add `derive Display` to `Label` in `lib.nomi` or write an `impl Display for Label` block
+T
+C TestMissingImplHelp_ADemandRecordsWhereItsTypeIsDeclared@785bbd43
+A check main.nomi
+E 1
+N 0
+H 47ee709c8c6c6844f26cdb00f0900d90ff8b0f391f4d41b01d4c3fa91563e64b
+S -- main.nomi 248 --
+S pub struct Label
+S     text: String
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn label() -> Label
+S     Label{text: "a"}
+S end
+S
+S fn main()
+S     l = label()
+S     dbg "${l}"
+S     dbg l < l
+S     r = Some(1)
+S     dbg r < r
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Label` (required via ordering operator `<`)
+T   --> main.nomi:16:11
+T    |
+T 16 |     dbg l < l
+T    |           ^
+T    = help: add `derive Comparable` to `Label` or write an `impl Comparable for Label` block
+T
+T error: no impl of `Comparable` for `Option` (required via ordering operator `<`)
+T   --> main.nomi:18:11
+T    |
+T 18 |     dbg r < r
+T    |           ^
+T    = help: only std can implement `Comparable` for `Option`; wrap it in a type of your own that implements `Comparable`
+T
+T error: no impl of `Display` for `Label` (required to interpolate it)
+T   --> main.nomi:15:12
+T    |
+T 15 |     dbg "${l}"
+T    |            ^
+T    = help: add `derive Display` to `Label` or write an `impl Display for Label` block
+T
+C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@554a689e
+A check main.nomi
+E 0
+N 0
+H 57998dc1366fc3831988ec0ba3d765e00cbe484a74d8ef6c63775683f7ecc40a
+S -- main.nomi 380 --
+S import std::duration.Duration
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S fn shown<T>(x: T) -> String where T: Show
+S     Show.show(x)
+S end
+S
+S fn quarter() -> Duration
+S     Duration"15m"
+S end
+S
+S impl Show for Duration
+S     fn show(value: Duration) -> String
+S         "${Duration.as_millis(value)}"
+S     end
+S end
+S
+S fn main()
+S     dbg shown(quarter())
+S     dbg Show.show(quarter())
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Show`
+T  --> main.nomi:7:10
+T   |
+T 7 | fn shown<T>(x: T) -> String where T: Show
+T   |          ^
+T   = help: a parameter of type Show takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@70c0f64c
+A check main.nomi
+E 1
+N 0
+H 02c51a4374938695d8cd2eca1b398f4cbce1bf723311f2a8ec72531bd970a365
+S -- main.nomi 237 --
+S import std::duration.Duration
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S fn shown<T>(x: T) -> String where T: Show
+S     Show.show(x)
+S end
+S
+S fn quarter() -> Duration
+S     Duration"15m"
+S end
+S
+S fn main()
+S     dbg shown(quarter())
+S end
+S
+S
+T --- stderr ---
+T error: Duration does not implement Show (required by `where T: Show`)
+T   --> main.nomi:16:9
+T    |
+T 16 |     dbg shown(quarter())
+T    |         ^^^^^
+T    = help: write an `impl Show for Duration` block with `fn show(value: Duration) -> String`
+T
+C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@790d29cc
+A check main.nomi
+E 1
+N 0
+H 8b344ddf087a3727bce4115ac903d7e2a281a36310448f7267221afb0feb5812
+S -- main.nomi 229 --
+S import std::duration.Duration
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S fn shown<T>(x: T) -> String where T: Show
+S     Show.show(x)
+S end
+S
+S fn quarter() -> Duration
+S     Duration"15m"
+S end
+S
+S fn main()
+S     dbg shown(5)
+S end
+S
+S
+T --- stderr ---
+T error: Int does not implement Show (required by `where T: Show`)
+T   --> main.nomi:16:9
+T    |
+T 16 |     dbg shown(5)
+T    |         ^^^^^
+T    = help: write an `impl Show for Int` block with `fn show(value: Int) -> String`
+T
+C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@8da98792
+A check main.nomi
+E 1
+N 0
+H 0d3657176e9ddf560bf80762edf152deed5cc8902e47fdac519e9c1c4f9c13c9
+S -- main.nomi 233 --
+S import std::duration.Duration
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S fn shown<T>(x: T) -> String where T: Show
+S     Show.show(x)
+S end
+S
+S fn quarter() -> Duration
+S     Duration"15m"
+S end
+S
+S fn main()
+S     dbg Show.show(5)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Show` for `Int` (required by the call `Show.show`)
+T   --> main.nomi:16:18
+T    |
+T 16 |     dbg Show.show(5)
+T    |                  ^
+T    = help: write an `impl Show for Int` block
+T
+C TestMissingImplHelp_AStdTypeUnderThePackagesOwnInterface@a2a13c0e
+A check main.nomi
+E 1
+N 0
+H 6eaba89ebd091793663f0acd5ba8419c8326fd595274bc3cf56516e5ab742a53
+S -- main.nomi 241 --
+S import std::duration.Duration
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S fn shown<T>(x: T) -> String where T: Show
+S     Show.show(x)
+S end
+S
+S fn quarter() -> Duration
+S     Duration"15m"
+S end
+S
+S fn main()
+S     dbg Show.show(quarter())
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Show` for `Duration` (required by the call `Show.show`)
+T   --> main.nomi:16:18
+T    |
+T 16 |     dbg Show.show(quarter())
+T    |                  ^
+T    = help: write an `impl Show for Duration` block
+T
+C TestMissingImplHelp_NamesTheFileOfATypeAnotherFileDeclares@038f38e2
+A check main.nomi
+E 1
+N 0
+H 0ab99c6e0b102c1f894e0465264c286c96589ee9f98d5cd3f6a3b538ef1c7582
+S -- lib.nomi 38 --
+S pub struct Label
+S     text: String
+S end
+S
+S -- main.nomi 174 --
+S import lib.Label
+S
+S fn show<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn label() -> Label
+S     Label{text: "a"}
+S end
+S
+S fn main()
+S     dbg show(label())
+S end
+S
+S
+T --- stderr ---
+T error: Label does not implement Display (required by `where T: Display`)
+T   --> main.nomi:12:9
+T    |
+T 12 |     dbg show(label())
+T    |         ^^^^
+T    = help: add `derive Display` to `Label` in `lib.nomi` or write an `impl Display for Label` block with `fn to_string(value: Label) -> String`
+T
+C TestMissingImplHelp_NamesTheFileOfATypeAnotherFileDeclares@7d505c7b
+A check main.nomi
+E 1
+N 0
+H e20c3d0dc29e0809e9f829143df0dc102417745ee2c7755bdc1002d0cc4bcbb8
+S -- main.nomi 195 --
+S pub struct Label
+S     text: String
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn label() -> Label
+S     Label{text: "a"}
+S end
+S
+S fn main()
+S     dbg show(label())
+S end
+S
+S
+T --- stderr ---
+T error: Label does not implement Display (required by `where T: Display`)
+T   --> main.nomi:14:9
+T    |
+T 14 |     dbg show(label())
+T    |         ^^^^
+T    = help: add `derive Display` to `Label` or write an `impl Display for Label` block with `fn to_string(value: Label) -> String`
+T
+C TestMissingImplHelp_OffersNoDeriveForAStdType@6cae1eae
+A check main.nomi
+E 1
+N 0
+H 4a434fb1faa0ebee30d2059e759566983081d90601f74333a16e176d9a757e13
+S -- lib.nomi 38 --
+S pub struct Label
+S     text: String
+S end
+S
+S -- main.nomi 247 --
+S import
+S     lib.Label
+S     std::http.Request
+S end
+S
+S fn show<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S fn label() -> Label
+S     Label{text: "a"}
+S end
+S
+S fn f(r: Request) -> String
+S     show(r)
+S end
+S
+S fn main()
+S     dbg label().text
+S end
+S
+S
+T --- stderr ---
+T error: Request does not implement Display (required by `where T: Display`)
+T   --> main.nomi:15:5
+T    |
+T 15 |     show(r)
+T    |     ^^^^
+T    = help: only std can implement `Display` for `Request`; wrap it in a type of your own that implements `Display`
+T

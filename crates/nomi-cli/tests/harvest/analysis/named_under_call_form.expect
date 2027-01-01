@@ -1,0 +1,8543 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 87
+declared-cases 0
+failing 0
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@012cb0c6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1056 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Plain(S3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@0fe8d05e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1054 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = C(B(One[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@2fa19609
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1051 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = B(One[1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@331fc6a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1060 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Held.Over(S3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@39b47cdc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1064 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Wrap(Far{x: 10, y: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@4b732f19
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1062 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Table(Kv1{"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@5eec043c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1056 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = GOver(G3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@5f30aa8b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1054 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Over(S["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@672fb772
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1060 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a: List<S> = [S3["a"]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@8ad7e2c2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1052 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a: S = S3["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@a3b04a03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1055 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Over(S3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@ad6840c7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1054 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Table(Kv1{})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_ANamedLiteralUnderACallFormKeepsItsOwnRules@c7e1f777
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1051 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = B(Few[1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@18e1fcc7
+A check main.nomi
+E 1
+N 0
+H e42f8b383ab70562e4662d3dfd7a19ff044aeb8aabc43e11d74eb2ac08c31e53
+S -- main.nomi 1135 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub List<String>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S fn f(xs: List<String>)
+S     _a = Over(S3(xs))
+S end
+S
+S
+T --- stderr ---
+T error: S3(...) takes a literal: S3 is a subtype, and a List<String> computed when the program runs may not satisfy its rule
+T   --> main.nomi:81:18
+T    |
+T 81 |     _a = Over(S3(xs))
+T    |                  ^^
+T    = help: check the value with `S3.option_from(...)`, which is `Some` when it satisfies `fn xs -> List.length(xs) < 2` and `None` when not
+T    = help: or test it with the pattern `S3(name)`: in a `case` arm, as `if S3(name) = value`, or as `value is S3(_)`
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@666bbf0e
+A check main.nomi
+E 1
+N 0
+H 3608b09c87f761c1254d093b8957415599413e4ab8210ba6059a650e6ff43007
+S -- main.nomi 1127 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub List<String>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S fn f(x: String)
+S     _a = Over(S3[x])
+S end
+S
+S
+T --- stderr ---
+T error: S3 is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `x` is not
+T   --> main.nomi:81:18
+T    |
+T 81 |     _a = Over(S3[x])
+T    |                  ^
+T    = help: build a S3 from values known only when the program runs with `S3.option_from(...)`, an `Option<S3>`, which checks `fn xs -> List.length(xs) < 2`
+T    = help: or test a value with the pattern `S3(name)`: in a `case` arm, as `if S3(name) = value`, or as `value is S3(_)`
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@a8d98dfc
+A check main.nomi
+E 1
+N 0
+H 9012fc7b1c5c40dc124c4fae4b0dbc63ffcf8978463206ed79185811d42abbd0
+S -- main.nomi 1129 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub List<String>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S fn f(x: String)
+S     _a = Over(S3([x]))
+S end
+S
+S
+T --- stderr ---
+T error: S3 is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `x` is not
+T   --> main.nomi:81:19
+T    |
+T 81 |     _a = Over(S3([x]))
+T    |                   ^
+T    = help: build a S3 from values known only when the program runs with `S3.option_from(...)`, an `Option<S3>`, which checks `fn xs -> List.length(xs) < 2`
+T    = help: or test a value with the pattern `S3(name)`: in a `case` arm, as `if S3(name) = value`, or as `value is S3(_)`
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@c55b47e6
+A check main.nomi
+E 1
+N 0
+H 9218b4a8ee83976fcf219dc307b0b6e8ef46ac0d708ef708c4510ef70d43c49c
+S -- main.nomi 1124 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub List<String>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S fn f()
+S     _a = Plain(Sub(["a"]))
+S end
+S
+S
+T --- stderr ---
+T error: Plain(...) takes a literal of List<String>, and `Sub(["a"])` is a literal of Sub
+T   --> main.nomi:81:16
+T    |
+T 81 |     _a = Plain(Sub(["a"]))
+T    |                ^^^^^^^^^^
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsRefusedAsTheNamedLiteral@e6def831
+A check main.nomi
+E 1
+N 0
+H ba32ae592689ca3a11ad372970d1f75791d9178e3e3327411db6cf0144a2f9f4
+S -- main.nomi 1122 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub List<String>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S fn f()
+S     _a = Plain(Sub["a"])
+S end
+S
+S
+T --- stderr ---
+T error: Plain(...) takes a literal of List<String>, and `Sub["a"]` is a literal of Sub
+T   --> main.nomi:81:16
+T    |
+T 81 |     _a = Plain(Sub["a"])
+T    |                ^^^^^^^^
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@00ee9d2b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1187 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = B(One(Few([1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@01d05334
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1199 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Wrap = Wrap(Far{x: 10, y: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@030887af
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1189 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [B(One(Few([1])))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@03ab2509
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1195 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Table(Kv1({"a" => 1}))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@03f2606e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1189 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [GOver(G3(["a"]))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@05811931
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1192 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Over(S3(["a"])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0d52b563
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1201 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Wrap(Far({x: 10, y: 2})))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0e11cdff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1195 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Held.Over(S3["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0f3f8d95
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1186 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: C = C(B(One[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@0f478095
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1195 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Held = Held.Over(S3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@11c6758c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [C(B(One[1]))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@13ca3338
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1188 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(B(One([1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@16c081b5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1187 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [B(One(Few[1]))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@19371b15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1193 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Wrap(Far{x: 10, y: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@1b2a6c9f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1188 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Percent(Small(5))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@21696a38
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1190 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Over(S3["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@237ff773
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1189 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(C(B(One[1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@23ccd42b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1193 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Table(Kv1{"a" => 1})]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@24d7a176
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1202 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Wrap(Far(Point{x: 10, y: 2}))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@263ae034
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1184 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Over(S3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@267e3485
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1195 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Wrap(Far({x: 10, y: 2}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@2811f34d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1201 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Wrap = Wrap(Far({x: 10, y: 2}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@2ea1cc2a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1187 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [C(B(One([1])))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@36093f45
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1200 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Table = Table(Kv1({"a" => 1}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@378568de
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1197 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Held.Over(S3(["a"])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@3a57ea7b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1193 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(GOver(G3(["a"])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@40558d65
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1193 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Table(Kv1({"a" => 1}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@40d1ae48
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = C(B(One([1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@419caf3d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1193 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Held.Over(S3(["a"]))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@45c5a8b1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = B(One(Few[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@4714ad0d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1199 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Wrap(Far{x: 10, y: 2}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@4792f66e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1186 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Over(S3["a"])]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@4f5f1bc4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1191 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Held.Over(S3(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@5a098929
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1197 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Table(Kv1{"a" => 1}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@5b1c9dc2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1187 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = GOver(G3(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@5c3e25ef
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1186 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(B(One[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6746b8d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1188 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: C = C(B(One([1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6a7e4d49
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1182 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [B(One[1])]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6d5f1daf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1195 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Wrap(Far{x: 10, y: 2})]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@6d9541d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1183 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: B = B(One[1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@7591201f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1206 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Wrap(Far(Point{x: 10, y: 2})))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@78919b62
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: B = B(One([1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@79d9703a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1188 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: B = B(One(Few[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@8202d72a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1191 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(B(One(Few[1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@82efce06
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1191 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Held.Over(S3["a"])]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@85deec32
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1202 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: GOver<String> = GOver(G3(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@8e9c0fe9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1184 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [B(One([1]))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@97a8c4fb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1197 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Held = Held.Over(S3(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@9cb314ba
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1188 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Over(S3(["a"]))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@9d77ecd7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1189 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Held.Over(S3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@a4afcd76
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1187 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [GOver(G3["a"])]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@a74dfe45
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1183 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = C(B(One[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@a9c35624
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1193 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(B(One(Few([1]))))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@ad648d40
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1200 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: GOver<String> = GOver(G3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@b5c273b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1191 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(C(B(One([1]))))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@c513fe5e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1190 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: B = B(One(Few([1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@c988cda9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1186 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Over(S3(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@d283f093
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1206 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Wrap = Wrap(Far(Point{x: 10, y: 2}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@d4162aeb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1198 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Table = Table(Kv1{"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@d988c1ec
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1180 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = B(One[1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@e3b0c870
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1200 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Wrap(Far(Point{x: 10, y: 2}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@e54db9c2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1191 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(GOver(G3["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@edd2722f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1190 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Over = Over(S3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f5deade7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = GOver(G3["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f7fc9eca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1192 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a: Over = Over(S3(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f9552929
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1191 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = Table(Kv1{"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@f9e4d938
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1182 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = B(One([1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@fe79e7f9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1197 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = [Wrap(Far({x: 10, y: 2}))]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeLiteral_TheCallFormSpellingIsTheNamedLiteral@ffbe597d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1199 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype S3 S
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Plain S end
+S
+S enum Held
+S     embeds Over
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) < 2
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) < 4
+S end
+S
+S type C B
+S     when fn B(Few(xs)) -> List.length(xs) < 3
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Far Right
+S     when fn p -> p.x >= 10
+S end
+S
+S type Wrap Right
+S     when fn p -> p.y >= 0
+S end
+S
+S subtype Kv Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Kv1 Kv
+S     when fn m -> Map.size(m) < 2
+S end
+S
+S type Table Kv
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype G<T> List<T>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S subtype G3<T> G<T>
+S     when fn xs -> List.length(xs) < 2
+S end
+S
+S type GOver<T> G<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S fn same<T>(x: T) -> T
+S     x
+S end
+S
+S fn main()
+S     _a = same(Table(Kv1({"a" => 1})))
+S end
+S
+S
+T ok main.nomi
+T

@@ -26,8 +26,8 @@ rules behind its checks.
 The tree of a source that Nomi's parser accepts has no ERROR or MISSING node,
 and as many statements in each statement list (top level, block, `//!` prompt,
 case or else arms) as the parser reads. The test `grammar::programs` of
-`rust/nomi-repo` holds the first of these over the repository's programs and the
-blocks of its documents, but for the gaps in its `exceptions.txt`. No test
+`crates/nomi-repo` holds the first of these over the repository's programs and
+the blocks of its documents, but for the gaps in its `exceptions.txt`. No test
 counts the statements.
 
 `queries/injections.scm` hands a tagged literal's body to the tag's language

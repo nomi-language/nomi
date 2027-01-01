@@ -1,0 +1,120 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestDict_AnAliasedTypeImportDispatchesToItsImpl@a388b931
+A run dictalias.nomi
+E 0
+N 0
+H a9b9ec650f70544d5dcdc7231fd0d6de4e94b1bfb53bb97ba275b37dcde7578a
+S -- dictalias.nomi 559 --
+S // An ALIASED type import, and nothing else unusual — the name it aliases is
+S // unique, so there is no collision to blame.
+S //
+S // TestDict_AnAliasedTypeImportDispatchesToItsImpl runs it and expects
+S // `gadget 3`.
+S //
+S // Dispatch keys on a `*rt.TypeID` address with no name in the path, so the
+S // alias at the import site cannot change which impl answers. A dispatch keyed
+S // on the runtime type name would see the alias there and find no impl.
+S import
+S     std::io
+S     gadget.{Gadget as Doodad, Shout}
+S end
+S
+S fn main()
+S     io.print(Shout.shout(Doodad{n: 3}))
+S end
+S
+S -- gadget.nomi 324 --
+S // A type with a UNIQUE name, implementing an interface. The entry imports it
+S // under an ALIAS, which is the only variable in this fixture.
+S pub interface Shout
+S     fn shout(v: self) -> String
+S end
+S
+S pub struct Gadget
+S     n: Int
+S end
+S
+S impl Shout for Gadget
+S     fn shout(g: Gadget) -> String
+S         "gadget ${g.n}"
+S     end
+S end
+S
+S
+T gadget 3
+T
+C TestDict_BoundsAreTheMergeOfTwoSyntaxes@1c2ab996
+A check probe.nomi
+E 0
+N 0
+H 00840eb47ada3ee042c53c10812e051c8321cc37bdfa2a07b227f890270883bc
+S -- probe.nomi 107 --
+S interface Shout
+S   fn shout(v: self) -> String
+S end
+S
+S fn f<T>(x: T) -> String where T: Shout
+S   T.shout(x)
+S end
+S
+S
+T ok probe.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Shout`
+T  --> probe.nomi:5:6
+T   |
+T 5 | fn f<T>(x: T) -> String where T: Shout
+T   |      ^
+T   = help: a parameter of type Shout takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestDict_BoundsAreTheMergeOfTwoSyntaxes@20ba7b21
+A check probe.nomi
+E 1
+N 0
+H 2d6179711a28d692fdf5c6721dd8a61318ba296216b3fc99eca9bc77d63c4fd4
+S -- probe.nomi 38 --
+S fn f<T: Display>(x: T) -> Int
+S   0
+S end
+S
+S
+T --- stderr ---
+T error: inline generic bounds are not supported; declare type parameters as `<T>` and add a `where T: ...` clause after the signature
+T  --> probe.nomi:1:7
+T   |
+T 1 | fn f<T: Display>(x: T) -> Int
+T   |       ^
+T
+C TestDict_TheErasedBodyIsNotLoweredOrDeclined@c99ffb39
+A run loud.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- loud.nomi 224 --
+S interface Shout
+S     fn shout(v: self) -> String
+S end
+S
+S impl Shout for Int
+S     fn shout(v: Int) -> String
+S         "${v}!"
+S     end
+S end
+S
+S fn loud<T>(x: T) -> String where T: Shout
+S     T.shout(x)
+S end
+S
+S fn main()
+S     _ = loud(1)
+S end
+S
+S
+T

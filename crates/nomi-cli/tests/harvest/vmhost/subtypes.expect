@@ -1,0 +1,366 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestSubtype_GenericAliasesRun@9574e011
+A run main.nomi
+E 0
+N 0
+H 8ae31426b658072cc77e3c288224d6cda7359f1a6f00c9e23c70daf0be81bdd4
+S -- main.nomi 415 --
+S import std::io
+S
+S typealias Pair<T> (T, T)
+S
+S typealias Sortable<T> List<T> where T: Comparable
+S
+S typealias Both NonNegativeInt and NonZeroInt
+S
+S fn swap(p: Pair<Int>) -> Pair<Int>
+S     (a, b) = p
+S     (b, a)
+S end
+S
+S fn smallest(xs: Sortable<Int>) -> Option<Int>
+S     Iter.min(xs)
+S end
+S
+S fn half(n: Both) -> Int
+S     n / 2
+S end
+S
+S fn main()
+S     io.inspect(swap((1, 2)))
+S     io.inspect(smallest([3, 1, 2]))
+S     io.inspect(half(6))
+S end
+S
+S
+T (2, 1)
+T Some(1)
+T 3
+T
+C TestSubtype_OptionFromRuns@2d564c22
+A run main.nomi
+E 0
+N 0
+H b685b24d82df920820eec509118b661da050a77c4aa8350d624b7fb4c579c2a9
+S -- main.nomi 1004 --
+S import std::io
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type UserId PositiveInt end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S fn main()
+S     p: Option<Percent> = load(7)
+S     io.inspect(p)
+S     q: Option<Percent> = load(107)
+S     io.inspect(q)
+S     u: Option<UserId> = load(0)
+S     io.inspect(u)
+S     w: Option<Weekday> = load(2)
+S     io.inspect(w)
+S     io.inspect(Kelvin.option_from(Celsius(20.0)))
+S     io.inspect(Kelvin.option_from(-1.0))
+S end
+S
+S
+T Some(Percent(7))
+T None
+T None
+T Some(Tuesday)
+T Some(Kelvin(293.15))
+T None
+T
+C TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled@00a6342b
+A run main.nomi
+E 1
+N 0
+H 711dbdd2b2d52c04320813779159dfc4b074f05a0166e226924bbf28f176537c
+S -- main.nomi 399 --
+S import std::io
+S
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S fn user(e: Email) -> String
+S     Email(s) = e
+S     s
+S end
+S
+S fn half(n: Strict) -> Int
+S     n / 2
+S end
+S
+S fn third(n: NonNegativeInt and NonZeroInt) -> Int
+S     n / 3
+S end
+S
+S fn main()
+S     io.inspect(UserId(0))
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:29:23
+T    |
+T 29 |     io.inspect(UserId(0))
+T    |                       ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `UserId.option_from(...)`, an `Option<UserId>`
+T
+C TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled@27196a1c
+A run main.nomi
+E 1
+N 0
+H 21f46735243bc3f9e4cbef7dba7f6a051f9a5f5519c141384fe3bc0242bd8a39
+S -- main.nomi 399 --
+S import std::io
+S
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S fn user(e: Email) -> String
+S     Email(s) = e
+S     s
+S end
+S
+S fn half(n: Strict) -> Int
+S     n / 2
+S end
+S
+S fn third(n: NonNegativeInt and NonZeroInt) -> Int
+S     n / 3
+S end
+S
+S fn main()
+S     io.inspect(third(-3))
+S end
+S
+S
+T --- stderr ---
+T error: -3 is not a NonNegativeInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n >= 0` is false
+T   --> main.nomi:29:22
+T    |
+T 29 |     io.inspect(third(-3))
+T    |                      ^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs is NonNegativeInt and NonZeroInt when each of `NonNegativeInt.option_from(...)` and `NonZeroInt.option_from(...)` is Some
+T
+C TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled@51580df4
+A run main.nomi
+E 1
+N 0
+H 3d5926b44677fbbed94b9c5e0c836901d669d93d0233c753943f63d240e8eef8
+S -- main.nomi 403 --
+S import std::io
+S
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S fn user(e: Email) -> String
+S     Email(s) = e
+S     s
+S end
+S
+S fn half(n: Strict) -> Int
+S     n / 2
+S end
+S
+S fn third(n: NonNegativeInt and NonZeroInt) -> Int
+S     n / 3
+S end
+S
+S fn main()
+S     io.inspect(Email("nope"))
+S end
+S
+S
+T --- stderr ---
+T error: "nope" is not an Email: `email?` is false
+T   --> main.nomi:29:22
+T    |
+T 29 |     io.inspect(Email("nope"))
+T    |                      ^^^^^^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Email.option_from(...)`, an `Option<Email>`
+T
+C TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled@5651c6cf
+A run main.nomi
+E 1
+N 0
+H 7be89bcc8321adce4da8f10ae410cc801ff49ecb6100eef5a3bd6bec45ca317c
+S -- main.nomi 397 --
+S import std::io
+S
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S fn user(e: Email) -> String
+S     Email(s) = e
+S     s
+S end
+S
+S fn half(n: Strict) -> Int
+S     n / 2
+S end
+S
+S fn third(n: NonNegativeInt and NonZeroInt) -> Int
+S     n / 3
+S end
+S
+S fn main()
+S     io.inspect(half(0))
+S end
+S
+S
+T --- stderr ---
+T error: 0 is not a Strict: Strict is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+T   --> main.nomi:29:21
+T    |
+T 29 |     io.inspect(half(0))
+T    |                     ^
+T    = help: a literal is checked when the program is compiled; a value known only when it runs goes through `Strict.option_from(...)`, an `Option<Strict>`
+T
+C TestSubtype_ValidatedTypesRun@a7076297
+A run main.nomi
+E 0
+N 0
+H fdf4047e3a139750c995885581ae39c28b77b45955bbe1ca8adffbab148916e3
+S -- main.nomi 893 --
+S import std::io
+S
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S fn user(e: Email) -> String
+S     Email(s) = e
+S     s
+S end
+S
+S fn half(n: Strict) -> Int
+S     n / 2
+S end
+S
+S fn third(n: NonNegativeInt and NonZeroInt) -> Int
+S     n / 3
+S end
+S
+S fn main()
+S     io.inspect(Email("a@b.c"))
+S     io.inspect(user(Email("a@b.c")))
+S     io.inspect(Email.option_from("nope"))
+S     io.inspect(Email.option_from("x@y"))
+S     io.inspect(UserId(5))
+S     io.inspect(UserId.option_from(0))
+S     io.inspect(UserId.option_from(7))
+S     p: PositiveInt = 9
+S     io.inspect(UserId(p))
+S     io.inspect(half(p))
+S     io.inspect(half(8))
+S     io.inspect(Strict.option_from(0))
+S     io.inspect(third(p))
+S     io.inspect(third(6))
+S     xs: List<NonNegativeInt and NonZeroInt> = [1, 2]
+S     io.inspect(Iter.sum(xs))
+S end
+S
+S
+T Email("a@b.c")
+T "a@b.c"
+T None
+T Some(Email("x@y"))
+T UserId(5)
+T None
+T Some(UserId(7))
+T UserId(9)
+T 4
+T 4
+T None
+T 3
+T 2
+T 3
+T

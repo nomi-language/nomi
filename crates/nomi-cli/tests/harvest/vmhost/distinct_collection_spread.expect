@@ -1,0 +1,88 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDistinctCollectionSpread_BuildsEachWay@d11c3f7d
+A run main.nomi
+E 0
+N 0
+H 98712a390f0578105d47b71dfa36bec4f4a1634e32849552777591066a351846
+S -- main.nomi 1411 --
+S import std::io
+S
+S type Ids List<Int> end
+S type Path Vector<Int> end
+S type Tags Set<String> end
+S type Scores Map<String, Int> end
+S type Bag<T> List<T> end
+S subtype Few Ids
+S     when fn Ids(xs) -> List.length(xs) < 5
+S end
+S
+S struct Config
+S     ids: Ids
+S     scores: Scores
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     a = Ids[..xs, 3]
+S     b = Ids[0, ..a, ..xs]
+S     c: Ids = [..a, 9]
+S     few: Few = Ids[4]
+S     d = Ids[..a, ..few]
+S     Ids(la) = a
+S     Ids(lb) = b
+S     Ids(lc) = c
+S     Ids(ld) = d
+S     io.print("${la} ${lb} ${lc} ${ld}")
+S     v = Vector[1, 2]
+S     p = Path[..v, 3]
+S     q = Path[0, ..p]
+S     r: Path = [..q, 7]
+S     Path(vp) = p
+S     Path(vq) = q
+S     Path(vr) = r
+S     io.print("${vp} ${vq} ${vr}")
+S     s = Set["a"]
+S     t = Tags[..s, "b"]
+S     u = Tags["c", ..t]
+S     w: Tags = [..u, "d"]
+S     Tags(st) = t
+S     Tags(su) = u
+S     Tags(sw) = w
+S     io.print("${st} ${su} ${sw}")
+S     m = {"a" => 1}
+S     sc = Scores{..m, "b" => 2}
+S     sc2 = Scores{..sc, "c" => 3}
+S     sc3: Scores = {..sc2, "d" => 4}
+S     sc4 = Scores{"z" => 0, ..sc, ..m}
+S     Scores(m1) = sc
+S     Scores(m2) = sc2
+S     Scores(m3) = sc3
+S     Scores(m4) = sc4
+S     io.print("${m1} ${m2} ${m3} ${m4}")
+S     g = Bag[..xs, 3]
+S     h = Bag[..g, 4]
+S     Bag(lg) = g
+S     Bag(lh) = h
+S     io.print("${lg} ${lh}")
+S     cfg = Config{ids: a, scores: sc}
+S     cfg2 = {..cfg, ids: [.., 4], scores: {.., "e" => 5}}
+S     Ids(li) = cfg2.ids
+S     Scores(ms) = cfg2.scores
+S     io.print("${li} ${ms}")
+S end
+S
+S
+T [1, 2, 3] [0, 1, 2, 3, 1, 2] [1, 2, 3, 9] [1, 2, 3, 4]
+T Vector[1, 2, 3] Vector[0, 1, 2, 3] Vector[0, 1, 2, 3, 7]
+T Set[a, b] Set[c, a, b] Set[c, a, b, d]
+T {a => 1, b => 2} {a => 1, b => 2, c => 3} {a => 1, b => 2, c => 3, d => 4} {z => 0, a => 1, b => 2}
+T [1, 2, 3] [1, 2, 3, 4]
+T [1, 2, 3, 4] {a => 1, b => 2, e => 5}
+T

@@ -1,0 +1,48 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestStructPatternField_MalformedValueIsRejected@16a0cdfb
+A check main.nomi
+E 1
+N 0
+H 07611288ad39f996d554a02da60bc19278081d484c5aa28c05dd9bb583cddc96
+S -- main.nomi 65 --
+S fn main()
+S     x = case v
+S         {err: sql.(x)} -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: expected field name in struct pattern
+T  --> main.nomi:3:18
+T   |
+T 3 |         {err: sql.(x)} -> 0
+T   |                  ^
+T
+C TestStructPatternField_MalformedValueIsRejected@c4d26837
+A check main.nomi
+E 1
+N 0
+H 71dd80ed2f1493326a5af0518a9fc295a9d3452552595a03f933d0d558e16fe3
+S -- main.nomi 62 --
+S fn main()
+S     x = case v
+S         {err: sql.} -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: expected field name in struct pattern
+T  --> main.nomi:3:18
+T   |
+T 3 |         {err: sql.} -> 0
+T   |                  ^
+T

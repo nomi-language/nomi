@@ -1,0 +1,202 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestStdRecvGeneric_SelflessCallQualifiedByTheContainer@64bcb938
+A run main.nomi
+E 0
+N 0
+H 68ddb589a999f5e22a881a054cc1eda120ebaf1dddf438616df77aae95c033cb
+S -- main.nomi 633 --
+S import std::io
+S
+S interface Make
+S     fn make(n: Int) -> Result<self, String>
+S end
+S
+S impl Make for Int
+S     fn make(n: Int) -> Result<Int, String>
+S         Ok(n)
+S     end
+S end
+S
+S impl Make for Option<T> where T: Make
+S     fn make(n: Int) -> Result<Option<T>, String>
+S         T.make(n) |> Result.map(Some)
+S     end
+S end
+S
+S impl Make for List<T> where T: Make
+S     fn make(n: Int) -> Result<List<T>, String>
+S         T.make(n) |> Result.map(fn x -> [x, x])
+S     end
+S end
+S
+S fn main()
+S     r: Result<Option<Int>, String> = Option.make(1)
+S     io.print(Debug.inspect(r))
+S     l: Result<List<Option<Int>>, String> = List.make(2)
+S     io.print(Debug.inspect(l))
+S end
+S
+T Ok(Some(1))
+T Ok([Some(2), Some(2)])
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@00441295
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn f<T, K>(_x: Int, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@0fcac2c1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S fn f<T, K>(_x: (Int) -> T, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@12ba252b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn f<T, K>(_x: T, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@1a75d0dd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S fn f<T, K>(_x: ((K, Int)) -> Bool, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@5a33a256
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S fn f<T, K>(_x: {name: T}, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@64ba63f9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 54 --
+S fn f<T, K>(_x: (T) -> Bool, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@71914c6c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S fn f<T, K>(_x: List<Int>, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@909f94ce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S fn f<T, K>(_x: Option<List<Int>>, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@98bdf090
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 54 --
+S fn f<T, K>(_x: Map<K, Int>, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@9a00aac0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S fn f<T, K>(_x: Option<List<T>>, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@c285ce3a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S fn f<T, K>(_x: (Int) -> Bool, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@c2b5f91c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S fn f<T, K>(_x: {name: String}, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@d0651255
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S fn f<T, K>(_x: Map<String, Int>, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestTypeNamesAnyWalksEveryCompositeForm@e39555d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 50 --
+S fn f<T, K>(_x: List<T>, _t: T, _k: K) -> Unit end
+S
+S
+T ok main.nomi
+T

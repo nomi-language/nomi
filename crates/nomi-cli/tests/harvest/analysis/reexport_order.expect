@@ -1,0 +1,1010 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C TestReexport_EveryFileOrder@039128fd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 228 --
+S import
+S     std::io
+S     z.{self, Reaction}
+S     uses.{Form, heart}
+S end
+S
+S fn main()
+S     form = Form{kind: heart()}
+S     r: z.Reaction = form.kind
+S     p: Reaction = .Pray
+S     io.print("${r} ${p}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 101 --
+S import z.Reaction
+S
+S pub struct Form
+S     kind: Reaction
+S end
+S
+S pub fn heart() -> Reaction
+S     .Heart
+S end
+S
+S -- z.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@2abe692e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S -- main.nomi 228 --
+S import
+S     std::io
+S     a.{self, Reaction}
+S     uses.{Form, heart}
+S end
+S
+S fn main()
+S     form = Form{kind: heart()}
+S     r: a.Reaction = form.kind
+S     p: Reaction = .Pray
+S     io.print("${r} ${p}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 101 --
+S import a.Reaction
+S
+S pub struct Form
+S     kind: Reaction
+S end
+S
+S pub fn heart() -> Reaction
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@471a7409
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 82 --
+S pub import
+S     schema.Reaction
+S     uses.Mood
+S end
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S -- main.nomi 220 --
+S import
+S     std::io
+S     a.{Mood, Reaction}
+S     uses.mood
+S end
+S
+S fn main()
+S     m: Mood = mood(Reaction.Heart)
+S     io.print(case m
+S         .Glad -> "glad"
+S         .Calm -> "calm"
+S     end)
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 159 --
+S import a.{Reaction, first}
+S
+S pub enum Mood
+S     Calm
+S     Glad
+S end
+S
+S pub fn mood(r: Reaction) -> Mood
+S     if first() > 0 and r == .Heart then .Glad else .Calm
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@56249e85
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     2
+S end
+S
+S -- ma.nomi 30 --
+S pub import a.Reaction as Kind
+S
+S -- main.nomi 125 --
+S import
+S     std::io
+S     ma.Kind
+S end
+S
+S fn main()
+S     k: Kind = .Heart
+S     io.print("${k}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@62e872c2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S -- main.nomi 195 --
+S import
+S     std::io
+S     a.{self, Reaction}
+S     uses.{Form, heart}
+S end
+S
+S fn main()
+S     form = Form{kind: heart()}
+S     r: a.Reaction = form.kind
+S     p: Reaction = .Pray
+S     io.print("${r} ${p}")
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 101 --
+S import a.Reaction
+S
+S pub struct Form
+S     kind: Reaction
+S end
+S
+S pub fn heart() -> Reaction
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@6dc6f215
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S -- ma.nomi 30 --
+S pub import a.Reaction as Kind
+S
+S -- main.nomi 125 --
+S import
+S     std::io
+S     ma.Kind
+S end
+S
+S fn main()
+S     k: Kind = .Heart
+S     io.print("${k}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@88d9b753
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 187 --
+S import
+S     std::io
+S     z.{Mood, Reaction}
+S     uses.mood
+S end
+S
+S fn main()
+S     m: Mood = mood(Reaction.Heart)
+S     io.print(case m
+S         .Glad -> "glad"
+S         .Calm -> "calm"
+S     end)
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 159 --
+S import z.{Reaction, first}
+S
+S pub enum Mood
+S     Calm
+S     Glad
+S end
+S
+S pub fn mood(r: Reaction) -> Mood
+S     if first() > 0 and r == .Heart then .Glad else .Calm
+S end
+S
+S -- z.nomi 82 --
+S pub import
+S     schema.Reaction
+S     uses.Mood
+S end
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@9f8610df
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 220 --
+S import
+S     std::io
+S     z.{Mood, Reaction}
+S     uses.mood
+S end
+S
+S fn main()
+S     m: Mood = mood(Reaction.Heart)
+S     io.print(case m
+S         .Glad -> "glad"
+S         .Calm -> "calm"
+S     end)
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 159 --
+S import z.{Reaction, first}
+S
+S pub enum Mood
+S     Calm
+S     Glad
+S end
+S
+S pub fn mood(r: Reaction) -> Mood
+S     if first() > 0 and r == .Heart then .Glad else .Calm
+S end
+S
+S -- z.nomi 82 --
+S pub import
+S     schema.Reaction
+S     uses.Mood
+S end
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@a4453240
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S -- ma.nomi 30 --
+S pub import a.Reaction as Kind
+S
+S -- main.nomi 92 --
+S import
+S     std::io
+S     ma.Kind
+S end
+S
+S fn main()
+S     k: Kind = .Heart
+S     io.print("${k}")
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@aed83384
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 82 --
+S pub import
+S     schema.Reaction
+S     uses.Mood
+S end
+S
+S pub fn first() -> Int
+S     2
+S end
+S
+S -- main.nomi 220 --
+S import
+S     std::io
+S     a.{Mood, Reaction}
+S     uses.mood
+S end
+S
+S fn main()
+S     m: Mood = mood(Reaction.Heart)
+S     io.print(case m
+S         .Glad -> "glad"
+S         .Calm -> "calm"
+S     end)
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 159 --
+S import a.{Reaction, first}
+S
+S pub enum Mood
+S     Calm
+S     Glad
+S end
+S
+S pub fn mood(r: Reaction) -> Mood
+S     if first() > 0 and r == .Heart then .Glad else .Calm
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@b9c47695
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 220 --
+S import
+S     std::io
+S     z.{Mood, Reaction}
+S     uses.mood
+S end
+S
+S fn main()
+S     m: Mood = mood(Reaction.Heart)
+S     io.print(case m
+S         .Glad -> "glad"
+S         .Calm -> "calm"
+S     end)
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 159 --
+S import z.{Reaction, first}
+S
+S pub enum Mood
+S     Calm
+S     Glad
+S end
+S
+S pub fn mood(r: Reaction) -> Mood
+S     if first() > 0 and r == .Heart then .Glad else .Calm
+S end
+S
+S -- z.nomi 82 --
+S pub import
+S     schema.Reaction
+S     uses.Mood
+S end
+S
+S pub fn first() -> Int
+S     2
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@cdeedce0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 125 --
+S import
+S     std::io
+S     mz.Kind
+S end
+S
+S fn main()
+S     k: Kind = .Heart
+S     io.print("${k}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- mz.nomi 30 --
+S pub import z.Reaction as Kind
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- z.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@ce3806f2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S import
+S     std::io
+S     z.{self, Reaction}
+S     uses.{Form, heart}
+S end
+S
+S fn main()
+S     form = Form{kind: heart()}
+S     r: z.Reaction = form.kind
+S     p: Reaction = .Pray
+S     io.print("${r} ${p}")
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 101 --
+S import z.Reaction
+S
+S pub struct Form
+S     kind: Reaction
+S end
+S
+S pub fn heart() -> Reaction
+S     .Heart
+S end
+S
+S -- z.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@ceca24b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 92 --
+S import
+S     std::io
+S     mz.Kind
+S end
+S
+S fn main()
+S     k: Kind = .Heart
+S     io.print("${k}")
+S end
+S
+S -- mz.nomi 30 --
+S pub import z.Reaction as Kind
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- z.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@d013e436
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 82 --
+S pub import
+S     schema.Reaction
+S     uses.Mood
+S end
+S
+S pub fn first() -> Int
+S     1
+S end
+S
+S -- main.nomi 187 --
+S import
+S     std::io
+S     a.{Mood, Reaction}
+S     uses.mood
+S end
+S
+S fn main()
+S     m: Mood = mood(Reaction.Heart)
+S     io.print(case m
+S         .Glad -> "glad"
+S         .Calm -> "calm"
+S     end)
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 159 --
+S import a.{Reaction, first}
+S
+S pub enum Mood
+S     Calm
+S     Glad
+S end
+S
+S pub fn mood(r: Reaction) -> Mood
+S     if first() > 0 and r == .Heart then .Glad else .Calm
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@d329ebae
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     2
+S end
+S
+S -- main.nomi 228 --
+S import
+S     std::io
+S     a.{self, Reaction}
+S     uses.{Form, heart}
+S end
+S
+S fn main()
+S     form = Form{kind: heart()}
+S     r: a.Reaction = form.kind
+S     p: Reaction = .Pray
+S     io.print("${r} ${p}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 101 --
+S import a.Reaction
+S
+S pub struct Form
+S     kind: Reaction
+S end
+S
+S pub fn heart() -> Reaction
+S     .Heart
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@dba3d60f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 125 --
+S import
+S     std::io
+S     mz.Kind
+S end
+S
+S fn main()
+S     k: Kind = .Heart
+S     io.print("${k}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- mz.nomi 30 --
+S pub import z.Reaction as Kind
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- z.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     2
+S end
+S
+S
+T ok main.nomi
+T
+C TestReexport_EveryFileOrder@e398a061
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 228 --
+S import
+S     std::io
+S     z.{self, Reaction}
+S     uses.{Form, heart}
+S end
+S
+S fn main()
+S     form = Form{kind: heart()}
+S     r: z.Reaction = form.kind
+S     p: Reaction = .Pray
+S     io.print("${r} ${p}")
+S end
+S
+S pub fn extra() -> Int
+S     1
+S end
+S
+S -- schema.nomi 213 --
+S pub enum Reaction
+S     Heart
+S     Pray
+S end
+S
+S impl Display for Reaction
+S     fn to_string(value: Reaction) -> String
+S         case value
+S             .Heart -> "heart"
+S             .Pray -> "pray"
+S         end
+S     end
+S end
+S
+S -- uses.nomi 101 --
+S import z.Reaction
+S
+S pub struct Form
+S     kind: Reaction
+S end
+S
+S pub fn heart() -> Reaction
+S     .Heart
+S end
+S
+S -- z.nomi 60 --
+S pub import schema.Reaction
+S
+S pub fn first() -> Int
+S     2
+S end
+S
+S
+T ok main.nomi
+T

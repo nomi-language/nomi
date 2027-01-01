@@ -1,0 +1,43 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestAnonRecursiveStruct_BuildsAndReads@549518fc
+A run main.nomi
+E 0
+N 0
+H 59de3ad218537f3c042b81fd340862068473a30aff85374435120c9317ec3561
+S -- main.nomi 442 --
+S struct Node
+S     value: Int
+S     wrap: {inner: Option<Node>, depth: Int}
+S end
+S
+S fn inner_value(n: Node) -> Int
+S     case n.wrap.inner
+S         Some(m) -> m.value
+S         None    -> 0
+S     end
+S end
+S
+S fn main()
+S     leaf = Node{value: 1, wrap: {inner: None, depth: 0}}
+S     top = Node{value: 2, wrap: {inner: Some(leaf), depth: 1}}
+S     dbg top.value
+S     dbg top.wrap.depth
+S     dbg inner_value(top)
+S     dbg inner_value(leaf)
+S     dbg Debug.inspect(top)
+S end
+S
+S
+T dbg line 16: top.value = 2
+T dbg line 17: top.wrap.depth = 1
+T dbg line 18: inner_value(top) = 1
+T dbg line 19: inner_value(leaf) = 0
+T dbg line 20: Debug.inspect(top) = "Node{value: 2, wrap: {depth: 1, inner: Some(Node{value: 1, wrap: {depth: 0, inner: None}})}}"
+T

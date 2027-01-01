@@ -1,0 +1,101 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 3
+failing 1
+C TestNamedArgs_StdOwnerAndHostCalls@179a4fb1
+A run main.nomi
+E 0
+N 0
+H 8a12a3b2e381a983bedddf66258e163a0f6d180b6be264f8bd41d4c0bfdbf2a5
+S -- main.nomi 689 --
+S import
+S     std::io std::calendar.Time
+S end
+S
+S fn mark(label: String, s: String) -> String
+S     io.print(label)
+S     s
+S end
+S
+S fn main()
+S     s = "abc"
+S     dbg String.length(s:)
+S     dbg String.trim(s: "  a ")
+S     dbg List.first(list: [1, 2])
+S     config = {"host" => "localhost"}
+S     dbg Map.get(m: config, key: "host")
+S     dbg Map.get(key: mark("key first", "host"), m: {mark("map second", "host") => "x"})
+S     xs = ["a", "b"]
+S     dbg String.join(parts: xs)
+S     dbg String.join(separator: "-", parts: xs)
+S     dbg String.join(xs, separator: "+")
+S     dbg Time.new(hour: 1, minute: 2, nanosecond: 5)
+S     dbg Time.new(minute: 2, hour: 1)
+S     io.print(value: "printed")
+S     io.inspect(value: [1, 2])
+S end
+S
+S
+T dbg line 12: String.length(s:) = 3
+T dbg line 13: String.trim(s: "  a ") = "a"
+T dbg line 14: List.first(list: [1, 2]) = Some(1)
+T dbg line 16: Map.get(m: config, key: "host") = Some("localhost")
+T key first
+T map second
+T dbg line 17: Map.get(key: mark("key first", "host"), m: {mark("map second", "host") => "x"}) = Some("x")
+T dbg line 19: String.join(parts: xs) = "ab"
+T dbg line 20: String.join(separator: "-", parts: xs) = "a-b"
+T dbg line 21: String.join(xs, separator: "+") = "a+b"
+T dbg line 22: Time.new(hour: 1, minute: 2, nanosecond: 5) = Ok(01:02:00.000000005)
+T dbg line 23: Time.new(minute: 2, hour: 1) = Ok(01:02:00)
+T printed
+T [1, 2]
+T
+C TestNamedArgs_StdOwnerCallInAnAssertion@e37c6924
+A test --all --timeout 0 named_test.nomi
+E 1
+N 3
+H 6d617704aae1635e954ca77e50c1945854ecabb49eadbd85a9252b1488c76bdc
+S -- named_test.nomi 497 --
+S test "named owner calls pass"
+S     s = "abc"
+S     config = {"host" => "localhost"}
+S     assert String.length(s:) == 3
+S     assert Map.get(key: "host", m: config) == Some("localhost")
+S     assert String.join(separator: "-", parts: ["a", "b"]) == "a-b"
+S end
+S
+S test "a named owner call's rows"
+S     config = {"host" => "localhost"}
+S     assert Map.get(key: "port", m: config) == Some("80")
+S end
+S
+S test "a named host call with a default's rows"
+S     parts = ["a", "b"]
+S     assert String.join(parts:) == "a-b"
+S end
+S
+S
+T ok named_test.nomi :: named owner calls pass
+T FAIL named_test.nomi :: a named owner call's rows
+T   line 11: assertion failed
+T     assert Map.get(key: "port", m: config) == Some("80")
+T     values:
+T       config
+T         = {"host" => "localhost"}
+T       Map.get(key: "port", m: config)
+T         = None
+T FAIL named_test.nomi :: a named host call with a default's rows
+T   line 16: assertion failed
+T     assert String.join(parts:) == "a-b"
+T     values:
+T       parts
+T         = ["a", "b"]
+T       String.join(parts:)
+T         = "ab"
+T test result: FAILED. 1 passed, 2 failed
+T

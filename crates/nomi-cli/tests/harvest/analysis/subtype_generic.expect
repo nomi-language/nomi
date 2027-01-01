@@ -1,0 +1,4628 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 44
+declared-cases 0
+failing 0
+C TestGenericSubtype_Accepted@01460eb8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1542 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn main()
+S     _ = many([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@01ea77b1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1555 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(a: Int) -> NonEmptySet<Int>
+S     Set[a]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@05b4219e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1661 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S subtype Short<T> NonEmptyList<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn f(xs: Short<Int>, ys: List<Int>) -> NonEmptyList<Int>
+S     [..xs, ..ys]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@0777cac9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1596 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs) + NonEmptyList.max(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@0aaeac1b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1555 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn main()
+S     p: IntPair = [1, 2]
+S     _ = p
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@0f78f6bc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1591 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(c: Bool, r: Many<Int>, xs: List<Int>) -> List<Int>
+S     if c then r else xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@1476eaad
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1596 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(m: NonEmptyMap<String, Int>) -> Int
+S     NonEmptyList.max(NonEmptyMap.values(m))
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@1720979c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1586 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f?(xs: List<NonEmptyList<Int>>, n: Int) -> Bool
+S     xs == [[n], [1, n]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@1cd37343
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1575 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(n: PositiveInt) -> NonEmptyList<NonNegativeInt>
+S     [n, 0]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@24700976
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1574 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<Int>) -> Many<Int>
+S     must Many.option_from(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@29aaf295
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1574 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<Int>, y: Int) -> NonEmptyList<Int>
+S     [..xs, y]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@29ccc63b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1563 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: NonEmptyList<Circle>) -> Int
+S     plain(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@31f531ce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1556 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: Many<Circle>) -> Int
+S     shapes(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@406b20fd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1583 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<String>) -> Option<Many<String>>
+S     Many.option_from(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@518b10b8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1559 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: Many<PositiveInt>) -> Many<Int>
+S     xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@58b02270
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1564 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(a: Int, b: Int) -> NonEmptyList<Int>
+S     [a, b]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@5c52e06c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1640 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S subtype Filled<K, V> Map<K, V>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn main()
+S     m: Filled<String, Int> = {"a" => 1}
+S     _ = m
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@5e3ff062
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1641 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 9
+S
+S     fn head<T>(xs: Few<T>) -> T
+S         must List.first(xs)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@64cb8d4b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1565 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(a: Int) -> NonEmptyVector<Int>
+S     Vector[a + 1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@6a8f274d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1675 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn greet(names: NonEmptyList<String>) -> String
+S     NonEmptyList.first(names)
+S end
+S
+S fn f(m: Option<NonEmptyList<String>>) -> Option<String>
+S     Option.map(m, greet)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@6ca3dc90
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1598 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(c: Bool, r: Run<Int>, a: Ascending<Int>) -> Ascending<Int>
+S     if c then r else a
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@75dae1df
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1564 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(t: Takers<Int>) -> Takers<NonNegativeInt>
+S     t
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@7d2c3965
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1592 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: NonEmptyList<Int>, ys: List<Int>) -> NonEmptyList<Int>
+S     [..ys, ..xs]
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@820b7b66
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1576 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(k: String, v: Int) -> NonEmptyMap<String, Int>
+S     {k => v}
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@8ecbd56b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1627 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<Int>) -> List<Int>
+S     Iter.chunks(xs, 2) |> Iter.map(fn c -> NonEmptyList.last(c)) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@8f02ba36
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1559 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn main()
+S     xs: Many<Int> = [1, 2]
+S     _ = xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@90d8b929
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1551 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: Many<Int>) -> List<Int>
+S     xs
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@9b007d96
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1553 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(r: Run<Int>) -> Ascending<Int>
+S     r
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@a403c4a8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1662 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S type Ids<T> List<T> end
+S
+S fn count(Ids(xs): Ids<Int>) -> Int
+S     List.length(xs)
+S end
+S
+S fn f(m: Option<Ids<Int>>) -> Option<Int>
+S     Option.map(m, count)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@a595819e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1555 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: Many<Circle>) -> Int
+S     plain(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@ba6e98a4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1587 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<Int>) -> Option<Ascending<Int>>
+S     Ascending.option_from(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@c1b7c01b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1548 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(r: Run<Int>) -> Many<Int>
+S     r
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Accepted@c5499142
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1629 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<String>) -> Map<Int, String>
+S     Iter.group_by(xs, String.length) |> Map.map_values(NonEmptyList.first)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericSubtype_Rejected@19a72a1d
+A check main.nomi
+E 1
+N 0
+H af3d80d42be3448a6b1c214e020e7076a5c3e40c0bd15bf4763e60b05298b4cc
+S -- main.nomi 1593 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<Circle>) -> Option<Ascending<Circle>>
+S     Ascending.option_from(xs)
+S end
+S
+S
+T --- stderr ---
+T error: Circle does not implement Comparable (required by `where T: Comparable`)
+T   --> main.nomi:93:5
+T    |
+T 93 |     Ascending.option_from(xs)
+T    |     ^^^^^^^^^^^^^^^^^^^^^
+T    = help: add `derive Comparable` to `Circle` or write an `impl Comparable for Circle` block with `fn compare(a: Circle, b: Circle) -> Ordering`
+T
+C TestGenericSubtype_Rejected@3a76d724
+A check main.nomi
+E 1
+N 0
+H f3ecc56486c82c83236bb8836026e52a3e0a9fadeaff54f1e764480a22271b12
+S -- main.nomi 1559 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: Many<Int>) -> Many<PositiveInt>
+S     xs
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Many<PositiveInt>, got Many<Int>
+T   --> main.nomi:93:5
+T    |
+T 93 |     xs
+T    |     ^^
+T    = note: the return type is declared here: main.nomi:92:24
+T
+C TestGenericSubtype_Rejected@4452c46d
+A check main.nomi
+E 1
+N 0
+H 961f134c4fb877d29f776dbe6c7db56d8dd2e34f07f27f8ae15e114980806d05
+S -- main.nomi 1563 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<Int>) -> NonEmptyList<Int>
+S     [..xs]
+S end
+S
+S
+T --- stderr ---
+T error: `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element
+T   --> main.nomi:93:5
+T    |
+T 93 |     [..xs]
+T    |     ^
+T    = help: write an element beside the spread, spread a NonEmptyList, or check the value with `NonEmptyList.option_from(...)`, an `Option<NonEmptyList<Int>>`
+T
+C TestGenericSubtype_Rejected@68918193
+A check main.nomi
+E 1
+N 0
+H feacb2563190d051a5f95732a20397242795a3d05e4a4cf2fc26aadcf055c0d8
+S -- main.nomi 1622 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S subtype Short<T> NonEmptyList<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn f(n: Int) -> Short<Int>
+S     [n]
+S end
+S
+S
+T --- stderr ---
+T error: Short is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:97:6
+T    |
+T 97 |     [n]
+T    |      ^
+T    = help: build a Short from values known only when the program runs with `Short.option_from(...)`, an `Option<Short<Int>>`, which checks `fn xs -> List.length(xs) < 3`
+T    = help: or test a value with the pattern `Short(name)`: in a `case` arm, as `if Short(name) = value`, or as `value is Short(_)`
+T
+C TestGenericSubtype_Rejected@a3da0277
+A check main.nomi
+E 1
+N 0
+H f7f67d675ef478e1d7b590bcf54947c0a9b3ea908adb3206620ca9d3dcde4fab
+S -- main.nomi 1561 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(n: Int) -> NonEmptyList<PositiveInt>
+S     [n]
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected PositiveInt, got Int
+T   --> main.nomi:93:6
+T    |
+T 93 |     [n]
+T    |      ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+C TestGenericSubtype_Rejected@b40763ce
+A check main.nomi
+E 1
+N 0
+H 33a0fd8fa4523f2ec274133a6563e8cffab58d39f282be04c2f7411504e5ae36
+S -- main.nomi 1551 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: List<Int>) -> Many<Int>
+S     xs
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Many<Int>, got List<Int>
+T   --> main.nomi:93:5
+T    |
+T 93 |     xs
+T    |     ^^
+T    = help: Many is a subtype of List<Int>; check the value with `Many.option_from(...)`, which is `Some` when it satisfies `fn xs -> not Iter.empty?(xs)` and `None` when not
+T    = note: the return type is declared here: main.nomi:92:24
+T
+C TestGenericSubtype_Rejected@b5ad4bf9
+A check main.nomi
+E 1
+N 0
+H 22c1c97c1f3687d3644d4f087f4d842bc824b3bb508b7373734e50267fdfaecb
+S -- main.nomi 1550 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: Many<Int>) -> Run<Int>
+S     xs
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Run<Int>, got Many<Int>
+T   --> main.nomi:93:5
+T    |
+T 93 |     xs
+T    |     ^^
+T    = help: Run is a subtype of Many<Int> and Ascending<Int>; check the value with `Run.option_from(...)`, which is `Some` when it satisfies `fn _ -> True` and `None` when not
+T    = note: the return type is declared here: main.nomi:92:24
+T
+C TestGenericSubtype_Rejected@bab54664
+A check main.nomi
+E 1
+N 0
+H f6dcc723ba6b70e955078989694a90ce161c1a49ad7c905b5086ab1443a369c7
+S -- main.nomi 1572 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S struct Span<T>
+S     low:  T
+S     high: T
+S     when fn _ -> True
+S end
+S
+S
+T --- stderr ---
+T error: 'Span' is already defined in this scope as a type
+T   --> main.nomi:92:8
+T    |
+T 92 | struct Span<T>
+T    |        ^^^^
+T    = help: pick a different name
+T    = note: 'Span' is first defined here: main.nomi:25:8
+T
+T error: a validated struct takes no type parameters: `Span`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype Span<T> ...` with a `when` rule
+T   --> main.nomi:92:13
+T    |
+T 92 | struct Span<T>
+T    |             ^
+T
+C TestGenericSubtype_Rejected@c8258906
+A check main.nomi
+E 1
+N 0
+H 3355765c7d89b8178b969fab8a60d5d60933faaa8eead69adf0ad1a0cd2c9096
+S -- main.nomi 1556 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(xs: Many<Int>) -> Ascending<Int>
+S     xs
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Ascending<Int>, got Many<Int>
+T   --> main.nomi:93:5
+T    |
+T 93 |     xs
+T    |     ^^
+T    = note: the return type is declared here: main.nomi:92:24
+T
+C TestGenericSubtype_Rejected@fac53c8d
+A check main.nomi
+E 1
+N 0
+H 7d0d7640191696320125320568611361e8e52aff4fd10407f6031818c801b43f
+S -- main.nomi 1545 --
+S subtype NonNegative Float
+S     when fn x -> x >= 0.0
+S end
+S subtype Positive NonNegative
+S     when fn x -> x > 0.0
+S end
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S subtype Odd Int
+S     when fn n -> Int.remainder(n, 2) == 1
+S end
+S
+S fn name?(s: String) -> Bool
+S     String.length(s) > 1
+S end
+S
+S subtype Name String
+S     when name?
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S subtype Weights Map<String, Float>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn half(x: Float) -> Float
+S     x / 2.0
+S end
+S
+S fn serve(port: Port) -> Int
+S     port
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype Run<T> Many<T> and Ascending<T> where T: Comparable
+S     when fn _ -> True
+S end
+S
+S subtype IntPair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Takers<T> List<(T) -> Int>
+S     when fn fs -> not Iter.empty?(fs)
+S end
+S
+S interface Shape
+S     fn area(shape: self) -> Float
+S end
+S
+S struct Circle
+S     r: Float
+S end
+S
+S impl Shape for Circle
+S     fn area(c: Circle) -> Float
+S         c.r * c.r * 3.0
+S     end
+S end
+S
+S fn shapes(xs: Many<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn plain(xs: List<Shape>) -> Int
+S     List.length(xs)
+S end
+S
+S fn many(xs: Many<Int>) -> Many<Int>
+S     xs
+S end
+S
+S fn f(n: Int) -> Many<Int>
+S     [n]
+S end
+S
+S
+T --- stderr ---
+T error: Many is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:93:6
+T    |
+T 93 |     [n]
+T    |      ^
+T    = help: build a Many from values known only when the program runs with `Many.option_from(...)`, an `Option<Many<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`
+T    = help: or test a value with the pattern `Many(name)`: in a `case` arm, as `if Many(name) = value`, or as `value is Many(_)`
+T
+C TestGenericSubtype_RuleChecksTryTheBoundsFirst@eee628be
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 819 --
+S interface Ordered
+S     fn before?(a: self, b: self) -> Bool
+S end
+S
+S struct Rank
+S     n: Int
+S end
+S
+S impl Ordered for Rank
+S     fn before?(a: Rank, b: Rank) -> Bool
+S         a.n < b.n
+S     end
+S end
+S
+S subtype Shown<T> List<T> where T: Display
+S     when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != "")
+S end
+S
+S subtype Keyed<T> List<T> where T: Display and Hashable
+S     when fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != "")
+S end
+S
+S subtype Ascending<T> List<T> where T: Comparable
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> a <= b)
+S end
+S
+S subtype InOrder<T> List<T> where T: Ordered
+S     when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match?(fn (a, b) -> Ordered.before?(a, b))
+S end
+S
+S subtype Pairs<K, V> Map<K, V>
+S     when fn m -> Map.size(m) > 0
+S end
+S
+S fn main()
+S end
+S
+S
+T ok main.nomi
+T

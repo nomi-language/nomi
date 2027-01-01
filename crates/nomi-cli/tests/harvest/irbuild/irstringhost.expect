@@ -1,0 +1,149 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRStringHost_BesideAFunctionMapFieldRuns@ba2b3994
+A run main.nomi
+E 0
+N 0
+H b1bcfc30642c61318a691104529ad48ec914fedddcaace0a45d28e6d648c76ee
+S -- main.nomi 201 --
+S import std::io
+S struct Point
+S     x: String
+S end
+S struct Outer
+S   p: List<Point>
+S   hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn main()
+S     s = String.trim(" x ")
+S     io.inspect(Outer{p: [Point{x: s}]})
+S end
+S
+S
+T Outer{p: [Point{x: "x"}], hooks: {}}
+T
+C TestIRStringHost_CompletePrograms@101afed5
+A run main.nomi
+E 0
+N 0
+H b3b8d4e92ef9d7341fd1eac43bc69f094b64879c6feeff630bda6171e672e604
+S -- main.nomi 446 --
+S import std::io
+S fn parse(s: String) -> Option<Int>
+S   s |> String.trim() |> try String.to_int() |> Some()
+S end
+S fn main()
+S   io.print(String.lowercase(String.trim("  JANE  ")))
+S   io.print(String.uppercase("Ada lovelace"))
+S   io.inspect(String.contains?("Ada Lovelace", "Ada"))
+S   io.inspect(parse("  42  "))
+S   io.inspect(parse("no"))
+S   io.inspect(parse("9223372036854775808"))
+S   io.inspect(parse("0x10"))
+S   io.inspect(parse("-9223372036854775808"))
+S end
+S
+S
+T jane
+T ADA LOVELACE
+T True
+T Some(42)
+T None
+T Some(9223372036854775808)
+T None
+T Some(-9223372036854775808)
+T
+C TestIRStringHost_CustomDistinctEquality@b8050390
+A run main.nomi
+E 0
+N 0
+H 7ae15ce3109ab5e210cd4686faef828330a0a1511e789b4ac7b806570071c791
+S -- main.nomi 309 --
+S import std::io
+S type Slug String end
+S impl Equatable for Slug
+S   fn equal?(a: Slug, b: Slug) -> Bool
+S     Slug(x) = a
+S     Slug(y) = b
+S     String.lowercase(x) == String.lowercase(y)
+S   end
+S end
+S fn main()
+S   io.inspect(Slug.equal?(Slug("Home"), Slug("home")))
+S   io.inspect(Slug.equal?(Slug("home"), Slug("away")))
+S end
+S
+S
+T True
+T False
+T
+C TestIRStringHost_EffectsAndSiblingCaller@fe0719df
+A run main.nomi
+E 0
+N 0
+H 9089b78138ab5786eefe74511b43a81a18d307319704218789f9bc5923740726
+S -- lib.nomi 63 --
+S pub fn parse(s: String) -> Option<Int>
+S     String.to_int(s)
+S end
+S -- main.nomi 212 --
+S import
+S     std::io lib
+S end
+S fn mark(s: String) -> String
+S     io.print(s)
+S     return s
+S end
+S fn main()
+S   io.inspect(String.contains?(
+S     mark("Ada"),
+S     mark("A") + mark("da")
+S   ))
+S   io.inspect(lib.parse("7"))
+S end
+S
+S
+T Ada
+T A
+T da
+T True
+T Some(7)
+T
+C TestIRStringHost_PipelineConstructors@e51f1438
+A run main.nomi
+E 0
+N 0
+H 7209bf6ea00910d9e1b5b16a6c8201cc52b74dbef5323ce11c2408ccb1b7bb20
+S -- main.nomi 338 --
+S import std::io
+S type Meter Int end
+S enum Signal
+S   Ready Int
+S   Waiting
+S end
+S fn number(Meter(n)) -> Int
+S     n
+S end
+S fn signal(s: Signal) -> Int
+S     case s
+S         Signal.Ready(n) -> n
+S         Signal.Waiting -> 0
+S     end
+S end
+S fn main()
+S   io.inspect(1 |> Some())
+S   io.print(2 |> Meter() |> number())
+S   io.print(3 |> Signal.Ready() |> signal())
+S end
+S
+S
+T Some(1)
+T 2
+T 3
+T

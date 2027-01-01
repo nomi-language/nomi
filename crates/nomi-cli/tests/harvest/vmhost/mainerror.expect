@@ -1,0 +1,174 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestLoad_MainReturningAValueIsRejected@68133281
+A run main.nomi
+E 1
+N 0
+H d3622e609466f30b9eba171867e6b39af6058556ffa5266bd1125ec04eeefb0b
+S -- main.nomi 27 --
+S fn main() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: `main` must return `Unit` or `Result<Unit, E>`
+T  --> main.nomi:1:14
+T   |
+T 1 | fn main() -> Int
+T   |              ^^^
+T   = help: to show a value, print it with `io.print` and return `Ok(Unit)`
+T
+C TestLoad_MainReturningAValueIsRejected@8478c0ca
+A run main.nomi
+E 1
+N 0
+H 8bfde2c15c2eb7ed5e602fb40f7ccf2b367541dc5ae8ccad75f7ae422a2cb1a7
+S -- main.nomi 38 --
+S fn main() -> Option<Int>
+S     None
+S end
+S
+S
+T --- stderr ---
+T error: `main` must return `Unit` or `Result<Unit, E>`
+T  --> main.nomi:1:14
+T   |
+T 1 | fn main() -> Option<Int>
+T   |              ^^^^^^^^^^^
+T   = help: to show a value, print it with `io.print` and return `Ok(Unit)`
+T
+C TestLoad_MainReturningAValueIsRejected@c567e7a3
+A run main.nomi
+E 1
+N 0
+H afd1e3af22276dff00f1293ef3cbdce54f34e8c8b84ad12d110ee5aaa5a3c0fa
+S -- main.nomi 56 --
+S fn main() -> Result<String, String>
+S     Ok("hello")
+S end
+S
+S
+T --- stderr ---
+T error: `main` must return `Unit` or `Result<Unit, E>`
+T  --> main.nomi:1:14
+T   |
+T 1 | fn main() -> Result<String, String>
+T   |              ^^^^^^^^^^^^^^^^^^^^^^
+T   = help: to show a value, print it with `io.print` and return `Ok(Unit)`
+T
+C TestRun_MainErrIsAMainError@04ac8734
+A run main.nomi
+E 1
+N 0
+H a9a620ec63070c8a65607599caf8c35686f4c8a9b097b7ffb04d66744b489cf2
+S -- main.nomi 186 --
+S struct Oops
+S     code: Int
+S end
+S
+S impl Display for Oops
+S     fn to_string(o: Oops) -> String
+S         "oops ${o.code}"
+S     end
+S end
+S
+S fn main() -> Result<Unit, Oops>
+S     Err(Oops{code: 7})
+S end
+S
+S
+T --- stderr ---
+T error: oops 7
+T
+C TestRun_MainErrIsAMainError@7173529b
+A run main.nomi
+E 1
+N 0
+H 876216f610a7c8b00c26da2dab3382840b5b749c19f2ae51c91dd50d3e0511bd
+S -- main.nomi 47 --
+S fn main() -> Result<Unit, Int>
+S     Err(42)
+S end
+S
+S
+T --- stderr ---
+T error: 42
+T
+C TestRun_MainErrIsAMainError@a7704bc1
+A run main.nomi
+E 1
+N 0
+H d702f49be18ff856e67dbc5b1b8dbe84fbad1b15327918553cece2effd73ff8b
+S -- main.nomi 120 --
+S struct Oops
+S     zeta: String
+S     alpha: Int
+S end
+S
+S fn main() -> Result<Unit, Oops>
+S     Err(Oops{zeta: "z", alpha: 1})
+S end
+S
+S
+T --- stderr ---
+T error: Oops{zeta: "z", alpha: 1}
+T
+C TestRun_MainErrIsAMainError@a84615e3
+A run main.nomi
+E 1
+N 0
+H b080ff3f0b1b8ddf7d44618bdb6d4230e42c4a9fe41cb0761c6854ae81231675
+S -- main.nomi 64 --
+S fn main() -> Result<Unit, List<String>>
+S     Err(["a", "b"])
+S end
+S
+S
+T --- stderr ---
+T error: [a, b]
+T
+C TestRun_MainErrIsAMainError@d5c31813
+A run main.nomi
+E 1
+N 0
+H b35051ce72c6b77997528100a346a7543f3faac6039519cc04de18326b422746
+S -- main.nomi 54 --
+S fn main() -> Result<Unit, String>
+S     Err("boom")
+S end
+S
+S
+T --- stderr ---
+T error: boom
+T
+C TestRun_MainOkAndUnitMainsSucceed@c8329a1c
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 31 --
+S fn main() -> Unit
+S     Unit
+S end
+S
+S
+T
+C TestRun_MainOkAndUnitMainsSucceed@d2373fa0
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 51 --
+S fn main() -> Result<Unit, String>
+S     Ok(Unit)
+S end
+S
+S
+T

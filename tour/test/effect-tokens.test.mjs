@@ -1,4 +1,4 @@
-// A semantic token marked `effect` (rust/nomi-web answers them)
+// A semantic token marked `effect` (crates/nomi-web answers them)
 // keeps its color and gets tok-effect, which the
 // page draws bold; the page's static rendering (prehighlight.mjs) and its
 // editors (tour-client.mjs) both draw through render.

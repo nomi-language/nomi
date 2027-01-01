@@ -1,0 +1,314 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestLocaleImage_ABackgroundTaskReadsTheProgramsLocales@fcaa522f
+A run main.nomi
+E 0
+N 0
+H 250c314ad9f9ff61cd3593b5aabde1f380d967ebd109900188fe6cab2efba5c2
+S -- main.nomi 720 --
+S import
+S     std::calendar.{DateTime, DateTimeFields, NaiveDateTime}
+S     std::io
+S     std::tasks.Task
+S end
+S
+S pub struct App
+S     web: ConcurrentScope
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S     Ok(App{web: Startup.scope(startup)})
+S end
+S
+S once en = Locale"en-US"
+S
+S fn written(at: NaiveDateTime, fields: DateTimeFields) -> String
+S     DateTime.format_fields(must DateTime.in_zone(at, "UTC"), en, fields)
+S end
+S
+S fn handle() -> Unit
+S     at = must NaiveDateTime.new(2025, 9, 10, 13, 0)
+S     io.print(written(at, DateTimeFields"yMMMMd"))
+S     io.print(written(at, DateTimeFields"hmm"))
+S     io.print("${Locale.available()}")
+S end
+S
+S fn main()
+S     _ = Task.spawn(App.web, fn -> handle())
+S     ConcurrentScope.flush(App.web)
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["en", "pl"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T September 10, 2025
+T 1:00 PM
+T [en, pl]
+T
+C TestLocaleImage_CarriesOnlyTheListedLocales@edbb5513
+A run main.nomi
+E 0
+N 0
+H 521067d53e2713108a02e036b11133f3de62d63995dcf5eea88eda9369e8e7e5
+S -- main.nomi 318 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(Int.format(1234567, Locale"de"))
+S     io.print(Int.format(1234567, Locale"de-CH"))
+S     io.print(Int.format(1234567, Result.with_default(Locale.parse("fr"), Locale"de")))
+S     io.print(String.join_list(["a", "b", "c"], Locale"pl"))
+S     io.print("${Locale.available()}")
+S end
+S
+S -- nomi.toml 92 --
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 1.234.567
+T 1'234'567
+T 1 234 567
+T a, b i c
+T [aa, aa-DJ, aa-ER, ab, af, af-NA, agq, ak, am, an, ann, apc, ar, ar-AE, ar-BH, ar-DJ, ar-DZ, ar-EG, ar-EH, ar-ER, ar-IL, ar-IQ, ar-JO, ar-KM, ar-KW, ar-LB, ar-LY, ar-MA, ar-MR, ar-OM, ar-PS, ar-QA, ar-SA, ar-SD, ar-SO, ar-SS, ar-SY, ar-TD, ar-TN, ar-YE, arn, as, asa, ast, az, az-Arab, az-Arab-IQ, az-Arab-TR, az-Cyrl, az-Latn, ba, bal, bal-Arab, bal-Latn, bas, be, be-tarask, bem, bew, bez, bg, bgc, bgn, bgn-AE, bgn-AF, bgn-IR, bgn-OM, bho, blo, blt, bm, bm-Nkoo, bn, bn-IN, bo, bo-IN, bqi, br, brx, bs, bs-Cyrl, bs-Latn, bss, bua, byn, ca, ca-AD, ca-ES-valencia, ca-FR, ca-IT, cad, cch, ccp, ccp-IN, ce, ceb, cgg, cho, chr, cic, ckb, ckb-IR, co, cop, cs, csw, cu, cv, cy, da, da-GL, dav, de, de-AT, de-BE, de-CH, de-IT, de-LI, de-LU, dje, doi, dsb, dua, dv, dyo, dz, ebu, ee, ee-TG, el, el-CY, el-polyton, en, en-001, en-150, en-AE, en-AG, en-AI, en-AS, en-AT, en-AU, en-BB, en-BE, en-BI, en-BM, en-BS, en-BW, en-BZ, en-CA, en-CC, en-CH, en-CK, en-CM, en-CX, en-CY, en-CZ, en-DE, en-DG, en-DK, en-DM, en-Dsrt, en-EE, en-ER, en-ES, en-FI, en-FJ, en-FK, en-FM, en-FR, en-GB, en-GD, en-GE, en-GG, en-GH, en-GI, en-GM, en-GS, en-GU, en-GY, en-HK, en-HU, en-ID, en-IE, en-IL, en-IM, en-IN, en-IO, en-IT, en-JE, en-JM, en-JP, en-KE, en-KI, en-KN, en-KY, en-LC, en-LR, en-LS, en-LT, en-LV, en-MG, en-MH, en-MO, en-MP, en-MS, en-MT, en-MU, en-MV, en-MW, en-MY, en-NA, en-NF, en-NG, en-NL, en-NO, en-NR, en-NU, en-NZ, en-PG, en-PH, en-PK, en-PL, en-PN, en-PR, en-PT, en-PW, en-RO, en-RW, en-SB, en-SC, en-SD, en-SE, en-SG, en-SH, en-SI, en-SK, en-SL, en-SS, en-SX, en-SZ, en-Shaw, en-TC, en-TK, en-TO, en-TT, en-TV, en-TZ, en-UA, en-UG, en-UM, en-VC, en-VG, en-VI, en-VU, en-WS, en-ZA, en-ZM, en-ZW, eo, es, es-419, es-AR, es-BO, es-BR, es-BZ, es-CL, es-CO, es-CR, es-CU, es-DO, es-EA, es-EC, es-GQ, es-GT, es-HN, es-IC, es-MX, es-NI, es-PA, es-PE, es-PH, es-PR, es-PY, es-SV, es-US, es-UY, es-VE, et, eu, ewo, fa, fa-AF, ff, ff-Adlm, ff-Adlm-BF, ff-Adlm-CM, ff-Adlm-GH, ff-Adlm-GM, ff-Adlm-GW, ff-Adlm-LR, ff-Adlm-MR, ff-Adlm-NE, ff-Adlm-NG, ff-Adlm-SL, ff-Adlm-SN, ff-Latn, ff-Latn-BF, ff-Latn-CM, ff-Latn-GH, ff-Latn-GM, ff-Latn-GN, ff-Latn-GW, ff-Latn-LR, ff-Latn-MR, ff-Latn-NE, ff-Latn-NG, ff-Latn-SL, fi, fil, fo, fo-DK, fr, fr-BE, fr-BF, fr-BI, fr-BJ, fr-BL, fr-CA, fr-CD, fr-CF, fr-CG, fr-CH, fr-CI, fr-CM, fr-DJ, fr-DZ, fr-GA, fr-GF, fr-GN, fr-GP, fr-GQ, fr-HT, fr-KM, fr-LU, fr-MA, fr-MC, fr-MF, fr-MG, fr-ML, fr-MQ, fr-MR, fr-MU, fr-NC, fr-NE, fr-PF, fr-PM, fr-RE, fr-RW, fr-SC, fr-SN, fr-SY, fr-TD, fr-TG, fr-TN, fr-VU, fr-WF, fr-YT, frr, fur, fy, ga, ga-GB, gaa, gd, gez, gez-ER, gl, gn, gsw, gsw-FR, gsw-LI, gu, guz, gv, ha, ha-Arab, ha-Arab-SD, ha-GH, ha-NE, haw, he, hi, hi-Latn, hnj, hnj-Hmnp, hr, hr-BA, hsb, ht, hu, hy, ia, id, ie, ig, ii, io, is, it, it-CH, it-SM, it-VA, iu, iu-Latn, ja, jbo, jgo, jmc, jv, ka, kaa, kaa-Cyrl, kaa-Latn, kab, kaj, kam, kcg, kde, kea, kek, ken, kgp, khq, ki, kk, kk-Arab, kk-Cyrl, kk-KZ, kkj, kl, kln, km, kn, ko, ko-CN, ko-KP, kok, kok-Deva, kok-Latn, kpe, kpe-GN, ks, ks-Arab, ks-Deva, ksb, ksf, ksh, ku, ku-Arab, ku-Arab-IR, ku-Latn, ku-Latn-IQ, ku-Latn-SY, ku-TR, kw, kxv, kxv-Deva, kxv-Latn, kxv-Orya, kxv-Telu, ky, la, lag, lb, lg, lij, lkt, lld, lmo, ln, ln-AO, ln-CF, ln-CG, lo, lrc, lrc-IQ, lt, ltg, lu, luo, luy, lv, lzz, mai, mas, mas-TZ, mdf, mer, mfe, mg, mgh, mgo, mhn, mi, mic, mk, ml, mn, mn-Mong, mn-Mong-MN, mni, mni-Beng, mni-Mtei, moh, mr, ms, ms-Arab, ms-Arab-BN, ms-BN, ms-ID, ms-SG, mt, mua, mus, mww, mww-Hmnp, my, myv, mzn, naq, nb, nb-SJ, nd, nds, nds-NL, ne, ne-IN, nl, nl-AW, nl-BE, nl-BQ, nl-CW, nl-SR, nl-SX, nmg, nn, nnh, no, nqo, nr, nso, nus, nv, ny, nyn, oc, oc-ES, oka, oka-US, om, om-KE, or, os, os-RU, osa, pa, pa-Arab, pa-Guru, pap, pap-AW, pcm, pi, pi-Latn, pis, pl, pms, prg, ps, ps-PK, pt, pt-AO, pt-CH, pt-CV, pt-GQ, pt-GW, pt-LU, pt-MO, pt-MZ, pt-PT, pt-ST, pt-TL, qu, qu-BO, qu-EC, quc, raj, rhg, rhg-Rohg, rhg-Rohg-BD, rif, rm, rn, ro, ro-MD, rof, ru, ru-BY, ru-KG, ru-KZ, ru-MD, ru-UA, rw, rwk, sa, sah, saq, sat, sat-Deva, sat-Olck, sbp, sc, scn, sd, sd-Arab, sd-Deva, sdh, sdh-IQ, se, se-FI, se-SE, seh, ses, sg, sgs, shi, shi-Latn, shi-Tfng, shn, shn-TH, si, sid, sk, skr, sl, sma, sma-NO, smj, smj-NO, smn, sms, sn, so, so-DJ, so-ET, so-KE, sq, sq-MK, sq-XK, sr, sr-Cyrl, sr-Cyrl-BA, sr-Cyrl-ME, sr-Cyrl-XK, sr-Latn, sr-Latn-BA, sr-Latn-ME, sr-Latn-XK, ss, ss-SZ, ssy, st, st-LS, su, su-Latn, suz, suz-Deva, suz-Sunu, sv, sv-AX, sv-FI, sw, sw-CD, sw-KE, sw-UG, syr, syr-SY, szl, ta, ta-LK, ta-MY, ta-SG, te, teo, teo-KE, tg, th, ti, ti-ER, tig, tk, tn, tn-BW, to, tok, tpi, tr, tr-CY, trv, trw, ts, tt, twq, tyv, tzm, ug, uk, ur, ur-IN, uz, uz-Arab, uz-Cyrl, uz-Latn, vai, vai-Latn, vai-Vaii, ve, vec, vi, vmw, vo, vun, wa, wae, wal, wbp, wo, xh, xnr, xog, yav, yi, yo, yo-BJ, yrl, yrl-CO, yrl-VE, yue, yue-Hans, yue-Hant, yue-Hant-CN, yue-Hant-MO, za, zgh, zh, zh-Hans, zh-Hans-HK, zh-Hans-MO, zh-Hans-MY, zh-Hans-SG, zh-Hant, zh-Hant-HK, zh-Hant-MO, zh-Hant-MY, zh-Latn, zu]
+T
+C TestLocaleImage_CarriesOnlyTheListedLocales@f60a5867
+A run main.nomi
+E 0
+N 0
+H 9df45e2b3585cb42a5b6ad04c78a887deb95c8290ceeff8ce33edd71ff2409c9
+S -- main.nomi 318 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(Int.format(1234567, Locale"de"))
+S     io.print(Int.format(1234567, Locale"de-CH"))
+S     io.print(Int.format(1234567, Result.with_default(Locale.parse("fr"), Locale"de")))
+S     io.print(String.join_list(["a", "b", "c"], Locale"pl"))
+S     io.print("${Locale.available()}")
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["de", "pl"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 1.234.567
+T 1.234.567
+T 1,234,567
+T a, b i c
+T [de, pl]
+T
+C TestLocaleImage_CarriesOnlyTheReachedParts@39d2e969
+A run main.nomi
+E 0
+N 0
+H bde565b089a313d28ae43c8a384334c31985069318b5cd4be6a5823d2b96ea81
+S -- main.nomi 109 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print("${Result.map(Locale.parse("es-MX"), Locale.fallbacks)}")
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["de", "pl"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Ok([es-MX, es-419, es])
+T
+C TestLocaleImage_CarriesOnlyTheReachedParts@503714af
+A run main.nomi
+E 0
+N 0
+H 7e4fa2eb8c7ac089739d5defc4489fad68a100d92082ca35c6b40a4524821f87
+S -- main.nomi 127 --
+S import
+S     std::io
+S     std::plural.PluralCategory
+S end
+S
+S fn main()
+S     io.print("${PluralCategory.cardinal(3, Locale"de")}")
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["de", "pl"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T other
+T
+C TestLocaleImage_CarriesOnlyTheReachedParts@59197f81
+A run main.nomi
+E 0
+N 0
+H 98ea6e4f216f2fb4b69fff9b3a44842c38686ca685f3f55dc48c5d3fb1107be4
+S -- main.nomi 49 --
+S import std::io
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S -- nomi.toml 165 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["de"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T hi
+T
+C TestLocaleImage_CarriesOnlyTheReachedParts@642b915d
+A run main.nomi
+E 0
+N 0
+H f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06
+S -- main.nomi 78 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(Int.format(5, Locale"de"))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["de", "pl"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T 5
+T
+C TestLocaleImage_CarriesOnlyTheReachedParts@df1a09a2
+A run main.nomi
+E 0
+N 0
+H 87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7
+S -- main.nomi 88 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print(String.join_list(["a"], Locale"de"))
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["de", "pl"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T a
+T
+C TestLocaleImage_CarriesOnlyTheReachedParts@faa95e04
+A run main.nomi
+E 0
+N 0
+H ad68b28daf0331dee86e2d1b1c091477ff76ccc4d8bf60189b170a2b8e40cad0
+S -- main.nomi 76 --
+S import
+S     std::io
+S end
+S
+S fn main()
+S     io.print("${Locale.available()}")
+S end
+S
+S -- nomi.toml 171 --
+S [i18n]
+S   catalogs = "locales"
+S   locales = ["de", "pl"]
+S   source_locale = "en"
+S
+S [money]
+S   custom_currencies = ["PTS:0"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T [de, pl]
+T

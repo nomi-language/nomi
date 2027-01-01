@@ -1,0 +1,33 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestWriter_ConcurrentActivationsProduceEveryLine@0df9d2f5
+A run main.nomi
+E 0
+N 0
+H 2ebec9f67113fe51018906ee270559e0067bd3a5ae0204702457c7cdedcecc01
+S -- main.nomi 415 --
+S import std::io
+S
+S // ONE LINE PER ACTIVATION, and the line carries its activation's number.
+S //
+S // That shape is what makes the writer test COUNT rather than clock: N
+S // activations of `emit` must produce exactly N lines, and each line is
+S // distinguishable, so a lost line and a torn line are different failures
+S // rather than one blurred one.
+S fn emit(n: Int)
+S     io.print("line ${n}")
+S end
+S
+S fn main()
+S     emit(0)
+S end
+S
+S
+T line 0
+T

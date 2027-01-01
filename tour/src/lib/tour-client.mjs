@@ -24,7 +24,7 @@
 //              its program offers that program (offerStep). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
-//              (rust/nomi-docgen decides which).
+//              (crates/nomi-docgen decides which).
 // A block of several files arrives as its editor's first view, built by
 // rehype-shiki.mjs (staticView), which the editor replaces whole.
 // Served statically from /nomi/ (no bundling); web-tree-sitter loads lazily
@@ -530,7 +530,7 @@ function tabLabel(btn, name) {
 // only table is [package], and a data file the block's
 // fence marks with a `read-only:<glob>` word (globs, from
 // data-nomi-read-only), whose contents the program never reads.
-// rust/nomi-cli/tests/expect holds a marked file to that: a run that reads one
+// crates/nomi-cli/tests/expect holds a marked file to that: a run that reads one
 // fails, and so does a run that never reads a data file left editable.
 function readOnlyReason(file, lang, globs) {
   const base = file.name.slice(file.name.lastIndexOf("/") + 1);
@@ -559,7 +559,7 @@ function onlyModuleTable(text) {
   });
 }
 
-// globMatch is the match that rust/nomi-cli/tests/expect makes of a fence's
+// globMatch is the match that crates/nomi-cli/tests/expect makes of a fence's
 // `read-only:` glob with, over a file's path as its `// FILE:` line writes
 // it: `*` is any run of characters but `/`, `?` one of them, `[...]` a
 // class (`[^...]` its complement, `a-z` a range), and `\` escapes. A
@@ -1417,7 +1417,7 @@ function splitPanes(widget, main, bar, editors, panes, first) {
 }
 
 // SINGLE_FILE is the file a single-file block is, as its bar and the wasm
-// (rust/nomi-web) name it.
+// (crates/nomi-web) name it.
 const SINGLE_FILE = "main.nomi";
 
 // Help tooltip for the live-indicator dot — same look as the LSP hover
@@ -1583,7 +1583,7 @@ const EXIT_STATUS = /^exit status (\d+)$/;
 // output and then its failure told apart by
 // shape: a compile error's first line names a file, line and column, and
 // a run's failure is its last line, or its last two when the last is `exit
-// status N`. rust/nomi-cli/tests/expect holds every error block to that split. A manual block's panel, one with a
+// status N`. crates/nomi-cli/tests/expect holds every error block to that split. A manual block's panel, one with a
 // button that runs it (button, the word on it, or null), says the output is
 // recorded, and one with no record (null) shows only the note.
 function showRecorded(panel, recorded, expectError, button, parser, query) {
@@ -1802,7 +1802,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // --- the picture of a block that draws ---
 //
 // A block whose program draws (std::canvas, or the play package) carries a
-// frame section in its expect block, which rust/nomi-cli/tests/expect writes and
+// frame section in its expect block, which crates/nomi-cli/tests/expect writes and
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the
 // stage the recorded frame names, as wide as the block. Until the program
@@ -3394,7 +3394,7 @@ function lessonTests(code) {
 
 // withTests is code, a lesson's bug, with tests after the code of its file
 // named name (null for a lesson of one file), as the test of the
-// lessons runs them (rust/nomi-cli/tests/expect/pages/lessons.rs).
+// lessons runs them (crates/nomi-cli/tests/expect/pages/lessons.rs).
 function withTests(code, name, tests) {
   const files = splitFiles(code);
   if (!files || name === null) return code + "\n\n" + tests;
@@ -3410,7 +3410,7 @@ function nomiFilesOf(source) {
 // A compile error after a lesson's run gets a plain note under the status, from
 // the table in /lesson-notes.json: the first note whose match finds the
 // run's first error, its first line and the help and note lines under it.
-// rust/nomi-cli/tests/expect/pages/lessons.rs holds each note to the message it
+// crates/nomi-cli/tests/expect/pages/lessons.rs holds each note to the message it
 // answers. The table is fetched once, on the first error; without it the
 // status shows alone.
 let lessonNotes = null;
@@ -3703,7 +3703,7 @@ function lessonOf(pre) {
 // ta: draw(captures, sem, code, frame) renders code with the grammar's
 // captures and the analyzer's tokens, as each paint of an editor does. In
 // a ```nomi-run frame block (framed) it also mutes the block's frame, the
-// lines rust/nomi-web answers with the tokens (frame, null for code that
+// lines crates/nomi-web answers with the tokens (frame, null for code that
 // does not parse): the last answer's lines, carried onto the code as it is
 // now (carryLines), so a paint between answers, or of code that does not
 // parse, mutes the lines it knew. The line the cursor is on is never
@@ -4754,7 +4754,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 }
 
 // showOutput writes a run's output and error into the output panel, and its
-// heading, by the stage the run failed at (rust/nomi-web's stages):
+// heading, by the stage the run failed at (crates/nomi-web's stages):
 //
 //   - "compile": the heading says the program did not compile, and the
 //     panel holds the diagnostics with their help, and no output.
@@ -5238,7 +5238,7 @@ clipboardWritable.then((writable) => {
   }
 }
 
-// --- tab groups (rust/nomi-docgen writes them) ---
+// --- tab groups (crates/nomi-docgen writes them) ---
 // A group is a div.nomi-tabgroup whose data-tabs names its key (`os`,
 // `editor`), holding a div.nomi-tabpanel per tab, whose data-tab is its
 // label and whose first child (p.nomi-tablabel) shows it. Without this
@@ -5612,7 +5612,7 @@ function holdHeading() {
 }
 holdHeading();
 
-// --- the Examples intro's filter (generated by rust/nomi-docgen) ---
+// --- the Examples intro's filter (generated by crates/nomi-docgen) ---
 // The page ships the selects hidden and the whole table, so without this
 // script a reader sees every example. Each row carries data-subject and
 // data-chapters; a select picks one value per kind, and a row shows when it

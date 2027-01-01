@@ -1,0 +1,102 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestTopLevelOnlyDeclarationsInABodyAreRejected@09bfba22
+A check main.nomi
+E 1
+N 0
+H 44132315df73e0733e8701a4c3c05b584e020f61bcde466c0f3a20475b75ed0c
+S -- main.nomi 112 --
+S test "outer"
+S     group "g"
+S         test "a"
+S             assert 1 == 1
+S         end
+S     end
+S     assert 1 == 1
+S end
+S
+S
+T --- stderr ---
+T error: a `group` is declared at the top level of a file; it cannot be nested inside a body
+T  --> main.nomi:2:5
+T   |
+T 2 |     group "g"
+T   |     ^^^^^
+T
+C TestTopLevelOnlyDeclarationsInABodyAreRejected@733896a5
+A check main.nomi
+E 1
+N 0
+H edb729526c84b4b8b642920784b65a804e28f6ee98a87960945f5905e3632f4b
+S -- main.nomi 102 --
+S //! test "x"
+S //!     assert 1 == 1
+S //! end
+S //! assert answer() == 42
+S //
+S fn answer() -> Int
+S     42
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:1:5
+T   |
+T 1 | //! test "x"
+T   |     ^^^^
+T
+C TestTopLevelOnlyDeclarationsInABodyAreRejected@905900a0
+A check main.nomi
+E 1
+N 0
+H fa501192acbde50909c55451190068b21f758af9de0dba22fb4fee7debfbed2b
+S -- main.nomi 120 --
+S import std::io
+S
+S fn f() -> Int
+S     test "inner"
+S         assert 1 == 1
+S     end
+S     1
+S end
+S
+S fn main()
+S     io.print(f())
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:4:5
+T   |
+T 4 |     test "inner"
+T   |     ^^^^
+T
+C TestTopLevelOnlyDeclarationsInABodyAreRejected@f8dd819f
+A check main.nomi
+E 1
+N 0
+H 41aa5588d439ac0a4361a886690d2d5585b43a9e23caba0d0a04e2732a35f189
+S -- main.nomi 82 --
+S test "outer"
+S     test "inner"
+S         assert 1 == 1
+S     end
+S     assert 1 == 1
+S end
+S
+S
+T --- stderr ---
+T error: a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body
+T  --> main.nomi:2:5
+T   |
+T 2 |     test "inner"
+T   |     ^^^^
+T

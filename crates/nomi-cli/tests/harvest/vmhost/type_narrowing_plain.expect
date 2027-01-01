@@ -1,0 +1,123 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 2
+failing 0
+C TestTypeNarrowing_ABoolArmLeavesTheNameABool@26615b65
+A test --all --timeout 0 bool_arm_test.nomi
+E 0
+N 2
+H 1a62011471e636c2409011bbfeef061d7505d499d6ddabf3d8bb19e0393787e9
+S -- bool_arm_test.nomi 204 --
+S test "t"
+S     x = 1 == 1
+S     case x
+S         True -> assert x
+S         False -> assert True
+S     end
+S end
+S
+S test "f"
+S     x = 1 == 2
+S     case x
+S         True -> assert False
+S         False -> refute x
+S     end
+S end
+S
+S
+T ok bool_arm_test.nomi :: t
+T ok bool_arm_test.nomi :: f
+T test result: ok. 2 passed, 0 failed
+T
+C TestTypeNarrowing_APlainVariantArmKeepsTheEnum@0ad50f3e
+A run main.nomi
+E 0
+N 0
+H 97e943330fb3be39fd65f37ce392722c43af97e55da9a7019edf9fc4242fd8c1
+S -- main.nomi 1481 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S enum Shape
+S     Dot
+S     Round Float
+S     Rect { w: Int }
+S     Wrapped Circle
+S end
+S
+S fn bool_text(b: Bool) -> String
+S     if b then "yes" else "no"
+S end
+S
+S fn shape_text(s: Shape) -> String
+S     case s
+S         .Dot -> "dot"
+S         .Round(r) -> "round ${r}"
+S         .Rect{w:} -> "rect ${w}"
+S         .Wrapped(c) -> "wrapped ${c.radius}"
+S     end
+S end
+S
+S fn result_text(r: Result<Int, String>) -> String
+S     case r
+S         Ok(n) -> "ok ${n}"
+S         Err(e) -> "err ${e}"
+S     end
+S end
+S
+S fn bools(x: Bool) -> String
+S     case x
+S         True -> bool_text(x)
+S         False -> bool_text(x)
+S     end
+S end
+S
+S fn options(m: Option<Int>) -> String
+S     case m
+S         Some(_) -> Option.with_default(m, 0) |> Int.to_string()
+S         None -> Option.with_default(m, -1) |> Int.to_string()
+S     end
+S end
+S
+S fn results(r: Result<Int, String>) -> String
+S     case r
+S         Ok(_) -> result_text(r)
+S         Err(_) -> result_text(r)
+S     end
+S end
+S
+S fn shapes(s: Shape) -> String
+S     case s
+S         .Dot -> shape_text(s)
+S         .Round(_) -> shape_text(s)
+S         .Rect{w: _} -> shape_text(s)
+S         .Wrapped(_) -> shape_text(s)
+S     end
+S end
+S
+S fn main()
+S     io.print("${bools(True)} ${bools(False)}")
+S     io.print("${options(Some(4))} ${options(None)}")
+S     io.print("${results(Ok(1))} ${results(Err("e"))}")
+S     io.print(shapes(Shape.Dot))
+S     io.print(shapes(Shape.Round(1.5)))
+S     io.print(shapes(Shape.Rect{w: 3}))
+S     io.print(shapes(Shape.Wrapped(Circle{radius: 2.0})))
+S end
+S
+S
+T yes no
+T 4 -1
+T ok 1 err e
+T dot
+T round 1.5
+T rect 3
+T wrapped 2.0
+T

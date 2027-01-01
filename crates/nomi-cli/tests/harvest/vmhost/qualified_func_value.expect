@@ -1,0 +1,461 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestQualifiedOwnerFuncValue_Runs@00201c45
+A run main.nomi
+E 0
+N 0
+H 917df3320d778ddbaa5c5c7742bc4046bf803c36ed2b050f30844ed206783469
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 143 --
+S import
+S     std::io
+S     leaf
+S end
+S
+S fn main()
+S     p = fn x: leaf.Box -> leaf.Box.add(x, 1)
+S     io.print(Int.to_string(p(leaf.Box{value: 9})))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 10
+T
+C TestQualifiedOwnerFuncValue_Runs@08ce3f3d
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 118 --
+S import
+S     std::io
+S     std::json
+S end
+S
+S fn main()
+S     i = json.Json.Int
+S     io.print("${i(3) == json.Json.Int(3)}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T True
+T
+C TestQualifiedOwnerFuncValue_Runs@2631f6c0
+A run main.nomi
+E 0
+N 0
+H 7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 111 --
+S import
+S     std::io
+S     std::json
+S end
+S
+S fn main()
+S     e = json.Json.encode
+S     io.print(e(json.Json.Int(4)))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 4
+T
+C TestQualifiedOwnerFuncValue_Runs@4874c89d
+A run main.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 121 --
+S import
+S     std::io
+S     leaf
+S end
+S
+S fn main()
+S     f = leaf.Box.twice
+S     io.print(Int.to_string(f(leaf.Box{value: 3})))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 6
+T
+C TestQualifiedOwnerFuncValue_Runs@a0767821
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 117 --
+S import
+S     std::io
+S     leaf
+S end
+S
+S fn main()
+S     g = leaf.Shape.Line
+S     io.print("${g(4) == leaf.Shape.Line(4)}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T True
+T
+C TestQualifiedOwnerFuncValue_Runs@a16459ce
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 121 --
+S import
+S     std::io
+S     leaf
+S end
+S
+S fn main()
+S     e = leaf.Shape.UserId
+S     io.print("${e(8) == leaf.Shape.UserId(8)}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T True
+T
+C TestQualifiedOwnerFuncValue_Runs@c8b96fa5
+A run main.nomi
+E 0
+N 0
+H 40c1898c33cc74722d3ea225b2b8e673b152dbb0cd758c4a380a6a5673da9279
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 110 --
+S import
+S     std::io
+S     leaf
+S end
+S
+S fn main()
+S     s = leaf.Box.to_string
+S     io.print(s(leaf.Box{value: 5}))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T box 5
+T
+C TestQualifiedOwnerFuncValue_Runs@e5e7a9e0
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 184 --
+S import
+S     std::io
+S     leaf
+S end
+S
+S fn main()
+S     shapes = [1, 2] |> Iter.map(leaf.Shape.Line) |> Iter.to_list()
+S     io.print("${shapes == [leaf.Shape.Line(1), leaf.Shape.Line(2)]}")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T True
+T
+C TestQualifiedOwnerFuncValue_Runs@f7a0fd26
+A run main.nomi
+E 0
+N 0
+H b8e247b22d2f1d00a27015d3c0c5a3f46e8db336894907a69b732253aefadd29
+S -- leaf.nomi 340 --
+S pub type UserId Int end
+S
+S pub struct Box
+S     value: Int
+S
+S     pub fn twice(b: Box) -> Int
+S         b.value * 2
+S     end
+S     pub fn add(b: Box, n: Int) -> Int
+S         b.value + n
+S     end
+S end
+S
+S impl Display for Box
+S     fn to_string(b: Box) -> String
+S         "box ${b.value}"
+S     end
+S end
+S
+S pub enum Shape
+S     Line(Int)
+S     embeds UserId
+S     Dot
+S end
+S
+S -- main.nomi 213 --
+S import
+S     std::io
+S     leaf
+S end
+S
+S fn main()
+S     [leaf.Box{value: 1}, leaf.Box{value: 4}]
+S         |> Iter.map(leaf.Box.twice)
+S         |> Iter.map(Int.to_string)
+S         |> String.join(",")
+S         |> io.print()
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 2,8
+T

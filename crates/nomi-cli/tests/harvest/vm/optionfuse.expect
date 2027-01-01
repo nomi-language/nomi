@@ -1,0 +1,472 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestOptionFuse_AFusedLookupAnswersAsTheRecordDid@d9cc9ffd
+A run main.nomi
+E 0
+N 0
+H 5899bdea8d48e3ee4ec3f1d3e75ee2ebf1d7966be761c756534a2c074e609fb1
+S -- main.nomi 2413 --
+S import std::io
+S
+S fn at(v: Vector<Int>, i: Int) -> Int
+S     case Vector.get(v, i)
+S         Some(x) -> x
+S         None -> -1
+S     end
+S end
+S
+S fn name(m: Map<Int, String>, k: Int) -> String
+S     case Map.get(m, k)
+S         Some(s) -> s
+S         None -> "?"
+S     end
+S end
+S
+S fn pairs(m: Map<(Int, Int), Int>, a: Int, b: Int) -> Int
+S     case Map.get(m, (a, b))
+S         Some(x) -> x
+S         None -> 0
+S     end
+S end
+S
+S fn plus(v: Vector<Int>, i: Int) -> Option<Int>
+S     x = try Vector.get(v, i)
+S     y = try Vector.get(v, i + 1)
+S     Some(x + y)
+S end
+S
+S fn scalars(ints: Map<Int, String>, floats: Map<Float, String>, words: Map<String, Int>, k: Int, f: Float, w: String) -> String
+S     i = case Map.get(ints, k)
+S         Some(s) -> s
+S         None -> "-"
+S     end
+S     x = case Map.get(floats, f)
+S         Some(s) -> s
+S         None -> "-"
+S     end
+S     n = case Map.get(words, w)
+S         Some(n) -> n
+S         None -> -1
+S     end
+S     "${i} ${x} ${n}"
+S end
+S
+S fn kept(v: Vector<Int>, i: Int) -> Option<Int>
+S     Vector.get(v, i)
+S end
+S
+S fn twice(m: Map<Int, String>, k: Int) -> String
+S     got = Map.get(m, k)
+S     first = case got
+S         Some(s) -> s
+S         None -> "none"
+S     end
+S     second = case got
+S         None -> "N"
+S         Some(s) -> "${s}${s}"
+S     end
+S     "${first}/${second}"
+S end
+S
+S fn main()
+S     v = Vector[10, 20, 30]
+S     big = 1180591620717411303424
+S     io.print("${at(v, 0)} ${at(v, 2)} ${at(v, 3)} ${at(v, -1)} ${at(v, big)} ${at(v, -big)}")
+S     m: Map<Int, String> = [(1, "one"), (300, "three hundred")] |> Iter.to_map()
+S     io.print("${name(m, 1)} ${name(m, 300)} ${name(m, 2)} ${name(m, big)}")
+S     pm: Map<(Int, Int), Int> = [((1, 2), 3)] |> Iter.to_map()
+S     io.print("${pairs(pm, 1, 2)} ${pairs(pm, 2, 1)}")
+S     io.print("${plus(v, 0)} ${plus(v, 1)} ${plus(v, 2)} ${plus(v, 5)}")
+S     io.print("${kept(v, 1)} ${kept(v, 9)} ${Option.with_default(Vector.get(v, 9), 7)}")
+S     io.print("${twice(m, 1)} ${twice(m, 5)}")
+S     ints: Map<Int, String> = [(big, "big"), (-9223372036854775808, "min"), (70000, "70k")] |> Iter.to_map()
+S     floats: Map<Float, String> = [(0.0, "zero"), (2.5, "two and a half")] |> Iter.to_map()
+S     words: Map<String, Int> = [("a", 1), ("bb", 2)] |> Iter.to_map()
+S     io.print(scalars(ints, floats, words, big, -0.0, "bb"))
+S     io.print(scalars(ints, floats, words, -9223372036854775808, 2.5, "a"))
+S     io.print(scalars(ints, floats, words, 70000, 1.0, "c"))
+S     io.print(scalars(ints, floats, words, big + 1, 0.0, ""))
+S end
+S
+S
+T 10 30 -1 -1 -1 -1
+T one three hundred ? ?
+T 3 0
+T Some(30) Some(50) None None
+T Some(20) None 7
+T one/oneone none/N
+T big zero 2
+T min two and a half 1
+T 70k - -1
+T - zero -1
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@00ce3364
+A run main.nomi
+E 0
+N 0
+H 474d7417faa492ca1a1a6b350d3ca23d847f21ad205d35635819a8ea09721668
+S -- main.nomi 471 --
+S import std::io
+S
+S fn down(n: Int, m: Map<String, Int>, keys: Vector<String>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         k = must Vector.get(keys, Int.remainder(n, 4))
+S         x = case Map.get(m, k)
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, m, keys) + x
+S     end
+S end
+S
+S fn main()
+S     keys = Vector["zero", "one", "two", "three"]
+S     down(50, [("zero", 1000), ("one", 2000), ("two", 3000)] |> Iter.to_map(), keys) |> io.print()
+S end
+S
+S
+T 77000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@0f07209c
+A run main.nomi
+E 0
+N 0
+H 49ff4d2432a11a975a72368a68ad8b3333603d16912d41813cfa919825a60c53
+S -- main.nomi 349 --
+S import std::io
+S
+S fn down(n: Int, data: Bytes) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Bytes.get(data, 1000 + Int.remainder(n, 4))
+S             Some(b) -> Byte.to_int(b)
+S             None -> 0
+S         end
+S         down(n - 1, data) + x
+S     end
+S end
+S
+S fn main()
+S     down(50, String.to_bytes(String.repeat("ab", 501))) |> io.print()
+S end
+S
+S
+T 2438
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@1fd7c872
+A run main.nomi
+E 0
+N 0
+H 2d5c043a952d70ef9564858b25a01a30613abfb3d1562f67ef8d089646bbf786
+S -- main.nomi 336 --
+S import std::io
+S
+S fn down(n: Int, m: Map<Int, Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Map.get(m, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, m) + x
+S     end
+S end
+S
+S fn main()
+S     down(200, [(0, 1000), (1, 2000), (2, 3000)] |> Iter.to_map()) |> io.print()
+S end
+S
+S
+T 300000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@257fd1a6
+A run main.nomi
+E 0
+N 0
+H 83a5a299f7d9b860ae7b046c3961247f6efe8d4ec181cf1feb9051192b293a3e
+S -- main.nomi 350 --
+S import std::io
+S
+S fn down(n: Int, data: Bytes) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Bytes.get(data, 1000 + Int.remainder(n, 4))
+S             Some(b) -> Byte.to_int(b)
+S             None -> 0
+S         end
+S         down(n - 1, data) + x
+S     end
+S end
+S
+S fn main()
+S     down(200, String.to_bytes(String.repeat("ab", 501))) |> io.print()
+S end
+S
+S
+T 9750
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@2690308a
+A run main.nomi
+E 0
+N 0
+H 20906f772bf0b93e695828b6019fcd7284341cbe95ee2865a6e86b8e400551ed
+S -- main.nomi 432 --
+S import std::io
+S
+S fn get(v: Vector<Int>, i: Int) -> Option<Int>
+S     x = try Vector.get(v, i)
+S     y = try Vector.get(v, i + 1)
+S     Some(x + y)
+S end
+S
+S fn down(n: Int, v: Vector<Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         case get(v, Int.remainder(n, 2))
+S             Some(x) -> down(n - 1, v) + x
+S             None -> down(n - 1, v)
+S         end
+S     end
+S end
+S
+S fn main()
+S     down(200, Vector[1000, 2000, 3000]) |> io.print()
+S end
+S
+S
+T 800000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@452cacb2
+A run main.nomi
+E 0
+N 0
+H 474d7417faa492ca1a1a6b350d3ca23d847f21ad205d35635819a8ea09721668
+S -- main.nomi 335 --
+S import std::io
+S
+S fn down(n: Int, m: Map<Int, Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Map.get(m, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, m) + x
+S     end
+S end
+S
+S fn main()
+S     down(50, [(0, 1000), (1, 2000), (2, 3000)] |> Iter.to_map()) |> io.print()
+S end
+S
+S
+T 77000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@8dadf932
+A run main.nomi
+E 0
+N 0
+H 2d5c043a952d70ef9564858b25a01a30613abfb3d1562f67ef8d089646bbf786
+S -- main.nomi 311 --
+S import std::io
+S
+S fn down(n: Int, v: Vector<Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Vector.get(v, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, v) + x
+S     end
+S end
+S
+S fn main()
+S     down(200, Vector[1000, 2000, 3000]) |> io.print()
+S end
+S
+S
+T 300000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@a96a2417
+A run main.nomi
+E 0
+N 0
+H 474d7417faa492ca1a1a6b350d3ca23d847f21ad205d35635819a8ea09721668
+S -- main.nomi 351 --
+S import std::io
+S
+S fn down(n: Int, m: Map<Int, Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Map.get(m, 1000 + Int.remainder(n, 4))
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, m) + x
+S     end
+S end
+S
+S fn main()
+S     down(50, [(1000, 1000), (1001, 2000), (1002, 3000)] |> Iter.to_map()) |> io.print()
+S end
+S
+S
+T 77000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@b3ed8cd7
+A run main.nomi
+E 0
+N 0
+H d43574be921c54215a1e05bb2fc0c1a4b63dd2aea4bbfd5b9ebc11a2685943e2
+S -- main.nomi 431 --
+S import std::io
+S
+S fn get(v: Vector<Int>, i: Int) -> Option<Int>
+S     x = try Vector.get(v, i)
+S     y = try Vector.get(v, i + 1)
+S     Some(x + y)
+S end
+S
+S fn down(n: Int, v: Vector<Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         case get(v, Int.remainder(n, 2))
+S             Some(x) -> down(n - 1, v) + x
+S             None -> down(n - 1, v)
+S         end
+S     end
+S end
+S
+S fn main()
+S     down(50, Vector[1000, 2000, 3000]) |> io.print()
+S end
+S
+S
+T 200000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@b88958b0
+A run main.nomi
+E 0
+N 0
+H 2d5c043a952d70ef9564858b25a01a30613abfb3d1562f67ef8d089646bbf786
+S -- main.nomi 472 --
+S import std::io
+S
+S fn down(n: Int, m: Map<String, Int>, keys: Vector<String>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         k = must Vector.get(keys, Int.remainder(n, 4))
+S         x = case Map.get(m, k)
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, m, keys) + x
+S     end
+S end
+S
+S fn main()
+S     keys = Vector["zero", "one", "two", "three"]
+S     down(200, [("zero", 1000), ("one", 2000), ("two", 3000)] |> Iter.to_map(), keys) |> io.print()
+S end
+S
+S
+T 300000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@be9a70e8
+A run main.nomi
+E 0
+N 0
+H 2d5c043a952d70ef9564858b25a01a30613abfb3d1562f67ef8d089646bbf786
+S -- main.nomi 352 --
+S import std::io
+S
+S fn down(n: Int, m: Map<Int, Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Map.get(m, 1000 + Int.remainder(n, 4))
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, m) + x
+S     end
+S end
+S
+S fn main()
+S     down(200, [(1000, 1000), (1001, 2000), (1002, 3000)] |> Iter.to_map()) |> io.print()
+S end
+S
+S
+T 300000
+T
+C TestOptionFuse_AMatchedLookupAllocatesNothing@eb58ceb4
+A run main.nomi
+E 0
+N 0
+H 474d7417faa492ca1a1a6b350d3ca23d847f21ad205d35635819a8ea09721668
+S -- main.nomi 310 --
+S import std::io
+S
+S fn down(n: Int, v: Vector<Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Vector.get(v, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None -> 0
+S         end
+S         down(n - 1, v) + x
+S     end
+S end
+S
+S fn main()
+S     down(50, Vector[1000, 2000, 3000]) |> io.print()
+S end
+S
+S
+T 77000
+T
+C TestOptionFuse_AStoppedFrameShowsAFusedOption@bf6daf27
+A run dbg.nomi
+E 0
+N 0
+H af14dfcbd8d9cfb3439447b1f90a7a3ae0b09a278adbda3a00287f88038461ad
+S -- dbg.nomi 282 --
+S import std::io
+S
+S fn main()
+S   m: Map<Int, String> = [(1, "one")] |> Iter.to_map()
+S   got = Map.get(m, 1)
+S   miss = Map.get(m, 2)
+S   text = case got
+S     Some(s) -> s
+S     None -> "none"
+S   end
+S   other = case miss
+S     Some(s) -> s
+S     None -> "none"
+S   end
+S   io.print("${text} ${other}")
+S end
+S
+S
+T one none
+T

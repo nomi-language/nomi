@@ -1,0 +1,116 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRLoop_GuardConditionsThatBranch@6a598f37
+A run main.nomi
+E 0
+N 0
+H 11ff8d7709a5c06a9b92e7c3b2eef7ce1a74d91883f3e5a285a27a3e27757374
+S -- main.nomi 2232 --
+S import
+S     std::io
+S     std::io.Reader
+S end
+S
+S fn fill(xs: List<Int>) -> Reader
+S     Reader.from_text(String.join(Iter.map(xs, fn x -> "${x}\n")))
+S end
+S
+S fn receive(input: Reader) -> Option<Int>
+S     case Reader.read_line(input)
+S         Ok(Some(line)) -> String.to_int(line)
+S         _              -> None
+S     end
+S end
+S
+S fn small?(n: Int) -> Bool
+S     n < 3
+S end
+S
+S fn newton(n: Float) -> Float
+S     (_, guess) = Iter.loop((n / 2.0, 0.0), fn state ->
+S         (guess, prev) = state
+S         diff = guess - prev
+S         if diff > -0.0001 and diff < 0.0001 then
+S             break state
+S         end
+S         next = (guess + n / guess) / 2.0
+S         (next, guess)
+S     end)
+S     guess
+S end
+S
+S fn main()
+S     io.inspect(newton(2.0))
+S     // or
+S     a = Iter.loop(0, fn i ->
+S         if i > 100 or i * i > 30 then break i
+S         i + 1
+S     end)
+S     io.inspect(a)
+S     // not, and nested parentheses
+S     b = Iter.loop(0, fn i ->
+S         if not (i < 4 or (i == 5 and not (i > 9))) then break i
+S         i + 1
+S     end)
+S     io.inspect(b)
+S     // a call in the condition, beside and
+S     c = Iter.loop(10, fn i ->
+S         if small?(i) and i != 2 then break i
+S         i - 1
+S     end)
+S     io.inspect(c)
+S     // return guards with branching conditions, and a
+S     // statement in the guard's arm that branches
+S     d = Iter.loop(0, fn i ->
+S         if i == 2 or i == 4 then
+S             even = i > 0 and Int.remainder(i, 2) == 0
+S             io.print("skip ${i} ${even}")
+S             return i + 1
+S         end
+S         if i > 6 and small?(0) then break i * 10
+S         if not small?(i) and i == 5 then return i + 1
+S         i + 1
+S     end)
+S     io.inspect(d)
+S     // a Bool state whose break value branches
+S     e = Iter.loop(False, fn done ->
+S         if not done then return True
+S         break done and small?(1)
+S     end)
+S     io.inspect(e)
+S     // in a lambda
+S     f = fn limit: Int -> Iter.loop(0, fn i ->
+S         if (i >= limit) or (small?(i) and i == limit) then break i
+S         i + 1
+S     end)
+S     io.inspect(f(4))
+S     // a continue guard with a branching condition
+S     inbox = fill([1, 2, 3, 4])
+S     Iter.loop(fn ->
+S         Some(n) = receive(inbox) else
+S             break
+S         end
+S         if n == 1 or (n == 3 and not small?(n)) then continue
+S         io.print("kept ${n}")
+S     end)
+S end
+S
+S
+T 1.4142156862745097
+T 6
+T 4
+T 1
+T skip 2 True
+T skip 4 True
+T 70
+T True
+T 4
+T kept 2
+T kept 4
+T

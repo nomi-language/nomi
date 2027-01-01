@@ -1,0 +1,46 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestImports_TwoImportsCannotBindOneName@a85786f6
+A run main.nomi
+E 1
+N 0
+H ed23e0c38b92440db0e9fe89f00750908adf2f968b16852d3b3ba6a169d2ffbd
+S -- a.nomi 32 --
+S pub struct Thing
+S     n: Int
+S end
+S
+S -- b.nomi 32 --
+S pub struct Thing
+S     n: Int
+S end
+S
+S -- main.nomi 69 --
+S import a.{Thing}
+S import b.{Thing}
+S
+S fn main()
+S     dbg Thing{n: 1}
+S end
+S
+S
+T --- stderr ---
+T error: 'Thing' is already imported on line 1 from another file; two imports cannot bind one name
+T  --> main.nomi:2:11
+T   |
+T 2 | import b.{Thing}
+T   |           ^^^^^
+T   = help: import one of them under another name, as in `Thing as OtherThing`
+T
+T error: imported name 'Thing' is unused — remove it from the import
+T  --> main.nomi:2:11
+T   |
+T 2 | import b.{Thing}
+T   |           ^^^^^
+T

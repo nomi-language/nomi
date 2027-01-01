@@ -1,0 +1,205 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestRun_DerivedEqualityOverARangeField@7436c032
+A run main.nomi
+E 0
+N 0
+H faeff941c1e1e489bb1088cea8cf45be14328c0573ae716e2441319039c0db36
+S -- main.nomi 353 --
+S import std::io
+S
+S struct Drv
+S     v: Range<Int>
+S end
+S
+S derive Equatable for Drv
+S derive Hashable for Drv
+S
+S fn main()
+S     d = Drv{v: 1..4}
+S     io.print(Debug.inspect(d == d))
+S     io.print(Debug.inspect(d == Drv{v: 1..5}))
+S     io.print(Debug.inspect(Equatable.equal?(1..4, 2..4)))
+S     io.print(Debug.inspect(Hashable.hash(d) == Hashable.hash(Drv{v: 1..4})))
+S end
+S
+S
+T True
+T False
+T False
+T True
+T
+C TestRun_DerivedJsonOverAFieldOfAMapAlias@2e07878c
+A run main.nomi
+E 0
+N 0
+H 21f8d9b399f76f65f72d2733a5997b62d694dae6695a9d30b0706a11d1402a49
+S -- main.nomi 739 --
+S import std::io
+S import std::json.{FromJson, Json, ToJson}
+S
+S typealias Key String
+S typealias Counts Map<Key, Int>
+S
+S struct Tally
+S     counts: Counts
+S end
+S
+S enum Event
+S     Counted(Counts)
+S     Cleared
+S end
+S
+S derive Equatable for Tally
+S derive ToJson for Tally
+S derive FromJson for Tally
+S derive Equatable for Event
+S derive ToJson for Event
+S derive FromJson for Event
+S
+S fn main()
+S     t = Tally{counts: {"a" => 1, "b" => 2}}
+S     io.print(Json.to_string(ToJson.to_json(t)))
+S     io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
+S     e = Event.Counted({"c" => 3})
+S     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(e)) == Ok(e)))
+S     io.print(Debug.inspect(Result.err?(FromJson.from_json<Tally>(Json.Obj({})))))
+S end
+S
+S
+T {"counts":{"a":1,"b":2}}
+T True
+T True
+T True
+T
+C TestRun_DerivedJsonOverAFieldOfAnImportedMapAlias@d6b651e0
+A run main.nomi
+E 0
+N 0
+H c027a5c2f2540ec5c23ec14aca9a84175248a47f443888ff1ea63e795082e091
+S -- counts.nomi 61 --
+S pub typealias Key String
+S
+S pub typealias Counts Map<Key, Int>
+S
+S -- main.nomi 918 --
+S import
+S     std::io
+S     std::json.{FromJson, Json, ToJson}
+S     counts
+S     counts.{Counts}
+S end
+S
+S struct Tally
+S     picked: Counts
+S     whole: counts.Counts
+S end
+S
+S enum Event
+S     Picked(Counts)
+S     Whole(counts.Counts)
+S     Cleared
+S end
+S
+S derive Equatable for Tally
+S derive ToJson for Tally
+S derive FromJson for Tally
+S derive Equatable for Event
+S derive ToJson for Event
+S derive FromJson for Event
+S
+S fn main()
+S     t = Tally{picked: {"a" => 1}, whole: {"b" => 2}}
+S     io.print(Json.to_string(ToJson.to_json(t)))
+S     io.print(Debug.inspect(FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)))
+S     p = Event.Picked({"c" => 3})
+S     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(p)) == Ok(p)))
+S     w = Event.Whole({"d" => 4})
+S     io.print(Debug.inspect(FromJson.from_json<Event>(ToJson.to_json(w)) == Ok(w)))
+S     io.print(Debug.inspect(Result.err?(FromJson.from_json<Tally>(Json.Obj({"picked" => Json.Obj({})})))))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T {"picked":{"a":1},"whole":{"b":2}}
+T True
+T True
+T True
+T True
+T
+C TestRun_DerivedJsonOverAMapKeyedByAnAlias@5e73ec56
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 305 --
+S import std::io
+S import std::json.{FromJson, ToJson}
+S
+S typealias Key String
+S
+S struct Bag
+S     m: Map<Key, Int>
+S end
+S
+S derive Equatable for Bag
+S derive ToJson for Bag
+S derive FromJson for Bag
+S
+S fn main()
+S     b = Bag{m: {"a" => 1}}
+S     io.print(Debug.inspect(FromJson.from_json<Bag>(ToJson.to_json(b)) == Ok(b)))
+S end
+S
+S
+T True
+T
+C TestRun_OwnerGenericFunctionResultWidenedIntoItsEnum@ec9b2682
+A run main.nomi
+E 0
+N 0
+H aa4ec9949b4cb7c5eba0f7fc61a649d88a8dba812e02fdf63c2891d2382cc0f9
+S -- main.nomi 365 --
+S import std::io
+S
+S struct Spot
+S     n: Int
+S end
+S
+S enum Shape
+S     embeds Spot
+S     Dot
+S end
+S
+S struct Own<A>
+S     v: A
+S
+S     fn get<A>(o: Own<A>) -> A
+S         o.v
+S     end
+S end
+S
+S fn take(a: Shape) -> Shape
+S     a
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(take(Own.get(Own{v: Spot{n: 3}}))))
+S     s: Shape = Own.get(Own{v: Spot{n: 4}})
+S     io.print(Debug.inspect(s is Shape.Dot))
+S end
+S
+S
+T Spot{n: 3}
+T False
+T

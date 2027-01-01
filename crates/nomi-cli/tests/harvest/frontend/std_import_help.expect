@@ -1,0 +1,93 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestAStdNameWithoutItsImportNamesTheImport@471d3387
+A check main.nomi
+E 1
+N 0
+H dfc220c9262251e13ea27c2aee8efccbd5da325578f2815ec6fa288fe17edc90
+S -- main.nomi 115 --
+S import std::io
+S
+S fn show(m: Message) -> String
+S     Phrase.format(m, Locale"en")
+S end
+S
+S fn main()
+S     io.print("")
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Message"
+T  --> main.nomi:3:12
+T   |
+T 3 | fn show(m: Message) -> String
+T   |            ^^^^^^^
+T   = help: import `std::mail.Message` or `std::websocket.Message`
+T
+C TestAStdNameWithoutItsImportNamesTheImport@6b8259ff
+A check main.nomi
+E 1
+N 0
+H 23e579f45ee7f9de3b1eeea2cae0e0a9813abb02aa6e48d636ff0b10d20f7895
+S -- main.nomi 227 --
+S import std::io
+S
+S noun shoe `.input {$count :integer} .match $count one {{shoe}} * {{shoes}}`
+S
+S phrase shoe_count(item: Noun, count: Int) `{$count} {$item :nomi:noun count=$count}`
+S
+S fn main()
+S     io.print(shoe_count(shoe, 3))
+S end
+S
+S
+T --- stderr ---
+T error: Phrase does not implement Display (required by `where T: Display`)
+T  --> main.nomi:8:5
+T   |
+T 8 |     io.print(shoe_count(shoe, 3))
+T   |     ^^
+T   = help: a `Phrase` is formatted for a reader: `Phrase.format(m, locale)`
+T
+C TestAStdNameWithoutItsImportNamesTheImport@b5094dbe
+A check main.nomi
+E 1
+N 0
+H 813e92ed96d6e6be0e74fa8f7f541d3d0db7eec9c925b788203e8a7e8f9ca3f5
+S -- main.nomi 79 --
+S fn main()
+S     m = Method.Post
+S     io.print(m)
+S     g = Gizmo.Make
+S     _ = g
+S end
+S
+S
+T --- stderr ---
+T error: undefined type or variant 'Method'
+T  --> main.nomi:2:9
+T   |
+T 2 |     m = Method.Post
+T   |         ^^^^^^
+T   = help: import `std::http.Method`
+T
+T error: undefined variable 'io'
+T  --> main.nomi:3:5
+T   |
+T 3 |     io.print(m)
+T   |     ^^
+T   = help: import `std::io`
+T
+T error: undefined type or variant 'Gizmo'
+T  --> main.nomi:4:9
+T   |
+T 4 |     g = Gizmo.Make
+T   |         ^^^^^
+T

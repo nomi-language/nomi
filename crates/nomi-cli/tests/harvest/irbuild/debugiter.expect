@@ -1,0 +1,103 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDebugIter_ViewedSourcesRender@3feaca86
+A run debug_iter_sources.nomi
+E 0
+N 0
+H 4a3ef4142953d2d9235615710f34c70df59501171b2ad276510ff66fe4d2c620
+S -- debug_iter_sources.nomi 2080 --
+S // Debug of a declared `Iter<T>` position, whose runtime value is either a lazy
+S // pipeline (`<iter>`) or a VIEW of the source that entered the position, which
+S // inspects as that source (spec §12 *Display and Debug*). Each source kind here is one whose Debug
+S // is a Nomi impl the renderer must be told about: a Range (std's generic
+S // impl), a user `Iter` implementor, and collections of a declared struct. The
+S // list of Ints and the pipeline are the controls that needed no impl.
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Count
+S     n: Int
+S end
+S
+S impl Iter for Count
+S     fn each_while?(c: Count, yield: (Int) -> Bool) -> Bool
+S         Iter.each_while?(1..=c.n, yield)
+S     end
+S end
+S
+S struct Holder
+S     items: Iter<Int>
+S end
+S
+S fn ints(xs: Iter<Int>) -> String
+S     Debug.inspect(xs)
+S end
+S
+S fn points(xs: Iter<Point>) -> String
+S     Debug.inspect(xs)
+S end
+S
+S fn entries(xs: Iter<(String, Point)>) -> String
+S     Debug.inspect(xs)
+S end
+S
+S fn held(m: Option<Iter<Int>>) -> String
+S     Debug.inspect(m)
+S end
+S
+S fn erased<T>(xs: Iter<T>) -> String
+S     Debug.inspect(xs)
+S end
+S
+S fn traced(xs: Iter<Point>) -> Unit
+S     _ = dbg xs
+S end
+S
+S fn main() -> Unit
+S     io.print("1 range    ${ints(1..=3)}")
+S     io.print("2 user     ${ints(Count{n: 2})}")
+S     io.print("3 list     ${points([Point{x: 1, y: 2}])}")
+S     io.print("4 set      ${points(Set[Point{x: 3, y: 4}])}")
+S     io.print("5 map      ${entries({"p" => Point{x: 5, y: 6}})}")
+S     io.print("6 generic  ${erased(Count{n: 1})}")
+S     io.print("7 generic  ${erased([Point{x: 0, y: 0}])}")
+S     io.print("8 field    ${Debug.inspect(Holder{items: 1..=4})}")
+S     io.print("9 field    ${Debug.inspect(Holder{items: Count{n: 3}})}")
+S     it: Iter<Int> = 2..=3
+S     io.print("10 payload ${held(Some(it))}")
+S     io.inspect(it)
+S     traced([Point{x: 7, y: 8}])
+S     // The controls: a list of scalars and a lazy pipeline.
+S     io.print("11 ints    ${ints([4, 5])}")
+S     io.print("12 lazy    ${ints(Iter.map([1, 2], fn x: Int -> x + 1))}")
+S     // Inspecting does not consume the source.
+S     io.print("13 after   ${Iter.to_list(it) |> Debug.inspect()}")
+S end
+S
+S
+T 1 range    1..=3
+T 2 user     Count{n: 2}
+T 3 list     [Point{x: 1, y: 2}]
+T 4 set      Set[Point{x: 3, y: 4}]
+T 5 map      {"p" => Point{x: 5, y: 6}}
+T 6 generic  Count{n: 1}
+T 7 generic  [Point{x: 0, y: 0}]
+T 8 field    Holder{items: 1..=4}
+T 9 field    Holder{items: Count{n: 3}}
+T 10 payload Some(2..=3)
+T 2..=3
+T dbg line 49: xs = [Point{x: 7, y: 8}]
+T 11 ints    [4, 5]
+T 12 lazy    <iter>
+T 13 after   [2, 3]
+T

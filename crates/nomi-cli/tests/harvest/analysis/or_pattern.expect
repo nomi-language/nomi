@@ -1,0 +1,674 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestOrPattern_Accepts@7a87182c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1526 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn arms(s: Shape, c: Color, t: Two, cs: List<Codepoint>, m: Option<Color>, word: String, n: Int) -> Float
+S     a = case s
+S         .Circle{r:} or .Square{r:} when r > 10.0 -> r
+S         .Circle{r:} or .Square{r:} -> r * 2.0
+S         .Point -> 0.0
+S     end
+S     b = case c
+S         .Red or .Green -> 1
+S         .Blue -> 2
+S     end
+S     d = case t
+S         .A(k) or .B(k) as whole -> k + case whole
+S             .A(_) -> 0
+S             .B(_) -> 1
+S         end
+S     end
+S     e = case cs
+S         [')' or ']' or '}' as closer, ..rest] -> Iter.count(rest) + case closer
+S             ')' -> 1
+S             _ -> 2
+S         end
+S         _ -> 0
+S     end
+S     f = case m
+S         Some(.Red or .Green) -> 1
+S         Some(.Blue) or None -> 2
+S     end
+S     g = case word
+S         "yes" or "y" -> 1
+S         _ -> 0
+S     end
+S     h = case (n, n)
+S         (0, x) or (x, 0) -> x
+S         (x, _) -> x
+S     end
+S     a + Int.to_float(b + d + e + f + g + h)
+S end
+S
+S fn else_binding(t: Three) -> Int
+S     .A(k) or .B(k) as _whole = t else
+S         return 0
+S     end
+S     k
+S end
+S
+S fn if_binding(t: Three) -> Int
+S     if .A(k) or .B(k) = t then k else 0
+S end
+S
+S fn plain(t: Two) -> Int
+S     .A(k) or .B(k) = t
+S     k
+S end
+S
+S fn param(.A(k) or .B(k): Two) -> Int
+S     k
+S end
+S
+S fn lambda(ts: List<Two>) -> List<Int>
+S     ts |> Iter.map(fn .A(k) or .B(k) -> k) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestOrPattern_Errors@141d8d9c
+A check main.nomi
+E 1
+N 0
+H 9b407e803ad94016ab571af6c3029881ea1b151184c77650284216ac8ca0136f
+S -- main.nomi 320 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(t: Two) -> Int
+S     case t
+S         .A(k) or .B(k) when k -> k
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `when` guard must be Bool, got Int
+T   --> main.nomi:30:29
+T    |
+T 30 |         .A(k) or .B(k) when k -> k
+T    |                             ^
+T
+C TestOrPattern_Errors@2b4606a7
+A check main.nomi
+E 1
+N 0
+H 2ac40da0112d4f209c32a7bcd18d1e5a347e48a0734205aca0f27c065385d51b
+S -- main.nomi 322 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(p: (Int, Int)) -> Int
+S     case p
+S         (0, a) or (a, a) -> a
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `a` is bound twice in one pattern; give each binding its own name
+T   --> main.nomi:30:23
+T    |
+T 30 |         (0, a) or (a, a) -> a
+T    |                       ^
+T
+C TestOrPattern_Errors@63d4eab4
+A check main.nomi
+E 1
+N 0
+H 9da66c7e0d06573bdc3a4d3f97f0bed2f57f03fe08e55fe29a0cdb4638d8b57c
+S -- main.nomi 334 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(s: Shape) -> Float
+S     case s
+S         .Point or .Circle{r:} -> r
+S         .Square{r:} -> r
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `r` is bound by `.Circle{r:}` but not by `.Point`; every alternative of an `or` pattern must bind the same names
+T   --> main.nomi:30:27
+T    |
+T 30 |         .Point or .Circle{r:} -> r
+T    |                           ^
+T
+C TestOrPattern_Errors@73e363f9
+A check main.nomi
+E 1
+N 0
+H d8ca2fc34fe9b935aa85608f7433ab93950f0c3e583c827e65da66b716a8c06d
+S -- main.nomi 310 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(t: Two) -> Int
+S     .A(k) or .B(k) = t else
+S         return 0
+S     end
+S     k
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches; remove the else
+T   --> main.nomi:29:24
+T    |
+T 29 |     .A(k) or .B(k) = t else
+T    |                        ^^^^
+T
+C TestOrPattern_Errors@778e7789
+A check main.nomi
+E 1
+N 0
+H 0bb6d588b70483755a264ef5ffac492094a475791dc276d772c106cf6445efca
+S -- main.nomi 272 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(.Red or .Green: Color) -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T   --> main.nomi:28:6
+T    |
+T 28 | fn f(.Red or .Green: Color) -> Int
+T    |      ^
+T
+C TestOrPattern_Errors@9aa3e951
+A check main.nomi
+E 1
+N 0
+H 7bc449171866e8917c712c57ce0f41a0f71e1b8d839038bc7edf8ab9e3f2ee4b
+S -- main.nomi 282 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(c: Color) -> Int
+S     .Red or .Green = c
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Color; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:29:5
+T    |
+T 29 |     .Red or .Green = c
+T    |     ^
+T
+C TestOrPattern_Errors@ae4a9b76
+A check main.nomi
+E 1
+N 0
+H 82e088a369bd66df8f486204578a4d8c048e6ab17bbc675a56e4de8460dca356
+S -- main.nomi 332 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(m: Option<Color>) -> Int
+S     case m
+S         Some(.Red or .Green) -> 1
+S         None -> 2
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Option: missing Some
+T   --> main.nomi:29:5
+T    |
+T 29 |     case m
+T    |     ^^^^^^
+T    = help: add an arm for each missing variant, or a `_` arm
+T
+C TestOrPattern_Errors@aff368a7
+A check main.nomi
+E 1
+N 0
+H 3e5de234e559ad9eb93034729fb81e2a39e36d503d3d315e16f9086c00ad88ca
+S -- main.nomi 300 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(c: Color) -> Int
+S     case c
+S         .Red or .Green -> 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Color: missing Blue
+T   --> main.nomi:29:5
+T    |
+T 29 |     case c
+T    |     ^^^^^^
+T    = help: add an arm for each missing variant, or a `_` arm
+T
+C TestOrPattern_Errors@b981a822
+A check main.nomi
+E 1
+N 0
+H 10257c6277815e936545177bdf70214f0f45b30cde07247469414326cd4ee254
+S -- main.nomi 336 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(m: Mixed) -> Int
+S     case m
+S         .N(v) or .S(v) -> case v
+S             _ -> 0
+S         end
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `v` is an Int in `.N(v)` but a String in `.S(v)`; a name an `or` pattern binds has one type in every alternative
+T   --> main.nomi:30:21
+T    |
+T 30 |         .N(v) or .S(v) -> case v
+T    |                     ^
+T
+C TestOrPattern_Errors@fc015068
+A check main.nomi
+E 1
+N 0
+H 4032b470dffa4b7582fb620697a6c1177a6a65854c2081a7b0e45b2668fb2a78
+S -- main.nomi 334 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(s: Shape) -> Float
+S     case s
+S         .Circle{r:} or .Point -> r
+S         .Square{r:} -> r
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `r` is bound by `.Circle{r:}` but not by `.Point`; every alternative of an `or` pattern must bind the same names
+T   --> main.nomi:30:24
+T    |
+T 30 |         .Circle{r:} or .Point -> r
+T    |                        ^^^^^^
+T
+C TestOrPattern_NameHasItsType@6fcf50ef
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 336 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(s: Shape) -> Float
+S     case s
+S         .Circle{r:} or .Square{r:} -> r
+S         .Point -> 0.0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestOrPattern_UnusedNameReportedOnce@f341f390
+A check main.nomi
+E 1
+N 0
+H 0cc08571d7427eabfcf71c3192bff293762d21cb9c6775d542dbe9703249ab64
+S -- main.nomi 298 --
+S enum Shape
+S     Circle {r: Float}
+S     Square {r: Float}
+S     Point
+S end
+S
+S enum Color
+S     Red
+S     Green
+S     Blue
+S end
+S
+S enum Two
+S     A Int
+S     B Int
+S end
+S
+S enum Mixed
+S     N Int
+S     S String
+S end
+S
+S enum Three
+S     A Int
+S     B Int
+S     C
+S end
+S fn f(t: Two) -> Int
+S     case t
+S         .A(k) or .B(k) -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'k' is never read
+T   --> main.nomi:30:12
+T    |
+T 30 |         .A(k) or .B(k) -> 0
+T    |            ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T

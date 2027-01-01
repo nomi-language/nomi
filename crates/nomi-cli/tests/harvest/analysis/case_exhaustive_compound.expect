@@ -1,0 +1,1048 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C TestCaseExhaustive_CompoundScrutineesAccepted@10a6a4fa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 270 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(n: Int) -> String
+S   case (n, n)
+S     (0, 0) -> "zero"
+S     _ -> "other"
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@11e3ffa7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 277 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(w: Wrapped) -> Int
+S   case w
+S     Wrapped(Some(v)) -> v
+S     Wrapped(None) -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@288ecbf8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 323 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(a: Result<Int, String>, b: Bool) -> Int
+S   case (a, b)
+S     (Ok(n), _) -> n
+S     (Err(_), True) -> 1
+S     (Err(_), False) -> 2
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@310e7c6b
+A check main.nomi
+E 1
+N 0
+H ce0f131b3f35a8f9b8fd3a17646bd4dae3b7f92567200cf5d0503213d96049d6
+S -- main.nomi 303 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(xs: List<Option<Int>>) -> Int
+S   case xs
+S     [] -> 0
+S     [Some(a), ..rest] -> a
+S     [None, ..rest] -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'rest' is never read
+T   --> main.nomi:22:17
+T    |
+T 22 |     [Some(a), ..rest] -> a
+T    |                 ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'rest' is never read
+T   --> main.nomi:23:14
+T    |
+T 23 |     [None, ..rest] -> 0
+T    |              ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@3d41525b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 294 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(n: Int, b: Bool) -> Int
+S   case (n, b)
+S     (0, _) -> 0
+S     (m, True) -> m
+S     (_, False) -> -1
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@562e181b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 257 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(p: Point) -> Int
+S   case p
+S     {x: 0, y:} -> y
+S     _ -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@651e2887
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 322 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(a: Option<Int>, b: Option<Int>) -> Int
+S   case (a, b)
+S     (Some(x), _) -> x
+S     (None, Some(y)) -> y
+S     (None, None) -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@6a87af75
+A check main.nomi
+E 1
+N 0
+H 25ee4b3340f1be1a7a3947f6f2cdf16cedfd13de629ac5a183f4b2b610d14eb7
+S -- main.nomi 288 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(s: Slot) -> Int
+S   case s
+S     {name:, value: Some(v)} -> v
+S     {name:, value: None} -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T   --> main.nomi:21:6
+T    |
+T 21 |     {name:, value: Some(v)} -> v
+T    |      ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'name' is never read
+T   --> main.nomi:22:6
+T    |
+T 22 |     {name:, value: None} -> 0
+T    |      ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@7819cdd4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 248 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(p: Point) -> Int
+S   case p
+S     {x:, y:} -> x + y
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@8c750324
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 357 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(a: Option<Int>, b: Option<Int>) -> Int
+S   case (a, b)
+S     (Some(x), Some(y)) -> x + y
+S     (Some(x), None) -> x
+S     (None, Some(y)) -> y
+S     (None, None) -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@cc38033f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 268 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(m: Map<String, Int>) -> Int
+S   case m
+S     {"a" => v} -> v
+S     _ -> 0
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@f08d4dd2
+A check main.nomi
+E 1
+N 0
+H 5b5a0f4f572f40fa7d6ffea0f6b39bbf1e8ac33eaa4776d39d43a3d1fc7b2b71
+S -- main.nomi 285 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(xs: List<Int>) -> Int
+S   case xs
+S     [] -> 0
+S     [a] -> a
+S     [a, b, ..rest] -> a + b
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'rest' is never read
+T   --> main.nomi:23:14
+T    |
+T 23 |     [a, b, ..rest] -> a + b
+T    |              ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCaseExhaustive_CompoundScrutineesAccepted@ffc0fa05
+A check main.nomi
+E 1
+N 0
+H 0da802f21e2273124784f485ec11f7a4f826dd3a40896a5e0476e9deebc8cd41
+S -- main.nomi 262 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(xs: List<Int>) -> Int
+S   case xs
+S     [] -> 0
+S     [h, ..t] -> h
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 't' is never read
+T   --> main.nomi:22:11
+T    |
+T 22 |     [h, ..t] -> h
+T    |           ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@076850b5
+A check main.nomi
+E 1
+N 0
+H dae8e196726fe0f4b13f147bc42a4389ad329bde8eb9fbaf7a8381fd6e013a27
+S -- main.nomi 257 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(m: Map<String, Int>) -> Int
+S   case m
+S     {"a" => v} -> v
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:20:3
+T    |
+T 20 |   case m
+T    |   ^^^^^^
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@2aa1a5c3
+A check main.nomi
+E 1
+N 0
+H 03283c874cc674929be3481017881a19e861148c03ddb4149ffb58020cbeec4e
+S -- main.nomi 281 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(a: Option<Int>, b: Option<Int>) -> Int
+S   case (a, b)
+S     (x, y) when x == y -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:20:3
+T    |
+T 20 |   case (a, b)
+T    |   ^^^^^^^^^^^
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@2d2b98d4
+A check main.nomi
+E 1
+N 0
+H c0999fef70f92489399c2ab7ff9d0a966865e1fa12409f301155d8eb5654cd14
+S -- main.nomi 257 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(xs: List<Int>) -> Int
+S   case xs
+S     [] -> 0
+S     [a] -> a
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case on List<Int>: missing [_, _, ..]
+T   --> main.nomi:20:3
+T    |
+T 20 |   case xs
+T    |   ^^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@472a9f26
+A check main.nomi
+E 1
+N 0
+H 0c4751e4bc6dbcd6de96b875917083c09f2bcdc520e2b9a66d29a19b0248c19b
+S -- main.nomi 279 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(xs: List<Option<Int>>) -> Int
+S   case xs
+S     [] -> 0
+S     [Some(a), ..rest] -> a
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'rest' is never read
+T   --> main.nomi:22:17
+T    |
+T 22 |     [Some(a), ..rest] -> a
+T    |                 ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: non-exhaustive case on List<Option<Int>>: missing [None, ..]
+T   --> main.nomi:20:3
+T    |
+T 20 |   case xs
+T    |   ^^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@528d785d
+A check main.nomi
+E 1
+N 0
+H 5120fa7483bcacbe1363b2c52ed395fbafbc358b4e6aeaccbcd5d5f87205b85b
+S -- main.nomi 335 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(a: Option<Int>, b: Option<Int>) -> Int
+S   case (a, b)
+S     (Some(x), None) -> x
+S     (None, Some(y)) -> y
+S     (Some(x), Some(y)) -> x + y
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case on (Option<Int>, Option<Int>): missing (None, None)
+T   --> main.nomi:20:3
+T    |
+T 20 |   case (a, b)
+T    |   ^^^^^^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@631b9835
+A check main.nomi
+E 1
+N 0
+H 2bd640dabbd707b8809c06d3ee9cc5a6951943c083b4855eea79fb9a78b7ece1
+S -- main.nomi 317 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(s: Shape, b: Bool) -> Int
+S   case (s, b)
+S     (.Circle(_), True) -> 1
+S     (.Rect{w:, h:}, _) -> 2
+S     (.Empty, _) -> 3
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T   --> main.nomi:22:12
+T    |
+T 22 |     (.Rect{w:, h:}, _) -> 2
+T    |            ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'h' is never read
+T   --> main.nomi:22:16
+T    |
+T 22 |     (.Rect{w:, h:}, _) -> 2
+T    |                ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: non-exhaustive case on (Shape, Bool): missing (Circle(_), False)
+T   --> main.nomi:20:3
+T    |
+T 20 |   case (s, b)
+T    |   ^^^^^^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@7aa25607
+A check main.nomi
+E 1
+N 0
+H 452e6c15b38bbc5fe81267e731bf8bbec59dfeae08acf64f1bed7ed73bef52af
+S -- main.nomi 250 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(xs: List<Int>) -> Int
+S   case xs
+S     [h, ..t] -> h
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 't' is never read
+T   --> main.nomi:21:11
+T    |
+T 21 |     [h, ..t] -> h
+T    |           ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: non-exhaustive case on List<Int>: missing []
+T   --> main.nomi:20:3
+T    |
+T 20 |   case xs
+T    |   ^^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@a9e7fe77
+A check main.nomi
+E 1
+N 0
+H 36a7ff94a55f3a5f5fa86676ef257531cee30aee88815aec437ccc028078e69d
+S -- main.nomi 254 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(w: Wrapped) -> Int
+S   case w
+S     Wrapped(Some(v)) -> v
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case on Wrapped: missing Wrapped(None)
+T   --> main.nomi:20:3
+T    |
+T 20 |   case w
+T    |   ^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@dd45c627
+A check main.nomi
+E 1
+N 0
+H 5e7467c21ffa19b8db0e9757792551382eb7074adb5092e8567989ca381a09b8
+S -- main.nomi 258 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(s: Slot) -> Int
+S   case s
+S     {name:, value: Some(v)} -> v
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'name' is never read
+T   --> main.nomi:21:6
+T    |
+T 21 |     {name:, value: Some(v)} -> v
+T    |      ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: non-exhaustive case on Slot: missing Slot{value: None, ..}
+T   --> main.nomi:20:3
+T    |
+T 20 |   case s
+T    |   ^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@df12b691
+A check main.nomi
+E 1
+N 0
+H a08cde76a6928ac3c6dc3d8af8418e616c30fffa7b0421ee69c841162a7d74b3
+S -- main.nomi 286 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(a: Option<Int>, n: Int) -> Int
+S   case (a, n)
+S     (Some(x), _) -> x
+S     (None, 0) -> 0
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case on (Option<Int>, Int): missing (None, _)
+T   --> main.nomi:20:3
+T    |
+T 20 |   case (a, n)
+T    |   ^^^^^^^^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@ea8c1b31
+A check main.nomi
+E 1
+N 0
+H 7d57b2aca2417fc9aa4a2efddd6bb97d3014241fa8551e6d50041bba14ad5504
+S -- main.nomi 246 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(p: Point) -> Int
+S   case p
+S     {x: 0, y:} -> y
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:20:3
+T    |
+T 20 |   case p
+T    |   ^^^^^^
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@fe639e56
+A check main.nomi
+E 1
+N 0
+H 73b68e6108adae810b9b0c69fe04de633448194b271fd0d61e43c3d1efae5932
+S -- main.nomi 253 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(n: Int) -> String
+S   case (n, n)
+S     (0, 0) -> "zero"
+S   end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T   --> main.nomi:20:3
+T    |
+T 20 |   case (n, n)
+T    |   ^^^^^^^^^^^
+T
+C TestCaseExhaustive_CompoundScrutineesRejected@ff49c1a5
+A check main.nomi
+E 1
+N 0
+H 675f3a54c55c565a91e61203ebcb9c15697436c43135c558f0ff65f208460829
+S -- main.nomi 302 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S fn f(p: (Option<Int>, Option<Int>)) -> Int
+S   (Some(a), Some(b)) = p else
+S     (None, _) -> return 0
+S   end
+S   a + b
+S end
+S
+T --- stderr ---
+T error: non-exhaustive `else` on (Option<Int>, Option<Int>): missing (Some(_), None)
+T   --> main.nomi:20:26
+T    |
+T 20 |   (Some(a), Some(b)) = p else
+T    |                          ^^^^
+T    = help: add an arm for the missing value, or a `_` arm
+T
+C TestPatternBinding_TupleOfIrrefutablePartsNeedsNoElse@4fed66d1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 269 --
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Slot
+S   name: String
+S   value: Option<Int>
+S end
+S
+S enum Shape
+S   Circle(Float)
+S   Rect{w: Float, h: Float}
+S   Empty
+S end
+S
+S type Wrapped Option<Int> end
+S enum Only
+S   One(Int)
+S end
+S fn f(p: (Only, Int)) -> Int
+S   (.One(a), b) = p
+S   a + b
+S end
+S
+T ok main.nomi
+T

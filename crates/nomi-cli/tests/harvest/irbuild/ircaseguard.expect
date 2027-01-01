@@ -1,0 +1,70 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRCaseGuard_CompleteProgram@2f51803f
+A run main.nomi
+E 0
+N 0
+H ead403fbe2cce893a9d4fa63461958bdab9c771b682dff8c435dea11af82f20b
+S -- main.nomi 273 --
+S import std::io
+S fn classify(n: Int) -> String
+S   case n
+S     0 -> "zero"
+S     n when n < 0 -> "negative"
+S     n when n > 100 -> "huge"
+S     _ -> "regular"
+S   end
+S end
+S fn main()
+S   io.print(classify(0))
+S   io.print(classify(-5))
+S   io.print(classify(500))
+S   io.print(classify(42))
+S end
+S
+S
+T zero
+T negative
+T huge
+T regular
+T
+C TestIRCaseGuard_IdentifierFallback@40479912
+A run main.nomi
+E 0
+N 0
+H 9da9466de27e8ebd7c3ac0c14154de7baffdc51ffe45b2433e7c3d78eda4fbba
+S -- main.nomi 333 --
+S import std::io
+S fn describe(s: String) -> String
+S   case s
+S     "q" -> "quit"
+S     other ->
+S       n = String.length(other)
+S       "${other}:${n}"
+S   end
+S end
+S fn bump(n: Int) -> Int
+S   case n + 1
+S     1 -> 100
+S     m -> m * 2
+S   end
+S end
+S fn main()
+S   io.print(describe("q"))
+S   io.print(describe("abc"))
+S   io.print(bump(0))
+S   io.print(bump(4))
+S end
+S
+S
+T quit
+T abc:3
+T 100
+T 10
+T

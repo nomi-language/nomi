@@ -1,0 +1,28 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRMonoInstance_DistinctDeclarations@5676fd88
+A run main.nomi
+E 0
+N 0
+H a2f507800b8c6ac9b2cd6299c7ab76fa86029cc5079756a75e105e0ad3cc0381
+S -- main.nomi 241 --
+S import std::io
+S fn instance_pair_sum<T>(pair: (T, T)) -> T where T: Add<T, T>
+S     pair.first + pair.second
+S end
+S fn main()
+S   io.print(instance_pair_sum((1, 2)))
+S   io.print(instance_pair_sum(("a", "b")))
+S   io.print(instance_pair_sum((3, 4)))
+S end
+S
+T 3
+T ab
+T 7
+T

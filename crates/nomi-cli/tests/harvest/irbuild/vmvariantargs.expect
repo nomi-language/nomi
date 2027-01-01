@@ -1,0 +1,49 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestVMCrossModuleDistinctArguments@eebb89d9
+A run forward.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- forward.nomi 143 --
+S import std::instant.Instant
+S fn seconds(t: Instant) -> Int
+S     Instant.to_seconds(t)
+S end
+S fn main()
+S     _ = seconds(Instant.from_seconds(1))
+S end
+S
+S
+T
+C TestVMTagOnlyEnumArgumentsAndForwarding@c14574a6
+A run signals.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- signals.nomi 197 --
+S enum Signal
+S   Idle
+S   Ready
+S end
+S fn number(s: Signal) -> Int
+S   case s
+S     .Idle -> 42
+S     .Ready -> 43
+S   end
+S end
+S fn relay(s: Signal) -> Int
+S     number(s)
+S end
+S fn main()
+S     _ = relay(Signal.Idle)
+S end
+S
+S
+T

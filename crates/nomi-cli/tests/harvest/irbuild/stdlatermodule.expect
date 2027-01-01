@@ -1,0 +1,35 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRStdBodyCallingALaterModule_Runs@bbefa40e
+A run entry.nomi
+E 0
+N 0
+H 97236ad263fff7da241b326acd25a5dbf8f9ce8bd4c1ac3a9e91e9f7a6dab5b1
+S -- entry.nomi 282 --
+S import std::io
+S import std::regex.Regex
+S
+S fn show<T>(x: T) -> String where T: Debug
+S     Debug.inspect(x)
+S end
+S
+S fn main()
+S     r = Regex`\d+`
+S     io.print(Debug.inspect(Regex"a+"))
+S     io.print(show(r))
+S     io.print(Debug.inspect([Regex"a", r]))
+S     io.print(Debug.inspect(Some(r)))
+S end
+S
+S
+T Regex"a+"
+T Regex`\d+`
+T [Regex"a", Regex`\d+`]
+T Some(Regex`\d+`)
+T

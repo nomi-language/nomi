@@ -1,0 +1,299 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@0c07b4f9
+A check main.nomi
+E 1
+N 0
+H 1b0efaf6366c54f9ef4687beb174aedb089ee6da2527e71de624fd8bf525baf8
+S -- main.nomi 212 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: {inner: Secret})
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T   --> main.nomi:13:27
+T    |
+T 13 | pub fn exposed(s: {inner: Secret})
+T    |                           ^^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@2efc345a
+A check main.nomi
+E 1
+N 0
+H a39903455f7c62e83ee70d23d4a5c4ef05c87a379247a09835cde76e893e2a8a
+S -- main.nomi 203 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: Secret)
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T   --> main.nomi:13:19
+T    |
+T 13 | pub fn exposed(s: Secret)
+T    |                   ^^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@313d24db
+A check main.nomi
+E 1
+N 0
+H f8a9bd5e63630fdb91e6054223cd535f465fe2fccf3b4aed92b286bd3ced1d8c
+S -- main.nomi 209 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: List<Secret>)
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T   --> main.nomi:13:24
+T    |
+T 13 | pub fn exposed(s: List<Secret>)
+T    |                        ^^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@3ab44896
+A check main.nomi
+E 1
+N 0
+H 5d2c95a5b913386d2f280c9c48be8f886195f749e1d9520b2d1eb579848198c7
+S -- main.nomi 215 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: Hidden and Display)
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Hidden
+T   --> main.nomi:13:19
+T    |
+T 13 | pub fn exposed(s: Hidden and Display)
+T    |                   ^^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@4acb0619
+A check main.nomi
+E 1
+N 0
+H 993fc0ef70497afbe2fbc21599c2bac29aa264921bc2b7f369eb27dd538fa112
+S -- main.nomi 210 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: (Int, Secret))
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T   --> main.nomi:13:25
+T    |
+T 13 | pub fn exposed(s: (Int, Secret))
+T    |                         ^^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@595a9d07
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 188 --
+S pub interface Shown
+S     fn show(value: self) -> String
+S end
+S
+S pub struct Open
+S     n: Int
+S end
+S
+S pub fn exposed(s: Shown and Display, r: {inner: Open}, f: (Open) -> Open)
+S     _ = (s, r, f)
+S end
+S
+S
+T ok main.nomi
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@606abb09
+A check main.nomi
+E 1
+N 0
+H 51fff4091500547949b9217cab8a79e04464d4b92441f322375531745b35064f
+S -- main.nomi 212 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: (Int) -> Secret)
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T   --> main.nomi:13:28
+T    |
+T 13 | pub fn exposed(s: (Int) -> Secret)
+T    |                            ^^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@7b39935c
+A check main.nomi
+E 1
+N 0
+H 3a8a02553f6913b913e95e10791ac5ea98e743b6a0f30a2c0ab2480b552f1679
+S -- main.nomi 212 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: (Secret) -> Int)
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T   --> main.nomi:13:20
+T    |
+T 13 | pub fn exposed(s: (Secret) -> Int)
+T    |                    ^^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@bd7159ab
+A check main.nomi
+E 1
+N 0
+H 5f8814a9ad0f89488cbb82af8cc210bfb357f99bf280ff9fd795da28624717fe
+S -- main.nomi 214 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: Display and Named)
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Named
+T   --> main.nomi:13:31
+T    |
+T 13 | pub fn exposed(s: Display and Named)
+T    |                               ^^^^^
+T
+C TestVisibility_APrivateTypeAnywhereInAPublicSignature@bff51e03
+A check main.nomi
+E 1
+N 0
+H f9b84362adfbe9d62d7e69310dee67ac6c070b1b5e7e131333e74ee9f6064a8b
+S -- main.nomi 229 --
+S private interface Hidden
+S     fn hid(value: self) -> Int
+S end
+S
+S private interface Named
+S     fn name(value: self) -> String
+S end
+S
+S private struct Secret
+S     n: Int
+S end
+S
+S pub fn exposed(s: {outer: {inner: Option<Secret>}})
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: function parameter exposes private type Secret
+T   --> main.nomi:13:42
+T    |
+T 13 | pub fn exposed(s: {outer: {inner: Option<Secret>}})
+T    |                                          ^^^^^^
+T

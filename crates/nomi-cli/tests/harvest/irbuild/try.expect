@@ -1,0 +1,205 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 2
+failing 2
+C TestPreludeInstanceSlotsAreNeverBoxed@908facac
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 103 --
+S struct Node
+S   next: Option<Node>
+S end
+S
+S fn head() -> Option<Node>
+S   None
+S end
+S
+S fn main()
+S   _ = head()
+S end
+S
+S
+T
+C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@229733a2
+A check main.nomi
+E 1
+N 0
+H bd4f8096ec2c0e517a6ceb1e8142a660118763151712a1dfb10af128e4f6d07b
+S -- main.nomi 78 --
+S fn r() -> Result<Int, Int>
+S   Err(7)
+S end
+S
+S fn f() -> Int
+S   v = try r()
+S
+S   v
+S end
+S
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a function returning Int: the enclosing function must return a Result or an Option
+T  --> main.nomi:6:7
+T   |
+T 6 |   v = try r()
+T   |       ^^^
+T
+C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@29e264c1
+A check main.nomi
+E 1
+N 0
+H 0b21043fcdba4a8a5a181e4f8a3c1c3c3d7a01505151283034da222c2ee64d65
+S -- main.nomi 97 --
+S fn find() -> Option<Int>
+S   None
+S end
+S
+S fn f() -> Result<Int, String>
+S   v = try find()
+S
+S   Ok(v)
+S end
+S
+S
+T --- stderr ---
+T error: `try` on an Option cannot propagate out of a function returning Result<Int, String>: the enclosing function must return an Option
+T  --> main.nomi:6:7
+T   |
+T 6 |   v = try find()
+T   |       ^^^
+T
+C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@4607327b
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H 2e5fb8c8ff61a043d238a82b260941f8125b191d6092a0d21a51c380c39c3acd
+S -- main.nomi 140 --
+S fn find() -> Option<Int>
+S   None
+S end
+S
+S fn f() -> Result<Int, String>
+S   v = try find()
+S
+S   Ok(v)
+S end
+S
+S test "calls it"
+S   assert f() == Ok(1)
+S end
+S
+S
+T FAIL main.nomi
+T error: `try` on an Option cannot propagate out of a function returning Result<Int, String>: the enclosing function must return an Option
+T  --> main.nomi:6:7
+T   |
+T 6 |   v = try find()
+T   |       ^^^
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@5cdc38bd
+A run main.nomi
+E 1
+N 0
+H b0470de5da60b6677cacaf01697ac7faacba4c57df5295620a450e5d7502908b
+S -- main.nomi 120 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S
+S fn main()
+S   _ = fn x: Int ->
+S     v = try parse(x)
+S
+S     v
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a lambda whose result is Int: the lambda must produce a Result or an Option
+T  --> main.nomi:7:9
+T   |
+T 7 |     v = try parse(x)
+T   |         ^^^
+T
+C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@80ace5f0
+A check main.nomi
+E 1
+N 0
+H df02b0be9daf0d62a628919faf0a3bfad538ef12705374952a7a8186560550b1
+S -- main.nomi 98 --
+S fn r() -> Result<Int, Int>
+S   Err(7)
+S end
+S
+S fn f() -> Result<Int, String>
+S   v = try r()
+S
+S   Ok(v)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `try`, for example with Result.map_err
+T  --> main.nomi:6:7
+T   |
+T 6 |   v = try r()
+T   |       ^^^
+T   = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
+T
+C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@bc16a9ad
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H 8480e2e441b380a6eaa8a983102e3fb899aa6b9750545ee277702269c6cfa4de
+S -- main.nomi 166 --
+S fn parse(n: Int) -> Result<Int, String>
+S   Ok(n)
+S end
+S
+S test "lambda result cannot hold it"
+S   f = fn x: Int ->
+S     v = try parse(x)
+S
+S     v
+S   end
+S
+S   assert f(1) == 1
+S end
+S
+S
+T FAIL main.nomi
+T error: `try` cannot propagate a Result out of a lambda whose result is Int: the lambda must produce a Result or an Option
+T  --> main.nomi:7:9
+T   |
+T 7 |     v = try parse(x)
+T   |         ^^^
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestTry_TheBoundaryMismatchesAreFrontEndERRORSNow@feacd35a
+A check main.nomi
+E 1
+N 0
+H 4f6043931379b5d2a23c6a82ea7203049e2fd997c80c4026904b333a9a05b136
+S -- main.nomi 86 --
+S fn f() -> Result<Int, String>
+S   n = Some(1) |> try Option.map(fn v -> v)
+S
+S   Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` on an Option cannot propagate out of a function returning Result<Int, String>: the enclosing function must return an Option
+T  --> main.nomi:2:18
+T   |
+T 2 |   n = Some(1) |> try Option.map(fn v -> v)
+T   |                  ^^^
+T

@@ -1,0 +1,449 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestHeaderLower_ConformanceAndTagsRouteToBlocks@e10bc9e0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 115 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S
+S impl Display for Point
+S   fn to_string(_p: Point) -> String
+S     "p"
+S   end
+S end
+S
+S
+S
+T ok main.nomi
+T
+C TestHeaderLower_DeriveBesideAManualImplIsLowered@ab2bd2d9
+A check main.nomi
+E 1
+N 0
+H 0408db0cd39f35844d8dffc71560ff980d0cb56bb0193a7b5fab3803079a1428
+S -- main.nomi 139 --
+S struct Point
+S   x: Int
+S
+S end
+S derive Equatable for Point
+S
+S impl Equatable for Point
+S   fn equal?(_a: self, _b: self) -> Bool
+S     True
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:8:17
+T   |
+T 8 |   fn equal?(_a: self, _b: self) -> Bool
+T   |                 ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:8:27
+T   |
+T 8 |   fn equal?(_a: self, _b: self) -> Bool
+T   |                           ^^^^
+T
+T error: `derive Equatable for Point` conflicts with a hand-written `impl Equatable for Point` block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one
+T  --> main.nomi:7:1
+T   |
+T 7 | impl Equatable for Point
+T   | ^^^^
+T   = note: the other impl is here: main.nomi:5:8
+T
+C TestHeaderLower_DeriveImplSynthesizes@e5b1e5da
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S struct Point
+S   x: Int
+S   y: Int
+S
+S end
+S derive Comparable for Point
+S
+T ok main.nomi
+T
+C TestHeaderLower_DeriveNonDerivableErrors@9ac649f8
+A check main.nomi
+E 1
+N 0
+H f2997f387c45dcd10af33f6286032513ab7ccc3fb6a54237fd7b13335fb05f83
+S -- main.nomi 50 --
+S struct Point
+S   x: Int
+S
+S end
+S derive Speech for Point
+S
+T --- stderr ---
+T error: `derive Speech for Point`: `Speech` is not an interface derive can write; derive writes Equatable, Hashable, Comparable, Debug, Display, ToJson, FromJson, Variants
+T  --> main.nomi:5:8
+T   |
+T 5 | derive Speech for Point
+T   |        ^^^^^^
+T
+C TestHeaderLower_DuplicateConformanceErrors@db647b24
+A check main.nomi
+E 1
+N 0
+H 8025fa91a8512ef2658e19f4e1d337830acdf12ebb006379c23969fe12469a9d
+S -- main.nomi 80 --
+S struct Point
+S   x: Int
+S
+S end
+S derive Equatable for Point
+S derive Equatable for Point
+S
+T --- stderr ---
+T error: duplicate `derive Equatable for Point` declaration
+T  --> main.nomi:6:8
+T   |
+T 6 | derive Equatable for Point
+T   |        ^^^^^^^^^
+T
+C TestHeaderLower_EmptyConformanceIsFieldOnly@64046e71
+A check main.nomi
+E 1
+N 0
+H e517e47165b0c9576230cb96a853c38e7589eb708b1bd67b0f2926cf3bd29ac6
+S -- main.nomi 57 --
+S struct Widget
+S   n: Int
+S end
+S
+S impl Drawable for Widget end
+S
+S
+T --- stderr ---
+T error: impl block: undefined interface 'Drawable'
+T  --> main.nomi:5:1
+T   |
+T 5 | impl Drawable for Widget end
+T   | ^^^^
+T
+C TestHeaderLower_ImplBlockMultiInterface@b7a406a6
+A check main.nomi
+E 1
+N 0
+H 8e9de2161eea1ac5ad0644cf7d67b490512685943eb8d0f2354eb01fe3ea6118
+S -- main.nomi 166 --
+S impl iter for Box<T>
+S   fn next(_b: self) -> Option<(T, self)>
+S       None
+S   end
+S end
+S
+S impl Display for Box<T>
+S   fn to_string(_b: Box<T>) -> String
+S       "box"
+S   end
+S end
+S
+T --- stderr ---
+T error: impl block: undefined interface 'iter'
+T  --> main.nomi:1:1
+T   |
+T 1 | impl iter for Box<T>
+T   | ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:2:15
+T   |
+T 2 |   fn next(_b: self) -> Option<(T, self)>
+T   |               ^^^^
+T
+T error: unknown type "T"
+T  --> main.nomi:2:32
+T   |
+T 2 |   fn next(_b: self) -> Option<(T, self)>
+T   |                                ^
+T
+T error: unknown type "T"
+T  --> main.nomi:8:24
+T   |
+T 8 |   fn to_string(_b: Box<T>) -> String
+T   |                        ^
+T
+T error: unknown type "T"
+T  --> main.nomi:1:19
+T   |
+T 1 | impl iter for Box<T>
+T   |                   ^
+T
+T error: unknown type "T"
+T  --> main.nomi:7:22
+T   |
+T 7 | impl Display for Box<T>
+T   |                      ^
+T
+C TestHeaderLower_ImplBlockRoutesMethods@336084dc
+A check main.nomi
+E 1
+N 0
+H c27a433a347869a7f680cc07b5d0764a0d8b98a71f2171122bc9284dee992bd4
+S -- main.nomi 81 --
+S impl Display for Money
+S   fn to_string(_m: self) -> String
+S       "money"
+S   end
+S end
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:2:20
+T   |
+T 2 |   fn to_string(_m: self) -> String
+T   |                    ^^^^
+T
+T error: orphan impl: `Display` (declared in package "std") for `Money` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:2:6
+T   |
+T 2 |   fn to_string(_m: self) -> String
+T   |      ^^^^^^^^^
+T
+T error: unknown type "Money"
+T  --> main.nomi:1:18
+T   |
+T 1 | impl Display for Money
+T   |                  ^^^^^
+T   = help: import `std::money.Money`
+T
+C TestHeaderLower_NestedImplWithoutBodylessConformanceIsValid@dae1495d
+A check main.nomi
+E 1
+N 0
+H ce78aba3aace925f1a02ce66ae6f280051c9847813a804d42140d1838d613619
+S -- main.nomi 104 --
+S struct Point
+S   x: Int
+S end
+S
+S impl Display for Point
+S   fn to_string(_p: self) -> String
+S     "p"
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:6:20
+T   |
+T 6 |   fn to_string(_p: self) -> String
+T   |                    ^^^^
+T
+C TestHeaderLower_TypeBodyImplIsParseError@ca5bae72
+A check main.nomi
+E 1
+N 0
+H 47d91e4336442493a3697b4742b82fb576e8af1e75d1927b8f93dbd74e1d89a5
+S -- main.nomi 70 --
+S struct Point
+S   x: Int
+S
+S   impl Equatable
+S end
+S derive Equatable for Point
+S
+T --- stderr ---
+T error: interface implementations are written as `impl Iface for Type` blocks outside the type body
+T  --> main.nomi:4:3
+T   |
+T 4 |   impl Equatable
+T   |   ^^^^
+T
+C TestHeaderProject_DupNameModuleFunctionAndInterfaceClean@9634ed92
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 158 --
+S interface A
+S   fn foo(x: self) -> Int
+S end
+S
+S pub struct T
+S   n: Int
+S end
+S
+S pub fn foo(x: T) -> Int
+S   x.n
+S end
+S
+S impl A for T
+S   fn foo(x: T) -> Int
+S     x.n
+S   end
+S end
+S
+S
+S
+T ok main.nomi
+T
+C TestHeaderProject_DupNameTwoInterfacesClean@733b1e97
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 298 --
+S interface Greeter
+S   fn hello(g: self) -> String
+S end
+S
+S interface Farewell
+S   fn hello(f: self) -> String
+S end
+S
+S struct Person
+S   name: String
+S end
+S
+S impl Greeter for Person
+S   fn hello(p: Person) -> String
+S     p.name
+S   end
+S end
+S
+S impl Farewell for Person
+S   fn hello(p: Person) -> String
+S     p.name
+S   end
+S end
+S
+S
+S
+T ok main.nomi
+T
+C TestHeaderProject_SameInterfaceSameMethodCollides@88a7b097
+A check main.nomi
+E 1
+N 0
+H ce8e9c977cad9105d7f9a0e635497fc8e7faa6edbfa7dba99e8a4b604c247c75
+S -- main.nomi 154 --
+S interface A
+S   fn foo(x: self) -> Int
+S end
+S
+S struct T
+S   n: Int
+S end
+S
+S impl A for T
+S   fn foo(_x: T) -> Int
+S     1
+S   end
+S
+S   fn foo(_x: T) -> Int
+S     2
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: function 'foo' is declared twice in `impl A for T`
+T   --> main.nomi:14:6
+T    |
+T 14 |   fn foo(_x: T) -> Int
+T    |      ^^^
+T    = note: the first is here: main.nomi:10:6
+T
+C TestHeaderProject_TwoModuleFunctionsCollide@ee06116f
+A check main.nomi
+E 1
+N 0
+H 7b7249eae110cc98c785da55255cc921b810746ddbe10a204313da6d8b244742
+S -- main.nomi 94 --
+S struct T
+S   n: Int
+S end
+S
+S pub fn foo(_x: T) -> Int
+S     1
+S end
+S
+S pub fn foo(_x: T) -> Int
+S     2
+S end
+S
+S
+T --- stderr ---
+T error: 'foo' is already defined in this scope as a function
+T  --> main.nomi:9:8
+T   |
+T 9 | pub fn foo(_x: T) -> Int
+T   |        ^^^
+T   = help: pick a different name
+T   = note: 'foo' is first defined here: main.nomi:5:8
+T
+T error: function parameter exposes internal type T
+T  --> main.nomi:5:16
+T   |
+T 5 | pub fn foo(_x: T) -> Int
+T   |                ^
+T
+T error: function parameter exposes internal type T
+T  --> main.nomi:9:16
+T   |
+T 9 | pub fn foo(_x: T) -> Int
+T   |                ^
+T
+C TestHeaderProject_TypeBodiesAndImplBlocks@88a211a9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 321 --
+S
+S pub struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S pub fn manhattan(p: Point) -> Int
+S   p.x + p.y
+S end
+S
+S derive Equatable for Point
+S
+S impl Display for Point
+S   fn to_string(_p: Point) -> String
+S     "(point)"
+S   end
+S end
+S
+S pub struct Money
+S   cents: Int
+S end
+S
+S impl Display for Money
+S   fn to_string(_m: Money) -> String
+S     "money"
+S   end
+S end
+S
+S
+S
+T ok main.nomi
+T

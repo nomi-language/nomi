@@ -1,0 +1,573 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 30
+declared-cases 0
+failing 0
+C TestBegin_Block@476057c0
+A check main.nomi
+E 1
+N 0
+H 9866d9352e9e991135f4644ce4ea506d0b9b8f13d325ab058b7704a7a492b936
+S -- main.nomi 15 --
+S x = begin 1 end
+S
+T --- stderr ---
+T error: unexpected `1`: a `begin` block starts on the line after its header and ends at `end`
+T  --> main.nomi:1:11
+T   |
+T 1 | x = begin 1 end
+T   |           ^
+T
+C TestBody_EmptyBodyIsOneLine@24292710
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 16 --
+S struct Empty end
+S
+T ok main.nomi
+T
+C TestBody_EmptyBodyIsOneLine@26af7953
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 20 --
+S interface Marker end
+S
+T ok main.nomi
+T
+C TestBody_EmptyBodyIsOneLine@e272f58e
+A check main.nomi
+E 1
+N 0
+H 34665e15587b273eca05e62c9d96f83d44e6e5beede1a247b08207cee7175f33
+S -- main.nomi 21 --
+S impl Marker for P end
+S
+T --- stderr ---
+T error: impl block: undefined interface 'Marker'
+T  --> main.nomi:1:1
+T   |
+T 1 | impl Marker for P end
+T   | ^^^^
+T
+T error: unknown type "P"
+T  --> main.nomi:1:17
+T   |
+T 1 | impl Marker for P end
+T   |                 ^
+T
+C TestBody_HeaderEndsAtItsLine@07210c75
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S fn f(
+S     a: Int,
+S     b: Int,
+S ) -> Int
+S     a + b
+S end
+S
+T ok main.nomi
+T
+C TestBody_HeaderEndsAtItsLine@3836403f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 47 --
+S struct P<T>
+S     where T: Equatable
+S     x: T
+S end
+S
+T ok main.nomi
+T
+C TestBody_HeaderEndsAtItsLine@8393173d
+A check main.nomi
+E 0
+N 0
+H 15a98af947512201a876c3f3fa8d2925a7245559c0b5392a61966ebe1a9d1b60
+S -- main.nomi 73 --
+S fn f<T>(x: T) -> String
+S     where T: Display
+S     Display.to_string(x)
+S end
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f<T>(x: T) -> String
+T   |      ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestBody_HeaderEndsAtItsLine@8752c941
+A check main.nomi
+E 1
+N 0
+H d96b99443f99f45a1fcee8386a1dbdadc8f0ed7a08e11d8c76c6cfb257ab4630
+S -- main.nomi 19 --
+S fn f() -> Int 1
+S end
+S
+T --- stderr ---
+T error: unexpected `1`: a function's body starts on the line after its header and ends at `end`
+T  --> main.nomi:1:15
+T   |
+T 1 | fn f() -> Int 1
+T   |               ^
+T
+C TestBody_HeaderEndsAtItsLine@f44385fd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         |> Iter.count()
+S         0 -> 1
+S         _ -> 2
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestBody_KeywordsAloneOnTheirLine@5b99fc43
+A check main.nomi
+E 1
+N 0
+H d3d0f179cc14920483157b597ef839b3c5b964c9e4ef51656c0c7062353711dc
+S -- main.nomi 93 --
+S import
+S     std::io
+S     std::iter.Iter
+S end
+S
+S fn main()
+S     x = concurrent
+S         1
+S     end
+S end
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:2:10
+T   |
+T 2 |     std::io
+T   |          ^^
+T
+T error: imported name 'Iter' is unused — remove it from the import
+T  --> main.nomi:3:15
+T   |
+T 3 |     std::iter.Iter
+T   |               ^^^^
+T
+T error: imported name 'Iter' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:3:15
+T   |
+T 3 |     std::iter.Iter
+T   |               ^^^^
+T
+T error: binding 'x' is never read
+T  --> main.nomi:7:5
+T   |
+T 7 |     x = concurrent
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: a concurrent block names its scope: `concurrent scope`
+T  --> main.nomi:7:9
+T   |
+T 7 |     x = concurrent
+T   |         ^^^^^^^^^^
+T
+C TestBody_KeywordsAloneOnTheirLine@66509da7
+A check main.nomi
+E 1
+N 0
+H 8ff7c55595882af86bc5d13d6499bef362092b91278603878c1d6617b7e96a1d
+S -- main.nomi 50 --
+S group
+S     test "a"
+S         assert True
+S     end
+S end
+S
+T --- stderr ---
+T error: a `group` needs a name; name the group for what its tests share, such as `group "dates"`
+T  --> main.nomi:1:1
+T   |
+T 1 | group
+T   | ^^^^^
+T
+C TestBody_MissingEndIsAnErrorAtTheHeader@003d5449
+A check main.nomi
+E 1
+N 0
+H 7d1a481a9b6c612a010f6ae331d7efb33e4d869c0fa622300c03953e7b4eed84
+S -- main.nomi 31 --
+S fn f()
+S     if c then
+S         1
+S
+S
+T --- stderr ---
+T error: expected `end` to close an `if` branch
+T  --> main.nomi:2:5
+T   |
+T 2 |     if c then
+T   |     ^^
+T
+C TestBody_MissingEndIsAnErrorAtTheHeader@28fd5b4f
+A check main.nomi
+E 1
+N 0
+H 5d0287847b78bfd2f62c27068fafb9b72ad6a8a6e3126a0091a3f6bf0b656926
+S -- main.nomi 22 --
+S y = case x
+S     _ -> 1
+S
+S
+T --- stderr ---
+T error: expected `end` to close the `case`
+T  --> main.nomi:1:5
+T   |
+T 1 | y = case x
+T   |     ^^^^
+T
+C TestBody_MissingEndIsAnErrorAtTheHeader@344bf886
+A check main.nomi
+E 1
+N 0
+H 3065b16806d507c72a86a3fc4a6d0326b459445fdb298aa0049d0247fcf37892
+S -- main.nomi 18 --
+S g = fn x ->
+S     x
+S
+S
+T --- stderr ---
+T error: expected `end` to close a lambda's body
+T  --> main.nomi:1:5
+T   |
+T 1 | g = fn x ->
+T   |     ^^
+T
+C TestBody_MissingEndIsAnErrorAtTheHeader@3b051fd3
+A check main.nomi
+E 1
+N 0
+H 245deb40205fd55224f39ae5df9d86f7f54301525dff1b76501513e0a06fead9
+S -- main.nomi 25 --
+S test "t"
+S     assert True
+S
+S
+T --- stderr ---
+T error: expected `end` to close a test's body
+T  --> main.nomi:1:1
+T   |
+T 1 | test "t"
+T   | ^^^^
+T
+C TestBody_MissingEndIsAnErrorAtTheHeader@3bab672c
+A check main.nomi
+E 1
+N 0
+H 5ecf41dd9ef626582d6be1b430b3f4ca5f2900442834c57f58f4918a2998146e
+S -- main.nomi 13 --
+S fn f()
+S     1
+S
+S
+T --- stderr ---
+T error: expected `end` to close a function's body
+T  --> main.nomi:1:1
+T   |
+T 1 | fn f()
+T   | ^^
+T
+C TestBody_MissingEndIsAnErrorAtTheHeader@6562c7e9
+A check main.nomi
+E 1
+N 0
+H e5e5dc60fc4903d1029d91b343ac2d0ca05d0e0b674fda86aeb8adf5d89eb568
+S -- main.nomi 26 --
+S x = 1
+S struct P
+S     a: Int
+S
+S
+T --- stderr ---
+T error: expected `end` to close the struct
+T  --> main.nomi:2:8
+T   |
+T 2 | struct P
+T   |        ^
+T
+C TestBody_MissingEndIsAnErrorAtTheHeader@eede6cb1
+A check main.nomi
+E 1
+N 0
+H 7459240f73946e9c065fbb38219b7405934e943bf75e35536b7abab1f9a40e2b
+S -- main.nomi 16 --
+S z = begin
+S     1
+S
+S
+T --- stderr ---
+T error: expected `end` to close a `begin` block
+T  --> main.nomi:1:5
+T   |
+T 1 | z = begin
+T   |     ^^^^^
+T
+C TestCase_ArmBodies@6630d660
+A check main.nomi
+E 1
+N 0
+H 3b650863614d971a1e05aa3bbc9007fb3611e94045822b605e90a6315394a935
+S -- main.nomi 33 --
+S x = case r
+S     A -> 1, B -> 2
+S end
+S
+T --- stderr ---
+T error: unexpected `,` after a `case` arm: each arm stands on its own line
+T  --> main.nomi:2:11
+T   |
+T 2 |     A -> 1, B -> 2
+T   |           ^
+T
+C TestCase_ArmBodies@a851a9cb
+A check main.nomi
+E 1
+N 0
+H 5c332afeb4e3b50339af4483271762e7a6f4164d61b09d840bdeed892289e5bd
+S -- main.nomi 34 --
+S x = case r
+S     A ->
+S     B -> 2
+S end
+S
+T --- stderr ---
+T error: expected the arm's body after `->`, on its line or on the lines below
+T  --> main.nomi:2:7
+T   |
+T 2 |     A ->
+T   |       ^^
+T
+C TestIf_BlockForm@ee7fb85e
+A check main.nomi
+E 1
+N 0
+H b6103cc93039bcd41240ec041fe1c7026e0ac183b9ad130fd5390099fb9d8e8c
+S -- main.nomi 79 --
+S fn f()
+S     if a then
+S         1
+S     else if b then
+S         2
+S     end
+S     end
+S end
+S
+T --- stderr ---
+T error: unexpected `end`
+T  --> main.nomi:8:1
+T   |
+T 8 | end
+T   | ^^^
+T
+C TestIf_InlineForm@a395ed5d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S fn f(n: Int) -> Int
+S     if n < 0 then return 0
+S     n
+S end
+S
+T ok main.nomi
+T
+C TestIf_MixedFormsAreErrors@18eb8920
+A check main.nomi
+E 1
+N 0
+H 56f6c1282ee03a4c874b650d73793631b7395327ca9764e6596928313a56019e
+S -- main.nomi 22 --
+S x = if a then 1
+S else 2
+S
+T --- stderr ---
+T error: unexpected `else`
+T  --> main.nomi:2:1
+T   |
+T 2 | else 2
+T   | ^^^^
+T
+C TestIf_MixedFormsAreErrors@6d238a0b
+A check main.nomi
+E 1
+N 0
+H 0cc3558fbe56b8ae3e48fbf88d855bd323e0038d927711ec3597f1051028b205
+S -- main.nomi 30 --
+S x = if a then
+S     1
+S else 2
+S end
+S
+T --- stderr ---
+T error: `else` ends its line in an `if` written over several lines, with its branch below; an inline `if c then a else b` stands on one line
+T  --> main.nomi:3:6
+T   |
+T 3 | else 2
+T   |      ^
+T
+C TestIf_MixedFormsAreErrors@8e90aa49
+A check main.nomi
+E 1
+N 0
+H 3fc749026e01df01727c3b1af69830356204cb39d05ecfee268a20632cbff2a6
+S -- main.nomi 18 --
+S x = if a
+S     1
+S end
+S
+T --- stderr ---
+T error: expected `then` after the `if` condition
+T  --> main.nomi:1:8
+T   |
+T 1 | x = if a
+T   |        ^
+T
+C TestIf_MixedFormsAreErrors@9344f58f
+A check main.nomi
+E 1
+N 0
+H d4c30fb3ccc86e383bd335bb180f9201b6eee83f475de6b1a19b6503b224ebd3
+S -- main.nomi 26 --
+S x = if a then 1 else
+S     2
+S
+T --- stderr ---
+T error: an inline `if`'s `else` is followed by its value on the same line: `if c then a else b`
+T  --> main.nomi:1:17
+T   |
+T 1 | x = if a then 1 else
+T   |                 ^^^^
+T
+C TestIf_MixedFormsAreErrors@abaf56a1
+A check main.nomi
+E 1
+N 0
+H 4280a6b8cfc2ffd823359b7a6ac202022dfdb73fdd9615209bb71ca2931f7430
+S -- main.nomi 40 --
+S x = if a then
+S     1
+S else if b then 2
+S end
+S
+T --- stderr ---
+T error: an `else if` in an `if` written over several lines ends its line at `then`, with its branch below
+T  --> main.nomi:3:16
+T   |
+T 3 | else if b then 2
+T   |                ^
+T
+C TestIf_MixedFormsAreErrors@bd215811
+A check main.nomi
+E 1
+N 0
+H a80837bb59c1138d65c1e14e79a9bc5eea90ea85dad9812d078e51ae34ee718e
+S -- main.nomi 40 --
+S x = if a then 1 else if b then
+S     2
+S end
+S
+T --- stderr ---
+T error: an inline `if`'s `else if` is inline too, with its value after `then` on the same line
+T  --> main.nomi:1:22
+T   |
+T 1 | x = if a then 1 else if b then
+T   |                      ^^
+T
+C TestInterface_RequiredAndDefaultFunctions@5aff4e0c
+A check main.nomi
+E 1
+N 0
+H 4555e72a1e4d8fc2977eddf8030849342a12b32c52db1a47d2b225480272b7bb
+S -- main.nomi 249 --
+S interface Shape
+S     fn area(s: self) -> Float
+S     /// The doubled area.
+S     fn twice(s: self) -> Float
+S         area(s) * 2.0
+S     end
+S     open fn name(s: self) -> String
+S         "shape"
+S     end
+S     fn noop(s: self) end
+S     fn last(s: self) -> Int
+S end
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T  --> main.nomi:7:18
+T   |
+T 7 |     open fn name(s: self) -> String
+T   |                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:10:13
+T    |
+T 10 |     fn noop(s: self) end
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestResilient_RecoveryAcrossEnd@7e3d78fd
+A check main.nomi
+E 1
+N 0
+H ce9c5f410d9915b22fc005df8ef9184faf6425a06a0071daf79d688ebc2937ff
+S -- main.nomi 123 --
+S fn f() -> Int
+S     x = case 1
+S         _ -> ]
+S     end
+S     y = fn a ->
+S         a +
+S     end
+S     x
+S end
+S
+S fn g() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: unexpected `]`
+T  --> main.nomi:3:14
+T   |
+T 3 |         _ -> ]
+T   |              ^
+T
+T error: unexpected `end`
+T  --> main.nomi:7:5
+T   |
+T 7 |     end
+T   |     ^^^
+T

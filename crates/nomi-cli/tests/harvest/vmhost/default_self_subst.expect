@@ -1,0 +1,166 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestDefaultSelf_GenericInterfaceRecordsAtTheImplementorRun@1417c789
+A run main.nomi
+E 0
+N 0
+H ee5fb54e9414ecf4291a376fa9b840e27d9258c051cc348720e1b7d4c9b613ba
+S -- main.nomi 377 --
+S import std::io
+S
+S fn insp<T>(x: T) -> String
+S     Debug.inspect(x)
+S end
+S
+S interface Holds<T>
+S     fn item(h: self) -> T
+S
+S     fn show(h: self) -> String where T: Display
+S         "${insp(h)} ${Holds.item(h)} ${h == h}"
+S     end
+S end
+S
+S struct Box
+S     n: Int
+S end
+S
+S impl Holds<Int> for Box
+S     fn item(b: Box) -> Int
+S         b.n
+S     end
+S end
+S
+S fn main()
+S     io.print(Holds.show(Box{n: 3}))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T Box{n: 3} 3 True
+T
+C TestDefaultSelf_RecordsAtTheImplementorRun@b460f131
+A run main.nomi
+E 0
+N 0
+H 7a3256f0fa1253e3036a789dad8f550367023a349b360b857d5a0a46a90089e6
+S -- main.nomi 829 --
+S import std::io
+S
+S fn named<T>(x: T) -> String where T: Scale
+S     Scale.label(x)
+S end
+S
+S fn count<T>(xs: List<T>) -> String
+S     xs |> Iter.map(fn x -> Debug.inspect(x)) |> String.join("+")
+S end
+S
+S interface Scale
+S     fn label(scale: self) -> String
+S
+S     fn via(scale: self) -> String
+S         named(scale)
+S     end
+S
+S     fn listed(scale: self) -> String
+S         count([scale, scale])
+S     end
+S
+S     fn seen(scale: self) -> String
+S         "${Debug.inspect(scale)} ${scale == scale}"
+S     end
+S
+S     fn both(scale: self) -> String
+S         "${Scale.via(scale)}/${seen(scale)}"
+S     end
+S end
+S
+S type Grams Int end
+S
+S impl Scale for Grams
+S     fn label(_g: Grams) -> String
+S         "grams"
+S     end
+S end
+S
+S fn main()
+S     io.print(Scale.via(Grams(1)))
+S     io.print(Scale.listed(Grams(2)))
+S     io.print(Scale.seen(Grams(3)))
+S     io.print(Scale.both(Grams(4)))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T grams
+T Grams(2)+Grams(2)
+T Grams(3) True
+T grams/Grams(4) True
+T
+C TestDefaultSelf_RecordsAtTheImplementorRunAcrossFiles@b0d588f9
+A run main.nomi
+E 0
+N 0
+H b147d86ca2517caff427543c4f5acd09c34faa772d6da95bb1e73c2c15256b6d
+S -- grams.nomi 217 --
+S import scale.Scale
+S
+S pub type Grams Int end
+S
+S impl Display for Grams
+S     fn to_string(Grams(n)) -> String
+S         "${n} g"
+S     end
+S end
+S
+S impl Scale for Grams
+S     fn label(_g: Grams) -> String
+S         "grams"
+S     end
+S end
+S
+S -- main.nomi 107 --
+S import
+S     std::io
+S     grams.Grams
+S     scale.Scale
+S end
+S
+S fn main()
+S     io.print(Scale.format(Grams(7)))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- scale.nomi 291 --
+S pub fn shown<T>(x: T) -> String where T: Display
+S     Display.to_string(x)
+S end
+S
+S pub interface Scale
+S     fn label(scale: self) -> String
+S
+S     fn format(scale: self) -> String where self: Display
+S         "${label(scale)} ${scale} ${[scale]} ${shown(scale)} ${Debug.inspect(scale)}"
+S     end
+S end
+S
+S
+T grams 7 g [7 g] 7 g Grams(7)
+T

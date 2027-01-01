@@ -1,0 +1,264 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 3
+failing 0
+C TestIRIterStage_AdaptersAndMaterializers@a344aaea
+A run main.nomi
+E 0
+N 0
+H f7cda1d3d48c94dc36c0fb77edcc02ff862b01b022d1d89084031432189f6712
+S -- main.nomi 886 --
+S import std::io
+S
+S fn main()
+S   io.inspect(Iter.iterate(1, fn x -> x * 3) |> Iter.take(4) |> Iter.to_list())
+S   io.print(Iter.repeat("ab") |> Iter.take(2) |> String.join())
+S   io.inspect([1, 2, 3, 4] |> Iter.drop(2) |> Iter.to_list())
+S   io.inspect(Iter.from(0) |> Iter.drop_while(fn x -> x < 2) |> Iter.take_while(fn x -> x < 5) |> Iter.to_list())
+S   io.inspect([1, 2] |> Iter.cycle() |> Iter.take(5) |> Iter.to_list())
+S   [7, 8] |> Iter.each(fn x -> io.print(x))
+S   io.inspect(Set.size([3, 1, 3, 2] |> Iter.to_set()))
+S   io.inspect([("a", 1), ("b", 2), ("a", 3)] |> Iter.to_map())
+S   io.inspect([1, 2] |> Iter.flat_map(fn x -> [x, x * 10]) |> Iter.to_list())
+S   io.inspect([[1], [2, 3]] |> Iter.flatten() |> Iter.to_list())
+S   io.inspect([1, 2, 3, 4, 5] |> Iter.chunks(2) |> Iter.to_list())
+S   io.inspect([1, 1, 2, 1] |> Iter.chunk_by(fn x -> x) |> Iter.to_list())
+S   io.inspect(Iter.empty?([]))
+S end
+S
+S
+T [1, 3, 9, 27]
+T abab
+T [3, 4]
+T [2, 3, 4]
+T [1, 2, 1, 2, 1]
+T 7
+T 8
+T 3
+T {"a" => 3, "b" => 2}
+T [1, 10, 2, 20]
+T [1, 2, 3]
+T [[1, 2], [3, 4], [5]]
+T [[1, 1], [2], [1]]
+T True
+T
+C TestIRIterToVector_EverySourceFamily@e0976620
+A run main.nomi
+E 0
+N 0
+H ff52b500a2cb7d7a813f85e6da6844c5031248b4a65bdaa4d2053d32f5975432
+S -- main.nomi 1122 --
+S import std::io
+S
+S struct Countdown
+S   from: Int
+S end
+S
+S impl Iter for Countdown
+S   fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+S     if c.from <= 0 then
+S         True
+S     else
+S         if yield(c.from) then each_while?(Countdown{from: c.from - 1}, yield) else False
+S     end
+S   end
+S end
+S
+S fn collect<T>(source: Iter<T>) -> Vector<T>
+S     Iter.to_vector(source)
+S end
+S
+S fn main()
+S   io.inspect([1, 2, 3] |> Iter.to_vector())
+S   io.inspect(Vector["a", "b"] |> Iter.to_vector())
+S   three = 3
+S   io.inspect(Set[3, 1, three] |> Iter.to_vector())
+S   io.inspect({"a" => 1, "b" => 2} |> Iter.to_vector())
+S   io.inspect(String.graphemes("hé") |> Iter.to_vector())
+S   io.inspect(1..=3 |> Iter.to_vector())
+S   io.inspect(String.to_bytes("ab") |> Iter.to_vector() |> Vector.length())
+S   io.inspect(Countdown{from: 2} |> Iter.to_vector())
+S   io.inspect(Iter.from(1) |> Iter.filter(fn x -> Int.remainder(x, 2) == 0) |> Iter.map(fn x -> x * 10) |> Iter.take(2) |> Iter.to_vector())
+S   empty: List<Int> = []
+S   io.inspect(Iter.to_vector(empty))
+S   io.inspect(collect(1..3))
+S   io.inspect(collect(Countdown{from: 1}))
+S   io.inspect(collect(["p", "q"]))
+S end
+S
+S
+T Vector[1, 2, 3]
+T Vector["a", "b"]
+T Vector[3, 1]
+T Vector[("a", 1), ("b", 2)]
+T Vector["h", "é"]
+T Vector[1, 2, 3]
+T 2
+T Vector[2, 1]
+T Vector[20, 40]
+T Vector[]
+T Vector[1, 2]
+T Vector[1]
+T Vector["p", "q"]
+T
+C TestIRLoop_TestBodyTailShapesAndStateless@6d5c133b
+A test --all --timeout 0 loop_test.nomi
+E 0
+N 3
+H 88a29996c1094db765ad5abc124eae61c9e56fe04fe216bee8f52c2cc3d0ae89
+S -- loop_test.nomi 659 --
+S test "a state tuple advances through an if tail"
+S   (_, steps) = Iter.loop((27, 0), fn state ->
+S     (n, count) = state
+S     if n == 1 then break state
+S     if Int.remainder(n, 2) == 0 then
+S       (n / 2, count + 1)
+S     else
+S       (n * 3 + 1, count + 1)
+S     end
+S   end)
+S
+S   assert steps == 111
+S end
+S
+S test "return is the next state and an if-else tail guards"
+S   a = Iter.loop(1, fn n ->
+S     if Int.remainder(n, 3) == 0 then break n
+S     return n + 1
+S   end)
+S   b = Iter.loop(5, fn n -> if n == 0 then break n else n - 1)
+S
+S   assert a == 3
+S   assert b == 0
+S end
+S
+S test "a stateless loop answers Unit"
+S   answer = Iter.loop(fn ->
+S       break
+S   end)
+S
+S   assert answer == Unit
+S end
+S
+S
+T ok loop_test.nomi :: a state tuple advances through an if tail
+T ok loop_test.nomi :: return is the next state and an if-else tail guards
+T ok loop_test.nomi :: a stateless loop answers Unit
+T test result: ok. 3 passed, 0 failed
+T
+C TestIRSetAlgebra_AndContainerCompare@2598bdd5
+A run main.nomi
+E 0
+N 0
+H 7f1fd8df30e200c926b32be3b278f031d03617a7384c23f02f9d042344b2a4b7
+S -- main.nomi 439 --
+S import std::io
+S
+S fn main()
+S   a = Set[1, 2, 3]
+S   b = Set[2, 3, 4]
+S   io.inspect(Set.union(a, b))
+S   io.inspect(Set.intersection(a, b))
+S   io.inspect(Set.difference(a, b))
+S   io.inspect(Set.subset_of?(Set[1, 2], a))
+S   io.inspect(Set.subset_of?(Set[1, 9], a))
+S   io.inspect(Iter.to_set([5, 4, 5]))
+S   io.inspect(List.compare([1, 2, 3], [1, 2, 4]))
+S   io.inspect(List.compare([1, 2], [1, 2]))
+S   io.inspect(Vector.compare(Vector[2], Vector[1, 9]))
+S end
+S
+S
+T Set[1, 2, 3, 4]
+T Set[2, 3]
+T Set[1]
+T True
+T False
+T Set[5, 4]
+T Less
+T Equal
+T Greater
+T
+C TestIRStringJoin_EverySourceFamily@60bf6edf
+A run main.nomi
+E 0
+N 0
+H a7e62170565e7490dcf45cfd38cd138c8da7161c310b9def8e2ba069d3317dd5
+S -- main.nomi 1183 --
+S import std::io
+S
+S struct Countdown
+S   from: Int
+S end
+S
+S impl Iter for Countdown
+S   fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+S     if c.from <= 0 then
+S         True
+S     else
+S         if yield(c.from) then each_while?(Countdown{from: c.from - 1}, yield) else False
+S     end
+S   end
+S end
+S
+S fn joined(parts: Iter<String>) -> String
+S     String.join(parts, "/")
+S end
+S
+S fn main()
+S   io.print(String.join(["a", "b", "c"], ", "))
+S   io.print(String.join(["he", "llo"]))
+S   io.print("[" + String.join([], "-") + "]")
+S   io.print(Set["solo"] |> String.join(", "))
+S   io.print(Vector["x", "y"] |> String.join("+"))
+S   io.print(String.graphemes("héllo") |> String.join("."))
+S   io.print(String.graphemes("héllo") |> Iter.map(String.uppercase) |> String.join())
+S   io.print(1..=3 |> Iter.map(Int.to_string) |> String.join("-"))
+S   io.print(Countdown{from: 3} |> Iter.map(Int.to_string) |> String.join(","))
+S   io.print(Iter.from(1) |> Iter.filter(fn x -> Int.remainder(x, 2) == 0) |> Iter.map(Int.to_string) |> Iter.take(3) |> String.join(" "))
+S   io.print({"k" => 1} |> Iter.map(fn (k, v) -> k + "=" + Int.to_string(v)) |> String.join("&"))
+S   io.print(joined(["p", "q"]))
+S   io.print(joined(Set["r"]))
+S end
+S
+S
+T a, b, c
+T hello
+T []
+T solo
+T x+y
+T h.é.l.l.o
+T HÉLLO
+T 1-2-3
+T 3,2,1
+T 2 4 6
+T k=1
+T p/q
+T r
+T
+C TestIRVectorSetLiteral_BareNoneTakesTheItemsKind@55df7282
+A run main.nomi
+E 0
+N 0
+H b841dce711c20c6b791d0e89adfbf3027f7cf589680eb81313bfa15e26d53d14
+S -- main.nomi 214 --
+S import std::io
+S
+S fn main()
+S   io.inspect(Vector[Some(1), None])
+S   io.inspect(Vector[None, Some("a")])
+S   one = Some(1)
+S   io.inspect(Set[Some(1), None, one])
+S   io.inspect(Set.size(Set[None, Some(2), Some(1 + 1)]))
+S end
+S
+S
+T Vector[Some(1), None]
+T Vector[None, Some("a")]
+T Set[Some(1), None]
+T 2
+T

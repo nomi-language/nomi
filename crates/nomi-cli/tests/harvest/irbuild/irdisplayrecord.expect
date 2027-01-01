@@ -1,0 +1,69 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRDisplayRecord_AHoleRendersByItsRecord@c6994c5e
+A run main.nomi
+E 0
+N 0
+H 3db647059d84b4f562793f8333650bc3e1dccc68dbdfe3bbed252cd72c42bc1f
+S -- main.nomi 764 --
+S import std::io
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Odd
+S     n: Int
+S end
+S
+S derive Display for Odd
+S
+S struct Box<T>
+S     item: T
+S end
+S
+S impl Display for Box<T> where T: Display
+S     fn to_string(b: Box<T>) -> String
+S         "box(${b.item})"
+S     end
+S end
+S
+S fn shown<T>(x: T) -> String where T: Display
+S     "<${x}>"
+S end
+S
+S fn pair<T>(x: T) -> String where T: Display
+S     "${(1, x)}"
+S end
+S
+S fn main()
+S     io.print("${Bad{why: "no"}} ${Odd{n: 3}} ${'q'} ${(1, Bad{why: "t"})} ${Box{item: Odd{n: 4}}}")
+S     io.print(shown(Bad{why: "g"}))
+S     io.print(shown(Odd{n: 5}))
+S     io.print(shown('z'))
+S     io.print(shown(Box{item: 7}))
+S     io.print(shown(2))
+S     io.print(pair(Bad{why: "p"}))
+S end
+S
+S
+T bad: no Odd{n: 3} q (1, bad: t) box(Odd{n: 4})
+T <bad: g>
+T <Odd{n: 5}>
+T <z>
+T <box(7)>
+T <2>
+T (1, bad: p)
+T

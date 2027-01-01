@@ -1,0 +1,368 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestReturnTypeScope_BoundErrStaysOpen@d7f27e32
+A check main.nomi
+E 1
+N 0
+H 2376f9122bd9f8d2fa8c7ac0f6d32e8f4a8ac126d26448f1ad0673fca5584c47
+S -- main.nomi 91 --
+S fn g() -> Result<Unit, String>
+S   e = Err("bad")
+S   r: Result<Int, String> = e
+S   Ok(Unit)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   r: Result<Int, String> = e
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'e' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`e: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:3
+T   |
+T 2 |   e = Err("bad")
+T   |   ^
+T
+C TestReturnTypeScope_DotVariantInBoundArmStillNeedsAType@5060e25e
+A check main.nomi
+E 1
+N 0
+H 90015b4b3cd21634163b2d38b2a7bf4e5370785fde5abd5c85f563ee6cd70691
+S -- main.nomi 129 --
+S enum Color
+S   Red
+S   Blue
+S end
+S fn g(s: String) -> Option<Color>
+S   c = case s
+S     "a" -> .Red
+S     _ -> Color.Blue
+S   end
+S   Some(c)
+S end
+S
+T --- stderr ---
+T error: .Red requires a determinable enum type at this position; annotate the binding or qualify the variant
+T  --> main.nomi:7:12
+T   |
+T 7 |     "a" -> .Red
+T   |            ^
+T
+C TestReturnTypeScope_ErrInBoundCaseArm@3f4b5488
+A check main.nomi
+E 1
+N 0
+H 4a7b60a1a54cd9b182bee076241ff53221c043537a5345a8693b5e3a23ca6197
+S -- main.nomi 192 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn g(s: String) -> Result<Unit, String>
+S   r = case s
+S     "a" -> f()
+S     _ -> Err("bad")
+S   end
+S   Ok(Unit)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = case s
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_ErrInBoundCaseArmBlock@150d8c15
+A check main.nomi
+E 1
+N 0
+H 4a7b60a1a54cd9b182bee076241ff53221c043537a5345a8693b5e3a23ca6197
+S -- main.nomi 192 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn h(s: String) -> Result<Unit, String>
+S   r = case s
+S     "a" -> f()
+S     _ -> Err("bad")
+S   end
+S   Ok(Unit)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = case s
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_ErrInBoundIfElse@71176d98
+A check main.nomi
+E 1
+N 0
+H 58fbdaecfae53e571f3257d8de0cf98b56358ec74bd43d2d6335adb20e57cdb8
+S -- main.nomi 181 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn k(s: String) -> Result<Unit, String>
+S   r = if s == "a" then f() else Err("bad")
+S   Ok(Unit)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = if s == "a" then f() else Err("bad")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_ErrInNonResultFunction@e8cfd10e
+A check main.nomi
+E 1
+N 0
+H 4a7b60a1a54cd9b182bee076241ff53221c043537a5345a8693b5e3a23ca6197
+S -- main.nomi 168 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn m(s: String) -> Int
+S   r = case s
+S     "a" -> f()
+S     _ -> Err("bad")
+S   end
+S   1
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = case s
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_Lambda@999831c1
+A check main.nomi
+E 1
+N 0
+H 69c19a73f72882f087f41cbb108c195f7034ec5cf63ac3dbbf62a58d52e9a13a
+S -- main.nomi 209 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn g() -> Result<Unit, Int>
+S   h = fn s: String -> case s
+S     "a" -> f()
+S     _ -> Err("bad")
+S   end
+S   r = h("a")
+S   Ok(Unit)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:13:3
+T    |
+T 13 |   r = h("a")
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_OkInBoundCaseArm@fd492cbf
+A check main.nomi
+E 1
+N 0
+H 4a7b60a1a54cd9b182bee076241ff53221c043537a5345a8693b5e3a23ca6197
+S -- main.nomi 180 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn g(s: String) -> Result<Int, Int>
+S   r = case s
+S     "a" -> f()
+S     _ -> Ok(2)
+S   end
+S   Ok(1)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = case s
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_OkInBoundIfElse@ef720c18
+A check main.nomi
+E 1
+N 0
+H 08e5bfd00381041195ebc95ace0a7242dd42c3a049617f4e11cbded179512626
+S -- main.nomi 169 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn g(s: String) -> Result<Int, Int>
+S   r = if s == "a" then f() else Ok(2)
+S   Ok(1)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = if s == "a" then f() else Ok(2)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_ResultPositionsStillPropagate@d5034f03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 774 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S enum Color
+S   Red
+S   Blue
+S end
+S fn ret(s: String) -> Result<Int, String>
+S   if s == "" then
+S     return Err("empty")
+S   end
+S   case s
+S     "a" -> Ok(1)
+S     _ -> Err("no")
+S   end
+S end
+S fn tail_if(s: String) -> Result<Int, String>
+S   if s == "a" then Ok(1) else Err("no")
+S end
+S fn tail_err() -> Result<Int, String>
+S   e = Err<Int, String>("bad")
+S   e
+S end
+S fn tries(s: String) -> Result<Int, String>
+S   x = try f()
+S   y = try ret(s)
+S   Ok(x + y)
+S end
+S fn fallback(m: Option<Int>) -> Result<Int, String>
+S   Some(n) = m else
+S       return Err("none")
+S   end
+S   Ok(n)
+S end
+S fn wrapped() -> Option<Result<Int, String>>
+S   Some(Err("boom"))
+S end
+S fn tail_color(s: String) -> Color
+S   case s
+S     "a" -> .Red
+S     _ -> .Blue
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestReturnTypeScope_SomeAndNoneInBoundArms@1bdde419
+A check main.nomi
+E 1
+N 0
+H 28a6ab2ba7ae6b65384bb85853d51a736c573481bf14b2d4a629887221d6e6ce
+S -- main.nomi 171 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn g(s: String) -> Option<String>
+S   r = if s == "a" then mi() else None
+S   Some("x")
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = if s == "a" then mi() else None
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestReturnTypeScope_SomeAndNoneInBoundArms@5c581a67
+A check main.nomi
+E 1
+N 0
+H 4a7b60a1a54cd9b182bee076241ff53221c043537a5345a8693b5e3a23ca6197
+S -- main.nomi 185 --
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S fn mi() -> Option<Int>
+S     Some(1)
+S end
+S
+S fn g(s: String) -> Option<String>
+S   r = case s
+S     "a" -> mi()
+S     _ -> Some(2)
+S   end
+S   Some("x")
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   r = case s
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

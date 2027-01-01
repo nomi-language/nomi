@@ -1,0 +1,947 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestQualifiedDistinctLiteral_SameNameOtherModuleRejected@af800fd1
+A check main.nomi
+E 1
+N 0
+H 04de71f564b115580a9d938e196a30f0cf1c356026d253a171cfe9c1ad7090a9
+S -- kinds.nomi 181 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S -- main.nomi 73 --
+S import kinds
+S import other
+S
+S fn f() -> kinds.Path
+S     other.Path[1, 2]
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected kinds.Path, got other.Path
+T  --> main.nomi:5:5
+T   |
+T 5 |     other.Path[1, 2]
+T   |     ^^^^^^^^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:4:11
+T
+C TestQualifiedDistinctPrefix_Accepted@f0abd4cb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- kinds.nomi 181 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S -- main.nomi 435 --
+S import kinds
+S import kinds as k2
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, pt: kinds.Pt) -> Int
+S     a = case xs
+S         kinds.Items[x, y] -> x + y
+S         k2.Items[x, ..] -> x
+S         _ -> 0
+S     end
+S     b = case m
+S         kinds.Kvs{"a" => v} -> v
+S         _ -> 0
+S     end
+S     c = case p
+S         kinds.Path[x, .., z] -> x + z
+S         _ -> 0
+S     end
+S     d = case pt
+S         kinds.Pt((x, y)) -> x + y
+S     end
+S     a + b + c + d
+S end
+S
+S
+T ok main.nomi
+T
+C TestQualifiedDistinctPrefix_OtherTypeRejected@512d2ed2
+A check main.nomi
+E 1
+N 0
+H 825aec386f3aca79592bbef90d0b9cb261d2597eb2ac072fe2a89dda17be6f42
+S -- kinds.nomi 181 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S -- main.nomi 129 --
+S import kinds
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+S     case pt
+S         kinds.Qt((x, y)) -> x + y
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+T   |      ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T  --> main.nomi:3:23
+T   |
+T 3 | fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names kinds.Qt, but the value is a Pt
+T  --> main.nomi:5:9
+T   |
+T 5 |         kinds.Qt((x, y)) -> x + y
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_OtherTypeRejected@b4226a3a
+A check main.nomi
+E 1
+N 0
+H 4447bda11c9c8509ec5b8d555932a4ec575cb9a4485d364bf7f8afd9524f3e3b
+S -- kinds.nomi 181 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S -- main.nomi 144 --
+S import kinds
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+S     case m
+S         kinds.Items{"a" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+T   |      ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:3:37
+T   |
+T 3 | fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+T   |                                     ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names kinds.Items, but the value is a Kvs
+T  --> main.nomi:5:9
+T   |
+T 5 |         kinds.Items{"a" => v} -> v
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_OtherTypeRejected@e88b171b
+A check main.nomi
+E 1
+N 0
+H a25ef7b6dae6ee025dc6bc9fce65c1bf91cb4783941a20b4ae6c0dc34b7c6cea
+S -- kinds.nomi 181 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S -- main.nomi 145 --
+S import kinds
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+S     case xs
+S         kinds.Other[x, y] -> x + y
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'm' is never read
+T  --> main.nomi:3:23
+T   |
+T 3 | fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:3:37
+T   |
+T 3 | fn f(xs: kinds.Items, m: kinds.Kvs, pt: kinds.Pt) -> Int
+T   |                                     ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names kinds.Other, but the value is an Items
+T  --> main.nomi:5:9
+T   |
+T 5 |         kinds.Other[x, y] -> x + y
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@2c3ff78e
+A check main.nomi
+E 1
+N 0
+H 75765e0acdbf6b74fc880841866e6dda3f41ee90f77a10382945938135737653
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 172 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     case pt
+S         other.Pt((x, y)) -> x + y
+S     end
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:4:6
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |      ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T  --> main.nomi:4:23
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:4:37
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                     ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T  --> main.nomi:4:52
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                    ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names other.Pt, but the value is a kinds.Pt
+T  --> main.nomi:6:9
+T   |
+T 6 |         other.Pt((x, y)) -> x + y
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@33d28280
+A check main.nomi
+E 1
+N 0
+H b60de5f2a9354f0b45344cb3a9139f0eb3d7c0284d9942c15b7b8e4fc45d640f
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 183 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     case p
+S         other.Path[x, ..] -> x
+S         _ -> 0
+S     end
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:4:6
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |      ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T  --> main.nomi:4:23
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T  --> main.nomi:4:52
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                    ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:4:67
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                                   ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names other.Path, but the value is a kinds.Path
+T  --> main.nomi:6:9
+T   |
+T 6 |         other.Path[x, ..] -> x
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@42bb82b0
+A check main.nomi
+E 1
+N 0
+H 1784d99ca48993465003e03238e263860d1e22e1703c033f2095e5143db76da9
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 179 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     case s
+S         other.Tags[5] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:4:6
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |      ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T  --> main.nomi:4:23
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:4:37
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                     ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:4:67
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                                   ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names other.Tags, but the value is a kinds.Tags
+T  --> main.nomi:6:9
+T   |
+T 6 |         other.Tags[5] -> 1
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@4dabaec8
+A check main.nomi
+E 1
+N 0
+H 8beab027323115322f267480928815d98fcb74e226bb3bc6d01b49a6ac4f670a
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 185 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     case xs
+S         other.Items[x, ..] -> x
+S         _ -> 0
+S     end
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: parameter 'm' is never read
+T  --> main.nomi:4:23
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:4:37
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                     ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T  --> main.nomi:4:52
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                    ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:4:67
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                                   ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names other.Items, but the value is a kinds.Items
+T  --> main.nomi:6:9
+T   |
+T 6 |         other.Items[x, ..] -> x
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@8d8b8b2f
+A check main.nomi
+E 1
+N 0
+H dc2d7efc8e9d2fe892f1820bb4275247b40122eb6acc838dc2a280ffd1a661c1
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 185 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     case xs
+S         kinds.items[x, ..] -> x
+S         _ -> 0
+S     end
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: parameter 'm' is never read
+T  --> main.nomi:4:23
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:4:37
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                     ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T  --> main.nomi:4:52
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                    ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:4:67
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                                   ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: unknown type "kinds.items"
+T  --> main.nomi:6:9
+T   |
+T 6 |         kinds.items[x, ..] -> x
+T   |         ^^^^^
+T
+T error: imported module 'other' is unused — remove the import
+T  --> main.nomi:2:8
+T   |
+T 2 | import other
+T   |        ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@b481fe6e
+A check main.nomi
+E 1
+N 0
+H 01ed9d0d19f41b4ec838d8df81ef29d5deb98367c7821b0395e729932c0c5fbd
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 185 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     case m
+S         other.Kvs{"a" => v} -> v
+S         _ -> 0
+S     end
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:4:6
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |      ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:4:37
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                     ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T  --> main.nomi:4:52
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                    ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:4:67
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                                   ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: pattern names other.Kvs, but the value is a kinds.Kvs
+T  --> main.nomi:6:9
+T   |
+T 6 |         other.Kvs{"a" => v} -> v
+T   |         ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@c382bf7f
+A check main.nomi
+E 1
+N 0
+H 662a047ee41013f5dd1b69e34f73f52c14e6ef1e5989d86edd585c9cce0b4465
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 184 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     case xs
+S         nope.Items[x, ..] -> x
+S         _ -> 0
+S     end
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: parameter 'm' is never read
+T  --> main.nomi:4:23
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                       ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:4:37
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                     ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T  --> main.nomi:4:52
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                    ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'pt' is never read
+T  --> main.nomi:4:67
+T   |
+T 4 | fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+T   |                                                                   ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: unknown type "nope.Items"
+T  --> main.nomi:6:9
+T   |
+T 6 |         nope.Items[x, ..] -> x
+T   |         ^^^^
+T
+T error: imported module 'other' is unused — remove the import
+T  --> main.nomi:2:8
+T   |
+T 2 | import other
+T   |        ^^^^^
+T
+C TestQualifiedDistinctPrefix_SameNameOtherModuleRejected@ea799ccb
+A check main.nomi
+E 1
+N 0
+H 3595b607161ce26663cdac1940d59539a5b23cca59f7c4833d38c2abf5b93133
+S -- kinds.nomi 253 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S pub type Tags Set<Int> end
+S
+S pub fn items() -> Items
+S     Items([1])
+S end
+S
+S -- main.nomi 147 --
+S import kinds
+S import other
+S
+S fn f(xs: kinds.Items, m: kinds.Kvs, p: kinds.Path, s: kinds.Tags, pt: kinds.Pt) -> Int
+S     other.Pt(q) = pt
+S     q.0
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T --- stderr ---
+T error: tuple items are read by ordinal name, not by number: write `q.first`
+T  --> main.nomi:6:7
+T   |
+T 6 |     q.0
+T   |       ^
+T   = help: a tuple's items are `.first`, `.second`, `.third`, ... up to `.twentieth`
+T
+C TestQualifiedDistinctPrefix_SameNameRightModuleAccepted@c283f9f5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- kinds.nomi 181 --
+S pub type Items List<Int> end
+S
+S pub type Other List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S pub type Qt (Int, Int) end
+S
+S -- main.nomi 469 --
+S import
+S     kinds.{self, Items}
+S     kinds as k2
+S     other
+S end
+S
+S fn f(xs: kinds.Items, pt: kinds.Pt, ys: other.Items) -> Int
+S     a1 = case xs
+S         kinds.Items[x, ..] -> x
+S         _ -> 0
+S     end
+S     a2 = case xs
+S         k2.Items[x, ..] -> x
+S         _ -> 0
+S     end
+S     a3 = case xs
+S         Items[x, ..] -> x
+S         _ -> 0
+S     end
+S     a = a1 + a2 + a3
+S     b = case ys
+S         other.Items[x, ..] -> x
+S         _ -> 0
+S     end
+S     kinds.Pt((c, d)) = pt
+S     a + b + c + d
+S end
+S
+S -- other.nomi 151 --
+S pub type Items List<Int> end
+S
+S pub type Kvs Map<String, Int> end
+S
+S pub type Path Vector<Int> end
+S
+S pub type Tags Set<Int> end
+S
+S pub type Pt (Int, Int) end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,28 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRun_ACleanupTrapDuringATrapReportsBoth@59b5cc60
+A run main.nomi
+E 1
+N 0
+H 33c767d4394df39c895e676f11044c7b59fae47db8be9f7f5537267aace4c74b
+S -- main.nomi 159 --
+S fn boom(n: Int)
+S     dbg 10 / must NonZeroInt.option_from(n)
+S end
+S
+S fn main()
+S     zero = 0
+S     defer boom(zero)
+S     dbg 1 / must NonZeroInt.option_from(zero)
+S end
+S
+S
+T --- stderr ---
+T line 8: `NonZeroInt.option_from(zero)` found nothing; cleanup error: line 7: deferred cleanup failed: line 2: `NonZeroInt.option_from(n)` found nothing
+T

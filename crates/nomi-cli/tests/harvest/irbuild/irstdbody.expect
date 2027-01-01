@@ -1,0 +1,48 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRStdFunc_ASiblingCallIsRetainedOnBothSides@60b900f7
+A check irstdcall.nomi
+E 0
+N 0
+H 9b7a25bc060295458f71e6bff28f0c669484b352f5cbcdc15069b7f9201e745b
+S -- irstdcall.nomi 83 --
+S fn helper(n: Int) -> Int
+S   n + 1
+S end
+S
+S pub fn use_it(n: Int) -> Int
+S   helper(n)
+S end
+S
+S
+T ok irstdcall.nomi
+T
+C TestIRStdFunc_ASiblingCallIsRetainedOnBothSides@e0779af1
+A run main.nomi
+E 0
+N 0
+H c2fc355f2b52e01ea670dc8b27f1c8f3a268d68b4b399a0cf91544cb975792df
+S -- main.nomi 131 --
+S import std::io
+S
+S fn helper(n: Int) -> Int
+S   n + 1
+S end
+S
+S pub fn use_it(n: Int) -> Int
+S   helper(n)
+S end
+S
+S fn main()
+S   io.print("go")
+S end
+S
+S
+T go
+T

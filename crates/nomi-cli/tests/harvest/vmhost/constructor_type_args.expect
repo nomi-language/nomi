@@ -1,0 +1,71 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestCallTypeArgs_ConstructionsRunAtTheInstanceTheyName@5ab2092d
+A run main.nomi
+E 0
+N 0
+H 5a7bce3b2da7758ce1a65a3268214ac0f216dbabd9c440149b2ec9c54669432f
+S -- main.nomi 724 --
+S type Tagged<T> (String, T) end
+S
+S type Ids<T> List<T> end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Rec {value: T}
+S end
+S
+S fn boxed<T>(x: T) -> Box<T>
+S     Box<T>({v: x})
+S end
+S
+S fn main()
+S     t = Tagged<String>(("n", "x"))
+S     ids = Ids<Int>([])
+S     p = Pair<Int>({a: 1, b: "two"})
+S     h = Holder.Rec<Int>({value: 1})
+S     e = Err<Int, String>("bad")
+S     f = fn x: Float -> Add.add<Float>(x, 2.0)
+S     dbg t
+S     dbg ids
+S     dbg p
+S     dbg h
+S     dbg e
+S     ("a", 1) |> Tagged<Int>() |> dbg
+S     {value: 3} |> Holder.Rec<Int>() |> dbg
+S     {v: 2} |> Box<Int>() |> dbg
+S     dbg boxed(4)
+S     dbg Add.add<Float>(1.5, 2.5)
+S     1.5 |> Add.add<Float>(2.5) |> dbg
+S     dbg f(1.0)
+S end
+S
+S
+T dbg line 30: t = Tagged("n", "x")
+T dbg line 31: ids = Ids([])
+T dbg line 32: p = Pair{a: 1, b: "two"}
+T dbg line 33: h = Rec{value: 1}
+T dbg line 34: e = Err("bad")
+T dbg line 35: ("a", 1) |> Tagged<Int>() = Tagged("a", 1)
+T dbg line 36: {value: 3} |> Holder.Rec<Int>() = Rec{value: 3}
+T dbg line 37: {v: 2} |> Box<Int>() = Box{v: 2}
+T dbg line 38: boxed(4) = Box{v: 4}
+T dbg line 39: Add.add<Float>(1.5, 2.5) = 4.0
+T dbg line 40: 1.5 |> Add.add<Float>(2.5) = 4.0
+T dbg line 41: f(1.0) = 3.0
+T

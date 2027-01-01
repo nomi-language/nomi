@@ -1,0 +1,199 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestTodo_AnUnannotatedBindingAsksForAType@2c040f68
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 37 --
+S fn f() -> Int
+S     _ = todo
+S     1
+S end
+S
+S
+T ok main.nomi
+T
+C TestTodo_AnUnannotatedBindingAsksForAType@6215de37
+A check main.nomi
+E 1
+N 0
+H d5ba3920abdc1e38e33768645f8338f39102ea9e4b9f196444e61ba8e7372445
+S -- main.nomi 37 --
+S fn f() -> Int
+S     x = todo
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer a type for 'x' from `todo`: annotate the binding (`x: T = todo`)
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = todo
+T   |     ^
+T
+C TestTodo_AnUnannotatedBindingAsksForAType@da0ac235
+A check main.nomi
+E 1
+N 0
+H fc4df499382c0348fd02cc4ada1007a492ca7e750a59a4e35cff0a7ea8517d54
+S -- main.nomi 42 --
+S fn f() -> Int
+S     x = 3 |> todo
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer a type for 'x' from `todo`: annotate the binding (`x: T = todo`)
+T  --> main.nomi:2:5
+T   |
+T 2 |     x = 3 |> todo
+T   |     ^
+T
+C TestTodo_CaseTypeComesFromTheFirstArmWithAValue@2b5ede1b
+A check main.nomi
+E 1
+N 0
+H ecd1e56d573703c42290893d019d1a777e088cbbf9f1ac50d8eecf4d6bcc3f01
+S -- main.nomi 95 --
+S fn f(n: Int) -> Int
+S     case n
+S         0 -> todo
+S         1 -> 1
+S         _ -> "two"
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: case branch type mismatch: expected Int, got String
+T  --> main.nomi:5:14
+T   |
+T 5 |         _ -> "two"
+T   |              ^^^^^
+T
+C TestTodo_FitsEveryTypedPosition@9a42d688
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 832 --
+S struct Header
+S     name: String
+S     size: Int
+S end
+S
+S enum Shape
+S     Circle(Float)
+S     Square(Float)
+S end
+S
+S fn parse(text: String) -> Header
+S     todo "parse the header"
+S end
+S
+S fn area(s: Shape) -> Float
+S     case s
+S         .Square(_) -> todo
+S         .Circle(r) -> r * r
+S     end
+S end
+S
+S fn first<T>(xs: List<T>) -> T
+S     todo
+S end
+S
+S fn pick<T>(xs: List<T>, d: T) -> T
+S     case List.first(xs)
+S         Some(x) -> x
+S         None -> todo `raw reason`
+S     end
+S end
+S
+S fn make() -> Header
+S     Header{name: "x", size: todo """
+S         a multi-line reason
+S         """}
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn uses(flag: Bool) -> Int
+S     n: Int = todo
+S     _ = todo
+S     f = fn x: Int -> if x > 1 then todo else x
+S     g: (Int) -> String = fn _ -> todo
+S     m: Int = 3 |> todo
+S     _ = g
+S     if flag then
+S         todo
+S     end
+S     twice(todo) + f(n) + m
+S end
+S
+S
+T ok main.nomi
+T
+C TestTodo_UnfinishedBodiesDoNotReportUnreadParameters@2bb92e03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn parse(text: String, n: Int) -> Int
+S     todo
+S end
+S
+S fn g() -> (Int) -> Int
+S     fn x -> todo
+S end
+S
+S
+T ok main.nomi
+T
+C TestTodo_UnfinishedBodiesDoNotReportUnreadParameters@747a1a01
+A check main.nomi
+E 1
+N 0
+H a9f3951caefc9ddee8ba17dfa996491309dc7c34c73bed82e3f4f4837b1cf40c
+S -- main.nomi 40 --
+S fn parse(text: String) -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'text' is never read
+T  --> main.nomi:1:10
+T   |
+T 1 | fn parse(text: String) -> Int
+T   |          ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestTodos_ListsEveryTodoInSourceOrder@79141b61
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 137 --
+S fn a() -> Int
+S     todo "one"
+S end
+S
+S fn b(f: Bool) -> Int
+S     if f then todo else ([1] |> Iter.map(fn x -> todo "two") |> Iter.count())
+S end
+S
+S
+T ok main.nomi
+T

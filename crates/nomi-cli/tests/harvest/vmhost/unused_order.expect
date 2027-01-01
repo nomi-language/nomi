@@ -1,0 +1,51 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestUnusedBindings_ReportInSourceOrder@a35263dd
+A run main.nomi
+E 1
+N 0
+H 05f3054ec4d056f11d66510c93dffd75a8763783b069f7116df48d56ba29c066
+S -- main.nomi 46 --
+S fn main()
+S   a = 1
+S   b = 2
+S   c = 3
+S   d = 4
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   a = 1
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   b = 2
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   c = 3
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'd' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   d = 4
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

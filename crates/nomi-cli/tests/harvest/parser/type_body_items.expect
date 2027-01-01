@@ -1,0 +1,182 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestParseEnumBody_Items@ec49dedc
+A check main.nomi
+E 1
+N 0
+H 3f2eb9e4c564fc5dfdd5dd6e10682dcc6c1f72c4f866b9841c3307122d76337e
+S -- main.nomi 103 --
+S enum Shape
+S   Dot
+S   Ring Int
+S
+S   once unit: Shape = Shape.Dot
+S
+S   fn size(s: Shape) -> Int
+S     1
+S   end
+S end
+S
+T --- stderr ---
+T error: parameter 's' is never read
+T  --> main.nomi:7:11
+T   |
+T 7 |   fn size(s: Shape) -> Int
+T   |           ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestParseStructBody_Items@fb9c6fa0
+A check main.nomi
+E 1
+N 0
+H 8ffc62683855ee8636bd4a42b7095bd618436688f6bd0e65aa6662c28eb5d9b9
+S -- main.nomi 321 --
+S struct Box<T>
+S   value: T
+S   count: Int
+S   when count >= 0
+S
+S   /// The box's value.
+S   pub fn get(b: Box<T>) -> T
+S     b.value
+S   end
+S
+S   private fn helper(b: Box<T>) -> Int
+S     b.count
+S   end
+S
+S   //! assert Box.twice(2) == 4
+S   fn twice(n: Int) -> Int
+S     n * 2
+S   end
+S
+S   pub once empty: Int = 0
+S
+S   host fn native(n: Int) -> Int
+S end
+S
+T --- stderr ---
+T error: a validated struct takes no type parameters: `Box`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype Box<T> ...` with a `when` rule
+T  --> main.nomi:1:12
+T   |
+T 1 | struct Box<T>
+T   |            ^
+T
+T error: `get` is `pub`, but its type `Box` is internal: drop `pub`, or write `pub struct Box`
+T  --> main.nomi:7:10
+T   |
+T 7 |   pub fn get(b: Box<T>) -> T
+T   |          ^^^
+T
+T error: `empty` is `pub`, but its type `Box` is internal: drop `pub`, or write `pub struct Box`
+T   --> main.nomi:20:12
+T    |
+T 20 |   pub once empty: Int = 0
+T    |            ^^^^^
+T
+C TestParseTypeBody_ItemsComeLast@0b0865c2
+A check main.nomi
+E 1
+N 0
+H e49eedaba69c00ae0783c7898b48e57159c107ab157c8b7a6764910bfa125eb6
+S -- main.nomi 61 --
+S struct P
+S   x: Int
+S
+S   fn f() -> Int
+S     1
+S   end
+S
+S   y: Int
+S end
+S
+S
+T --- stderr ---
+T error: a struct's fields come before its functions
+T  --> main.nomi:8:3
+T   |
+T 8 |   y: Int
+T   |   ^
+T
+C TestParseTypeBody_ItemsComeLast@771f1825
+A check main.nomi
+E 1
+N 0
+H 9139d81c4ce01809da432786cb91e763164c27da778e2f1b747efbdb7e2809a7
+S -- main.nomi 49 --
+S enum Q
+S   A
+S
+S   fn f() -> Int
+S     1
+S   end
+S
+S   B
+S end
+S
+S
+T --- stderr ---
+T error: an enum's variants come before its functions
+T  --> main.nomi:8:3
+T   |
+T 8 |   B
+T   |   ^
+T
+C TestParseTypeBody_ItemsComeLast@f207455f
+A check main.nomi
+E 1
+N 0
+H adb7142101a697057c5d4bd96e4415ad0204bd68136a475cf26557693bf0a00e
+S -- main.nomi 65 --
+S struct P
+S   x: Int
+S
+S   fn f() -> Int
+S     1
+S   end
+S
+S   when x > 0
+S end
+S
+S
+T --- stderr ---
+T error: a struct's `when` rule comes before its functions
+T  --> main.nomi:8:3
+T   |
+T 8 |   when x > 0
+T   |   ^^^^
+T
+C TestParseTypeBody_ItemsComeLast@f76b40ba
+A check main.nomi
+E 1
+N 0
+H 7bc8e6874dbc76e0a62275a817613f255fc42999f88dbd1a99d0ca6518b1861b
+S -- main.nomi 58 --
+S struct P
+S   x: Int
+S
+S   export fn f() -> Int
+S     1
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: a function in a type's body cannot be exported: `export fn` declares a top-level function
+T  --> main.nomi:4:3
+T   |
+T 4 |   export fn f() -> Int
+T   |   ^^^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:7:1
+T   |
+T 7 | end
+T   | ^^^
+T

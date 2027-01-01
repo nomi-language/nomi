@@ -1,0 +1,88 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestDeferOperands_AreEvaluatedAtTheDefer@53becdd3
+A run main.nomi
+E 0
+N 0
+H 8742303878096b7e84818fd0f71af93c3aa727f2bf7bb02fef8ebf2be2fc324e
+S -- main.nomi 979 --
+S import std::io
+S
+S struct Spot
+S     n: Int
+S end
+S
+S enum Shape
+S     embeds Spot
+S     Dot
+S end
+S
+S fn show(s: Shape) -> Unit
+S     io.inspect(s)
+S end
+S
+S fn label(n: Int) -> String
+S     io.print("label ${n}")
+S     "n=${n}"
+S end
+S
+S fn get(n: Int) -> Result<Int, String>
+S     if n > 0 then Ok(n) else Err("neg ${n}")
+S end
+S
+S fn note(s: String, suffix: String = "!") -> Unit
+S     io.print(s + suffix)
+S end
+S
+S fn run(n: Int) -> Result<Int, String>
+S     defer note("first")
+S     defer note(Int.to_string(try get(n)))
+S     Ok(n * 10)
+S end
+S
+S fn main()
+S     x = 1
+S     defer io.print(Debug.inspect(x))
+S     defer io.print(if x > 0 then "pos" else "neg")
+S     defer io.print(case x
+S         1 -> "one"
+S         _ -> "other"
+S     end)
+S     sp = Spot{n: 3}
+S     defer show(sp)
+S     defer show(Spot{n: 4})
+S     defer io.print(label(x + 1))
+S     x = 5
+S     io.print("body ${x}")
+S     io.inspect(run(2))
+S     io.inspect(run(-1))
+S     f = fn n: Int ->
+S         defer note(Int.to_string(n + 1), suffix: "?")
+S         n
+S     end
+S     io.inspect(f(4))
+S end
+S
+S
+T label 2
+T body 5
+T 2!
+T first!
+T Ok(20)
+T first!
+T Err("neg -1")
+T 5?
+T 4
+T n=2
+T Spot{n: 4}
+T Spot{n: 3}
+T one
+T pos
+T 1
+T

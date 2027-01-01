@@ -1,0 +1,670 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestBuildProject_AllowsConstrainedGenericImplBlockForCurrentPackageType@dbaf0a86
+A check todo/main.nomi
+E 0
+N 0
+H 34332c0e6d2a3d5d741a6303aba3dacb8cc1fffae0973a8631f82e9736f3df98
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 32 --
+S pub struct Pad
+S   width: Int
+S end
+S
+S -- todo/main.nomi 245 --
+S pub interface StepLabel
+S   fn label(value: self) -> String
+S end
+S
+S pub struct Box<T>
+S   value: T
+S end
+S
+S impl StepLabel for Box<T> where T: Display
+S   fn label(value: Box<T>) -> String
+S       Display.to_string(value.value)
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T ok todo/main.nomi
+T
+C TestBuildProject_AllowsForeignImplBlockForExternalReceiverType@dea1501f
+A check todo/main.nomi
+E 0
+N 0
+H 34332c0e6d2a3d5d741a6303aba3dacb8cc1fffae0973a8631f82e9736f3df98
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 32 --
+S pub struct Pad
+S   width: Int
+S end
+S
+S -- todo/main.nomi 184 --
+S import stringkit::pad: Pad
+S
+S pub interface Label
+S   fn label(value: self) -> String
+S end
+S
+S impl Label for Pad
+S   fn label(_value: Pad) -> String
+S       "pad"
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T ok todo/main.nomi
+T
+C TestBuildProject_AllowsImplBlockForCurrentPackageType@ce6f1914
+A check todo/main.nomi
+E 0
+N 0
+H 34332c0e6d2a3d5d741a6303aba3dacb8cc1fffae0973a8631f82e9736f3df98
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 32 --
+S pub struct Pad
+S   width: Int
+S end
+S
+S -- todo/main.nomi 201 --
+S pub interface Label
+S   fn label(value: self) -> String
+S end
+S
+S pub struct Thing
+S   name: String
+S end
+S
+S impl Label for Thing
+S   fn label(value: Thing) -> String
+S       value.name
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T ok todo/main.nomi
+T
+C TestBuildProject_AllowsLocalAppFileAlongsideStdApp@a6fae708
+A check main.nomi
+E 1
+N 0
+H e50d1d67096afac66e6f09a57df3ea1c2907d4af90e6d46f1d57716930e7bc32
+S -- app.nomi 27 --
+S pub struct EffectsApp end
+S
+S
+S -- main.nomi 110 --
+S import
+S   app: EffectsApp
+S end
+S
+S fn boot(_startup: Startup) -> Result<EffectsApp, String>
+S   Ok(EffectsApp{})
+S end
+S
+S
+T --- stderr ---
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> main.nomi:5:4
+T   |
+T 5 | fn boot(_startup: Startup) -> Result<EffectsApp, String>
+T   |    ^^^^
+T
+C TestBuildProject_CrossPackageImportResolves@4c93aa86
+A check todo/main.nomi
+E 0
+N 0
+H 34332c0e6d2a3d5d741a6303aba3dacb8cc1fffae0973a8631f82e9736f3df98
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 72 --
+S pub fn pad_left(s: String, _width: Int, _pad: String) -> String
+S   s
+S end
+S
+S -- todo/main.nomi 88 --
+S import
+S   stringkit::pad.pad_left
+S end
+S
+S fn main()
+S   _ = pad_left("hi", 4, " ")
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T ok todo/main.nomi
+T
+C TestBuildProject_MalformedManifestSurfacesAsTypeError@cd907001
+A check main.nomi
+E 1
+N 0
+H d1ffab4e765aabe8167e56ecd4f769e809dde3404f8a95b6051c373dbc50f73a
+S -- main.nomi 23 --
+S fn main()
+S     Unit
+S end
+S
+S -- nomi.toml 22 --
+S [module
+S name = "todo"
+S
+S
+T --- stderr ---
+T error: toml: line 1: unclosed table, expected `]`
+T  --> nomi.toml:1:1
+T   |
+T 1 | [module
+T   | ^^^^^^^
+T
+C TestBuildProject_PrivateModuleMemberHiddenAcrossFiles@fc2f696a
+A check main.nomi
+E 1
+N 0
+H cfb233cc15a1eb26b455515706f881998605b3bd5ef944795c393488f3a330ac
+S -- api.nomi 148 --
+S
+S pub struct Widget
+S   name: String
+S end
+S
+S pub fn make(name: String) -> Widget
+S   Widget{name:}
+S end
+S
+S private fn secret(w: Widget) -> String
+S   w.name
+S end
+S
+S -- main.nomi 98 --
+S
+S import api.{self, Widget}
+S
+S fn demo() -> String
+S   w: Widget = api.make("Ada")
+S   api.secret(w)
+S end
+S
+S
+T --- stderr ---
+T error: `secret` is private to `api.nomi`
+T  --> main.nomi:6:7
+T   |
+T 6 |   api.secret(w)
+T   |       ^^^^^^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestBuildProject_PropagatesCrossFileImpls@4a1d9360
+A check main.nomi
+E 1
+N 0
+H 6fc423548aaceb94de8cf3fc4aa4ec96fc0bbda02f01b88683525018e4dcc467
+S -- effects.nomi 127 --
+S import log.{Iface, ProdImpl}
+S
+S pub struct Holder
+S   handler: Iface
+S end
+S
+S pub fn make() -> Holder
+S   Holder{handler: ProdImpl}
+S end
+S
+S
+S -- log.nomi 156 --
+S pub interface Iface
+S   fn op(value: self) -> Unit
+S end
+S
+S pub type ProdImpl end
+S
+S impl Iface for ProdImpl
+S   fn op(_value: ProdImpl) -> Unit
+S       Unit
+S   end
+S end
+S
+S -- main.nomi 133 --
+S import
+S   effects.{self, Holder}
+S   log.{Iface, ProdImpl}
+S end
+S
+S fn main()
+S   h: Iface = ProdImpl
+S   e: Holder = effects.make()
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: binding 'h' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   h: Iface = ProdImpl
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'e' is never read
+T  --> main.nomi:8:3
+T   |
+T 8 |   e: Holder = effects.make()
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBuildProject_RejectsDuplicateModuleFunctions@f93f66d0
+A check todo/main.nomi
+E 1
+N 0
+H 08e4d976367d145d65b0b54cd5b300c8c676435173a1b7de47fd9580532ad09d
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 0 --
+S
+S -- todo/main.nomi 197 --
+S pub struct Thing
+S 	  name: String
+S 	end
+S
+S 	pub fn name(value: Thing) -> String
+S 	    value.name
+S 	end
+S
+S 	pub fn name(_value: Thing, fallback: String) -> String
+S 	    fallback
+S 	end
+S
+S
+S
+S fn main()
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T --- stderr ---
+T error: 'name' is already defined in this scope as a function
+T  --> todo/main.nomi:9:9
+T   |
+T 9 | 	pub fn name(_value: Thing, fallback: String) -> String
+T   | 	       ^^^^
+T   = help: pick a different name
+T   = note: 'name' is first defined here: todo/main.nomi:5:9
+T
+C TestBuildProject_ResolvesTypeLevelCycles@e3a88296
+A check main.nomi
+E 1
+N 0
+H b104c84c47c9d3aafc2f01ae9e41fe17a9da5ec4781b687ee57105f4adfba09c
+S -- a.nomi 52 --
+S import b.{B}
+S
+S pub struct A
+S   partner: Option<B>
+S end
+S
+S -- b.nomi 52 --
+S import a.{A}
+S
+S pub struct B
+S   partner: Option<A>
+S end
+S
+S -- main.nomi 89 --
+S import
+S   a
+S   b
+S end
+S
+S fn main()
+S   x: Option<a.A> = None
+S   y: Option<b.B> = None
+S   Unit
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   x: Option<a.A> = None
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'y' is never read
+T  --> main.nomi:8:3
+T   |
+T 8 |   y: Option<b.B> = None
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestBuildProject_SelfNameReferenceResolves@ecaa3529
+A check todo/main.nomi
+E 0
+N 0
+H 34332c0e6d2a3d5d741a6303aba3dacb8cc1fffae0973a8631f82e9736f3df98
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 72 --
+S pub fn pad_left(s: String, _width: Int, _pad: String) -> String
+S   s
+S end
+S
+S -- todo/helper.nomi 38 --
+S pub fn greet() -> String
+S     "hi"
+S end
+S
+S -- todo/main.nomi 69 --
+S import
+S   todo::helper
+S end
+S
+S fn main()
+S   _ = helper.greet()
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T ok todo/main.nomi
+T
+C TestBuildProject_UnknownCrossModuleErrorsCleanly@a7263d8c
+A check main.nomi
+E 1
+N 0
+H 282bc6d60c4c615d0df11e7fe4063211a83b8515b375792fbe7be888c01ed1a4
+S -- main.nomi 44 --
+S import
+S     ghost::widget
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: no module `ghost::widget`: no file widget.nomi in ghost/
+T  --> main.nomi:2:5
+T   |
+T 2 |     ghost::widget
+T   |     ^^^^^^^^^^^^^
+T
+C TestImplCollision_CrossModuleRejected@03eebce6
+A check main.nomi
+E 1
+N 0
+H c0bf68b070bbc6ae8ab196b9600124d4d3a2c519b2c006fd6ba2978f0363ee1a
+S -- legacy.nomi 81 --
+S impl Display for Int
+S   fn to_string(_n: self) -> String
+S       "legacy"
+S   end
+S end
+S
+S -- main.nomi 73 --
+S import
+S   std::io
+S   widgets
+S   legacy
+S end
+S
+S fn main()
+S     io.print("x")
+S end
+S
+S -- widgets.nomi 82 --
+S impl Display for Int
+S   fn to_string(_n: self) -> String
+S       "widgets"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> legacy.nomi:2:6
+T   |
+T 2 |   fn to_string(_n: self) -> String
+T   |      ^^^^^^^^^
+T
+T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> widgets.nomi:2:6
+T   |
+T 2 |   fn to_string(_n: self) -> String
+T   |      ^^^^^^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> legacy.nomi:2:20
+T   |
+T 2 |   fn to_string(_n: self) -> String
+T   |                    ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> widgets.nomi:2:20
+T   |
+T 2 |   fn to_string(_n: self) -> String
+T   |                    ^^^^
+T
+C TestImplCollision_SameFileRejected@2565e695
+A check main.nomi
+E 1
+N 0
+H 5a19adce63b6f06c9fb5a39258478731b95016a28d43f62ff95d1c9ea8ea64ba
+S -- main.nomi 177 --
+S impl Display for Int
+S   fn to_string(_n: self) -> String
+S       "first"
+S   end
+S end
+S
+S impl Display for Int
+S   fn to_string(_n: self) -> String
+S       "second"
+S   end
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:2:20
+T   |
+T 2 |   fn to_string(_n: self) -> String
+T   |                    ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:8:20
+T   |
+T 8 |   fn to_string(_n: self) -> String
+T   |                    ^^^^
+T
+T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:2:6
+T   |
+T 2 |   fn to_string(_n: self) -> String
+T   |      ^^^^^^^^^
+T
+T error: orphan impl: `Display` (declared in package "std") for `Int` (declared in package "std") cannot be implemented in package "<dir>" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> main.nomi:8:6
+T   |
+T 8 |   fn to_string(_n: self) -> String
+T   |      ^^^^^^^^^
+T
+C TestOrphanImpl_CrossPackageRejected@3a173cfc
+A check todo/main.nomi
+E 1
+N 0
+H 2c02fcbeea61f1598fe5c6022414684733aeb89a9e4230316b5addb79d7ebbcd
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 32 --
+S pub struct Pad
+S   width: Int
+S end
+S
+S -- todo/main.nomi 159 --
+S import
+S   std::display.{Display}
+S   stringkit::pad.{Pad}
+S end
+S
+S impl Display for Pad
+S   fn to_string(_p: Pad) -> String
+S       "pad"
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T --- stderr ---
+T error: imported name 'Display' is already in scope from the prelude — remove it from the import
+T  --> todo/main.nomi:2:17
+T   |
+T 2 |   std::display.{Display}
+T   |                 ^^^^^^^
+T
+T error: orphan impl: `Display` (declared in package "std") for `Pad` (declared in package "stringkit") cannot be implemented in package "todo" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> todo/main.nomi:7:6
+T   |
+T 7 |   fn to_string(_p: Pad) -> String
+T   |      ^^^^^^^^^
+T
+C TestOrphanRule_CacheFoldBranch_PreludeImplicitUse@f8886d23
+A check todo/main.nomi
+E 1
+N 0
+H 20bfe30bfbfc4885821f350e9e3c1c257baa454d98baccea7aa727d572c84395
+S -- stringkit/nomi.toml 29 --
+S [package]
+S name = "stringkit"
+S
+S -- stringkit/pad.nomi 32 --
+S pub struct Pad
+S   width: Int
+S end
+S
+S -- todo/main.nomi 134 --
+S import
+S   stringkit::pad.{Pad}
+S end
+S
+S impl Display for Pad
+S   fn to_string(_p: Pad) -> String
+S       "pad"
+S   end
+S end
+S
+S fn main()
+S   Unit
+S end
+S
+S -- todo/nomi.toml 101 --
+S [package]
+S name = "todo"
+S entry_points = ["main"]
+S
+S [dependencies]
+S stringkit = { dir = "../stringkit" }
+S
+S
+T --- stderr ---
+T error: orphan impl: `Display` (declared in package "std") for `Pad` (declared in package "stringkit") cannot be implemented in package "todo" (function `to_string`): the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing package
+T  --> todo/main.nomi:6:6
+T   |
+T 6 |   fn to_string(_p: Pad) -> String
+T   |      ^^^^^^^^^
+T

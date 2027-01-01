@@ -1,0 +1,146 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestStdinCancel_ACanceledTaskStopsWaitingForInput@81f1b4bf
+A run main.nomi
+E 0
+N 0
+H 00d93bdb03df4cb529200b234ffa6f2df1d047510aeef98d820df9496040c926
+S -- main.nomi 277 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     outcome = concurrent scope
+S         reader = Task.spawn(scope, fn ->
+S             _ = io.read_line()
+S             1
+S         end)
+S         Task.cancel(reader)
+S         Task.outcome(reader)
+S     end
+S     io.inspect(outcome)
+S end
+S
+S
+T Canceled
+T
+C TestStdinCancel_ACanceledTaskStopsWaitingForInput@934df5ce
+A run main.nomi
+E 0
+N 0
+H 00d93bdb03df4cb529200b234ffa6f2df1d047510aeef98d820df9496040c926
+S -- main.nomi 292 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     outcome = concurrent scope
+S         reader = Task.spawn(scope, fn ->
+S             _ = io.Reader.read_line(io.stdin)
+S             1
+S         end)
+S         Task.cancel(reader)
+S         Task.outcome(reader)
+S     end
+S     io.inspect(outcome)
+S end
+S
+S
+T Canceled
+T
+C TestStdinCancel_ACanceledTaskStopsWaitingForInput@bae21efd
+A run main.nomi
+E 0
+N 0
+H 00d93bdb03df4cb529200b234ffa6f2df1d047510aeef98d820df9496040c926
+S -- main.nomi 287 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S fn main()
+S     outcome = concurrent scope
+S         reader = Task.spawn(scope, fn ->
+S             _ = io.Reader.read(io.stdin)
+S             1
+S         end)
+S         Task.cancel(reader)
+S         Task.outcome(reader)
+S     end
+S     io.inspect(outcome)
+S end
+S
+S
+T Canceled
+T
+C TestStdinCancel_AScopesTeardownStopsATaskWaitingForInput@99c3df16
+A run main.nomi
+E 0
+N 0
+H 94d55163d7e7ced75c8f852f050bb940eacc66b3bc316cfc7a338a49d3bb61e0
+S -- main.nomi 317 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S fn scope() -> Result<Int, String>
+S     stop: Result<Int, String> = Err("stop")
+S     concurrent scope
+S         waiting = Task.spawn(scope, fn -> io.read_line())
+S         n = try stop
+S         _ = Task.await(waiting)
+S         Ok(n)
+S     end
+S end
+S
+S fn main()
+S     io.print(scope())
+S end
+S
+S
+T Err(stop)
+T
+C TestStdinCancel_InputThatArrivesAfterACanceledReadIsReadNext@82625c3a
+A run main.nomi
+E 0
+N 0
+H 630b652b01e0a58e099b9b9cf28e56d5bc3ce7be6d79cbd8908fa109eea0cce6
+S -- main.nomi 404 --
+S import
+S     std::duration.Duration
+S     std::io
+S     std::tasks.Task
+S     std::timer
+S end
+S
+S fn main()
+S     outcome = concurrent scope
+S         reader = Task.spawn(scope, fn -> io.read_line())
+S         timer.sleep(Duration.milliseconds(50))
+S         Task.cancel(reader)
+S         Task.outcome(reader)
+S     end
+S     io.inspect(outcome)
+S     io.print("ready")
+S     io.print(io.read_line())
+S     io.print(io.read_line())
+S end
+S
+S
+T Completed(Ok(None))
+T ready
+T Ok(None)
+T Ok(None)
+T

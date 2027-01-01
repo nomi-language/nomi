@@ -1,0 +1,408 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@09d42ecf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 304 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Full = [0, ..xs, 9]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@12e766f9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 301 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Full = [..xs, 9]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@217231a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 300 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Path = [..v, 9]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@3e484926
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 303 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Ids = [..xs, ..ys]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@41d02404
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 300 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Path = [9, ..v]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@5854398e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 312 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Ids = [0, ..xs, 5, ..ys, 9]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@6771002b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 302 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Tags = [..s, "b"]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@726f2902
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 303 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Path = [..v, ..xs]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@76ea2f89
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 302 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Tags = ["b", ..s]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@7d977317
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 303 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Path = [0, ..v, 9]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@8a6e4519
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 300 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Ids = [9, ..xs]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@9bd5aed3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 302 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Tags = [..s, ..s]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@a3c0c657
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 306 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Kvs = {"b" => 2, ..m}
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@a563992b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 306 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Kvs = {..m, "b" => 2}
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@e5e2fbfd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 300 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Ids = [..xs, 9]
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C TestDistinctLiteral_AnUnnamedLiteralWithSpreadsIsAccepted@e84439b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 301 --
+S type Ids List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Kvs Map<String, Int> end
+S
+S type Full NonEmptyList<Int> end
+S
+S fn f(xs: List<Int>, ys: List<Int>, v: Vector<Int>, s: Set<String>, m: Map<String, Int>) -> Int
+S     _all = (xs, ys, v, s, m)
+S     _r: Kvs = {..m, ..m}
+S     0
+S end
+S
+S
+T ok main.nomi
+T

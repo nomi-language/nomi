@@ -1,0 +1,73 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRGenericInstanceExistential_Runs@30a86491
+A run entry.nomi
+E 0
+N 0
+H c0cb5f5038f07785909dfc89951e2b3551cc58a950da7d8992939a3b970885c9
+S -- entry.nomi 855 --
+S import std::io
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Display for Box<T>
+S
+S struct Tag<T>
+S     v: T
+S end
+S
+S impl Display for Tag<T>
+S     fn to_string(t: Tag<T>) -> String
+S         "tag " + Debug.inspect(t.v)
+S     end
+S end
+S
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S impl Named for Box<T>
+S     fn name(b: Box<T>) -> String
+S         "box of " + Debug.inspect(b.v)
+S     end
+S end
+S
+S fn show(d: Display) -> String
+S     Display.to_string(d)
+S end
+S
+S fn named(n: Named) -> String
+S     Named.name(n)
+S end
+S
+S fn main()
+S     io.print(show(Box{v: 1}))
+S     io.print(show(Box{v: "s"}))
+S     io.print(show(Tag{v: 2}))
+S     io.print(show(Tag{v: "t"}))
+S     d: Display = Tag{v: True}
+S     io.print(Display.to_string(d))
+S     io.print(named(Box{v: 3}))
+S     io.print(named(Box{v: "u"}))
+S     xs: List<Named> = [Box{v: 4}, Box{v: 5}]
+S     io.print(xs |> Iter.map(Named.name) |> String.join(", "))
+S end
+S
+S
+T Box{v: 1}
+T Box{v: s}
+T tag 2
+T tag "t"
+T tag True
+T box of 3
+T box of "u"
+T box of 4, box of 5
+T

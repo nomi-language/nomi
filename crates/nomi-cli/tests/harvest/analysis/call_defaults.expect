@@ -1,0 +1,62 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestCallDefaults_RecordEachSlotsDeclaration@56e16f8f
+A check main.nomi
+E 0
+N 0
+H 08ce158e83d4f5c6425c169b065fcb968bd20c5b0aa656e2d17fd71b385883ec
+S -- main.nomi 631 --
+S interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = 1, tail: Int = scale * 10) -> Int
+S         Shape.side(value) * scale + tail
+S     end
+S end
+S
+S struct Ring
+S     r: Int
+S end
+S
+S impl Shape for Ring
+S     fn side(g: Ring) -> Int
+S         g.r
+S     end
+S
+S     fn area(g: Ring, scale: Int = g.r * 10, tail: Int) -> Int
+S         g.r * scale + tail
+S     end
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x)
+S end
+S
+S fn both(ring: Ring) -> Int
+S     Shape.area(ring)
+S end
+S
+S fn tail_only(ring: Ring) -> Int
+S     Shape.area(ring, 3)
+S end
+S
+S fn main()
+S     _ = via(Ring{r: 1}) + both(Ring{r: 2}) + tail_only(Ring{r: 3})
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Shape`
+T   --> main.nomi:23:8
+T    |
+T 23 | fn via<T>(x: T) -> Int where T: Shape
+T    |        ^
+T    = help: a parameter of type Shape takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T

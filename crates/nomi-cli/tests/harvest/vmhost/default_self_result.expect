@@ -1,0 +1,704 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestDefaultSelfResult_ExistentialCallIsAnError@17e95848
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 475 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f<T>(a: T, b: T) -> Int where T: Sized
+S     Sized.both(a, b)
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T 1
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@2d7b93e1
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 486 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f<T>(e: T) -> Int where T: Sized
+S     e |> Sized.same() |> Sized.size()
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T 1
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@4a515b0e
+A run main.nomi
+E 1
+N 0
+H e5b045bc1d4abee213d43bc73a61026449aa2bcdb59fcfe795d93ba07d3b432e
+S -- main.nomi 464 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f(e: Sized) -> Int
+S     Sized.size(Sized.same(e))
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Sized.same` cannot be called on `e`, a `Sized`: its result is `self`, the implementor's own type, and a `Sized` value does not say which implementor it holds
+T   --> main.nomi:25:27
+T    |
+T 25 |     Sized.size(Sized.same(e))
+T    |                           ^
+T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@519e9d57
+A run main.nomi
+E 1
+N 0
+H a1a7c187c82cd9dbc24a609a5fbdaf08c3c8dc517078bcfd00b652612aebffb2
+S -- main.nomi 472 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f(e: Sized) -> Int
+S     e |> Sized.same() |> Sized.size()
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Sized.same` cannot be called on `e`, a `Sized`: its result is `self`, the implementor's own type, and a `Sized` value does not say which implementor it holds
+T   --> main.nomi:25:5
+T    |
+T 25 |     e |> Sized.same() |> Sized.size()
+T    |     ^
+T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@56f1651b
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 478 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f<T>(e: T) -> Int where T: Sized
+S     Sized.size(Sized.same(e))
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T 1
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@63b09020
+A run main.nomi
+E 1
+N 0
+H 8cb7fd7140dd0a7e176289606f46b2f6add3505e0569e7b653c323caf17ebe6b
+S -- main.nomi 465 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f(a: Sized, b: Sized) -> Int
+S     Sized.both(a, b)
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Sized.both` cannot be called on `a`, a `Sized`: its 2 `self` arguments must be one implementing type, and `Sized` values may hold different ones
+T   --> main.nomi:25:16
+T    |
+T 25 |     Sized.both(a, b)
+T    |                ^
+T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(a: T, b: T) -> Int where T: Sized`
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@887167ee
+A run main.nomi
+E 1
+N 0
+H 2a5314d160c46fec9c5f37c9606c2798c667cf30bcf5fd1ea49820c706425ccb
+S -- main.nomi 456 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f() -> Int
+S     Sized.size(Sized.make(1))
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Sized.make` has no `self` parameter, so this call does not say which implementor of Sized runs
+T   --> main.nomi:25:16
+T    |
+T 25 |     Sized.size(Sized.make(1))
+T    |                ^^^^^
+T    = help: call it on the implementing type (`Type.make(...)`), or on a type parameter bounded by Sized (`T.make(...)` with `where T: Sized`)
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@b0e591e1
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 469 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f<T>(e: T) -> Int where T: Sized
+S     Sized.sum(e, [])
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T 1
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@b1a4223e
+A run main.nomi
+E 1
+N 0
+H bb603310b4ec7dbd79fbb7e2a2987ac3f000081032bc6a5593bf30b89776b8ac
+S -- main.nomi 479 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f(e: Sized) -> Int
+S     (a, _) = Sized.pair(e)
+S     Sized.size(a)
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Sized.pair` cannot be called on `e`, a `Sized`: its result is `self`, the implementor's own type, and a `Sized` value does not say which implementor it holds
+T   --> main.nomi:25:25
+T    |
+T 25 |     (a, _) = Sized.pair(e)
+T    |                         ^
+T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@bca00e0f
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 481 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f<T>(_witness: T) -> Int where T: Sized
+S     Sized.size(T.make(1))
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T 1
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@bddda8b7
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 493 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f<T>(e: T) -> Int where T: Sized
+S     (a, _) = Sized.pair(e)
+S     Sized.size(a)
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T 1
+T
+C TestDefaultSelfResult_ExistentialCallIsAnError@d40d4e38
+A run main.nomi
+E 1
+N 0
+H a29eadf5ba5d7ac6976c621cc09c639d47fa42a76bda5439fffc6b868feeb9e6
+S -- main.nomi 455 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, x)
+S     end
+S
+S     fn both(x: self, y: self) -> Int
+S         Sized.size(x) + Sized.size(y)
+S     end
+S
+S     fn sum(x: self, xs: List<self>) -> Int
+S         Sized.size(x) + Iter.count(xs)
+S     end
+S end
+S
+S fn f(e: Sized) -> Int
+S     Sized.sum(e, [])
+S end
+S
+S fn main()
+S     io.print(1)
+S end
+S
+S
+T --- stderr ---
+T error: `Sized.sum` cannot be called on `e`, a `Sized`: its parameter `xs` holds `self` values, which must be the implementor's own type, and a `Sized` value does not say which implementor it holds
+T   --> main.nomi:25:15
+T    |
+T 25 |     Sized.sum(e, [])
+T    |               ^
+T    = help: take a type parameter bounded by Sized instead, so the implementor is known: `fn f<T>(e: T) -> Int where T: Sized`
+T
+C TestDefaultSelfResult_Runs@c0ff280e
+A run main.nomi
+E 0
+N 0
+H d74d72a47958973c847f47980730912b37801b7d0a40482c5619fc4078af4afd
+S -- main.nomi 1727 --
+S import std::io
+S
+S interface Sized
+S     fn size(x: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn same(x: self) -> self
+S         x
+S     end
+S
+S     fn pair(x: self) -> (self, self)
+S         (x, Sized.grown(x))
+S     end
+S
+S     fn twice(x: self, y: self) -> List<self>
+S         [x, y]
+S     end
+S
+S     fn grown(x: self) -> self
+S         Sized.make(Sized.size(x) + 1)
+S     end
+S
+S     fn zero() -> self
+S         Sized.make(0)
+S     end
+S
+S     fn shown(x: self) -> self where self: Display
+S         io.print("showing ${x}")
+S         x
+S     end
+S end
+S
+S struct Pot
+S     n: Int
+S end
+S
+S impl Sized for Pot
+S     fn size(p: Pot) -> Int
+S         p.n
+S     end
+S
+S     fn make(n: Int) -> Pot
+S         Pot{ n: }
+S     end
+S end
+S
+S impl Display for Pot
+S     fn to_string(p: Pot) -> String
+S         "pot ${p.n}"
+S     end
+S end
+S
+S struct Word
+S     text: String
+S end
+S
+S impl Sized for Word
+S     fn size(w: Word) -> Int
+S         String.length(w.text)
+S     end
+S
+S     fn make(n: Int) -> Word
+S         Word{ text: Int.to_string(n) }
+S     end
+S end
+S
+S impl Display for Word
+S     fn to_string(w: Word) -> String
+S         "word ${w.text}"
+S     end
+S end
+S
+S fn total<T>(t: T) -> Int where T: Sized
+S     (a, b) = T.pair(T.same(t))
+S     sizes = T.twice(a, b) |> Iter.map(fn x -> Sized.size(x)) |> Iter.to_list()
+S     Sized.size(T.grown(a)) + Sized.size(b) + Iter.count(sizes)
+S end
+S
+S fn main()
+S     io.print(Pot.same(Pot{ n: 3 }).n)
+S     (a, b) = Pot.pair(Pot{ n: 3 })
+S     io.print("${a.n} ${b.n}")
+S     io.print(Pot.twice(a, b) |> Iter.map(fn p -> p.n) |> Iter.to_list())
+S     io.print(Pot.zero().n)
+S     io.print(Word.zero().text)
+S     io.print(Word.grown(Word{ text: "abc" }).text)
+S     io.print(Sized.same(Pot{ n: 7 }).n)
+S     io.print(total(Pot{ n: 1 }))
+S     io.print(total(Word{ text: "hello" }))
+S     io.print(Pot.shown(Pot{ n: 9 }).n)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 3
+T 3 4
+T [3, 4]
+T 0
+T 0
+T 4
+T 7
+T 6
+T 4
+T showing pot 9
+T 9
+T
+C TestDefaultSelfResult_RunsFromAnotherFile@d317a1fb
+A run main.nomi
+E 0
+N 0
+H 7a9187e3c5d17bbf1d24c3c67857a71707bf4ca6f39d93931af40071df38bdc3
+S -- main.nomi 400 --
+S import std::io
+S import shapes.Grow
+S
+S struct Pot
+S     n: Int
+S end
+S
+S impl Grow for Pot
+S     fn size(p: Pot) -> Int
+S         p.n
+S     end
+S
+S     fn make(n: Int) -> Pot
+S         Pot{ n: }
+S     end
+S end
+S
+S fn bigger<T>(t: T) -> Int where T: Grow
+S     (a, b) = T.both(t)
+S     Grow.size(a) + Grow.size(b)
+S end
+S
+S fn main()
+S     io.print(Pot.grown(Pot{ n: 1 }).n)
+S     io.print(bigger(Pot{ n: 5 }))
+S     io.print(Pot.zero().n)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- shapes.nomi 279 --
+S pub interface Grow
+S     fn size(g: self) -> Int
+S     fn make(n: Int) -> self
+S
+S     fn grown(g: self) -> self
+S         Grow.make(Grow.size(g) + 1)
+S     end
+S
+S     fn both(g: self) -> (self, self)
+S         (g, Grow.grown(g))
+S     end
+S
+S     fn zero() -> self
+S         Grow.make(0)
+S     end
+S end
+S
+S
+T 2
+T 11
+T 0
+T

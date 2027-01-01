@@ -1,0 +1,86 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRPrivateOnce_NoOtherFileReadsIt@38cc5679
+A check other.nomi
+E 1
+N 0
+H 9fd3502c84086913380e8e37d1fec7644b3f4253619c08b0abc1c75abaaec136
+S -- eng.nomi 198 --
+S import std::embed.Files
+S
+S private once v: Int = 3
+S
+S private embed data `x.txt`
+S
+S pub fn size() -> Int
+S     Files.read(data, "x.txt") |> Result.map(fn b -> Bytes.length(b)) |> Result.with_default(0)
+S end
+S
+S -- nomi.toml 21 --
+S [package]
+S name = "m"
+S
+S -- other.nomi 44 --
+S import eng
+S
+S pub fn v() -> Int
+S     eng.v
+S end
+S
+S -- x.txt 6 --
+S hello
+S
+S
+T --- stderr ---
+T error: `v` is private to `eng.nomi`
+T  --> other.nomi:4:9
+T   |
+T 4 |     eng.v
+T   |         ^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T
+C TestIRPrivateOnce_NoOtherFileReadsIt@8aaf684b
+A check eng_test.nomi
+E 1
+N 0
+H 9f83ec2268277f3bdfce824ab8b3a940bee8751142295543a50d609142f05604
+S -- eng.nomi 198 --
+S import std::embed.Files
+S
+S private once v: Int = 3
+S
+S private embed data `x.txt`
+S
+S pub fn size() -> Int
+S     Files.read(data, "x.txt") |> Result.map(fn b -> Bytes.length(b)) |> Result.with_default(0)
+S end
+S
+S -- eng_test.nomi 44 --
+S import eng
+S
+S pub fn v() -> Int
+S     eng.v
+S end
+S
+S -- nomi.toml 21 --
+S [package]
+S name = "m"
+S
+S -- x.txt 6 --
+S hello
+S
+S
+T --- stderr ---
+T error: `v` is private to `eng.nomi`
+T  --> eng_test.nomi:4:9
+T   |
+T 4 |     eng.v
+T   |         ^
+T   = help: drop `private` to name it from the other files of its package, or write `pub` to name it from any package
+T

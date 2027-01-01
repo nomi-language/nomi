@@ -1,0 +1,285 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestUniversalDebug_ADerivedDebugIsTheShape@e2559ed7
+A run main.nomi
+E 0
+N 0
+H 4d177dd68698fe8de56b98b4a86afcc8a776a9550fd5c387a046be28cd21a3ff
+S -- main.nomi 1714 --
+S import std::io
+S
+S type Meters Int end
+S
+S derive Debug for Meters
+S
+S type Done end
+S
+S derive Debug for Done
+S
+S type Label String end
+S
+S derive Debug for Label
+S
+S struct Point
+S     x: Int
+S     name: String
+S end
+S
+S derive Debug for Point
+S
+S enum Shape
+S     Dot
+S     Circle(Float)
+S     Pair(Int, String)
+S     Rect{w: Int, h: Int}
+S     embeds Meters
+S end
+S
+S derive Debug for Shape
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Debug for Box
+S
+S opaque struct Secret
+S     v: Int
+S end
+S
+S derive Debug for Secret
+S
+S opaque type Token String end
+S
+S derive Debug for Token
+S
+S opaque struct Hidden
+S     v: Int
+S end
+S
+S struct Shown
+S     n: Int
+S end
+S
+S impl Debug for Shown
+S     fn inspect(value: Shown) -> String
+S         "S${value.n}"
+S     end
+S end
+S
+S struct Holder
+S     s: Shown
+S     p: Point
+S     sec: Secret
+S     hid: Hidden
+S end
+S
+S derive Debug for Holder
+S
+S fn main()
+S     io.print(Debug.inspect(Done))
+S     io.print(Debug.inspect(Meters(-92233720368547758070)))
+S     io.print(Debug.inspect(Label("a\"b\n")))
+S     io.print(Debug.inspect(Point{x: 1, name: "a"}))
+S     io.print(Debug.inspect([Shape.Dot, Shape.Circle(1.5), Shape.Pair(1, "x"), Shape.Rect{w: 1, h: 2}]))
+S     s: Shape = Meters(4)
+S     io.print(Debug.inspect(s))
+S     io.print(Debug.inspect(Box{v: Box{v: "s"}}))
+S     io.print(Debug.inspect(Secret{v: 7}))
+S     io.print(Debug.inspect(Token("t")))
+S     io.print(Debug.inspect(Holder{s: Shown{n: 1}, p: Point{x: 2, name: "b"}, sec: Secret{v: 3}, hid: Hidden{v: 4}}))
+S     io.print(Point.inspect(Point{x: 5, name: "c"}))
+S     texts = [Secret{v: 6}] |> Iter.map(Secret.inspect) |> Iter.to_list()
+S     io.print(String.join(texts, ", "))
+S     xs: List<Debug> = [Point{x: 7, name: "d"}, Secret{v: 8}, Token("u")]
+S     io.print(Debug.inspect(xs))
+S     io.print(Point{x: 9, name: "e"} |> Debug.inspect())
+S end
+S
+S
+T Done
+T Meters(-92233720368547758070)
+T Label("a\"b\n")
+T Point{x: 1, name: "a"}
+T [Dot, Circle(1.5), Pair(1, "x"), Rect{w: 1, h: 2}]
+T Meters(4)
+T Box{v: Box{v: "s"}}
+T Secret{v: 7}
+T Token("t")
+T Holder{s: S1, p: Point{x: 2, name: "b"}, sec: Secret{v: 3}, hid: <opaque Hidden>}
+T Point{x: 5, name: "c"}
+T Secret{v: 6}
+T [Point{x: 7, name: "d"}, Secret{v: 8}, Token("u")]
+T Point{x: 9, name: "e"}
+T
+C TestUniversalDebug_AVariantOfASameNamedStructIsItsCall@9b3f43fc
+A run main.nomi
+E 0
+N 0
+H 059f1ebb8b5a4fe300f2d8edd49c060de4f60b514dbff6994b547fa620a3ae56
+S -- main.nomi 401 --
+S import std::io
+S
+S struct Click
+S     x: Int
+S end
+S
+S enum Event
+S     Click Click
+S     Key String
+S end
+S
+S enum Logged
+S     Click Click
+S end
+S
+S derive Debug for Logged
+S
+S fn main()
+S     io.inspect(Event.Click(Click{x: 1}))
+S     io.inspect([Event.Click(Click{x: 2}), Event.Key("k")])
+S     io.inspect(Logged.Click(Click{x: 3}))
+S     xs: List<Debug> = [Event.Click(Click{x: 4}), Logged.Click(Click{x: 5})]
+S     io.inspect(xs)
+S end
+S
+S
+T Click(Click{x: 1})
+T [Click(Click{x: 2}), Key("k")]
+T Click(Click{x: 3})
+T [Click(Click{x: 4}), Click(Click{x: 5})]
+T
+C TestUniversalDebug_InterfaceValuesAndBoundsRenderEveryType@4e2d2572
+A run main.nomi
+E 0
+N 0
+H bf797e8a373e67e4ef49efd471fdf025314eaf120310ec03e9bb80568a9d8a67
+S -- main.nomi 711 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Shown
+S     n: Int
+S end
+S
+S impl Debug for Shown
+S     fn inspect(value: Shown) -> String
+S         "S${value.n}"
+S     end
+S end
+S
+S fn show<T>(x: T) -> String where T: Debug
+S     Debug.inspect(x)
+S end
+S
+S fn main()
+S     struct Local
+S         a: Int
+S     end
+S
+S     xs: List<Debug> = [Point{x: 1}, Shown{n: 2}, (3, "a"), Local{a: 4}, Some(Point{x: 5})]
+S     io.print(Debug.inspect(xs))
+S     io.print(String.join(xs |> Iter.map(Debug.inspect) |> Iter.to_list(), "; "))
+S     d: Debug = Point{x: 6}
+S     io.print(Debug.inspect(d))
+S     io.print(show(d))
+S     io.print(show(Point{x: 7}))
+S     io.print(show(Local{a: 8}))
+S     io.print(show(Shown{n: 9}))
+S     io.print(show((10, Point{x: 11})))
+S end
+S
+S
+T [Point{x: 1}, S2, (3, "a"), Local{a: 4}, Some(Point{x: 5})]
+T Point{x: 1}; S2; (3, "a"); Local{a: 4}; Some(Point{x: 5})
+T Point{x: 6}
+T Point{x: 6}
+T Point{x: 7}
+T Local{a: 8}
+T S9
+T (10, Point{x: 11})
+T
+C TestUniversalDebug_TypeQualifiedInspectRendersEveryType@40223e10
+A run main.nomi
+E 0
+N 0
+H 4d26366025f51ad1e5d4be63fca551d27c03ea49e47cb73af803599b430ea296
+S -- main.nomi 1116 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Shown
+S     n: Int
+S end
+S
+S impl Debug for Shown
+S     fn inspect(value: Shown) -> String
+S         "S${value.n}"
+S     end
+S end
+S
+S fn main()
+S     struct Pair<T>
+S         a: T
+S         b: Shown
+S     end
+S
+S     enum Tree
+S         Leaf
+S         Node(Tree, Int, Tree)
+S     end
+S
+S     opaque struct Hidden
+S         n: Int
+S     end
+S
+S     type Meters Int end
+S
+S     io.print(Point.inspect(Point{x: 1, y: 2}))
+S     io.print(Box.inspect(Box{v: Point{x: 3, y: 4}}))
+S     io.print(Shown.inspect(Shown{n: 5}))
+S     io.print(Pair.inspect(Pair{a: "x", b: Shown{n: 6}}))
+S     io.print(Tree.inspect(Tree.Node(Tree.Leaf, 7, Tree.Leaf)))
+S     io.print(Hidden.inspect(Hidden{n: 8}))
+S     io.print(Meters.inspect(Meters(9)))
+S     f = Point.inspect
+S     io.print(f(Point{x: 10, y: 11}))
+S     g = Tree.inspect
+S     io.print(g(Tree.Leaf))
+S     texts = [Meters(12), Meters(13)] |> Iter.map(Meters.inspect) |> Iter.to_list()
+S     io.print(String.join(texts, ", "))
+S     io.print(String.join([Box{v: 14}] |> Iter.map(Box.inspect) |> Iter.to_list(), ", "))
+S     io.print(Hidden{n: 1}.n == 1)
+S end
+S
+S
+T Point{x: 1, y: 2}
+T Box{v: Point{x: 3, y: 4}}
+T S5
+T Pair{a: "x", b: S6}
+T Node(Leaf, 7, Leaf)
+T <opaque Hidden>
+T Meters(9)
+T Point{x: 10, y: 11}
+T Leaf
+T Meters(12), Meters(13)
+T Box{v: 14}
+T True
+T

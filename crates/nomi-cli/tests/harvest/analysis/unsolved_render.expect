@@ -1,0 +1,61 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestDiagnostics_AnUnsolvedTypeVariableReadsAsUnderscore@275d655f
+A check main.nomi
+E 1
+N 0
+H 327be6e23ac4533d8046b8ca69a58df5b094e745c4d3ca775ac4bc9c50fc5c2a
+S -- main.nomi 94 --
+S fn read<T>() -> Option<T>
+S   None
+S end
+S
+S fn get() -> Int
+S   read()
+S end
+S
+S fn main()
+S   _ = get()
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Int, got Option<_>
+T  --> main.nomi:6:3
+T   |
+T 6 |   read()
+T   |   ^^^^^^
+T   = note: the return type is declared here: main.nomi:5:13
+T
+C TestDiagnostics_AnUnsolvedTypeVariableReadsAsUnderscore@c309d9fc
+A check main.nomi
+E 1
+N 0
+H a5e4398ebe4d6bc869e5e13c3eb278df8c854f8273e503abba919319b836bb60
+S -- main.nomi 115 --
+S struct Contact
+S   name: String
+S end
+S
+S fn read<T>() -> Option<T>
+S   None
+S end
+S
+S fn main()
+S   _ = Contact{name: read()}
+S end
+S
+S
+T --- stderr ---
+T error: field 'name' of Contact: expected String, got Option<_>
+T   --> main.nomi:10:21
+T    |
+T 10 |   _ = Contact{name: read()}
+T    |                     ^^^^^^
+T

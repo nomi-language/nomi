@@ -1,0 +1,3074 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 54
+declared-cases 0
+failing 0
+C TestSubtypeNamedLit_AStdNonEmptyLiteralHoldsSomethingByItsShape@02802ea0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 129 --
+S fn first(xs: NonEmptyList<Int>) -> Int
+S     NonEmptyList.first(xs)
+S end
+S
+S fn f(n: Int) -> Int
+S     first(NonEmptyList[n, n + 1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@143f98a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 833 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = count(Short["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@1b101276
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 827 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Short[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@2886923d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 826 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Pair[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@2feef517
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 828 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Row[1, 2, 3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@3e0ecb77
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 829 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Trio[1, 2, 3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@426b8d75
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 824 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Scores{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@430a7c1a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 839 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Few<String, Int> = Few{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@4ed18ad0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 833 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = NonEmptyVector[1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@5e4ebacf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 847 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Short<PositiveInt> = Short[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@5f56ef96
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 849 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: List<Short<Int>> = [Short[1], [2]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@6e0baa03
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 858 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Option<Short<PositiveInt>> = Some(Short[1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@6f3cb849
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 834 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = NonEmptyList[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@7b422c80
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 825 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Tags["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@801e7c98
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 832 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = NonEmptySet["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@a5d28469
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 828 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Sorted[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@ae9f00dd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 838 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Short<String> = Short[]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@bb9f4fa5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 829 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Few{"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@caeb86fa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 837 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = NonEmptyMap{"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@e0c2cc21
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 837 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: List<Int> = Pair[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@eabd014e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 832 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Scores{"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@f07cab5f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 823 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Tiny[1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_BuildsTheSubtype@fa81de5f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 835 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = size(Few{"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@2343473c
+A check main.nomi
+E 1
+N 0
+H c43d3377d8ff32055d034ab786065bf1d650f43f61447715286735d8ed10c6f9
+S -- main.nomi 828 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn f() -> Pair
+S     Pair[1, "a"]
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T   --> main.nomi:50:13
+T    |
+T 50 |     Pair[1, "a"]
+T    |             ^^^
+T
+C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@23611a05
+A check main.nomi
+E 1
+N 0
+H 01dc02e5bfc34be0be10d82a3d218f6ddbd4282d3f6e7cd7249d0f7232b1628f
+S -- main.nomi 854 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn f() -> Int
+S     xs = NonEmptyList[]
+S     List.length(xs)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'xs' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`xs: T = …`) or a type argument (`f<T>(…)`)
+T   --> main.nomi:50:5
+T    |
+T 50 |     xs = NonEmptyList[]
+T    |     ^^
+T
+C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@bf04f765
+A check main.nomi
+E 1
+N 0
+H c24bee4776c076c78792b41b240fae79d61f4510510bb3cbb8a4200a1290fb53
+S -- main.nomi 840 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn f(n: Int) -> Scores
+S     Scores{"a" => n}
+S end
+S
+S
+T --- stderr ---
+T error: Scores is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:50:19
+T    |
+T 50 |     Scores{"a" => n}
+T    |                   ^
+T    = help: build a Scores from values known only when the program runs with `Scores.option_from(...)`, an `Option<Scores>`, which checks `fn m -> Map.size(m) < 5`
+T    = help: or test a value with the pattern `Scores(name)`: in a `case` arm, as `if Scores(name) = value`, or as `value is Scores(_)`
+T
+C TestSubtypeNamedLit_IsCheckedAsTheLiteralWhereTheSubtypeIsExpected@c1d1b339
+A check main.nomi
+E 1
+N 0
+H 4698bbc28d81c99ce0d2356bccf5ca7195d2316d9369a6151b7caeb87263fd3f
+S -- main.nomi 839 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn f(n: Int) -> Short<Int>
+S     Short[1, n]
+S end
+S
+S
+T --- stderr ---
+T error: Short is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:50:14
+T    |
+T 50 |     Short[1, n]
+T    |              ^
+T    = help: build a Short from values known only when the program runs with `Short.option_from(...)`, an `Option<Short<Int>>`, which checks `fn xs -> List.length(xs) <= 3`
+T    = help: or test a value with the pattern `Short(name)`: in a `case` arm, as `if Short(name) = value`, or as `value is Short(_)`
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@25684485
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S type Ids List<Int> end
+S
+S fn main()
+S     _a = Ids[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@3c8a8386
+A check main.nomi
+E 1
+N 0
+H e009295806e0eef8996ade6dee3a02369e0591db2919a19d55d67e342e9687a4
+S -- main.nomi 830 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Pair{"a" => 1}
+S end
+S
+S
+T --- stderr ---
+T error: Pair is a subtype of List<Int>, which is no map; `Pair{...}` requires a subtype of one
+T   --> main.nomi:50:10
+T    |
+T 50 |     _a = Pair{"a" => 1}
+T    |          ^^^^
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@465b01bb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S type Box<T> List<T> end
+S
+S fn main()
+S     _a = Box[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@6cf9b07c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S fn main()
+S     _a = Checked[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@7bfbac65
+A check main.nomi
+E 1
+N 0
+H 0b6b3550de82a5366459a9edac749bce5517656ee2d1bec7822a0694b93aa9fd
+S -- main.nomi 823 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Port[1]
+S end
+S
+S
+T --- stderr ---
+T error: Port is a subtype of Int, which is no list, vector or set; `Port[...]` requires a subtype of one
+T   --> main.nomi:50:10
+T    |
+T 50 |     _a = Port[1]
+T    |          ^^^^
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@b1989998
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S type Checked<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S fn main()
+S     _a = Checked[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@c367ff13
+A check main.nomi
+E 1
+N 0
+H f2129858872792499c9ce52c10f59ca567669b3123d582c2d54b831facb48a93
+S -- main.nomi 825 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Scores[1]
+S end
+S
+S
+T --- stderr ---
+T error: Scores is a subtype of Map<String, Int>, which is no list, vector or set; `Scores[...]` requires a subtype of one
+T   --> main.nomi:50:10
+T    |
+T 50 |     _a = Scores[1]
+T    |          ^^^^^^
+T
+C TestSubtypeNamedLit_OtherNamesKeepTheirMeaning@dcc4cf01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S type Kvs Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S fn main()
+S     _a = Kvs{"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@053f39e9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 845 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: NonEmptySet<String> = Set["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@0bacda25
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 847 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: List<Short<Int>> = [[1], [2, 3]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@11ec34a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 842 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = size({"a" => 1, "b" => 2})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@2446a3e3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 837 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Trio(Vector[1, 2, 3])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@27753a6f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 836 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Few<String, Int> = {}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@47cd006c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 842 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Trio<Int> = Vector[1, 2, 3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@5bc684b5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 835 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Tiny<String> = ["x"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@61b1428e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 833 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Short<String> = []
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@80cd46c9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 838 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Sorted<Int> = [1, 2, 3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@908f7a57
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 845 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Option<Short<Int>> = Some([1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@a10a992b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 834 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Short<Int> = [1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@a9012194
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 831 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Few({"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@bcaff877
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 836 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Trio<Int> = [1, 2, 3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@be12c24c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 865 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: (Short<Int>, Few<String, Int>) = ([1], {"a" => 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@c4111347
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 829 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = Short([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@c474d157
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 845 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Short<Short<Int>> = [[1], [2]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@cd257f10
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 853 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Map<String, Short<Int>> = {"a" => [1]}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@df80d571
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 844 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a: Few<String, Int> = {"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded@e34431b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 833 --
+S subtype Short<T> List<T>
+S     when fn xs -> List.length(xs) <= 3
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Trio<T> Vector<T>
+S     when fn v -> Vector.length(v) == 3
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) > 0
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 5
+S end
+S
+S subtype Few<K, V> Map<K, V>
+S     when fn m -> Map.size(m) <= 2
+S end
+S
+S subtype Tiny<T> Short<T>
+S     when fn xs -> List.length(xs) <= 1
+S end
+S
+S subtype Sorted<T> List<T> where T: Comparable
+S     when fn xs -> Iter.sort(xs) == xs
+S end
+S
+S subtype Port Int
+S     when fn n -> n > 0
+S end
+S
+S fn count<T>(xs: Short<T>) -> Int
+S     List.length(xs)
+S end
+S
+S fn size(m: Few<String, Int>) -> Int
+S     Map.size(m)
+S end
+S
+S fn main()
+S     _a = count(["a", "b"])
+S end
+S
+S
+T ok main.nomi
+T

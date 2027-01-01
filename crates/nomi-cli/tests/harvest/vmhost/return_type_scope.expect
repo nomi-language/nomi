@@ -1,0 +1,57 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestReturnTypeScope_BoundArmsRun@50479ebe
+A run main.nomi
+E 0
+N 0
+H 2b356ea630151d5851653a8be9d60ac0581c1eda17deca90ee26afce2c7ea4da
+S -- main.nomi 573 --
+S import std::io
+S
+S fn f() -> Result<Int, String>
+S     Ok(1)
+S end
+S
+S fn g(s: String) -> Result<Unit, String>
+S     r = case s
+S         "a" -> f()
+S         _ -> Err("bad")
+S     end
+S     io.print(Debug.inspect(r))
+S     Ok(Unit)
+S end
+S
+S fn k(s: String) -> Result<Int, Int>
+S     r = if s == "a" then f() else Ok(2)
+S     io.print(Debug.inspect(r))
+S     Ok(1)
+S end
+S
+S fn c() -> Result<Unit, String>
+S     e = Err<Int, String>("late")
+S     r: Result<Int, String> = e
+S     io.print(Debug.inspect(r))
+S     Ok(Unit)
+S end
+S
+S fn main()
+S     _a = g("a")
+S     _b = g("b")
+S     _c = k("a")
+S     _d = k("b")
+S     _e = c()
+S end
+S
+S
+T Ok(1)
+T Err("bad")
+T Ok(1)
+T Ok(2)
+T Err("late")
+T

@@ -1,0 +1,6377 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 77
+declared-cases 0
+failing 0
+C TestWrittenImplRoute_AWrittenEquatableIsAKeyOnlyWithAHashable@41b1c51f
+A check main.nomi
+E 1
+N 0
+H 0c4bb81a8b5c1f686f8959c3d96c03975cb8eaa1525e78945b83da8fc3f17458
+S -- main.nomi 1234 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Op{run: fn x -> x}}
+S     _ = Map.get({m => 1}, m)
+S     _ = Set[m, m]
+S     _ = m == m
+S end
+S
+S
+T --- stderr ---
+T error: `Measure<Op>` cannot be a Map key: it has its own `Equatable` and no `Hashable`, so equal keys could not be found by hash
+T   --> main.nomi:72:17
+T    |
+T 72 |     _ = Map.get({m => 1}, m)
+T    |                 ^
+T    = help: write `impl Hashable for Measure<P>` whose `hash` reads only what `equal?` compares
+T
+T error: `Measure<Op>` cannot be a Set element: it has its own `Equatable` and no `Hashable`, so equal elements could not be found by hash
+T   --> main.nomi:73:9
+T    |
+T 73 |     _ = Set[m, m]
+T    |         ^^^
+T    = help: write `impl Hashable for Measure<P>` whose `hash` reads only what `equal?` compares
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@001a6d1c
+A check main.nomi
+E 1
+N 0
+H b159161359023d760793bd41128bfa4076dbe187ad85d62b4a4db2572f3a79c8
+S -- main.nomi 1201 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Equatable.equal?(([m], 1), ([m], 1))
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by the call `Equatable.equal?`)
+T   --> main.nomi:68:25
+T    |
+T 68 |     _ = Equatable.equal?(([m], 1), ([m], 1))
+T    |                         ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@01ea910a
+A check main.nomi
+E 1
+N 0
+H 2c4a2fcccfe8560cf5f3733931f47a2ff2c9351260c4acffdca31a44453fe285
+S -- main.nomi 1181 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = {x: m} == {x: m}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:16
+T    |
+T 68 |     _ = {x: m} == {x: m}
+T    |                ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@0619b701
+A check main.nomi
+E 1
+N 0
+H cdc27d5972eb7c4a73a15c1dfc7dbd2a69cfbe2d72c8bb2304e5d0fccdcabba7
+S -- main.nomi 1179 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = [[m]] != [[m]]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:15
+T    |
+T 68 |     _ = [[m]] != [[m]]
+T    |               ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@09f9b687
+A check main.nomi
+E 1
+N 0
+H 6b56fda7739dc15e314c36c46c8902099037867662206063e99eb14a2c7c5b94
+S -- main.nomi 1170 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = m < m
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via ordering operator `<`)
+T   --> main.nomi:68:11
+T    |
+T 68 |     _ = m < m
+T    |           ^
+T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@125965fd
+A check main.nomi
+E 1
+N 0
+H 1f5337a55761aca56c0e36b27b2e1aa14b00cdaead4208dae396af8a1426f532
+S -- main.nomi 1189 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Comparable.compare(m, m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by the call `Comparable.compare`)
+T   --> main.nomi:68:27
+T    |
+T 68 |     _ = Comparable.compare(m, m)
+T    |                           ^
+T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@12b68187
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1189 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Comparable.compare(m, m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1507b04d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = shown([m])
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1a2a8ab6
+A check main.nomi
+E 1
+N 0
+H 6c418a3410a3c2911b245af1ea16d0ce96c0dfa434383953dcbc4ba3a8637419
+S -- main.nomi 1177 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Set[Some(m)]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = Set[Some(m)]
+T    |         ^^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1b783c69
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1181 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = (m, 1) == (m, 1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@1f32a26b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = same?(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@21d1df5a
+A check main.nomi
+E 1
+N 0
+H dae2cd744683d59b02c5c12a0fa3cc912bd1e91889e77093ba06f33d9aa3181f
+S -- main.nomi 1176 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = "${(m, 1)}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required to interpolate it)
+T   --> main.nomi:68:12
+T    |
+T 68 |     _ = "${(m, 1)}"
+T    |            ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@24b4eaed
+A check main.nomi
+E 1
+N 0
+H d9c7005495198efeda6a912a38be2132eceeba0a2c5dfb44380ce4866847f06c
+S -- main.nomi 1176 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = dbg Some(m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via call site)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = dbg Some(m)
+T    |         ^^^
+T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@24d5699a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = ([m], 1) == ([m], 1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@29c9a6da
+A check main.nomi
+E 1
+N 0
+H 83c2603686102ae4f7e69ab58a3675023ab5dab978e4012935c5ff89c60d92c3
+S -- main.nomi 1176 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = m in Set[m]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:14
+T    |
+T 68 |     _ = m in Set[m]
+T    |              ^^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@2f9720b0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1181 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = {x: m} == {x: m}
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3115d158
+A check main.nomi
+E 1
+N 0
+H e20b8036c698972a622c78169ed2391dd0a4e046e8c3496991bcaa66ee2c1646
+S -- main.nomi 1172 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = dbg [m]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via call site)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = dbg [m]
+T    |         ^^^
+T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3269fa88
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Map.get({m => 1}, m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3adf414e
+A check main.nomi
+E 1
+N 0
+H 2e4d656a8a6cf37a5329a3ee81fca3a89adabb7896d27d5cec10426cc48aee51
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Set[m]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = Set[m]
+T    |         ^^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3b016927
+A check main.nomi
+E 1
+N 0
+H fb7b05da21063b5e77c53024cad2e11b4c66cbc5e95732061e6005573d29e771
+S -- main.nomi 1181 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = (m, 1) == (m, 1)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:16
+T    |
+T 68 |     _ = (m, 1) == (m, 1)
+T    |                ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@3e4e4544
+A check main.nomi
+E 1
+N 0
+H 545f3e02e73d0f760a77f2357d71516a110c827f9109f1e6ad4a4d69c94f996f
+S -- main.nomi 1185 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Some(m) in [Some(m)]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via membership test `in`)
+T   --> main.nomi:68:20
+T    |
+T 68 |     _ = Some(m) in [Some(m)]
+T    |                    ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4905436b
+A check main.nomi
+E 1
+N 0
+H d152e972610979c70048a122c54084b0b182f21ae7e5c67b0dacf56912d75a9d
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = "${[m]}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required to interpolate it)
+T   --> main.nomi:68:12
+T    |
+T 68 |     _ = "${[m]}"
+T    |            ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4980bdc3
+A check main.nomi
+E 1
+N 0
+H 56aa04e4b8e8d0bb3624d76d1651b9c0a3bd80779e7ecb0c4ccf6e77c9d91ccf
+S -- main.nomi 1183 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Some(m) == Some(m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:17
+T    |
+T 68 |     _ = Some(m) == Some(m)
+T    |                 ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4ef07529
+A check main.nomi
+E 1
+N 0
+H a88e507baa9ec3d32909feb2ff3d7bc1f17decae9840e825446911cb809d3f44
+S -- main.nomi 1185 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Map.get({m => 1}, m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:17
+T    |
+T 68 |     _ = Map.get({m => 1}, m)
+T    |                 ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4f6966db
+A check main.nomi
+E 1
+N 0
+H afd63455f1fa022b6dde26151b58e11fa0d35776d18d1d0521d71a728c22e983
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = [m] == [m]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:13
+T    |
+T 68 |     _ = [m] == [m]
+T    |             ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4fa87050
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1181 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Hashable.hash(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@4fde5927
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = same?([m])
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@55b4e1a0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1183 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Hashable.hash([m])
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@63c07f31
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1201 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Equatable.equal?(([m], 1), ([m], 1))
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@63f95ead
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = "${[m]}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@6d5654a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = m in [m]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@6f6ad469
+A check main.nomi
+E 1
+N 0
+H 46072cddb8d14ceceb2766e82adc4b34602035b0b25b16cb6defdd5687f77bb6
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = m in [m]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via membership test `in`)
+T   --> main.nomi:68:14
+T    |
+T 68 |     _ = m in [m]
+T    |              ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@70a5a426
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Set[m]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@754bd89d
+A check main.nomi
+E 1
+N 0
+H 82c17a01c17483558e33222c0f7290d5aaf8f6a28156bd83b65db8d6d82179c3
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = m |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via call site)
+T   --> main.nomi:68:14
+T    |
+T 68 |     _ = m |> dbg
+T    |              ^^^
+T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@7e16cfe7
+A check main.nomi
+E 1
+N 0
+H 37d65c9e9f4068228f24268006ca351466d7ea24b01869359ec57d1356c6cefe
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = shown(m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by parameter `x` of `shown`)
+T   --> main.nomi:68:15
+T    |
+T 68 |     _ = shown(m)
+T    |               ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@803c1c4a
+A check main.nomi
+E 1
+N 0
+H 3b462bbae9c557c22e7281a7be9ee378aa5f3de7ef8a886c63553af9615b85b4
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = shown([m])
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by parameter `x` of `shown`)
+T   --> main.nomi:68:15
+T    |
+T 68 |     _ = shown([m])
+T    |               ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@831cf3e9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1176 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = dbg Some(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@887c085b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1177 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = dbg {m => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8923b160
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = equals?(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8932f56c
+A check main.nomi
+E 1
+N 0
+H c11635e1bbdbda0907c2853d71459c4d5608d53f52893bc2bed5a5c7c40c9f35
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = equals?(m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by parameter `x` of `equals?`)
+T   --> main.nomi:68:17
+T    |
+T 68 |     _ = equals?(m)
+T    |                 ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8a29edfd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1178 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = {(m, 1) => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@8cb768b6
+A check main.nomi
+E 1
+N 0
+H 4e24a89a44eb5501afcdc48b9d45f7149714d065ba67ffbd3c08c54c275533b3
+S -- main.nomi 1170 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = dbg m
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via call site)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = dbg m
+T    |         ^^^
+T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@961fbae4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1176 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = "${(m, 1)}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@99707f83
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1180 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = same?(([m], 1))
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@99a77ff2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1170 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = dbg m
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@99e1b0c8
+A check main.nomi
+E 1
+N 0
+H 6ee9d6583c7b2cf58ffcd5dde473356a24e5e404a69f5af778086ccbad97abaf
+S -- main.nomi 1181 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Hashable.hash(m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by the call `Hashable.hash`)
+T   --> main.nomi:68:22
+T    |
+T 68 |     _ = Hashable.hash(m)
+T    |                      ^
+T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@9f54dc8a
+A check main.nomi
+E 1
+N 0
+H f04729d8a86bb50ea9bf24847a7100ee88539fd3146d3fbd946951389b69d8f0
+S -- main.nomi 1177 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = dbg {m => 1}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via call site)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = dbg {m => 1}
+T    |         ^^^
+T    = help: `Measure<P>`'s `Debug` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T    = note: also required here by a `where` bound: main.nomi:68:13
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@9f8ae5f2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = m >= m
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a016a104
+A check main.nomi
+E 1
+N 0
+H cfb00bb5c59b9a10ef9a17bd13fd1be246308eb89c077c639d300dd32e29f270
+S -- main.nomi 1180 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = same?(([m], 1))
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = same?(([m], 1))
+T    |         ^^^^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a28b2049
+A check main.nomi
+E 1
+N 0
+H 711514b8ca984b50611cd7b9749bbf5a5ab7dce522187b6cf420ae660d9a2d38
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = {[m] => 1}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = {[m] => 1}
+T    |         ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a58e4db3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1179 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = [[m]] != [[m]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a593b1da
+A check main.nomi
+E 1
+N 0
+H 1c6d7563a384643112e09d78b5f6503875a86e049de6efc89880dc69d036db3a
+S -- main.nomi 1174 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = [m] < [m]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via ordering operator `<`)
+T   --> main.nomi:68:13
+T    |
+T 68 |     _ = [m] < [m]
+T    |             ^
+T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a5a2233e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1174 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = [m] < [m]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a5eac6c8
+A check main.nomi
+E 1
+N 0
+H bfc07ead194e28536ee9ade57009e10e304ad74486ab10729817eb905fd28b5c
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = same?(m)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = same?(m)
+T    |         ^^^^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@a992904b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = {m => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@b4285817
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1172 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = dbg [m]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@b7ede449
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = [m] == [m]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@bc42ddac
+A check main.nomi
+E 1
+N 0
+H 941601adcf92e0fa666dbced108c0f86b2b98178cc38ca163f7240eb1caf5f28
+S -- main.nomi 1178 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = {(m, 1) => 1}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = {(m, 1) => 1}
+T    |         ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@beea7b4e
+A check main.nomi
+E 1
+N 0
+H b23b5216f1942ccd11c3956d7b5fbb96e81e0ad9ea3da4f6211e9a18588ea55a
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = m != m
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:11
+T    |
+T 68 |     _ = m != m
+T    |           ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c1603a7c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1176 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = m in Set[m]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c2d1b3e3
+A check main.nomi
+E 1
+N 0
+H 02dac22f875052b52a79eb5e02473dec33c5375fc329e1c904c443cde71f2b62
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = {m => 1}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = {m => 1}
+T    |         ^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c2f8c902
+A check main.nomi
+E 1
+N 0
+H c3644bb3d4edb961596dc541b4908180e7ac6e99607e948866591602d7452822
+S -- main.nomi 1183 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = Hashable.hash([m])
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by the call `Hashable.hash`)
+T   --> main.nomi:68:22
+T    |
+T 68 |     _ = Hashable.hash([m])
+T    |                      ^
+T    = help: `Measure<P>`'s `Hashable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@c3af47f3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = "${m}"
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d071280c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = m |> dbg
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d1020754
+A check main.nomi
+E 1
+N 0
+H f92f7cfbb8d721a32d65d5779bdbb5381ef047f2e91bd4a1cdb232c65253a122
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = "${m}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required to interpolate it)
+T   --> main.nomi:68:12
+T    |
+T 68 |     _ = "${m}"
+T    |            ^
+T    = help: `Measure<P>`'s `Display` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d14ce90e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1170 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = m < m
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@d314a443
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1177 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Set[Some(m)]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@da6d4b56
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1185 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Some(m) in [Some(m)]
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e24aa6d0
+A check main.nomi
+E 1
+N 0
+H c09a351c603fe8d6f1a753e991f9811bd90ead791daf04fd0093b039c370c5ce
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = same?([m])
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:9
+T    |
+T 68 |     _ = same?([m])
+T    |         ^^^^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@e6c2ba4e
+A check main.nomi
+E 1
+N 0
+H 7a456f4e5f0e0d0c95d73c9634ad669ed85ae6c5f088e2ef68874e11d3306ded
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = m >= m
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required via ordering operator `>=`)
+T   --> main.nomi:68:11
+T    |
+T 68 |     _ = m >= m
+T    |           ^^
+T    = help: `Measure<P>`'s `Comparable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@eee6f3f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = m != m
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@efc6e9b1
+A check main.nomi
+E 1
+N 0
+H ca4e486a694bb6b3c71b2c8b32dd21d9b8a96a09af899379a6fff84f6b4516b3
+S -- main.nomi 1185 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = ([m], 1) == ([m], 1)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:18
+T    |
+T 68 |     _ = ([m], 1) == ([m], 1)
+T    |                  ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@f05b1fa9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1175 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = {[m] => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@f6c615e2
+A check main.nomi
+E 1
+N 0
+H 8d1cd86e3a817c94029f9d065bcced953884110413e34081d3bb2958b1005429
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Bare{n: 0}}
+S     _ = m == m
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Unit2` for `Bare` (required by a `where` bound)
+T   --> main.nomi:68:11
+T    |
+T 68 |     _ = m == m
+T    |           ^^
+T    = help: `Measure<P>`'s `Equatable` impl requires `P: Unit2`
+T    = help: write an `impl Unit2 for Bare` block
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@f6f90bf1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1183 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = Some(m) == Some(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@fed13ae7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1171 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = m == m
+S end
+S
+S
+T ok main.nomi
+T
+C TestWrittenImplRoute_EveryRouteAsksTheWhereClause@ffa6626e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1173 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Feet
+S     n: Int
+S end
+S
+S impl Unit2 for Feet
+S     fn symbol(_unit: Feet) -> String
+S         "ft"
+S     end
+S end
+S
+S struct Bare
+S     n: Int
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S impl Comparable for Measure<P> where P: Unit2
+S     fn compare(a: Measure<P>, b: Measure<P>) -> Ordering
+S         Comparable.compare(a.amount, b.amount)
+S     end
+S end
+S
+S impl Display for Measure<P> where P: Unit2
+S     fn to_string(m: Measure<P>) -> String
+S         "${m.amount} ${Unit2.symbol(m.unit)}"
+S     end
+S end
+S
+S impl Debug for Measure<P> where P: Unit2
+S     fn inspect(m: Measure<P>) -> String
+S         "Measure(${m.amount})"
+S     end
+S end
+S
+S fn same?<T>(x: T) -> Bool where T: Equatable
+S     x == x
+S end
+S
+S fn shown(x: Display) -> String
+S     Display.to_string(x)
+S end
+S
+S fn equals?(x: Equatable) -> Bool
+S     x == x
+S end
+S
+S fn main()
+S     m = Measure{amount: 1, unit: Feet{n: 0}}
+S     _ = shown(m)
+S end
+S
+S
+T ok main.nomi
+T

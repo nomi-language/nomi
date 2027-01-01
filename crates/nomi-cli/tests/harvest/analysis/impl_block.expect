@@ -1,0 +1,2174 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 55
+declared-cases 0
+failing 0
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@06681b1d
+A check main.nomi
+E 1
+N 0
+H 5fa4cc20166fa855cb8dd60f81f6d61bd16222e873feadc35e78a2b8051fc780
+S -- main.nomi 647 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     p.initial
+S end
+S
+T --- stderr ---
+T error: struct 'Person' has no field 'initial'
+T   --> main.nomi:44:7
+T    |
+T 44 |     p.initial
+T    |       ^^^^^^^
+T    = help: `initial` is a function of `Person`, not a field; call it as `Person.initial(p)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@1b1b6729
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 652 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     Person.name(p)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@29a7edd4
+A check main.nomi
+E 1
+N 0
+H f3b8a66f2ca2668ad31c7392407ded1dcfd249450710a0c08edff3e023bd951f
+S -- main.nomi 657 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     f = p.name
+S     f(p)
+S end
+S
+T --- stderr ---
+T error: struct 'Person' has no field 'name'
+T   --> main.nomi:44:11
+T    |
+T 44 |     f = p.name
+T    |           ^^^^
+T    = help: `name` is a function of `Person`, not a field; call it as `Person.name(p)` or `HasName.name(p)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@2ca13565
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 685 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(h: HasName) -> String
+S     f: (HasName) -> String = HasName.name
+S     f(h)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@3961493d
+A check main.nomi
+E 1
+N 0
+H 2d5682cb926c36f6daf593e45c1ccb6fe8b2a162391f7e1870ff4cc8eb9952c9
+S -- main.nomi 675 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(h: HasName) -> String
+S     f = fn v: HasName -> v.name
+S     f(h)
+S end
+S
+T --- stderr ---
+T error: interface 'HasName' has no field 'name'
+T   --> main.nomi:44:28
+T    |
+T 44 |     f = fn v: HasName -> v.name
+T    |                            ^^^^
+T    = help: `HasName` declares `fn name`; call it as `HasName.name(v)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@3a765a6c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 659 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(o: Holder) -> String
+S     HasName.name(o.inner)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@3b25e03e
+A check main.nomi
+E 1
+N 0
+H 43f1e621e64f2ac277625e027bce6c62d07827cc06f57c3554d305859a49d15e
+S -- main.nomi 645 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(h: HasName) -> String
+S     h.name
+S end
+S
+T --- stderr ---
+T error: interface 'HasName' has no field 'name'
+T   --> main.nomi:44:7
+T    |
+T 44 |     h.name
+T    |       ^^^^
+T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@4a56056d
+A check main.nomi
+E 1
+N 0
+H 9df4bd989067a74fe5931d4ba31b9dd63c2c2078ae3b912a1442607074d1ac14
+S -- main.nomi 648 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(h: HasName) -> String
+S     h.name(h)
+S end
+S
+T --- stderr ---
+T error: interface 'HasName' has no field 'name'
+T   --> main.nomi:44:7
+T    |
+T 44 |     h.name(h)
+T    |       ^^^^
+T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@4adfab7b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 662 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     f = Person.name
+S     f(p)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@51347110
+A check main.nomi
+E 1
+N 0
+H a54a3d88d93c6cf53b655777aaec3ee9b83d1b23186deb3fa693944457f2ef24
+S -- main.nomi 643 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(r: Robot) -> String
+S     r.name
+S end
+S
+T --- stderr ---
+T error: struct 'Robot' has no field 'name'
+T   --> main.nomi:44:7
+T    |
+T 44 |     r.name
+T    |       ^^^^
+T    = help: `name` is a function of `Robot`, not a field; call it as `HasName.name(r)` or `Labeled.name(r)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@66c38b5c
+A check main.nomi
+E 1
+N 0
+H 380179a1299eb5a6ca878df6a556f03fe649300c158595b3b86a05a902e1f8ba
+S -- main.nomi 671 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read<T>(x: T) -> String where T: HasName and Labeled
+S     x.name
+S end
+S
+T --- stderr ---
+T error: type parameter `T` has no field 'name'
+T   --> main.nomi:44:7
+T    |
+T 44 |     x.name
+T    |       ^^^^
+T    = help: bounds `HasName` and `Labeled` each declare `fn name`; call it as `HasName.name(x)` or `Labeled.name(x)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@7b9087b0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 652 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(r: Robot) -> String
+S     Labeled.name(r)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@810dbc31
+A check main.nomi
+E 0
+N 0
+H ae9e2f7021894114778c3d2446f8057c20f8bd528173ef5e2d85d092582dbf3c
+S -- main.nomi 662 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read<T>(x: T) -> String where T: HasName
+S     T.name(x)
+S end
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: HasName`
+T   --> main.nomi:43:9
+T    |
+T 43 | fn read<T>(x: T) -> String where T: HasName
+T    |         ^
+T    = help: a parameter of type HasName takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@873078cd
+A check main.nomi
+E 1
+N 0
+H ca9c396a9bcc6a3c0ebccc9eafb1f0f13b170282012ba6832b39009ae0456731
+S -- main.nomi 663 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     h: HasName = p
+S     h.name
+S end
+S
+T --- stderr ---
+T error: interface 'HasName' has no field 'name'
+T   --> main.nomi:45:7
+T    |
+T 45 |     h.name
+T    |       ^^^^
+T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@af241fe4
+A check main.nomi
+E 1
+N 0
+H 70a884b48828022d53a8fccada27182aa45bf476587395705021cb696a4a450b
+S -- main.nomi 659 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read<T>(x: T) -> String where T: HasName
+S     x.name
+S end
+S
+T --- stderr ---
+T error: type parameter `T` has no field 'name'
+T   --> main.nomi:44:7
+T    |
+T 44 |     x.name
+T    |       ^^^^
+T    = help: `HasName` declares `fn name`; call it as `T.name(x)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@b1659537
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 680 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read<T>(x: T) -> String where T: HasName and Labeled
+S     HasName.name(x)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@ba7f6cac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 654 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(h: HasName) -> String
+S     HasName.name(h)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@c1f5425d
+A check main.nomi
+E 1
+N 0
+H 503864814156bd56ae242aa50b9f3eeec7d09c9838c8c6a8172924fc5589d9ae
+S -- main.nomi 658 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(h: HasName) -> String
+S     f = h.name
+S     f(h)
+S end
+S
+T --- stderr ---
+T error: interface 'HasName' has no field 'name'
+T   --> main.nomi:44:11
+T    |
+T 44 |     f = h.name
+T    |           ^^^^
+T    = help: `HasName` declares `fn name`; call it as `HasName.name(h)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@d5a1baff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 672 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     h: HasName = p
+S     HasName.name(h)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@d8134327
+A check main.nomi
+E 1
+N 0
+H 9172ed239b692e5b9e82ff8308d83ddfcc41809a8f3473b86605565aaeb3441b
+S -- main.nomi 650 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(o: Holder) -> String
+S     o.inner.name
+S end
+S
+T --- stderr ---
+T error: interface 'HasName' has no field 'name'
+T   --> main.nomi:44:13
+T    |
+T 44 |     o.inner.name
+T    |             ^^^^
+T    = help: `HasName` declares `fn name`; call it as `HasName.name(o.inner)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@e4bca981
+A check main.nomi
+E 1
+N 0
+H 71df39dee5f7439ea160bf872a2ef19a9d6f9af5ef18f1df29ac6e3cbd0dafec
+S -- main.nomi 644 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     p.name
+S end
+S
+T --- stderr ---
+T error: struct 'Person' has no field 'name'
+T   --> main.nomi:44:7
+T    |
+T 44 |     p.name
+T    |       ^^^^
+T    = help: `name` is a function of `Person`, not a field; call it as `Person.name(p)` or `HasName.name(p)`
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@ee770cf0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 655 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(p: Person) -> String
+S     Person.initial(p)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_AFunctionIsNotAFieldOfAValue@fb005df1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 684 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub interface Labeled
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     first: String
+S
+S     fn initial(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.first
+S     end
+S end
+S
+S pub struct Robot
+S     serial: String
+S end
+S
+S impl HasName for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S impl Labeled for Robot
+S     fn name(robot: Robot) -> String
+S         robot.serial
+S     end
+S end
+S
+S pub struct Holder
+S     inner: HasName
+S end
+S
+S fn read(h: HasName) -> String
+S     f = fn v: HasName -> HasName.name(v)
+S     f(h)
+S end
+S
+T ok main.nomi
+T
+C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@533475d7
+A check main.nomi
+E 0
+N 0
+H 378442ef5f3cde1752ee42d05c1b697e39b1de0fe7220aecbbb8142b45eccaf2
+S -- main.nomi 258 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     name: String
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.name
+S     end
+S end
+S
+S fn read<T>(x: T) -> String where T: HasName
+S     T.name(x)
+S end
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: HasName`
+T   --> main.nomi:15:9
+T    |
+T 15 | fn read<T>(x: T) -> String where T: HasName
+T    |         ^
+T    = help: a parameter of type HasName takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@8822356a
+A check main.nomi
+E 1
+N 0
+H c64e36a628d58a5282e184e923d4326e5ce6e4d3b584eaac406548b46c9709a0
+S -- main.nomi 242 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     name: String
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.name
+S     end
+S end
+S
+S fn read(n: HasName) -> String
+S     n.label
+S end
+S
+T --- stderr ---
+T error: interface 'HasName' has no field 'label'
+T   --> main.nomi:16:7
+T    |
+T 16 |     n.label
+T    |       ^^^^^
+T    = help: an interface declares functions only; declare `fn label(value: self) -> ...` in 'HasName' and call `HasName.label(value)`
+T
+C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@a9a9dfbc
+A check main.nomi
+E 1
+N 0
+H ddddb840b62f688430a79b2f506c27dbcc6ab217bd51fdfb13d5530d9dc9b91e
+S -- main.nomi 255 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     name: String
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.name
+S     end
+S end
+S
+S fn read<T>(x: T) -> String where T: HasName
+S     x.name
+S end
+S
+T --- stderr ---
+T error: type parameter `T` has no field 'name'
+T   --> main.nomi:16:7
+T    |
+T 16 |     x.name
+T    |       ^^^^
+T    = help: `HasName` declares `fn name`; call it as `T.name(x)`
+T
+C TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields@df6d02c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 250 --
+S pub interface HasName
+S     fn name(value: self) -> String
+S end
+S
+S pub struct Person
+S     name: String
+S end
+S
+S impl HasName for Person
+S     fn name(person: Person) -> String
+S         person.name
+S     end
+S end
+S
+S fn read(n: HasName) -> String
+S     HasName.name(n)
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_BareOperatorInterfaceCallSelectsMatchingImplArgs@8f2a3a6f
+A check main.nomi
+E 1
+N 0
+H 17e9a905ca6f0dd79f1e307499b6789ee65f84babd77e86d0d46aa3ec394f5f8
+S -- main.nomi 395 --
+S pub interface Divide<Rhs, Out>
+S   fn divide(lhs: self, rhs: Rhs) -> Out
+S end
+S
+S pub opaque type NonZeroCount Int end
+S
+S impl Divide<Int, Int> for Int
+S   fn divide(lhs: Int, rhs: Int) -> Int
+S     _ = rhs
+S     lhs
+S   end
+S end
+S
+S impl Divide<NonZeroCount, Int> for Int
+S   fn divide(lhs: Int, rhs: NonZeroCount) -> Int
+S     divide(lhs, rhs)
+S   end
+S end
+S
+S fn use_non_zero(nz: NonZeroCount) -> Int
+S   divide(10, nz)
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Divide' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDivide`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Divide<Rhs, Out>
+T   |               ^^^^^^
+T
+C TestImplBlock_BareSameOwnerAmbiguousInterfaceMethodRejected@61a73a00
+A check main.nomi
+E 1
+N 0
+H 9d41e0fa619860a18b3d97797130086f3da100a24a1feef889ae7ed2f9a75151
+S -- main.nomi 348 --
+S pub interface A
+S   fn label(value: self) -> String
+S end
+S
+S pub interface B
+S   fn label(value: self) -> String
+S end
+S
+S pub struct Item
+S   name: String
+S end
+S
+S fn show(value: Item) -> String
+S   label(value)
+S end
+S
+S impl A for Item
+S   fn label(value: Item) -> String
+S     value.name
+S   end
+S end
+S
+S impl B for Item
+S   fn label(value: Item) -> String
+S     value.name
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: bare-name dispatch is not supported: "label" is an interface function (of A); qualify the call as A.label(...) or Type.label(...)
+T   --> main.nomi:14:3
+T    |
+T 14 |   label(value)
+T    |   ^^^^^
+T
+C TestImplBlock_BareSameOwnerCallResolves@db59b290
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S pub struct Box
+S   item: Int
+S end
+S
+S fn get(b: Box) -> Int
+S   b.item
+S end
+S
+S fn twice(b: Box) -> Int
+S   get(b) + get(b)
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_BodylessConformance@f81cd89b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 202 --
+S pub interface Marker end
+S
+S pub interface Greets
+S     fn greet(_value: self) -> String
+S         "hi"
+S     end
+S end
+S
+S pub struct Robot
+S     model: String
+S end
+S
+S impl Marker for Robot end
+S
+S impl Greets for Robot end
+S
+T ok main.nomi
+T
+C TestImplBlock_ConcreteReceiverTypeResolves_Generic@a6d306e3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S pub struct Box<T>
+S   value: T
+S end
+S
+S pub fn unwrap<T>(b: Box<T>) -> T
+S     b.value
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_ConcreteReceiverType_GenericResolves@4e4a4387
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 114 --
+S pub struct Box<T>
+S   item: T
+S end
+S
+S pub fn echo<T>(b: Box<T>) -> Box<T>
+S   copy: Box<T> = Box{item: b.item}
+S   copy
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_DuplicateInterfaceMethodBlocksCanUseDifferentBodies@87a3b8b1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 327 --
+S pub interface Speaker
+S   fn label(value: self) -> String
+S end
+S
+S pub interface Performer
+S   fn label(value: self) -> String
+S end
+S
+S pub struct Guest
+S   name: String
+S end
+S
+S impl Speaker for Guest
+S
+S   fn label(g: Guest) -> String
+S     g.name
+S   end
+S end
+S
+S impl Performer for Guest
+S
+S   fn label(g: Guest) -> String
+S     "guest ${g.name}"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplBlock_DuplicateInterfaceMethodNamesAreScopedByBlock@9156ce4a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 316 --
+S pub interface Speaker
+S   fn label(value: self) -> String
+S end
+S
+S pub interface Performer
+S   fn label(value: self) -> String
+S end
+S
+S pub struct Guest
+S   name: String
+S end
+S
+S impl Speaker for Guest
+S
+S   fn label(g: Guest) -> String
+S     g.name
+S   end
+S end
+S
+S impl Performer for Guest
+S
+S   fn label(g: Guest) -> String
+S     g.name
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplBlock_ImplBlockAcceptsPlainFunction@c7d2b8b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 184 --
+S pub interface Greeting
+S   fn greet(value: self) -> String
+S end
+S
+S pub struct Guest
+S   name: String
+S end
+S
+S impl Greeting for Guest
+S
+S   fn greet(g: Guest) -> String
+S     "hi ${g.name}"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestImplBlock_ImplementsBlockMissingRequiredMethod@a60f1e4e
+A check main.nomi
+E 1
+N 0
+H 7afbf4e84f8a5f3ba2a46cba8522ded015ad7530feb9927c0e930f3217106a97
+S -- main.nomi 127 --
+S pub interface Greeting
+S   fn greet(value: self) -> String
+S end
+S
+S pub struct Guest
+S   name: String
+S end
+S
+S impl Greeting for Guest end
+S
+S
+T --- stderr ---
+T error: impl 'Greeting' for 'Guest': missing function 'greet' required by interface 'Greeting'
+T  --> main.nomi:9:1
+T   |
+T 9 | impl Greeting for Guest end
+T   | ^^^^^^^^^^^^^^^^^^^^^^^
+T   = note: 'greet' is declared here: main.nomi:2:6
+T
+C TestImplBlock_InterfaceImpl_RegistersImpls@279f02b0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 224 --
+S pub interface Formatted
+S     fn format(value: self, style: String) -> String
+S end
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl Formatted for User
+S     fn format(user: User, _style: String) -> String
+S         user.name
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_ModuleFunctionCall_CrossModule@f3a2badd
+A check main.nomi
+E 1
+N 0
+H 401e07c336381d0e9e8c14ebde994b5b89d9b894992dab74a7388d2f4e6acb36
+S -- main.nomi 65 --
+S import geo.{self, Point}
+S
+S fn make() -> Point
+S     geo.origin()
+S end
+S
+T --- stderr ---
+T error: no module `geo`: no file geo.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import geo.{self, Point}
+T   |        ^^^
+T
+T error: unknown type "Point"
+T  --> main.nomi:3:14
+T   |
+T 3 | fn make() -> Point
+T   |              ^^^^^
+T
+C TestImplBlock_ModuleFunctionCall_CrossModuleResolvesType@597eacba
+A check main.nomi
+E 1
+N 0
+H b855f8f30bd313092a62f03de72b9d1185aa20cdb8fdfbe16a2d18f5b4c6da86
+S -- main.nomi 48 --
+S import geo
+S
+S fn bad() -> Int
+S     geo.origin()
+S end
+S
+T --- stderr ---
+T error: no module `geo`: no file geo.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import geo
+T   |        ^^^
+T
+C TestImplBlock_ModuleFunctionIndexed@cfe53c28
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 129 --
+S pub struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S pub fn origin() -> Point
+S     Point{x: 0, y: 0}
+S end
+S fn helper(p: Point) -> Int
+S     p.x
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_ModuleNestedImplementsMissingRequiredMethod@cab037c5
+A check main.nomi
+E 1
+N 0
+H b7d6771673fe47a827a5f47ee457124e2c375a02b8c3258901def781f02662d1
+S -- main.nomi 157 --
+S pub interface Display
+S   fn to_string(value: self) -> String
+S end
+S
+S host type RawConn end
+S
+S pub opaque struct Conn
+S   raw: RawConn
+S end
+S
+S impl Display for Conn end
+S
+S
+T --- stderr ---
+T error: type name 'Display' is reserved by the language and cannot be redeclared as an interface; pick a different name (e.g. `interface MyDisplay`)
+T  --> main.nomi:1:15
+T   |
+T 1 | pub interface Display
+T   |               ^^^^^^^
+T
+C TestImplBlock_NotAnInterfaceErrors@8f51fa84
+A check main.nomi
+E 1
+N 0
+H 374a02568534e686ee8a3eb6781fed2276a0709d08a8e77c4170e58dc31ee1ae
+S -- main.nomi 130 --
+S pub struct Foo
+S     x: Int
+S end
+S pub struct Bar
+S     y: Int
+S end
+S
+S impl Foo for Bar
+S     fn handle(b: Bar) -> Int
+S         b.y
+S     end
+S end
+S
+T --- stderr ---
+T error: impl block: 'Foo' is not an interface
+T  --> main.nomi:8:1
+T   |
+T 8 | impl Foo for Bar
+T   | ^^^^
+T
+C TestImplBlock_PlainFunctionDoesNotSatisfyImplEntry@8caf3ab0
+A check main.nomi
+E 1
+N 0
+H 02c998ff20c161de8e953166517dabce1c90b9ad446c9e48844230be4d90d2b9
+S -- main.nomi 183 --
+S pub interface Greeting
+S   fn greet(value: self) -> String
+S end
+S
+S pub struct Guest
+S   name: String
+S end
+S
+S pub fn greet(g: Guest) -> String
+S   "hi ${g.name}"
+S end
+S
+S
+S impl Greeting for Guest end
+S
+S
+T --- stderr ---
+T error: impl 'Greeting' for 'Guest': missing function 'greet' required by interface 'Greeting'
+T   --> main.nomi:14:1
+T    |
+T 14 | impl Greeting for Guest end
+T    | ^^^^^^^^^^^^^^^^^^^^^^^
+T    = note: 'greet' is declared here: main.nomi:2:6
+T
+C TestImplBlock_SelfAsBodyTypeRejected@11c1da12
+A check main.nomi
+E 1
+N 0
+H 208548cf01716e015dac42148d1e7ae7efbcb6f013b667db46c5ef53b84ab46e
+S -- main.nomi 105 --
+S pub struct Box<T>
+S   item: T
+S end
+S
+S pub fn echo(b: self) -> self
+S   copy: self = Box{item: b.item}
+S   copy
+S end
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:5:16
+T   |
+T 5 | pub fn echo(b: self) -> self
+T   |                ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:5:25
+T   |
+T 5 | pub fn echo(b: self) -> self
+T   |                         ^^^^
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:6:9
+T   |
+T 6 |   copy: self = Box{item: b.item}
+T   |         ^^^^
+T
+C TestImplBlock_SelfAsNestedBodyTypeRejected@d4f3ed88
+A check main.nomi
+E 1
+N 0
+H fe3bebadf4da97c24f92ebe84f4f8c3dfb57b56c9e71a0bc21e9e5933c5417a1
+S -- main.nomi 108 --
+S pub struct Box<T>
+S   item: T
+S
+S   pub fn bad(b: Box<T>) -> Box<T>
+S     wrong: self = "not a box"
+S     b
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'wrong' is never read
+T  --> main.nomi:5:5
+T   |
+T 5 |     wrong: self = "not a box"
+T   |     ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:5:12
+T   |
+T 5 |     wrong: self = "not a box"
+T   |            ^^^^
+T
+C TestImplBlock_SelfAsType_FreeFunctionRejected@c407ce7f
+A check main.nomi
+E 1
+N 0
+H 78c8ec595c975087f723980237401a74652dbb0551e5b0570df014c3136e2501
+S -- main.nomi 83 --
+S pub struct Point
+S     x: Int
+S end
+S
+S fn make() -> Int
+S   p: self = Point{x: 1}
+S   p.x
+S end
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:6:6
+T   |
+T 6 |   p: self = Point{x: 1}
+T   |      ^^^^
+T
+C TestImplBlock_SelfAsType_InterfaceDefaultBodyRejected@a7e2bf92
+A check main.nomi
+E 1
+N 0
+H 58decf13bd4cfa274b7f198aaa32b2bf3491287073f3c6ebe352a47cd709ecfe
+S -- main.nomi 131 --
+S interface Sized
+S     fn size(v: self) -> Int
+S
+S     fn twice(v: self) -> Int
+S         w: self = v
+S         Sized.size(w) * 2
+S     end
+S end
+S
+T --- stderr ---
+T error: `self` is a type only in an interface's signatures
+T  --> main.nomi:5:12
+T   |
+T 5 |         w: self = v
+T   |            ^^^^
+T
+C TestImplBlock_SelfQualifierRejected@a0326512
+A check main.nomi
+E 1
+N 0
+H 76f3e29beb3733fc30c29a4e4b88431d8ca90be339c0622215e7af82cdc9b1ab
+S -- main.nomi 109 --
+S pub struct Box
+S   item: Int
+S end
+S
+S fn get(b: Box) -> Int
+S   b.item
+S end
+S
+S fn twice(b: Box) -> Int
+S   self.get(b)
+S end
+S
+T --- stderr ---
+T error: `self` is an interface type placeholder, not an expression qualifier; use a bare same-owner call or qualify with the concrete type
+T   --> main.nomi:10:3
+T    |
+T 10 |   self.get(b)
+T    |   ^^^^
+T
+C TestImplBlock_SelfResolves_Concrete@06793453
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S pub struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S pub fn shift(p: Point) -> Point
+S     p
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_VisibilityInheritance@22e752ca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 193 --
+S pub interface Formatted
+S     fn format(value: self) -> String
+S end
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl Formatted for User
+S     fn format(user: User) -> String
+S         user.name
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestImplBlock_VsDecorator_SameDispatch@47661b44
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 176 --
+S pub interface Speech
+S     fn speak(value: self) -> String
+S end
+S
+S pub struct Dog
+S     name: String
+S end
+S
+S impl Speech for Dog
+S     fn speak(d: Dog) -> String
+S         d.name
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestInterfaceDefaultBareSiblingCallInInterpolationResolves@44e4083c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 307 --
+S pub interface Formatted
+S   fn label(value: self) -> String
+S
+S   fn shout(value: self) -> String
+S     "${label(value)}!"
+S   end
+S
+S   open fn brief(value: self) -> String
+S     label(value)
+S   end
+S end
+S
+S pub struct User
+S   name: String
+S end
+S
+S impl Formatted for User
+S   fn label(user: User) -> String
+S     user.name
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestInterfaceDefaultExplicitTypeParam_SigResolves@cc3ddf32
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 114 --
+S pub interface Box<T>
+S   fn get(b: self) -> T
+S
+S   fn mapped<U>(b: self, f: (T) -> U) -> U
+S     f(Box.get(b))
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestInterfaceHostBackedDefault_NotRequired@e24e09bf
+A check main.nomi
+E 1
+N 0
+H eba68a7a56bf950bc87c2bc652c890b2d0be186984ebe03a5c49bba8c8a335a8
+S -- main.nomi 193 --
+S pub interface Seq
+S   fn next(value: self) -> Int
+S   host fn reduce(value: self) -> Int
+S end
+S
+S pub struct counter
+S   n: Int
+S end
+S
+S impl Seq for counter
+S
+S   fn next(c: counter) -> Int
+S     c.n
+S   end
+S end
+S
+S
+S
+T --- stderr ---
+T error: struct name "counter" must be PascalCase
+T  --> main.nomi:6:12
+T   |
+T 6 | pub struct counter
+T   |            ^^^^^^^
+T

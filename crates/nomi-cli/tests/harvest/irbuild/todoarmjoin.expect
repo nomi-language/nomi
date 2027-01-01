@@ -1,0 +1,132 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestIRAnnotatedTodoBinding_Traps@10ec3e95
+A run entry.nomi
+E 1
+N 0
+H 112f9b501b9f6f5371c7a39953b9d28918d76244d0c9044768cf3f0276d34705
+S -- entry.nomi 72 --
+S import std::io
+S
+S fn main()
+S     io.print("before")
+S     _n: Int = todo
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at entry.nomi:5
+T
+C TestIRAnnotatedTodoBinding_Traps@414e3efc
+A run entry.nomi
+E 1
+N 0
+H 112f9b501b9f6f5371c7a39953b9d28918d76244d0c9044768cf3f0276d34705
+S -- entry.nomi 94 --
+S import std::io
+S
+S fn main()
+S     io.print("before")
+S     _n: Int = todo
+S     io.print("after")
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at entry.nomi:5
+T
+C TestIRAnnotatedTodoBinding_Traps@43843907
+A run entry.nomi
+E 1
+N 0
+H bf430999e012304b84a0f2d467e27f3fd486955a5cdc898787890ac291e162a0
+S -- entry.nomi 98 --
+S import std::io
+S
+S fn main()
+S     io.print("before")
+S     _n: Int = todo "x"
+S     io.print("after")
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at entry.nomi:5: x
+T
+C TestIRAnnotatedTodoBinding_Traps@e953ed79
+A run entry.nomi
+E 1
+N 0
+H bf430999e012304b84a0f2d467e27f3fd486955a5cdc898787890ac291e162a0
+S -- entry.nomi 76 --
+S import std::io
+S
+S fn main()
+S     io.print("before")
+S     _n: Int = todo "x"
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at entry.nomi:5: x
+T
+C TestIRAnnotatedTodoBinding_Traps@eb33c712
+A run entry.nomi
+E 0
+N 0
+H f4472a14b6160e58b35bfeb710d23d240ab59402cc84bc7b5a579c7373849295
+S -- entry.nomi 66 --
+S import std::io
+S
+S fn main()
+S     io.print("ran")
+S     _n: Int = 1
+S end
+S
+S
+T ran
+T
+C TestIRTodoArmBesideAnyArm_Runs@e9eed9e4
+A run entry.nomi
+E 0
+N 0
+H 7a4a9b4bd376b7724a8fabd9bea68769245b3da2c1002d1c9a6e216562ee628f
+S -- entry.nomi 314 --
+S import std::io
+S
+S fn main()
+S     io.inspect(case [Unit]
+S         [p] -> p
+S         _ -> todo
+S     end)
+S     io.inspect(case [[]]
+S         [p] -> p
+S         _ -> todo
+S     end)
+S     io.inspect(if 1 == 1 then
+S         Unit
+S     else
+S         todo
+S     end)
+S     io.inspect(case [1]
+S         [] -> todo
+S         _ -> Unit
+S     end)
+S end
+S
+S
+T Unit
+T []
+T Unit
+T Unit
+T

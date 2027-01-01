@@ -1,0 +1,745 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 8
+failing 4
+C TestTourDoctest_ADrawingLessonRecordsItsFirstFrame@2988393e
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H 6e54d125f9ec986041be19463221c9851e06702910ce1ab59a095891fa8e5ec7
+S -- main.nomi 416 --
+S import
+S     std::picture.{self, Picture}
+S     play.{self, Input}
+S end
+S
+S struct Ship
+S     x: Float
+S end
+S
+S fn update(ship: Ship, Input) -> Ship
+S     ship
+S end
+S
+S fn view(ship: Ship) -> Picture
+S     picture.text("🚀") |> picture.move(ship.x, -100)
+S end
+S
+S fn main()
+S     play.game(Ship{x: 0}, update, view)
+S end
+S
+S test "holding the right arrow moves the ship right"
+S     assert update(Ship{x: 0}, {..play.idle, right: True}).x == 4
+S end
+S
+S -- nomi.toml 105 --
+S [package]
+S name = "picture"
+S entry_points = ["main"]
+S
+S [dependencies]
+S play = { dir = "tour_packages/play" }
+S
+S -- tour_packages/play/nomi.toml 140 --
+S [package]
+S name = "play"
+S
+S [effects.self]
+S effects = ["std::canvas", "std::random"]
+S effects_in_tests = []
+S
+S [effects.dependencies]
+S effects = []
+S
+S -- tour_packages/play/play.nomi 6097 --
+S //# The library the book Learn Programming with Nomi uses (the book under
+S //# `/book/` at nomi-lang.org), for small animations and games. It is for
+S //# learning and small sketches. Its pictures are `std::picture`'s, and it
+S //# draws them through `std::canvas`, on a stage 400 wide and 300 high.
+S //#
+S //# A picture that moves on its own needs no state of its own:
+S //# `std::canvas`'s `animate` draws a new picture every tick, 60 times a
+S //# second, from the count of ticks so far, an `Int`, which a place needs
+S //# as a `Float`:
+S //#
+S //# ```nomi
+S //# import
+S //#     std::canvas
+S //#     std::picture
+S //# end
+S //#
+S //# fn main()
+S //#     canvas.animate(fn tick -> picture.text("🚀") |> picture.move(Int.to_float(tick) * 2 - 200, 0))
+S //# end
+S //# ```
+S //#
+S //# This package's `game` keeps a state. Every tick `update` gets the state
+S //# and the `Input` (the arrows or WASD held, the space bar, the mouse, a
+S //# click, a random number) and answers the next state, and `view` draws it:
+S //#
+S //# ```nomi
+S //# import
+S //#     std::picture.{self, Picture}
+S //#     play.{self, Input}
+S //# end
+S //#
+S //# struct Ship
+S //#     x: Float
+S //# end
+S //#
+S //# fn update(ship: Ship, input: Input) -> Ship
+S //#     if input.left then
+S //#         {..ship, x: ship.x - 4}
+S //#     else if input.right then
+S //#         {..ship, x: ship.x + 4}
+S //#     else
+S //#         ship
+S //#     end
+S //# end
+S //#
+S //# fn view(ship: Ship) -> Picture
+S //#     picture.text("🚀") |> picture.move(ship.x, -100)
+S //# end
+S //#
+S //# fn main()
+S //#     play.game(Ship{x: 0}, update, view)
+S //# end
+S //#
+S //# test "holding the right arrow moves the ship right"
+S //#     ship = update(Ship{x: 0}, {..play.idle, right: True})
+S //#     assert ship.x == 4
+S //# end
+S //# ```
+S //#
+S //# `update` and `view` draw nothing themselves, so a test checks a game
+S //# with ordinary asserts, and `nomi test` runs it anywhere. `game` needs a
+S //# screen, which a program running in a browser has.
+S
+S import
+S     std::canvas.{self, Key, Stage}
+S     std::picture.Picture
+S     std::random.{Generator, Seed}
+S end
+S
+S /// How wide the stage is.
+S //! assert width == 400
+S //
+S pub once width: PositiveInt = 400
+S
+S /// How high the stage is.
+S //! assert height == 300
+S //
+S pub once height: PositiveInt = 300
+S
+S /// What is held down and where the mouse is, at one tick. The arrows and
+S /// W, A, S and D hold the four directions, `mouse_x` and `mouse_y` are the
+S /// mouse's place on the stage, and `random` is a new number from 0 to 99
+S /// each tick.
+S //! moving = {..idle, right: True}
+S //! assert moving.right and not moving.left
+S //
+S pub struct Input
+S     left:    Bool
+S     right:   Bool
+S     up:      Bool
+S     down:    Bool
+S     space:   Bool
+S     mouse_x: Float
+S     mouse_y: Float
+S     clicked: Bool
+S     random:  Int
+S end
+S
+S derive Equatable for Input
+S derive Debug for Input
+S
+S /// The input with nothing held down, the mouse at 0, 0 and `random` 0. A
+S /// test changes the parts it needs: `{..idle, space: True}`.
+S //! assert not idle.space and idle.mouse_x == 0
+S //
+S pub once idle: Input = Input{
+S     left:    False,
+S     right:   False,
+S     up:      False,
+S     down:    False,
+S     space:   False,
+S     mouse_x: 0,
+S     mouse_y: 0,
+S     clicked: False,
+S     random:  0,
+S }
+S
+S /// Whether the point `x1`, `y1` is at most `within` away from `x2`, `y2`.
+S /// Two circles touch when their centers are near within their two radiuses
+S /// added together.
+S //! assert near?(0, 0, 3, 4, 5)
+S //! refute near?(0, 0, 3, 4, 4)
+S //
+S pub fn near?(x1: Float, y1: Float, x2: Float, y2: Float, within: Float) -> Bool
+S     dx = x2 - x1
+S     dy = y2 - y1
+S     within >= 0 and dx * dx + dy * dy <= within * within
+S end
+S
+S /// Runs a game until the screen closes. It shows `view(start)`, and then
+S /// every tick passes the state and that tick's input to `update` and
+S /// shows `view` of the state it answers. It is `std::canvas`'s `run` with
+S /// this package's `Input`.
+S pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
+S     seed = Seed.from_os() |> Result.with_default(Seed.from_int(0))
+S
+S     // The seed rides beside the game's state, so each tick draws a new
+S     // random number.
+S     canvas.run((start, seed), fn (state, seed), held ->
+S         (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
+S         (update(state, input_of(held, random)), seed)
+S     end, stage, fn pair ->
+S         view(pair.first)
+S     end)
+S end
+S
+S // The stage every picture is drawn on.
+S once stage = Stage{width:, height:}
+S
+S // A game's input from the screen's: the arrows and WASD hold the four
+S // directions, and the pointer is the mouse.
+S fn input_of(held: canvas.Input, random: Int) -> Input
+S     holds = fn key: Key -> Set.contains?(held.keys, key)
+S
+S     Input{
+S         left:    holds(.ArrowLeft) or holds(.A),
+S         right:   holds(.ArrowRight) or holds(.D),
+S         up:      holds(.ArrowUp) or holds(.W),
+S         down:    holds(.ArrowDown) or holds(.S),
+S         space:   holds(.Space),
+S         mouse_x: held.pointer_x,
+S         mouse_y: held.pointer_y,
+S         clicked: held.pointer_pressed,
+S         random:,
+S     }
+S end
+S
+S test "a game's input holds a direction for its arrow or its letter"
+S     held = fn keys: Set<Key> -> input_of({..canvas.idle, keys:}, 7)
+S
+S     assert input_of(canvas.idle, 0) == idle
+S     assert held([.ArrowLeft]).left and held([.A]).left
+S     assert held([.ArrowRight]).right and held([.D]).right
+S     assert held([.ArrowUp]).up and held([.W]).up
+S     assert held([.ArrowDown]).down and held([.S]).down
+S     assert held([.Space]).space
+S     assert held([.Q, .Enter, .Other("F1")]) == {..idle, random: 7}
+S
+S     pointer = {
+S         ..canvas.idle,
+S         pointer_x:       -20.5,
+S         pointer_y:       30,
+S         pointer_down:    True,
+S         pointer_pressed: True,
+S     }
+S
+S     assert input_of(pointer, 99) == {..idle, mouse_x: -20.5, mouse_y: 30, clicked: True, random: 99}
+S     assert input_of({..pointer, pointer_pressed: False}, 0) == {..idle, mouse_x: -20.5, mouse_y: 30}
+S end
+S
+S test "near counts the edge as near"
+S     assert near?(1, 1, 4, 5, 5)
+S     assert near?(1, 1, 2, 2, 5)
+S     assert near?(7, 7, 7, 7, 0)
+S     assert near?(0.5, 0, 0, 0, 0.5)
+S     refute near?(0.5, 0, 0, 0, 0.25)
+S     refute near?(1, 1, 4, 5, 4)
+S     refute near?(0, 0, 0, 0, -1)
+S end
+S
+S
+T FAIL main.nomi :: holding the right arrow moves the ship right
+T   line 23: assertion failed
+T     assert update(Ship{x: 0}, {..play.idle, right: True}).x == 4
+T     values:
+T       Ship{x: 0}
+T         = Ship{x: 0.0}
+T       {..play.idle, right: True}
+T         = Input{clicked: False, down: False, left: False, mouse_x: 0.0, mouse_y: 0.0, random: 0, right: True, space: False, up: False}
+T       update(Ship{x: 0}, {..play.idle, right: True}).x
+T         = 0.0
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestTourDoctest_ADrawingLessonRecordsItsFirstFrame@6bfe1613
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 29ea1e604fb7ed156fedf8bd0cd7f1e79465db93bccc909ab2cb06ca742bd4c8
+S -- main.nomi 472 --
+S import
+S     std::picture.{self, Picture}
+S     play.{self, Input}
+S end
+S
+S struct Ship
+S     x: Float
+S end
+S
+S fn update(ship: Ship, input: Input) -> Ship
+S     if input.right then {..ship, x: ship.x + 4} else ship
+S end
+S
+S fn view(ship: Ship) -> Picture
+S     picture.text("🚀") |> picture.move(ship.x, -100)
+S end
+S
+S fn main()
+S     play.game(Ship{x: 0}, update, view)
+S end
+S
+S test "holding the right arrow moves the ship right"
+S     assert update(Ship{x: 0}, {..play.idle, right: True}).x == 4
+S end
+S
+S -- nomi.toml 105 --
+S [package]
+S name = "picture"
+S entry_points = ["main"]
+S
+S [dependencies]
+S play = { dir = "tour_packages/play" }
+S
+S -- tour_packages/play/nomi.toml 140 --
+S [package]
+S name = "play"
+S
+S [effects.self]
+S effects = ["std::canvas", "std::random"]
+S effects_in_tests = []
+S
+S [effects.dependencies]
+S effects = []
+S
+S -- tour_packages/play/play.nomi 6097 --
+S //# The library the book Learn Programming with Nomi uses (the book under
+S //# `/book/` at nomi-lang.org), for small animations and games. It is for
+S //# learning and small sketches. Its pictures are `std::picture`'s, and it
+S //# draws them through `std::canvas`, on a stage 400 wide and 300 high.
+S //#
+S //# A picture that moves on its own needs no state of its own:
+S //# `std::canvas`'s `animate` draws a new picture every tick, 60 times a
+S //# second, from the count of ticks so far, an `Int`, which a place needs
+S //# as a `Float`:
+S //#
+S //# ```nomi
+S //# import
+S //#     std::canvas
+S //#     std::picture
+S //# end
+S //#
+S //# fn main()
+S //#     canvas.animate(fn tick -> picture.text("🚀") |> picture.move(Int.to_float(tick) * 2 - 200, 0))
+S //# end
+S //# ```
+S //#
+S //# This package's `game` keeps a state. Every tick `update` gets the state
+S //# and the `Input` (the arrows or WASD held, the space bar, the mouse, a
+S //# click, a random number) and answers the next state, and `view` draws it:
+S //#
+S //# ```nomi
+S //# import
+S //#     std::picture.{self, Picture}
+S //#     play.{self, Input}
+S //# end
+S //#
+S //# struct Ship
+S //#     x: Float
+S //# end
+S //#
+S //# fn update(ship: Ship, input: Input) -> Ship
+S //#     if input.left then
+S //#         {..ship, x: ship.x - 4}
+S //#     else if input.right then
+S //#         {..ship, x: ship.x + 4}
+S //#     else
+S //#         ship
+S //#     end
+S //# end
+S //#
+S //# fn view(ship: Ship) -> Picture
+S //#     picture.text("🚀") |> picture.move(ship.x, -100)
+S //# end
+S //#
+S //# fn main()
+S //#     play.game(Ship{x: 0}, update, view)
+S //# end
+S //#
+S //# test "holding the right arrow moves the ship right"
+S //#     ship = update(Ship{x: 0}, {..play.idle, right: True})
+S //#     assert ship.x == 4
+S //# end
+S //# ```
+S //#
+S //# `update` and `view` draw nothing themselves, so a test checks a game
+S //# with ordinary asserts, and `nomi test` runs it anywhere. `game` needs a
+S //# screen, which a program running in a browser has.
+S
+S import
+S     std::canvas.{self, Key, Stage}
+S     std::picture.Picture
+S     std::random.{Generator, Seed}
+S end
+S
+S /// How wide the stage is.
+S //! assert width == 400
+S //
+S pub once width: PositiveInt = 400
+S
+S /// How high the stage is.
+S //! assert height == 300
+S //
+S pub once height: PositiveInt = 300
+S
+S /// What is held down and where the mouse is, at one tick. The arrows and
+S /// W, A, S and D hold the four directions, `mouse_x` and `mouse_y` are the
+S /// mouse's place on the stage, and `random` is a new number from 0 to 99
+S /// each tick.
+S //! moving = {..idle, right: True}
+S //! assert moving.right and not moving.left
+S //
+S pub struct Input
+S     left:    Bool
+S     right:   Bool
+S     up:      Bool
+S     down:    Bool
+S     space:   Bool
+S     mouse_x: Float
+S     mouse_y: Float
+S     clicked: Bool
+S     random:  Int
+S end
+S
+S derive Equatable for Input
+S derive Debug for Input
+S
+S /// The input with nothing held down, the mouse at 0, 0 and `random` 0. A
+S /// test changes the parts it needs: `{..idle, space: True}`.
+S //! assert not idle.space and idle.mouse_x == 0
+S //
+S pub once idle: Input = Input{
+S     left:    False,
+S     right:   False,
+S     up:      False,
+S     down:    False,
+S     space:   False,
+S     mouse_x: 0,
+S     mouse_y: 0,
+S     clicked: False,
+S     random:  0,
+S }
+S
+S /// Whether the point `x1`, `y1` is at most `within` away from `x2`, `y2`.
+S /// Two circles touch when their centers are near within their two radiuses
+S /// added together.
+S //! assert near?(0, 0, 3, 4, 5)
+S //! refute near?(0, 0, 3, 4, 4)
+S //
+S pub fn near?(x1: Float, y1: Float, x2: Float, y2: Float, within: Float) -> Bool
+S     dx = x2 - x1
+S     dy = y2 - y1
+S     within >= 0 and dx * dx + dy * dy <= within * within
+S end
+S
+S /// Runs a game until the screen closes. It shows `view(start)`, and then
+S /// every tick passes the state and that tick's input to `update` and
+S /// shows `view` of the state it answers. It is `std::canvas`'s `run` with
+S /// this package's `Input`.
+S pub fn game<S>(start: S, update: (S, Input) -> S, view: (S) -> Picture)
+S     seed = Seed.from_os() |> Result.with_default(Seed.from_int(0))
+S
+S     // The seed rides beside the game's state, so each tick draws a new
+S     // random number.
+S     canvas.run((start, seed), fn (state, seed), held ->
+S         (random, seed) = Generator.int(0..=99) |> Generator.step(seed)
+S         (update(state, input_of(held, random)), seed)
+S     end, stage, fn pair ->
+S         view(pair.first)
+S     end)
+S end
+S
+S // The stage every picture is drawn on.
+S once stage = Stage{width:, height:}
+S
+S // A game's input from the screen's: the arrows and WASD hold the four
+S // directions, and the pointer is the mouse.
+S fn input_of(held: canvas.Input, random: Int) -> Input
+S     holds = fn key: Key -> Set.contains?(held.keys, key)
+S
+S     Input{
+S         left:    holds(.ArrowLeft) or holds(.A),
+S         right:   holds(.ArrowRight) or holds(.D),
+S         up:      holds(.ArrowUp) or holds(.W),
+S         down:    holds(.ArrowDown) or holds(.S),
+S         space:   holds(.Space),
+S         mouse_x: held.pointer_x,
+S         mouse_y: held.pointer_y,
+S         clicked: held.pointer_pressed,
+S         random:,
+S     }
+S end
+S
+S test "a game's input holds a direction for its arrow or its letter"
+S     held = fn keys: Set<Key> -> input_of({..canvas.idle, keys:}, 7)
+S
+S     assert input_of(canvas.idle, 0) == idle
+S     assert held([.ArrowLeft]).left and held([.A]).left
+S     assert held([.ArrowRight]).right and held([.D]).right
+S     assert held([.ArrowUp]).up and held([.W]).up
+S     assert held([.ArrowDown]).down and held([.S]).down
+S     assert held([.Space]).space
+S     assert held([.Q, .Enter, .Other("F1")]) == {..idle, random: 7}
+S
+S     pointer = {
+S         ..canvas.idle,
+S         pointer_x:       -20.5,
+S         pointer_y:       30,
+S         pointer_down:    True,
+S         pointer_pressed: True,
+S     }
+S
+S     assert input_of(pointer, 99) == {..idle, mouse_x: -20.5, mouse_y: 30, clicked: True, random: 99}
+S     assert input_of({..pointer, pointer_pressed: False}, 0) == {..idle, mouse_x: -20.5, mouse_y: 30}
+S end
+S
+S test "near counts the edge as near"
+S     assert near?(1, 1, 4, 5, 5)
+S     assert near?(1, 1, 2, 2, 5)
+S     assert near?(7, 7, 7, 7, 0)
+S     assert near?(0.5, 0, 0, 0, 0.5)
+S     refute near?(0.5, 0, 0, 0, 0.25)
+S     refute near?(1, 1, 4, 5, 4)
+S     refute near?(0, 0, 0, 0, -1)
+S end
+S
+S
+T ok main.nomi :: holding the right arrow moves the ship right
+T test result: ok. 1 passed, 0 failed
+T
+C TestTourDoctest_AGoalLessonIsRefused@81d4eb7f
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 61 --
+S import std::picture
+S
+S fn main()
+S     _ = picture.circle(30)
+S end
+S
+T
+C TestTourDoctest_AGoalLessonIsRefused@85aa7162
+A run main.nomi
+E 1
+N 0
+H 109daa5b9f5fb7945a1361493d96dafce2f0b72f741c09a37812ac3bbd657ba3
+S -- main.nomi 101 --
+S import
+S     std::canvas
+S     std::picture
+S end
+S
+S fn main()
+S     picture.circle("big") |> canvas.show()
+S end
+S
+T --- stderr ---
+T error: argument 1: expected Float, got String
+T  --> main.nomi:7:20
+T   |
+T 7 |     picture.circle("big") |> canvas.show()
+T   |                    ^^^^^
+T
+C TestTourDoctest_ALessonMayFixATest@3bd7ffb3
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H 106d13e82743a553a9da3c30763b3eec763baf555ba6aa5d4e8a118b53d26d57
+S -- main.nomi 126 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     dbg double(2)
+S end
+S
+S test "double doubles"
+S     assert double(2) == 5
+S end
+S
+S
+S -- nomi.toml 54 --
+S [package]
+S   entry_points = ["main"]
+S   name = "double"
+S
+S
+T FAIL main.nomi :: double doubles
+T   line 10: assertion failed
+T     assert double(2) == 5
+T     values:
+T       double(2)
+T         = 4
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestTourDoctest_ALessonMayFixATest@b2c1d67a
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H df82e2c9455ca168107663fed8a476f8dfd8aa9e07f28720df2d93fc5cf37da7
+S -- main.nomi 126 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     dbg double(2)
+S end
+S
+S test "double doubles"
+S     assert double(2) == 4
+S end
+S
+S
+S -- nomi.toml 54 --
+S [package]
+S   entry_points = ["main"]
+S   name = "double"
+S
+S
+T ok main.nomi :: double doubles
+T test result: ok. 1 passed, 0 failed
+T
+C TestTourDoctest_AMultiFileLessonOfEachKind@9927a0a4
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H 538731d412c6a469322b723f532b4dab4ce71ec7c61ce50794f3e8e5b7d0ae00
+S -- main.nomi 118 --
+S fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn main()
+S     dbg double(2)
+S end
+S
+S test "double"
+S     assert double(3) == 6
+S end
+S
+S
+S -- nomi.toml 54 --
+S [package]
+S   entry_points = ["main"]
+S   name = "double"
+S
+S
+T ok main.nomi :: double
+T test result: ok. 1 passed, 0 failed
+T
+C TestTourDoctest_AMultiFileLessonOfEachKind@a9613a4b
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H df82e2c9455ca168107663fed8a476f8dfd8aa9e07f28720df2d93fc5cf37da7
+S -- main.nomi 126 --
+S fn double(n: Int) -> Int
+S     n + 2
+S end
+S
+S fn main()
+S     dbg double(2)
+S end
+S
+S test "double doubles"
+S     assert double(2) == 4
+S end
+S
+S
+S -- nomi.toml 54 --
+S [package]
+S   entry_points = ["main"]
+S   name = "double"
+S
+S
+T ok main.nomi :: double doubles
+T test result: ok. 1 passed, 0 failed
+T
+C TestTourDoctest_AMultiFileLessonOfEachKind@a9ad9511
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H 632cb643aef61f7f0a47663d28624bf4fb43c90df9641b13ba3adf7da4ed0629
+S -- main.nomi 122 --
+S fn double(n: Int) -> Int
+S     n
+S end
+S
+S fn main()
+S     dbg double(2)
+S end
+S
+S test "double doubles"
+S     assert double(2) == 4
+S end
+S
+S
+S -- nomi.toml 54 --
+S [package]
+S   entry_points = ["main"]
+S   name = "double"
+S
+S
+T FAIL main.nomi :: double doubles
+T   line 10: assertion failed
+T     assert double(2) == 4
+T     values:
+T       double(2)
+T         = 2
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestTourDoctest_AMultiFileLessonOfEachKind@f4e99315
+A test --all --timeout 0 main.nomi
+E 1
+N 1
+H b0ce7ca1b9fd2b705d105c5393a5fe4b20698992917b64e603ccc039f394087c
+S -- main.nomi 118 --
+S fn double(n: Int) -> Int
+S     n + 2
+S end
+S
+S fn main()
+S     dbg double(2)
+S end
+S
+S test "double"
+S     assert double(3) == 6
+S end
+S
+S
+S -- nomi.toml 54 --
+S [package]
+S   entry_points = ["main"]
+S   name = "double"
+S
+S
+T FAIL main.nomi :: double
+T   line 10: assertion failed
+T     assert double(3) == 6
+T     values:
+T       double(3)
+T         = 5
+T test result: FAILED. 0 passed, 1 failed
+T

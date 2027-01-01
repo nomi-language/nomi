@@ -1,0 +1,528 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestOldShapeSpellingsAreCheckerErrors@335cc667
+A check main.nomi
+E 1
+N 0
+H 4250e53e88099fab28729ecaea7d563016787ff228093b7f5199e2db266d1fc8
+S -- main.nomi 125 --
+S type Pair (Int, String) end
+S
+S struct Point
+S     x: Int
+S end
+S
+S fn run(p: Pair) -> Int
+S     _ = p
+S     _ = Pair(1, "a", 2)
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: Pair wraps (Int, String), a tuple of 2 elements; got 3
+T  --> main.nomi:9:22
+T   |
+T 9 |     _ = Pair(1, "a", 2)
+T   |                      ^
+T   = help: build it from the elements, `Pair(a, b)`, or from a tuple, `Pair((a, b))`
+T
+C TestOldShapeSpellingsAreCheckerErrors@c6dcd952
+A check main.nomi
+E 1
+N 0
+H 1aeb2a8707df6b1babfc06adf343a470c9fb78b07f92b4f976496df5ecd525cf
+S -- main.nomi 133 --
+S type Pair (Int, String) end
+S
+S struct Point
+S     x: Int
+S end
+S
+S fn run(p: Pair) -> Int
+S     _ = p
+S     v: List<Int> = Vector[1, 2]
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:9:5
+T   |
+T 9 |     v: List<Int> = Vector[1, 2]
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: type mismatch: expected List<Int>, got Vector<Int>
+T  --> main.nomi:9:20
+T   |
+T 9 |     v: List<Int> = Vector[1, 2]
+T   |                    ^^^^^^^^^^^^
+T
+C TestOldShapeSpellingsAreCheckerErrors@f593e409
+A check main.nomi
+E 1
+N 0
+H 68e5009e410c8a012f42ffdb0fffafe2731501c2fa544c6fbe310e38c4648a23
+S -- main.nomi 121 --
+S type Pair (Int, String) end
+S
+S struct Point
+S     x: Int
+S end
+S
+S fn run(p: Pair) -> Int
+S     _ = p
+S     _ = Point[1, 2]
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>`
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Point[1, 2]
+T   |         ^^^^^
+T
+C TestSetPatternsCheck@089b6576
+A check main.nomi
+E 1
+N 0
+H d76af07e01584fcf20b0ea89e728cba5d2d6c0a5e93089dcf5dd8b7d46f445f5
+S -- main.nomi 166 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case s
+S         ["a", "a", ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: element `"a"` is given twice in this set pattern; test it once
+T  --> main.nomi:6:15
+T   |
+T 6 |         ["a", "a", ..] -> 1
+T   |               ^^^
+T   = note: first given here: main.nomi:6:10
+T
+C TestSetPatternsCheck@1bd57235
+A check main.nomi
+E 1
+N 0
+H 120358aef0b5f59b6ab6d77adaee17312f8d9c5a3d101a8298884c345c978c84
+S -- main.nomi 165 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case s
+S         [Some(r), ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:6:15
+T   |
+T 6 |         [Some(r), ..] -> 1
+T   |               ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: an element of a set pattern is a constant the set contains, not a place to bind: write a number, string or codepoint
+T  --> main.nomi:6:10
+T   |
+T 6 |         [Some(r), ..] -> 1
+T   |          ^^^^^^^
+T
+C TestSetPatternsCheck@2a6e719b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 225 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case s
+S         ["admin", ..rest] -> Set.size(rest)
+S         ["user", ..] -> 1
+S         [] -> 0
+S         _ -> -1
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestSetPatternsCheck@2ef7c914
+A check main.nomi
+E 1
+N 0
+H 9c595b4fd3390febec074b6f3b37fb806ee805cc53c528dfda4df307814573e4
+S -- main.nomi 149 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     ["admin", ..rest] = s
+S     Set.size(rest)
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Set<String>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:5:5
+T   |
+T 5 |     ["admin", ..rest] = s
+T   |     ^
+T   = help: a set pattern does not match a set that lacks one of its elements. Handle that with `else`, or test one element with `Set.contains?`
+T
+C TestSetPatternsCheck@46f34c29
+A check main.nomi
+E 1
+N 0
+H 4ab4399346efa514d1ee9964c96decf4f5b338d8da8b3db4f6274bd0681ea3b6
+S -- main.nomi 166 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case s
+S         ["admin", ..] -> 1
+S         [] -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case: add a `_` arm
+T  --> main.nomi:5:5
+T   |
+T 5 |     case s
+T   |     ^^^^^^
+T
+C TestSetPatternsCheck@8fe636e8
+A check main.nomi
+E 1
+N 0
+H 2a40855009bf3db92f0377e4c0485edeb5e9e7fd8034c0a5d4da5ad4a6f48413
+S -- main.nomi 178 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case s
+S         [..rest, "a"] -> Set.size(rest)
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: set pattern `..` must be the last element
+T  --> main.nomi:6:10
+T   |
+T 6 |         [..rest, "a"] -> Set.size(rest)
+T   |          ^^
+T
+C TestSetPatternsCheck@be9d5bd8
+A check main.nomi
+E 1
+N 0
+H a2ca061001004c9ba30bcbe588f79d18a4d514c7dc08af7318aa11af05c015fa
+S -- main.nomi 159 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case s
+S         [_, ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: an element of a set pattern is a constant the set contains, not a place to bind: `_` names no value; `..` matches the other elements
+T  --> main.nomi:6:10
+T   |
+T 6 |         [_, ..] -> 1
+T   |          ^
+T
+C TestSetPatternsCheck@c7303e0f
+A check main.nomi
+E 1
+N 0
+H bfc0bb7f4efedb9d4c7f067f84fd4b132d303248e2330b57154aeb49ac1546a1
+S -- main.nomi 159 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case s
+S         [1, ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: set pattern element type mismatch: expected String, got Int
+T  --> main.nomi:6:10
+T   |
+T 6 |         [1, ..] -> 1
+T   |          ^
+T
+C TestSetPatternsCheck@f7fa9757
+A check main.nomi
+E 1
+N 0
+H bb2c23f8a7ac596e93b2efffcce02515735e8584c15c27f7e9eef5045e5ad36a
+S -- main.nomi 178 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     who = "user"
+S     case s
+S         [who, ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'who' is never read
+T  --> main.nomi:5:5
+T   |
+T 5 |     who = "user"
+T   |     ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'who' is never read
+T  --> main.nomi:7:10
+T   |
+T 7 |         [who, ..] -> 1
+T   |          ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: an element of a set pattern is a constant the set contains, not a place to bind: `who` would bind a name; `..who` binds the other elements, and a guard tests a value in scope (`when Set.contains?(s, who)`)
+T  --> main.nomi:7:10
+T   |
+T 7 |         [who, ..] -> 1
+T   |          ^^^
+T
+C TestVectorPatternsCheck@01506acf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 163 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case p
+S         Path[a, ..] -> a
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVectorPatternsCheck@14adfe55
+A check main.nomi
+E 1
+N 0
+H 531978c0887dda59fe73b3887dfa57cb454e32372416999b3fd9c8df3fac58e6
+S -- main.nomi 161 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case v
+S         ["a", ..] -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: pattern "a" is a String, but the value is an Int
+T  --> main.nomi:6:10
+T   |
+T 6 |         ["a", ..] -> 1
+T   |          ^^^
+T
+C TestVectorPatternsCheck@2d6e51d1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 198 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case v
+S         [] -> 0
+S         [x] -> x
+S         [first, .., last] -> first + last
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVectorPatternsCheck@788ddf12
+A check main.nomi
+E 1
+N 0
+H cb889382dc2dd175ada7afdd89423493731dd69558c3e1679313b6ee8899eb16
+S -- main.nomi 163 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case v
+S         [..Some(x)] -> x
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: the rest of a vector pattern is a name or nothing: `..rest` or `..`
+T  --> main.nomi:6:10
+T   |
+T 6 |         [..Some(x)] -> x
+T   |          ^^
+T
+T error: unknown type "Some"
+T  --> main.nomi:6:12
+T   |
+T 6 |         [..Some(x)] -> x
+T   |            ^^^^
+T   = help: `Some` is a variant of `Option`, not a type: take an `Option`
+T
+C TestVectorPatternsCheck@8fb9d49f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 186 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case v
+S         [] -> 0
+S         [x, ..rest] -> x + Vector.length(rest)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVectorPatternsCheck@bc45fc27
+A check main.nomi
+E 1
+N 0
+H 8e4766f8a193da9cbb54e16ee56d825dcb1c766ffd057b101b65eef5e3ffe6ba
+S -- main.nomi 156 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     case v
+S         [] -> 0
+S         [x] -> x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Vector<Int>: missing [_, _, ..]
+T  --> main.nomi:5:5
+T   |
+T 5 |     case v
+T   |     ^^^^^^
+T   = help: add an arm for the missing value, or a `_` arm
+T
+C TestVectorPatternsCheck@c2aefed3
+A check main.nomi
+E 1
+N 0
+H e2945bda702e984e98810c1244735421d905f257f0b7cfdd9a6bba8c2ed7cde2
+S -- main.nomi 150 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     f = fn [x, ..]: Vector<Int> -> x
+S     f(v)
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T  --> main.nomi:5:12
+T   |
+T 5 |     f = fn [x, ..]: Vector<Int> -> x
+T   |            ^
+T
+C TestVectorPatternsCheck@c6c497dc
+A check main.nomi
+E 1
+N 0
+H a2a41caeb264cbd95a97a8d6e75272695d6118b3ac9f910c4aefbc7fcb8de90a
+S -- main.nomi 126 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     [x, ..] = v
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Vector<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:5:5
+T   |
+T 5 |     [x, ..] = v
+T   |     ^
+T
+C TestVectorPatternsCheck@f9ab6559
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 143 --
+S type Path Vector<Int> end
+S
+S fn run(s: Set<String>, v: Vector<Int>, p: Path) -> Int
+S     _ = (s, v, p)
+S     [..all] = v
+S     Vector.length(all)
+S end
+S
+S
+T ok main.nomi
+T

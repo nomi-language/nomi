@@ -1,0 +1,191 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 11
+failing 3
+C TestIRTestBody_BareNoneTakesTheOtherOperandsType@e1bab8a0
+A test --all --timeout 0 control_test.nomi
+E 1
+N 3
+H fb31268f4a47edb51d363555b227715ca12b6a3e2cdaaa83a6de8dfff9752294
+S -- control_test.nomi 263 --
+S fn find(n: Int) -> Option<Int>
+S   if n > 0 then
+S     Some(n)
+S   else
+S     None
+S   end
+S end
+S
+S test "a missing value"
+S   assert find(0) == None
+S   assert None == find(-1)
+S end
+S
+S test "a present value"
+S   assert find(3) == None
+S end
+S
+S test "reversed"
+S   assert None == find(4)
+S end
+S
+S
+T ok control_test.nomi :: a missing value
+T FAIL control_test.nomi :: a present value
+T   line 15: assertion failed
+T     assert find(3) == None
+T     values:
+T       find(3)
+T         = Some(3)
+T FAIL control_test.nomi :: reversed
+T   line 19: assertion failed
+T     assert None == find(4)
+T     values:
+T       find(4)
+T         = Some(4)
+T test result: FAILED. 1 passed, 2 failed
+T
+C TestIRTestBody_ExternHostsCrossByBindingName@a9edb854
+A test --all --timeout 0 control_test.nomi
+E 1
+N 2
+H dc15fa68c25c6b757aa8a2131bc3fb4b1ae768c14873469b9d7e4e36eddb7978
+S -- control_test.nomi 241 --
+S import std::calendar.Date
+S
+S test "formats parsed date"
+S   d = try Date.parse("2026-05-04")
+S
+S   assert Date.to_string(d) == "2026-05-04"
+S end
+S
+S test "a wrong date"
+S   d = try Date.parse("2026-05-04")
+S
+S   assert Date.to_string(d) == "2026-05-05"
+S end
+S
+S
+T ok control_test.nomi :: formats parsed date
+T FAIL control_test.nomi :: a wrong date
+T   line 12: assertion failed
+T     assert Date.to_string(d) == "2026-05-05"
+T     values:
+T       d
+T         = 2026-05-04
+T       Date.to_string(d)
+T         = "2026-05-04"
+T test result: FAILED. 1 passed, 1 failed
+T
+C TestIRTestBody_WalkedBodiesTakeCollections@bb7277d3
+A test --all --timeout 0 control_test.nomi
+E 1
+N 6
+H da7af4c83229b83c4410b317e5d3ea428fafe00d23a02be4108cc26549a4684d
+S -- control_test.nomi 1020 --
+S import
+S   std::io
+S   std::literals.{Fragment, Literal}
+S end
+S
+S struct Upper
+S   text: String
+S end
+S
+S impl Literal for Upper
+S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper
+S     text = Iter.reduce(fragments, "", fn acc, frag ->
+S       case frag
+S         .Static(s) -> acc + String.uppercase(s)
+S         .Dynamic(v) -> acc + v
+S       end
+S     end
+S     )
+S     Upper{text:}
+S   end
+S end
+S
+S test "a tuple"
+S   pair = (1, "one")
+S   assert pair.first == 1
+S   assert pair.second == "uno"
+S end
+S
+S test "a map"
+S   m = {"a" => 1, "b" => 2}
+S   assert Map.size(Map.put(m, "c", 3)) == 3
+S   assert Map.size(m) == 3
+S end
+S
+S test "a set and a vector"
+S   s = Set[1, 2, 1 + 1]
+S   v = Vector[1, 2, 3]
+S   assert Set.size(s) == 2
+S   assert Vector.length(v) == 4
+S end
+S
+S test "a decimal"
+S   assert 1.10d + 2.20d == 3.30d
+S   assert 1.5d == 2.5d
+S end
+S
+S test "a List host call in a case arm"
+S   case [1, 2]
+S     [] -> assert False
+S     [_, ..t] -> assert List.first(t) == Some(3)
+S   end
+S end
+S
+S test "a tagged literal"
+S   u = Upper"abc"
+S   io.print(u.text)
+S   assert u.text == "abc"
+S end
+S
+S
+T FAIL control_test.nomi :: a tuple
+T   line 26: assertion failed
+T     assert pair.second == "uno"
+T     values:
+T       pair.second
+T         = "one"
+T FAIL control_test.nomi :: a map
+T   line 32: assertion failed
+T     assert Map.size(m) == 3
+T     values:
+T       m
+T         = {"a" => 1, "b" => 2}
+T       Map.size(m)
+T         = 2
+T FAIL control_test.nomi :: a set and a vector
+T   line 39: assertion failed
+T     assert Vector.length(v) == 4
+T     values:
+T       v
+T         = Vector[1, 2, 3]
+T       Vector.length(v)
+T         = 3
+T FAIL control_test.nomi :: a decimal
+T   line 44: assertion failed
+T     assert 1.5d == 2.5d
+T FAIL control_test.nomi :: a List host call in a case arm
+T   line 50: assertion failed
+T     assert List.first(t) == Some(3)
+T     values:
+T       t
+T         = [2]
+T       List.first(t)
+T         = Some(2)
+T FAIL control_test.nomi :: a tagged literal
+T   ABC
+T   line 57: assertion failed
+T     assert u.text == "abc"
+T     values:
+T       u.text
+T         = "ABC"
+T test result: FAILED. 0 passed, 6 failed
+T

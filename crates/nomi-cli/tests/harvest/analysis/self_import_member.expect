@@ -1,0 +1,33 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestSelfImportMissingFileMemberIsRejected@b9929451
+A check main.nomi
+E 1
+N 0
+H 55fec5146c2e438eae6b45bfd14b3fcb79b3497e1644d4899bc6324727267752
+S -- main.nomi 118 --
+S import std::io.{self, Error}
+S
+S fn f(e: Error) -> Error
+S   e
+S end
+S
+S fn main()
+S   io.print("a")
+S   io.no_such_function(1)
+S end
+S
+S
+T --- stderr ---
+T error: file 'io' has no member 'no_such_function'
+T  --> main.nomi:9:6
+T   |
+T 9 |   io.no_such_function(1)
+T   |      ^^^^^^^^^^^^^^^^
+T

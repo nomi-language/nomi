@@ -5,8 +5,9 @@ written in Go. They were taken at 503e0bfeb on an Apple M2 Max, before the
 persistent vector landed; the sections on vectors and on small lookups say what
 changed with it. The ratios quoted here are of that engine, and the frames are
 its functions. What it says of a program and of std's own code holds for any
-engine. `RESULTS.md` has the current engine's times, and
-[`rust/SPEED.md`](../rust/SPEED.md) where they go.
+engine. `RESULTS.md` has the current engine's times, and the
+doc of [`nomi-vm`](../crates/nomi-vm/src/lib.rs), "Where the time goes", where
+they go.
 
 The five slowest Benchmarks Game programs by ratio to Go are fannkuch-redux
 (250×), mandelbrot (214×), n-body (134×), reverse-complement (84×) and

@@ -1,0 +1,343 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C TestInlineIfPipe_IsAnError@0105ca1d
+A check main.nomi
+E 1
+N 0
+H e671949a3774b9db76bdc8c3a1e86f5f415e11af6a0dc654ef4e63ac0ff5e999
+S -- main.nomi 38 --
+S x = "${if c then "a" else "b" |> f()}"
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:31
+T   |
+T 1 | x = "${if c then "a" else "b" |> f()}"
+T   |                               ^^
+T   = help: write `(if ... else ...) |> f()` to pipe the `if`, or `else (... |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@030a4a7c
+A check main.nomi
+E 1
+N 0
+H c9de94ccf4f0a97bc1276dd5db049aee213507779d2a4b6c763f84766ed782e3
+S -- main.nomi 36 --
+S x = a |> if g() then b else e |> f()
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:31
+T   |
+T 1 | x = a |> if g() then b else e |> f()
+T   |                               ^^
+T   = help: write `(... |> if g() then b else e) |> f()` to pipe the `if`, or `else (e |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@0ad39c9a
+A check main.nomi
+E 1
+N 0
+H 0782aa1b26fd8aadc13221bd85564c2bf3e805d0c8f80b47373b4a417df3bd5c
+S -- main.nomi 36 --
+S x = if c then a else b |> f() as Int
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:24
+T   |
+T 1 | x = if c then a else b |> f() as Int
+T   |                        ^^
+T   = help: write `(if c then a else b) |> f() as Int` to pipe the `if`, or `else (b |> f() as Int)` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@58e99d73
+A check main.nomi
+E 1
+N 0
+H 1ae2d77aadc913a4ab39f6daa61fbd7cc144db126c68bc10a535a9c729224b08
+S -- main.nomi 46 --
+S x = if c then a else if d then b else e |> f()
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:41
+T   |
+T 1 | x = if c then a else if d then b else e |> f()
+T   |                                         ^^
+T   = help: write `(if c then a else if d then b else e) |> f()` to pipe the `if`, or `else (e |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@5c2fa660
+A check main.nomi
+E 1
+N 0
+H 05b25e616888ca926be1789358c3349a63fb292c1ca004a286cc834703726712
+S -- main.nomi 35 --
+S x = g(if c then a else b |> f(), 1)
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:26
+T   |
+T 1 | x = g(if c then a else b |> f(), 1)
+T   |                          ^^
+T   = help: write `(if c then a else b) |> f()` to pipe the `if`, or `else (b |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@5d71418e
+A check main.nomi
+E 1
+N 0
+H 33cc121f30b711c147949ffcacd28d18883b28051665c3797e3964a87f0e7041
+S -- main.nomi 33 --
+S x = if c then a else b + 1 |> f()
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:28
+T   |
+T 1 | x = if c then a else b + 1 |> f()
+T   |                            ^^
+T   = help: write `(if c then a else b + 1) |> f()` to pipe the `if`, or `else (b + 1 |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@74430569
+A check main.nomi
+E 1
+N 0
+H a316bcb8f0d9cf38e9167e8ade160aef27f0451d3c5bf2d9a56d260f15b60fdb
+S -- main.nomi 33 --
+S x = if c then a else b
+S     |> f()
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:2:5
+T   |
+T 2 |     |> f()
+T   |     ^^
+T   = help: write `(if c then a else b) |> f()` to pipe the `if`, or `else (b |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@79844684
+A check main.nomi
+E 1
+N 0
+H 2c445d98d6383bcfb6c38aa55a2ad121f11f556e4487e88569fdb9d0c38f85a9
+S -- main.nomi 31 --
+S x = if c then a else b |> tap g
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:24
+T   |
+T 1 | x = if c then a else b |> tap g
+T   |                        ^^
+T   = help: write `(if c then a else b) |> tap g` to pipe the `if`, or `else (b |> tap g)` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@8215988f
+A check main.nomi
+E 1
+N 0
+H 5d015e9b8a3364ff4f3da947592a1fd485b8f0f4945cb180b444694cbd06c700
+S -- main.nomi 49 --
+S x = if c then g(if d then a else b |> f()) else 1
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:36
+T   |
+T 1 | x = if c then g(if d then a else b |> f()) else 1
+T   |                                    ^^
+T   = help: write `(if d then a else b) |> f()` to pipe the `if`, or `else (b |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@8b3184ce
+A check main.nomi
+E 1
+N 0
+H 78bac41fa30fa881f68261b6becf6a94e0e7ff46ef630480a0ef7d83415031b0
+S -- main.nomi 33 --
+S fn g()
+S     if c then a |> f()
+S end
+S
+T --- stderr ---
+T error: a `|>` after an inline `then` pipes only the `then` branch
+T  --> main.nomi:2:17
+T   |
+T 2 |     if c then a |> f()
+T   |                 ^^
+T   = help: write `then (a |> f())` to pipe the branch; an `if` with no `else` has no value to pipe
+T
+C TestInlineIfPipe_IsAnError@cea0fd28
+A check main.nomi
+E 1
+N 0
+H bdcf1075af2b4f4394e146a3281abaa987d436f24807fdee2222b22a350c46af
+S -- main.nomi 37 --
+S g = fn x -> if x then a else b |> f()
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:32
+T   |
+T 1 | g = fn x -> if x then a else b |> f()
+T   |                                ^^
+T   = help: write `(if x then a else b) |> f()` to pipe the `if`, or `else (b |> f())` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@d221c018
+A check main.nomi
+E 1
+N 0
+H e0dae7906a7e43a9cf71a50fff22b6be5567b8a3a3026152ee1185bf89fbfbd8
+S -- main.nomi 50 --
+S x = if c then a else b |> f() |> then fn v -> g(v)
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:24
+T   |
+T 1 | x = if c then a else b |> f() |> then fn v -> g(v)
+T   |                        ^^
+T   = help: write `(if c then a else b) |> f() |> then fn v -> g(v)` to pipe the `if`, or `else (b |> f() |> then fn v -> g(v))` to pipe the branch
+T
+C TestInlineIfPipe_IsAnError@e848863d
+A check main.nomi
+E 1
+N 0
+H 0ce45f8f72e2486489d96b9b8060294ce4ff22f8ffb3c6243061f06b8f6373cb
+S -- main.nomi 50 --
+S fn g()
+S     if c then a else if d then b |> f()
+S end
+S
+T --- stderr ---
+T error: a `|>` after an inline `then` pipes only the `then` branch
+T  --> main.nomi:2:34
+T   |
+T 2 |     if c then a else if d then b |> f()
+T   |                                  ^^
+T   = help: write `then (b |> f())` to pipe the branch; an `if` with no `else` has no value to pipe
+T
+C TestInlineIfPipe_IsAnError@ffc5ea91
+A check main.nomi
+E 1
+N 0
+H 5bfa213fcdfd88a602b82672c650f34bc00ba5b397af95cf386a07b66783780a
+S -- main.nomi 31 --
+S x = if c then "a" else b |> f()
+S
+T --- stderr ---
+T error: a `|>` after an inline `else` pipes only the `else` branch
+T  --> main.nomi:1:26
+T   |
+T 1 | x = if c then "a" else b |> f()
+T   |                          ^^
+T   = help: write `(if c then "a" else b) |> f()` to pipe the `if`, or `else (b |> f())` to pipe the branch
+T
+C TestInlineIfPipe_WhatParses@0057fb89
+A check main.nomi
+E 1
+N 0
+H d412fd699a879be44a73ee7439f1b8013cdf8d675ee155f92996892c3a11adef
+S -- main.nomi 49 --
+S fn g()
+S     if c then
+S         a |> f()
+S     end
+S end
+S
+T --- stderr ---
+T error: undefined variable 'c'
+T  --> main.nomi:2:8
+T   |
+T 2 |     if c then
+T   |        ^
+T   = help: did you mean 'g'?
+T
+T error: undefined variable 'f'
+T  --> main.nomi:3:14
+T   |
+T 3 |         a |> f()
+T   |              ^
+T   = help: did you mean 'g'?
+T
+T error: undefined variable 'a'
+T  --> main.nomi:3:9
+T   |
+T 3 |         a |> f()
+T   |         ^
+T   = help: did you mean 'g'?
+T
+C TestInlineIfPipe_WhatParses@0c99a971
+A check main.nomi
+E 1
+N 0
+H 2766109b13de75f34fd36bdde49bcc52723699a798d234ca77f10e13e2ca6ff7
+S -- main.nomi 35 --
+S fn g()
+S     if c then (a |> f())
+S end
+S
+T --- stderr ---
+T error: undefined variable 'c'
+T  --> main.nomi:2:8
+T   |
+T 2 |     if c then (a |> f())
+T   |        ^
+T   = help: did you mean 'g'?
+T
+T error: undefined variable 'f'
+T  --> main.nomi:2:21
+T   |
+T 2 |     if c then (a |> f())
+T   |                     ^
+T   = help: did you mean 'g'?
+T
+T error: undefined variable 'a'
+T  --> main.nomi:2:16
+T   |
+T 2 |     if c then (a |> f())
+T   |                ^
+T   = help: did you mean 'g'?
+T
+C TestInlineIfPipe_WhatParses@5726d7c1
+A check main.nomi
+E 1
+N 0
+H db081c71272a9967803691bcf484be1306855762753f9b3429e361f62f920932
+S -- main.nomi 46 --
+S fn g()
+S     if c then return a |> f()
+S     b
+S end
+S
+T --- stderr ---
+T error: undefined variable 'c'
+T  --> main.nomi:2:8
+T   |
+T 2 |     if c then return a |> f()
+T   |        ^
+T   = help: did you mean 'g'?
+T
+T error: undefined variable 'f'
+T  --> main.nomi:2:27
+T   |
+T 2 |     if c then return a |> f()
+T   |                           ^
+T   = help: did you mean 'g'?
+T
+T error: undefined variable 'a'
+T  --> main.nomi:2:22
+T   |
+T 2 |     if c then return a |> f()
+T   |                      ^
+T   = help: did you mean 'g'?
+T
+T error: undefined variable 'b'
+T  --> main.nomi:3:5
+T   |
+T 3 |     b
+T   |     ^
+T   = help: did you mean 'g'?
+T

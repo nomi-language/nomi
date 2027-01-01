@@ -1,0 +1,1240 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestMachineImplsComputeTheirBodies@1fbf472a
+A run entry.nomi
+E 0
+N 0
+H ed424fd4d4afe674255170a3977bbf685025f354eaa4b7f2452abe53bc4d289e
+S -- entry.nomi 29244 --
+S import
+S     std::dynamic.Dynamic
+S     std::io
+S     std::json.Json
+S     std::tasks.Task
+S end
+S
+S struct Name
+S     text: String
+S end
+S
+S type Meters Int end
+S
+S derive Debug for Meters
+S
+S type Done end
+S
+S derive Debug for Done
+S
+S type Label String end
+S
+S derive Debug for Label
+S
+S type Ratio Float end
+S
+S derive Debug for Ratio
+S
+S type Flag Bool end
+S
+S derive Debug for Flag
+S
+S type Shown Int end
+S
+S derive Debug for Shown
+S
+S fn operator_0(a: Int, b: Int) -> String
+S     "${a < b} ${a <= b} ${a > b} ${a >= b}"
+S end
+S
+S fn called_0(a: Int, b: Int) -> String
+S     f: (Int, Int) -> Ordering = Int.compare
+S     r = f(a, b)
+S     "${r == Ordering.Less} ${r != Ordering.Greater} ${r == Ordering.Greater} ${r != Ordering.Less}"
+S end
+S
+S fn operator_1(a: Int, b: Int) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_1(a: Int, b: Int) -> String
+S     f: (Int, Int) -> Bool = Int.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_2(a: Float, b: Float) -> String
+S     "${a < b} ${a <= b} ${a > b} ${a >= b}"
+S end
+S
+S fn called_2(a: Float, b: Float) -> String
+S     f: (Float, Float) -> Ordering = Float.compare
+S     r = f(a, b)
+S     "${r == Ordering.Less} ${r != Ordering.Greater} ${r == Ordering.Greater} ${r != Ordering.Less}"
+S end
+S
+S fn operator_3(a: Float, b: Float) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_3(a: Float, b: Float) -> String
+S     f: (Float, Float) -> Bool = Float.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_4(a: String, b: String) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_4(a: String, b: String) -> String
+S     f: (String, String) -> Bool = String.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_5(a: Bool, b: Bool) -> String
+S     "${a < b} ${a <= b} ${a > b} ${a >= b}"
+S end
+S
+S fn called_5(a: Bool, b: Bool) -> String
+S     f: (Bool, Bool) -> Ordering = Bool.compare
+S     r = f(a, b)
+S     "${r == Ordering.Less} ${r != Ordering.Greater} ${r == Ordering.Greater} ${r != Ordering.Less}"
+S end
+S
+S fn operator_6(a: Unit, b: Unit) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_6(a: Unit, b: Unit) -> String
+S     f: (Unit, Unit) -> Bool = Unit.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_7(a: List<Int>, b: List<Int>) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_7(a: List<Int>, b: List<Int>) -> String
+S     f: (List<Int>, List<Int>) -> Bool = List.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_8(a: List<Int>, b: List<Int>) -> String
+S     "${a + b}"
+S end
+S
+S fn called_8(a: List<Int>, b: List<Int>) -> String
+S     f: (List<Int>, List<Int>) -> List<Int> = List.add
+S     r = f(a, b)
+S     "${r}"
+S end
+S
+S fn operator_9(a: Map<String, Int>, b: Map<String, Int>) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_9(a: Map<String, Int>, b: Map<String, Int>) -> String
+S     f: (Map<String, Int>, Map<String, Int>) -> Bool = Map.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_10(a: Bytes, b: Bytes) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_10(a: Bytes, b: Bytes) -> String
+S     f: (Bytes, Bytes) -> Bool = Bytes.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_11(a: Decimal, b: Decimal) -> String
+S     "${a == b} ${a != b}"
+S end
+S
+S fn called_11(a: Decimal, b: Decimal) -> String
+S     f: (Decimal, Decimal) -> Bool = Decimal.equal?
+S     r = f(a, b)
+S     "${r} ${r == False}"
+S end
+S
+S fn operator_12(a: Int) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_12(a: Int) -> String
+S     f: (Int) -> String = Int.inspect
+S     f(a)
+S end
+S
+S fn operator_13(a: Float) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_13(a: Float) -> String
+S     f: (Float) -> String = Float.inspect
+S     f(a)
+S end
+S
+S fn operator_14(a: Bool) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_14(a: Bool) -> String
+S     f: (Bool) -> String = Bool.inspect
+S     f(a)
+S end
+S
+S fn operator_15(a: String) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_15(a: String) -> String
+S     f: (String) -> String = String.inspect
+S     f(a)
+S end
+S
+S fn operator_16(a: Byte) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_16(a: Byte) -> String
+S     f: (Byte) -> String = Byte.inspect
+S     f(a)
+S end
+S
+S fn operator_17(a: Bytes) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_17(a: Bytes) -> String
+S     f: (Bytes) -> String = Bytes.inspect
+S     f(a)
+S end
+S
+S fn operator_18(a: Decimal) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_18(a: Decimal) -> String
+S     f: (Decimal) -> String = Decimal.inspect
+S     f(a)
+S end
+S
+S fn operator_19(a: List<Int>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_19(a: List<Int>) -> String
+S     f: (List<Int>) -> String = List.inspect
+S     f(a)
+S end
+S
+S fn operator_20(a: List<List<Int>>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_20(a: List<List<Int>>) -> String
+S     f: (List<List<Int>>) -> String = List.inspect
+S     f(a)
+S end
+S
+S fn operator_21(a: List<String>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_21(a: List<String>) -> String
+S     f: (List<String>) -> String = List.inspect
+S     f(a)
+S end
+S
+S fn operator_22(a: List<Float>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_22(a: List<Float>) -> String
+S     f: (List<Float>) -> String = List.inspect
+S     f(a)
+S end
+S
+S fn operator_23(a: List<Decimal>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_23(a: List<Decimal>) -> String
+S     f: (List<Decimal>) -> String = List.inspect
+S     f(a)
+S end
+S
+S fn operator_24(a: List<Option<Int>>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_24(a: List<Option<Int>>) -> String
+S     f: (List<Option<Int>>) -> String = List.inspect
+S     f(a)
+S end
+S
+S fn operator_25(a: Vector<Int>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_25(a: Vector<Int>) -> String
+S     f: (Vector<Int>) -> String = Vector.inspect
+S     f(a)
+S end
+S
+S fn operator_26(a: Vector<List<Int>>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_26(a: Vector<List<Int>>) -> String
+S     f: (Vector<List<Int>>) -> String = Vector.inspect
+S     f(a)
+S end
+S
+S fn operator_27(a: Vector<Decimal>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_27(a: Vector<Decimal>) -> String
+S     f: (Vector<Decimal>) -> String = Vector.inspect
+S     f(a)
+S end
+S
+S fn operator_28(a: Map<String, Int>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_28(a: Map<String, Int>) -> String
+S     f: (Map<String, Int>) -> String = Map.inspect
+S     f(a)
+S end
+S
+S fn operator_29(a: Map<Int, List<String>>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_29(a: Map<Int, List<String>>) -> String
+S     f: (Map<Int, List<String>>) -> String = Map.inspect
+S     f(a)
+S end
+S
+S fn operator_30(a: Map<String, Option<Int>>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_30(a: Map<String, Option<Int>>) -> String
+S     f: (Map<String, Option<Int>>) -> String = Map.inspect
+S     f(a)
+S end
+S
+S fn operator_31(a: Set<Int>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_31(a: Set<Int>) -> String
+S     f: (Set<Int>) -> String = Set.inspect
+S     f(a)
+S end
+S
+S fn operator_32(a: Set<String>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_32(a: Set<String>) -> String
+S     f: (Set<String>) -> String = Set.inspect
+S     f(a)
+S end
+S
+S fn operator_33(a: Set<Decimal>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_33(a: Set<Decimal>) -> String
+S     f: (Set<Decimal>) -> String = Set.inspect
+S     f(a)
+S end
+S
+S fn operator_34(a: Dynamic) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_34(a: Dynamic) -> String
+S     f: (Dynamic) -> String = Dynamic.inspect
+S     f(a)
+S end
+S
+S fn operator_35(a: Unit) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_35(a: Unit) -> String
+S     f: (Unit) -> String = Unit.inspect
+S     f(a)
+S end
+S
+S fn operator_36(a: Task<Int>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_36(a: Task<Int>) -> String
+S     f: (Task<Int>) -> String = Task.inspect
+S     f(a)
+S end
+S
+S fn operator_37(a: Type<Done>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_37(a: Type<Done>) -> String
+S     f: (Type<Done>) -> String = Type.inspect
+S     f(a)
+S end
+S
+S fn operator_38(a: Type<Name>) -> String
+S     Debug.inspect(a)
+S end
+S
+S fn called_38(a: Type<Name>) -> String
+S     f: (Type<Name>) -> String = Type.inspect
+S     f(a)
+S end
+S
+S fn operator_39(a: List<Int>) -> Int
+S     Hashable.hash(a)
+S end
+S
+S fn called_39(a: List<Int>) -> Int
+S     f: (List<Int>) -> Int = List.hash
+S     f(a)
+S end
+S
+S fn operator_40(a: List<List<String>>) -> Int
+S     Hashable.hash(a)
+S end
+S
+S fn called_40(a: List<List<String>>) -> Int
+S     f: (List<List<String>>) -> Int = List.hash
+S     f(a)
+S end
+S
+S fn operator_41(a: Vector<Int>) -> Int
+S     Hashable.hash(a)
+S end
+S
+S fn called_41(a: Vector<Int>) -> Int
+S     f: (Vector<Int>) -> Int = Vector.hash
+S     f(a)
+S end
+S
+S fn operator_42(a: Map<String, Int>) -> Int
+S     Hashable.hash(a)
+S end
+S
+S fn called_42(a: Map<String, Int>) -> Int
+S     f: (Map<String, Int>) -> Int = Map.hash
+S     f(a)
+S end
+S
+S fn operator_43(a: Set<Int>) -> Int
+S     Hashable.hash(a)
+S end
+S
+S fn called_43(a: Set<Int>) -> Int
+S     f: (Set<Int>) -> Int = Set.hash
+S     f(a)
+S end
+S
+S fn operator_44(a: Int) -> String
+S     Display.to_string(a)
+S end
+S
+S fn called_44(a: Int) -> String
+S     f: (Int) -> String = Int.to_string
+S     f(a)
+S end
+S
+S fn operator_45(a: Float) -> String
+S     Display.to_string(a)
+S end
+S
+S fn called_45(a: Float) -> String
+S     f: (Float) -> String = Float.to_string
+S     f(a)
+S end
+S
+S fn operator_46(a: String) -> String
+S     Display.to_string(a)
+S end
+S
+S fn called_46(a: String) -> String
+S     f: (String) -> String = String.to_string
+S     f(a)
+S end
+S
+S fn operator_47(a: Decimal) -> String
+S     Display.to_string(a)
+S end
+S
+S fn called_47(a: Decimal) -> String
+S     f: (Decimal) -> String = Decimal.to_string
+S     f(a)
+S end
+S
+S fn main()
+S     a: Int = -3
+S     b: Int = -3
+S     io.print("0 0 0|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = -3
+S     b: Int = 0
+S     io.print("0 0 1|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = -3
+S     b: Int = 7
+S     io.print("0 0 2|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = 0
+S     b: Int = -3
+S     io.print("0 1 0|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = 0
+S     b: Int = 0
+S     io.print("0 1 1|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = 0
+S     b: Int = 7
+S     io.print("0 1 2|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = 7
+S     b: Int = -3
+S     io.print("0 2 0|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = 7
+S     b: Int = 0
+S     io.print("0 2 1|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = 7
+S     b: Int = 7
+S     io.print("0 2 2|${operator_0(a, b)}|${called_0(a, b)}")
+S     a: Int = 1
+S     b: Int = 1
+S     io.print("1 0 0|${operator_1(a, b)}|${called_1(a, b)}")
+S     a: Int = 1
+S     b: Int = 2
+S     io.print("1 0 1|${operator_1(a, b)}|${called_1(a, b)}")
+S     a: Int = 2
+S     b: Int = 1
+S     io.print("1 1 0|${operator_1(a, b)}|${called_1(a, b)}")
+S     a: Int = 2
+S     b: Int = 2
+S     io.print("1 1 1|${operator_1(a, b)}|${called_1(a, b)}")
+S     a: Float = -0.5
+S     b: Float = -0.5
+S     io.print("2 0 0|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = -0.5
+S     b: Float = 0.0
+S     io.print("2 0 1|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = -0.5
+S     b: Float = 2.5
+S     io.print("2 0 2|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = -0.5
+S     b: Float = Float.positive_infinity()
+S     io.print("2 0 3|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 0.0
+S     b: Float = -0.5
+S     io.print("2 1 0|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 0.0
+S     b: Float = 0.0
+S     io.print("2 1 1|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 0.0
+S     b: Float = 2.5
+S     io.print("2 1 2|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 0.0
+S     b: Float = Float.positive_infinity()
+S     io.print("2 1 3|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 2.5
+S     b: Float = -0.5
+S     io.print("2 2 0|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 2.5
+S     b: Float = 0.0
+S     io.print("2 2 1|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 2.5
+S     b: Float = 2.5
+S     io.print("2 2 2|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 2.5
+S     b: Float = Float.positive_infinity()
+S     io.print("2 2 3|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = Float.positive_infinity()
+S     b: Float = -0.5
+S     io.print("2 3 0|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = Float.positive_infinity()
+S     b: Float = 0.0
+S     io.print("2 3 1|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = Float.positive_infinity()
+S     b: Float = 2.5
+S     io.print("2 3 2|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = Float.positive_infinity()
+S     b: Float = Float.positive_infinity()
+S     io.print("2 3 3|${operator_2(a, b)}|${called_2(a, b)}")
+S     a: Float = 0.5
+S     b: Float = 0.5
+S     io.print("3 0 0|${operator_3(a, b)}|${called_3(a, b)}")
+S     a: Float = 0.5
+S     b: Float = Float.nan()
+S     io.print("3 0 1|${operator_3(a, b)}|${called_3(a, b)}")
+S     a: Float = Float.nan()
+S     b: Float = 0.5
+S     io.print("3 1 0|${operator_3(a, b)}|${called_3(a, b)}")
+S     a: Float = Float.nan()
+S     b: Float = Float.nan()
+S     io.print("3 1 1|${operator_3(a, b)}|${called_3(a, b)}")
+S     a: String = "a"
+S     b: String = "a"
+S     io.print("4 0 0|${operator_4(a, b)}|${called_4(a, b)}")
+S     a: String = "a"
+S     b: String = "b"
+S     io.print("4 0 1|${operator_4(a, b)}|${called_4(a, b)}")
+S     a: String = "b"
+S     b: String = "a"
+S     io.print("4 1 0|${operator_4(a, b)}|${called_4(a, b)}")
+S     a: String = "b"
+S     b: String = "b"
+S     io.print("4 1 1|${operator_4(a, b)}|${called_4(a, b)}")
+S     a: Bool = False
+S     b: Bool = False
+S     io.print("5 0 0|${operator_5(a, b)}|${called_5(a, b)}")
+S     a: Bool = False
+S     b: Bool = True
+S     io.print("5 0 1|${operator_5(a, b)}|${called_5(a, b)}")
+S     a: Bool = True
+S     b: Bool = False
+S     io.print("5 1 0|${operator_5(a, b)}|${called_5(a, b)}")
+S     a: Bool = True
+S     b: Bool = True
+S     io.print("5 1 1|${operator_5(a, b)}|${called_5(a, b)}")
+S     a: Unit = Unit
+S     b: Unit = Unit
+S     io.print("6 0 0|${operator_6(a, b)}|${called_6(a, b)}")
+S     a: List<Int> = []
+S     b: List<Int> = []
+S     io.print("7 0 0|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = []
+S     b: List<Int> = [1]
+S     io.print("7 0 1|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = []
+S     b: List<Int> = [1, 2]
+S     io.print("7 0 2|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = [1]
+S     b: List<Int> = []
+S     io.print("7 1 0|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = [1]
+S     b: List<Int> = [1]
+S     io.print("7 1 1|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = [1]
+S     b: List<Int> = [1, 2]
+S     io.print("7 1 2|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = [1, 2]
+S     b: List<Int> = []
+S     io.print("7 2 0|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = [1, 2]
+S     b: List<Int> = [1]
+S     io.print("7 2 1|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = [1, 2]
+S     b: List<Int> = [1, 2]
+S     io.print("7 2 2|${operator_7(a, b)}|${called_7(a, b)}")
+S     a: List<Int> = []
+S     b: List<Int> = []
+S     io.print("8 0 0|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = []
+S     b: List<Int> = [1]
+S     io.print("8 0 1|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = []
+S     b: List<Int> = [2, 3]
+S     io.print("8 0 2|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = [1]
+S     b: List<Int> = []
+S     io.print("8 1 0|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = [1]
+S     b: List<Int> = [1]
+S     io.print("8 1 1|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = [1]
+S     b: List<Int> = [2, 3]
+S     io.print("8 1 2|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = [2, 3]
+S     b: List<Int> = []
+S     io.print("8 2 0|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = [2, 3]
+S     b: List<Int> = [1]
+S     io.print("8 2 1|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: List<Int> = [2, 3]
+S     b: List<Int> = [2, 3]
+S     io.print("8 2 2|${operator_8(a, b)}|${called_8(a, b)}")
+S     a: Map<String, Int> = {}
+S     b: Map<String, Int> = {}
+S     io.print("9 0 0|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {}
+S     b: Map<String, Int> = {"a" => 1}
+S     io.print("9 0 1|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {}
+S     b: Map<String, Int> = {"a" => 2}
+S     io.print("9 0 2|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {"a" => 1}
+S     b: Map<String, Int> = {}
+S     io.print("9 1 0|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {"a" => 1}
+S     b: Map<String, Int> = {"a" => 1}
+S     io.print("9 1 1|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {"a" => 1}
+S     b: Map<String, Int> = {"a" => 2}
+S     io.print("9 1 2|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {"a" => 2}
+S     b: Map<String, Int> = {}
+S     io.print("9 2 0|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {"a" => 2}
+S     b: Map<String, Int> = {"a" => 1}
+S     io.print("9 2 1|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Map<String, Int> = {"a" => 2}
+S     b: Map<String, Int> = {"a" => 2}
+S     io.print("9 2 2|${operator_9(a, b)}|${called_9(a, b)}")
+S     a: Bytes = String.to_bytes("a")
+S     b: Bytes = String.to_bytes("a")
+S     io.print("10 0 0|${operator_10(a, b)}|${called_10(a, b)}")
+S     a: Bytes = String.to_bytes("a")
+S     b: Bytes = String.to_bytes("b")
+S     io.print("10 0 1|${operator_10(a, b)}|${called_10(a, b)}")
+S     a: Bytes = String.to_bytes("b")
+S     b: Bytes = String.to_bytes("a")
+S     io.print("10 1 0|${operator_10(a, b)}|${called_10(a, b)}")
+S     a: Bytes = String.to_bytes("b")
+S     b: Bytes = String.to_bytes("b")
+S     io.print("10 1 1|${operator_10(a, b)}|${called_10(a, b)}")
+S     a: Decimal = 1.5d
+S     b: Decimal = 1.5d
+S     io.print("11 0 0|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.5d
+S     b: Decimal = 1.50d
+S     io.print("11 0 1|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.5d
+S     b: Decimal = -1.5d
+S     io.print("11 0 2|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.5d
+S     b: Decimal = 0d
+S     io.print("11 0 3|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.5d
+S     b: Decimal = 0.000d
+S     io.print("11 0 4|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.5d
+S     b: Decimal = 2d
+S     io.print("11 0 5|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.50d
+S     b: Decimal = 1.5d
+S     io.print("11 1 0|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.50d
+S     b: Decimal = 1.50d
+S     io.print("11 1 1|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.50d
+S     b: Decimal = -1.5d
+S     io.print("11 1 2|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.50d
+S     b: Decimal = 0d
+S     io.print("11 1 3|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.50d
+S     b: Decimal = 0.000d
+S     io.print("11 1 4|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 1.50d
+S     b: Decimal = 2d
+S     io.print("11 1 5|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = -1.5d
+S     b: Decimal = 1.5d
+S     io.print("11 2 0|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = -1.5d
+S     b: Decimal = 1.50d
+S     io.print("11 2 1|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = -1.5d
+S     b: Decimal = -1.5d
+S     io.print("11 2 2|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = -1.5d
+S     b: Decimal = 0d
+S     io.print("11 2 3|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = -1.5d
+S     b: Decimal = 0.000d
+S     io.print("11 2 4|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = -1.5d
+S     b: Decimal = 2d
+S     io.print("11 2 5|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0d
+S     b: Decimal = 1.5d
+S     io.print("11 3 0|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0d
+S     b: Decimal = 1.50d
+S     io.print("11 3 1|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0d
+S     b: Decimal = -1.5d
+S     io.print("11 3 2|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0d
+S     b: Decimal = 0d
+S     io.print("11 3 3|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0d
+S     b: Decimal = 0.000d
+S     io.print("11 3 4|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0d
+S     b: Decimal = 2d
+S     io.print("11 3 5|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0.000d
+S     b: Decimal = 1.5d
+S     io.print("11 4 0|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0.000d
+S     b: Decimal = 1.50d
+S     io.print("11 4 1|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0.000d
+S     b: Decimal = -1.5d
+S     io.print("11 4 2|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0.000d
+S     b: Decimal = 0d
+S     io.print("11 4 3|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0.000d
+S     b: Decimal = 0.000d
+S     io.print("11 4 4|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 0.000d
+S     b: Decimal = 2d
+S     io.print("11 4 5|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 2d
+S     b: Decimal = 1.5d
+S     io.print("11 5 0|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 2d
+S     b: Decimal = 1.50d
+S     io.print("11 5 1|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 2d
+S     b: Decimal = -1.5d
+S     io.print("11 5 2|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 2d
+S     b: Decimal = 0d
+S     io.print("11 5 3|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 2d
+S     b: Decimal = 0.000d
+S     io.print("11 5 4|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Decimal = 2d
+S     b: Decimal = 2d
+S     io.print("11 5 5|${operator_11(a, b)}|${called_11(a, b)}")
+S     a: Int = 0
+S     io.print("12 0 0|${operator_12(a)}|${called_12(a)}")
+S     a: Int = -7
+S     io.print("12 1 0|${operator_12(a)}|${called_12(a)}")
+S     a: Int = 9223372036854775807
+S     io.print("12 2 0|${operator_12(a)}|${called_12(a)}")
+S     a: Int = 92233720368547758070
+S     io.print("12 3 0|${operator_12(a)}|${called_12(a)}")
+S     a: Int = -92233720368547758070
+S     io.print("12 4 0|${operator_12(a)}|${called_12(a)}")
+S     a: Float = 0.1
+S     io.print("13 0 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = -2.0
+S     io.print("13 1 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = 1.0e21
+S     io.print("13 2 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = 1.0e-7
+S     io.print("13 3 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = 100.0
+S     io.print("13 4 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = 1.0 / 3.0
+S     io.print("13 5 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = -0.0
+S     io.print("13 6 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = 123456789012345680000.0
+S     io.print("13 7 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = Float.nan()
+S     io.print("13 8 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = Float.positive_infinity()
+S     io.print("13 9 0|${operator_13(a)}|${called_13(a)}")
+S     a: Float = -Float.positive_infinity()
+S     io.print("13 10 0|${operator_13(a)}|${called_13(a)}")
+S     a: Bool = False
+S     io.print("14 0 0|${operator_14(a)}|${called_14(a)}")
+S     a: Bool = True
+S     io.print("14 1 0|${operator_14(a)}|${called_14(a)}")
+S     a: String = ""
+S     io.print("15 0 0|${operator_15(a)}|${called_15(a)}")
+S     a: String = "a\"b"
+S     io.print("15 1 0|${operator_15(a)}|${called_15(a)}")
+S     a: String = "t\tn\nr\rb\\"
+S     io.print("15 2 0|${operator_15(a)}|${called_15(a)}")
+S     a: String = "é ü"
+S     io.print("15 3 0|${operator_15(a)}|${called_15(a)}")
+S     a: String = "\u{1F600}"
+S     io.print("15 4 0|${operator_15(a)}|${called_15(a)}")
+S     a: String = "\${x}"
+S     io.print("15 5 0|${operator_15(a)}|${called_15(a)}")
+S     a: String = "\u{0}\u{7}\u{7F}"
+S     io.print("15 6 0|${operator_15(a)}|${called_15(a)}")
+S     a: String = "\u{200D}\u{FEFF}"
+S     io.print("15 7 0|${operator_15(a)}|${called_15(a)}")
+S     a: Byte = 0
+S     io.print("16 0 0|${operator_16(a)}|${called_16(a)}")
+S     a: Byte = 255
+S     io.print("16 1 0|${operator_16(a)}|${called_16(a)}")
+S     a: Byte = 0x41
+S     io.print("16 2 0|${operator_16(a)}|${called_16(a)}")
+S     a: Bytes = String.to_bytes("")
+S     io.print("17 0 0|${operator_17(a)}|${called_17(a)}")
+S     a: Bytes = String.to_bytes("ab\"c")
+S     io.print("17 1 0|${operator_17(a)}|${called_17(a)}")
+S     a: Bytes = Bytes.from_list([0, 255, 0x7F])
+S     io.print("17 2 0|${operator_17(a)}|${called_17(a)}")
+S     a: Decimal = 1.50d
+S     io.print("18 0 0|${operator_18(a)}|${called_18(a)}")
+S     a: Decimal = -0.001d
+S     io.print("18 1 0|${operator_18(a)}|${called_18(a)}")
+S     a: Decimal = 0d
+S     io.print("18 2 0|${operator_18(a)}|${called_18(a)}")
+S     a: Decimal = 100d
+S     io.print("18 3 0|${operator_18(a)}|${called_18(a)}")
+S     a: Decimal = 123456789012345678901234.5d
+S     io.print("18 4 0|${operator_18(a)}|${called_18(a)}")
+S     a: List<Int> = []
+S     io.print("19 0 0|${operator_19(a)}|${called_19(a)}")
+S     a: List<Int> = [1, 2]
+S     io.print("19 1 0|${operator_19(a)}|${called_19(a)}")
+S     a: List<List<Int>> = [[1], [2, 3], []]
+S     io.print("20 0 0|${operator_20(a)}|${called_20(a)}")
+S     a: List<String> = ["a", "b\"c"]
+S     io.print("21 0 0|${operator_21(a)}|${called_21(a)}")
+S     a: List<Float> = [1.0, 2.5, Float.nan()]
+S     io.print("22 0 0|${operator_22(a)}|${called_22(a)}")
+S     a: List<Decimal> = [1.50d, 2d]
+S     io.print("23 0 0|${operator_23(a)}|${called_23(a)}")
+S     a: List<Option<Int>> = [Some(1), None]
+S     io.print("24 0 0|${operator_24(a)}|${called_24(a)}")
+S     a: Vector<Int> = Vector[]
+S     io.print("25 0 0|${operator_25(a)}|${called_25(a)}")
+S     a: Vector<Int> = Vector[1, 2]
+S     io.print("25 1 0|${operator_25(a)}|${called_25(a)}")
+S     a: Vector<List<Int>> = Vector[[1], []]
+S     io.print("26 0 0|${operator_26(a)}|${called_26(a)}")
+S     a: Vector<Decimal> = Vector[1.5d]
+S     io.print("27 0 0|${operator_27(a)}|${called_27(a)}")
+S     a: Map<String, Int> = {}
+S     io.print("28 0 0|${operator_28(a)}|${called_28(a)}")
+S     a: Map<String, Int> = {"b" => 2, "a" => 1}
+S     io.print("28 1 0|${operator_28(a)}|${called_28(a)}")
+S     a: Map<Int, List<String>> = {1 => ["x"], 2 => []}
+S     io.print("29 0 0|${operator_29(a)}|${called_29(a)}")
+S     a: Map<String, Option<Int>> = {"a" => Some(1), "b" => None}
+S     io.print("30 0 0|${operator_30(a)}|${called_30(a)}")
+S     a: Set<Int> = Set[]
+S     io.print("31 0 0|${operator_31(a)}|${called_31(a)}")
+S     a: Set<Int> = Set[3, 1]
+S     io.print("31 1 0|${operator_31(a)}|${called_31(a)}")
+S     a: Set<String> = Set["b", "a"]
+S     io.print("32 0 0|${operator_32(a)}|${called_32(a)}")
+S     a: Set<Decimal> = Set[1.5d, 2d]
+S     io.print("33 0 0|${operator_33(a)}|${called_33(a)}")
+S     a: Dynamic = Json.to_dynamic(Json.String("s\"t"))
+S     io.print("34 0 0|${operator_34(a)}|${called_34(a)}")
+S     a: Dynamic = Json.to_dynamic(Json.Int(-4))
+S     io.print("34 1 0|${operator_34(a)}|${called_34(a)}")
+S     a: Dynamic = Json.to_dynamic(Json.Float(2.5))
+S     io.print("34 2 0|${operator_34(a)}|${called_34(a)}")
+S     a: Dynamic = Json.to_dynamic(Json.Null)
+S     io.print("34 3 0|${operator_34(a)}|${called_34(a)}")
+S     a: Dynamic = Json.to_dynamic(Json.Arr([Json.Bool(True), Json.Obj({"k" => Json.Int(1)})]))
+S     io.print("34 4 0|${operator_34(a)}|${called_34(a)}")
+S     a: Unit = Unit
+S     io.print("35 0 0|${operator_35(a)}|${called_35(a)}")
+S     line_36_0 = concurrent scope
+S         a: Task<Int> = Task.spawn(scope, fn -> 1)
+S         line = "36 0 0|${operator_36(a)}|${called_36(a)}"
+S         _ = Task.await(a)
+S         line
+S     end
+S     io.print(line_36_0)
+S     a: Type<Done> = Done
+S     io.print("37 0 0|${operator_37(a)}|${called_37(a)}")
+S     a: Type<Name> = Name
+S     io.print("38 0 0|${operator_38(a)}|${called_38(a)}")
+S     a: List<Int> = []
+S     io.print("39 0 0|${operator_39(a)}|${called_39(a)}")
+S     a: List<Int> = [1, 2]
+S     io.print("39 1 0|${operator_39(a)}|${called_39(a)}")
+S     a: List<Int> = [2, 1]
+S     io.print("39 2 0|${operator_39(a)}|${called_39(a)}")
+S     a: List<List<String>> = [["a"], []]
+S     io.print("40 0 0|${operator_40(a)}|${called_40(a)}")
+S     a: Vector<Int> = Vector[]
+S     io.print("41 0 0|${operator_41(a)}|${called_41(a)}")
+S     a: Vector<Int> = Vector[1, 2]
+S     io.print("41 1 0|${operator_41(a)}|${called_41(a)}")
+S     a: Map<String, Int> = {}
+S     io.print("42 0 0|${operator_42(a)}|${called_42(a)}")
+S     a: Map<String, Int> = {"a" => 1, "b" => 2}
+S     io.print("42 1 0|${operator_42(a)}|${called_42(a)}")
+S     a: Map<String, Int> = {"b" => 2, "a" => 1}
+S     io.print("42 2 0|${operator_42(a)}|${called_42(a)}")
+S     a: Set<Int> = Set[]
+S     io.print("43 0 0|${operator_43(a)}|${called_43(a)}")
+S     a: Set<Int> = Set[3, 1]
+S     io.print("43 1 0|${operator_43(a)}|${called_43(a)}")
+S     a: Set<Int> = Set[1, 3]
+S     io.print("43 2 0|${operator_43(a)}|${called_43(a)}")
+S     a: Int = 0
+S     io.print("44 0 0|${operator_44(a)}|${called_44(a)}")
+S     a: Int = -7
+S     io.print("44 1 0|${operator_44(a)}|${called_44(a)}")
+S     a: Int = 92233720368547758070
+S     io.print("44 2 0|${operator_44(a)}|${called_44(a)}")
+S     a: Float = 0.0
+S     io.print("45 0 0|${operator_45(a)}|${called_45(a)}")
+S     a: Float = -0.0
+S     io.print("45 1 0|${operator_45(a)}|${called_45(a)}")
+S     a: Float = 0.1
+S     io.print("45 2 0|${operator_45(a)}|${called_45(a)}")
+S     a: Float = 1.0e21
+S     io.print("45 3 0|${operator_45(a)}|${called_45(a)}")
+S     a: Float = Float.nan()
+S     io.print("45 4 0|${operator_45(a)}|${called_45(a)}")
+S     a: Float = Float.positive_infinity()
+S     io.print("45 5 0|${operator_45(a)}|${called_45(a)}")
+S     a: String = ""
+S     io.print("46 0 0|${operator_46(a)}|${called_46(a)}")
+S     a: String = "a\"b\t"
+S     io.print("46 1 0|${operator_46(a)}|${called_46(a)}")
+S     a: String = "\u{0}"
+S     io.print("46 2 0|${operator_46(a)}|${called_46(a)}")
+S     a: Decimal = 1.50d
+S     io.print("47 0 0|${operator_47(a)}|${called_47(a)}")
+S     a: Decimal = -0.001d
+S     io.print("47 1 0|${operator_47(a)}|${called_47(a)}")
+S     a: Decimal = 0d
+S     io.print("47 2 0|${operator_47(a)}|${called_47(a)}")
+S     a: Decimal = 100d
+S     io.print("47 3 0|${operator_47(a)}|${called_47(a)}")
+S     a: Decimal = 123456789012345678901234.5d
+S     io.print("47 4 0|${operator_47(a)}|${called_47(a)}")
+S end
+S
+S
+T 0 0 0|False True False True|False True False True
+T 0 0 1|True True False False|True True False False
+T 0 0 2|True True False False|True True False False
+T 0 1 0|False False True True|False False True True
+T 0 1 1|False True False True|False True False True
+T 0 1 2|True True False False|True True False False
+T 0 2 0|False False True True|False False True True
+T 0 2 1|False False True True|False False True True
+T 0 2 2|False True False True|False True False True
+T 1 0 0|True False|True False
+T 1 0 1|False True|False True
+T 1 1 0|False True|False True
+T 1 1 1|True False|True False
+T 2 0 0|False True False True|False True False True
+T 2 0 1|True True False False|True True False False
+T 2 0 2|True True False False|True True False False
+T 2 0 3|True True False False|True True False False
+T 2 1 0|False False True True|False False True True
+T 2 1 1|False True False True|False True False True
+T 2 1 2|True True False False|True True False False
+T 2 1 3|True True False False|True True False False
+T 2 2 0|False False True True|False False True True
+T 2 2 1|False False True True|False False True True
+T 2 2 2|False True False True|False True False True
+T 2 2 3|True True False False|True True False False
+T 2 3 0|False False True True|False False True True
+T 2 3 1|False False True True|False False True True
+T 2 3 2|False False True True|False False True True
+T 2 3 3|False True False True|False True False True
+T 3 0 0|True False|True False
+T 3 0 1|False True|False True
+T 3 1 0|False True|False True
+T 3 1 1|True False|True False
+T 4 0 0|True False|True False
+T 4 0 1|False True|False True
+T 4 1 0|False True|False True
+T 4 1 1|True False|True False
+T 5 0 0|False True False True|False True False True
+T 5 0 1|True True False False|True True False False
+T 5 1 0|False False True True|False False True True
+T 5 1 1|False True False True|False True False True
+T 6 0 0|True False|True False
+T 7 0 0|True False|True False
+T 7 0 1|False True|False True
+T 7 0 2|False True|False True
+T 7 1 0|False True|False True
+T 7 1 1|True False|True False
+T 7 1 2|False True|False True
+T 7 2 0|False True|False True
+T 7 2 1|False True|False True
+T 7 2 2|True False|True False
+T 8 0 0|[]|[]
+T 8 0 1|[1]|[1]
+T 8 0 2|[2, 3]|[2, 3]
+T 8 1 0|[1]|[1]
+T 8 1 1|[1, 1]|[1, 1]
+T 8 1 2|[1, 2, 3]|[1, 2, 3]
+T 8 2 0|[2, 3]|[2, 3]
+T 8 2 1|[2, 3, 1]|[2, 3, 1]
+T 8 2 2|[2, 3, 2, 3]|[2, 3, 2, 3]
+T 9 0 0|True False|True False
+T 9 0 1|False True|False True
+T 9 0 2|False True|False True
+T 9 1 0|False True|False True
+T 9 1 1|True False|True False
+T 9 1 2|False True|False True
+T 9 2 0|False True|False True
+T 9 2 1|False True|False True
+T 9 2 2|True False|True False
+T 10 0 0|True False|True False
+T 10 0 1|False True|False True
+T 10 1 0|False True|False True
+T 10 1 1|True False|True False
+T 11 0 0|True False|True False
+T 11 0 1|True False|True False
+T 11 0 2|False True|False True
+T 11 0 3|False True|False True
+T 11 0 4|False True|False True
+T 11 0 5|False True|False True
+T 11 1 0|True False|True False
+T 11 1 1|True False|True False
+T 11 1 2|False True|False True
+T 11 1 3|False True|False True
+T 11 1 4|False True|False True
+T 11 1 5|False True|False True
+T 11 2 0|False True|False True
+T 11 2 1|False True|False True
+T 11 2 2|True False|True False
+T 11 2 3|False True|False True
+T 11 2 4|False True|False True
+T 11 2 5|False True|False True
+T 11 3 0|False True|False True
+T 11 3 1|False True|False True
+T 11 3 2|False True|False True
+T 11 3 3|True False|True False
+T 11 3 4|True False|True False
+T 11 3 5|False True|False True
+T 11 4 0|False True|False True
+T 11 4 1|False True|False True
+T 11 4 2|False True|False True
+T 11 4 3|True False|True False
+T 11 4 4|True False|True False
+T 11 4 5|False True|False True
+T 11 5 0|False True|False True
+T 11 5 1|False True|False True
+T 11 5 2|False True|False True
+T 11 5 3|False True|False True
+T 11 5 4|False True|False True
+T 11 5 5|True False|True False
+T 12 0 0|0|0
+T 12 1 0|-7|-7
+T 12 2 0|9223372036854775807|9223372036854775807
+T 12 3 0|92233720368547758070|92233720368547758070
+T 12 4 0|-92233720368547758070|-92233720368547758070
+T 13 0 0|0.1|0.1
+T 13 1 0|-2.0|-2.0
+T 13 2 0|1.0e21|1.0e21
+T 13 3 0|1.0e-7|1.0e-7
+T 13 4 0|100.0|100.0
+T 13 5 0|0.3333333333333333|0.3333333333333333
+T 13 6 0|-0.0|-0.0
+T 13 7 0|123456789012345680000.0|123456789012345680000.0
+T 13 8 0|NaN|NaN
+T 13 9 0|+Inf|+Inf
+T 13 10 0|-Inf|-Inf
+T 14 0 0|False|False
+T 14 1 0|True|True
+T 15 0 0|""|""
+T 15 1 0|"a\"b"|"a\"b"
+T 15 2 0|"t\tn\nr\rb\\"|"t\tn\nr\rb\\"
+T 15 3 0|"é ü"|"é ü"
+T 15 4 0|"😀"|"😀"
+T 15 5 0|"\${x}"|"\${x}"
+T 15 6 0|"\u{0}\u{7}\u{7f}"|"\u{0}\u{7}\u{7f}"
+T 15 7 0|"\u{200d}\u{feff}"|"\u{200d}\u{feff}"
+T 16 0 0|0|0
+T 16 1 0|255|255
+T 16 2 0|65|65
+T 17 0 0|<<>>|<<>>
+T 17 1 0|<<97, 98, 34, 99>>|<<97, 98, 34, 99>>
+T 17 2 0|<<0, 255, 127>>|<<0, 255, 127>>
+T 18 0 0|1.50d|1.50d
+T 18 1 0|-0.001d|-0.001d
+T 18 2 0|0d|0d
+T 18 3 0|100d|100d
+T 18 4 0|123456789012345678901234.5d|123456789012345678901234.5d
+T 19 0 0|[]|[]
+T 19 1 0|[1, 2]|[1, 2]
+T 20 0 0|[[1], [2, 3], []]|[[1], [2, 3], []]
+T 21 0 0|["a", "b\"c"]|["a", "b\"c"]
+T 22 0 0|[1.0, 2.5, NaN]|[1.0, 2.5, NaN]
+T 23 0 0|[1.50d, 2d]|[1.50d, 2d]
+T 24 0 0|[Some(1), None]|[Some(1), None]
+T 25 0 0|Vector[]|Vector[]
+T 25 1 0|Vector[1, 2]|Vector[1, 2]
+T 26 0 0|Vector[[1], []]|Vector[[1], []]
+T 27 0 0|Vector[1.5d]|Vector[1.5d]
+T 28 0 0|{}|{}
+T 28 1 0|{"b" => 2, "a" => 1}|{"b" => 2, "a" => 1}
+T 29 0 0|{1 => ["x"], 2 => []}|{1 => ["x"], 2 => []}
+T 30 0 0|{"a" => Some(1), "b" => None}|{"a" => Some(1), "b" => None}
+T 31 0 0|Set[]|Set[]
+T 31 1 0|Set[3, 1]|Set[3, 1]
+T 32 0 0|Set["b", "a"]|Set["b", "a"]
+T 33 0 0|Set[1.5d, 2d]|Set[1.5d, 2d]
+T 34 0 0|"s\"t"|"s\"t"
+T 34 1 0|-4|-4
+T 34 2 0|2.5|2.5
+T 34 3 0|null|null
+T 34 4 0|[true, {"k": 1}]|[true, {"k": 1}]
+T 35 0 0|Unit|Unit
+T 36 0 0|<task>|<task>
+T 37 0 0|Type<Done>|Type<Done>
+T 38 0 0|Type<Name>|Type<Name>
+T 39 0 0|256|256
+T 39 1 0|6146847481391356882|6146847481391356882
+T 39 2 0|2601104479532371076|2601104479532371076
+T 40 0 0|6206289169503517629|6206289169503517629
+T 41 0 0|512|512
+T 41 1 0|226460027051434200|226460027051434200
+T 42 0 0|0|0
+T 42 1 0|-3070523559766861370|-3070523559766861370
+T 42 2 0|-3070523559766861370|-3070523559766861370
+T 43 0 0|1626651343232961639|1626651343232961639
+T 43 1 0|1745786837966922929|1745786837966922929
+T 43 2 0|1745786837966922929|1745786837966922929
+T 44 0 0|0|0
+T 44 1 0|-7|-7
+T 44 2 0|92233720368547758070|92233720368547758070
+T 45 0 0|0.0|0.0
+T 45 1 0|-0.0|-0.0
+T 45 2 0|0.1|0.1
+T 45 3 0|1.0e21|1.0e21
+T 45 4 0|NaN|NaN
+T 45 5 0|+Inf|+Inf
+T 46 0 0||
+T 46 1 0|a"b	|a"b	
+T 46 2 0| | 
+T 47 0 0|1.50|1.50
+T 47 1 0|-0.001|-0.001
+T 47 2 0|0|0
+T 47 3 0|100|100
+T 47 4 0|123456789012345678901234.5|123456789012345678901234.5
+T
+C TestMachineImpls_FloatOrderingIsTheSpecsNotCompare@1df946ea
+A run entry.nomi
+E 0
+N 0
+H 256d2f8ca858e08229ff7e075021428d36d5e8b0340536fc77f14d7638e98d55
+S -- entry.nomi 260 --
+S import std::io
+S
+S fn main()
+S     nan = Float.nan()
+S     compare: (Float, Float) -> Ordering = Float.compare
+S     io.print("${nan < 1.0} ${nan > 1.0} ${nan <= nan}")
+S     io.print("${compare(nan, 1.0) == Ordering.Greater} ${compare(nan, nan) == Ordering.Equal}")
+S end
+S
+S
+T False False False
+T True True
+T

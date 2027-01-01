@@ -1,0 +1,476 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C TestStructFields_NoCommaIsRejected@061a7802
+A check main.nomi
+E 1
+N 0
+H b17b1a7a935267720abb98579cca364b50ac8948a847fef187e58a5655b69b6f
+S -- main.nomi 16 --
+S q = {x: 1 y: 2}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:1:11
+T   |
+T 1 | q = {x: 1 y: 2}
+T   |           ^
+T
+C TestStructFields_NoCommaIsRejected@0fc95605
+A check main.nomi
+E 1
+N 0
+H d433df553b56e7b26166e06a07bcc919fef61576ff88326c051521752a5f6bbf
+S -- main.nomi 16 --
+S {a: x b: y} = p
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `a`
+T  --> main.nomi:1:7
+T   |
+T 1 | {a: x b: y} = p
+T   |       ^
+T
+C TestStructFields_NoCommaIsRejected@11574953
+A check main.nomi
+E 1
+N 0
+H c2c9ad596a2974d07ff542d68863f14fe7c0cc13f1edcf119cb4f074501472ec
+S -- main.nomi 21 --
+S q = Point{x: 1 y: 2}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:1:16
+T   |
+T 1 | q = Point{x: 1 y: 2}
+T   |                ^
+T
+C TestStructFields_NoCommaIsRejected@1ebbc35d
+A check main.nomi
+E 1
+N 0
+H 4e94bc057a551ccd6858a62603212c3b1db9d45aae000aff7d3e70382e834f30
+S -- main.nomi 13 --
+S {x: c y} = p
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:1:7
+T   |
+T 1 | {x: c y} = p
+T   |       ^
+T
+C TestStructFields_NoCommaIsRejected@3d4e0052
+A check main.nomi
+E 1
+N 0
+H f9b132aca1ee538c6f0c11f0359570a2222547f0f2254cdd4894e890bcae2159
+S -- main.nomi 35 --
+S x = case p
+S     Point{x y} -> 0
+S end
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:2:13
+T   |
+T 2 |     Point{x y} -> 0
+T   |             ^
+T
+C TestStructFields_NoCommaIsRejected@51c6f74c
+A check main.nomi
+E 1
+N 0
+H fec539d7c6f2288f017752c834a4bf3b9575b6b71127e5884c3b1ef22694d28a
+S -- main.nomi 35 --
+S x = case r
+S     {err: a b} -> 0
+S end
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `err`
+T  --> main.nomi:2:13
+T   |
+T 2 |     {err: a b} -> 0
+T   |             ^
+T
+C TestStructFields_NoCommaIsRejected@616e37ab
+A check main.nomi
+E 1
+N 0
+H 84d6d52dbac8195489f0f7ac8068e914f1d1ae630f17358ffb379a459aa4a60e
+S -- main.nomi 63 --
+S x = case p
+S     Point{
+S         x: a
+S         y: b
+S     } -> 0
+S end
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:4:9
+T   |
+T 4 |         y: b
+T   |         ^
+T
+C TestStructFields_NoCommaIsRejected@8ad9ef2f
+A check main.nomi
+E 1
+N 0
+H dfcfd07a66e84c0a712749fc80431f367919c016f069f85760a8a66c9cd2fe4e
+S -- main.nomi 43 --
+S x = case p
+S     Point{x: (a, b) y} -> 0
+S end
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:2:21
+T   |
+T 2 |     Point{x: (a, b) y} -> 0
+T   |                     ^
+T
+C TestStructFields_NoCommaIsRejected@b499d446
+A check main.nomi
+E 1
+N 0
+H cd49478bb19f5542f484f480a4c6591ac4bf4ddac252a6eb1513a3466c2559a5
+S -- main.nomi 15 --
+S q = Point{x y}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:1:13
+T   |
+T 1 | q = Point{x y}
+T   |             ^
+T
+C TestStructFields_NoCommaIsRejected@cc5e428a
+A check main.nomi
+E 1
+N 0
+H 6380ce0588801f7b532d2cbfa90eb0884b211670af5017b124c1879cb16e46a8
+S -- main.nomi 31 --
+S q = Point{
+S     x: 1
+S     y: 2
+S }
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:3:5
+T   |
+T 3 |     y: 2
+T   |     ^
+T
+C TestUpdates_NoCommaIsRejected@05b8f4c1
+A check main.nomi
+E 1
+N 0
+H e7e3c56ebd2daa3eb0f73ff81b0f968d9e6005433259b6289bdf2662e2130fc0
+S -- main.nomi 35 --
+S q = {
+S     ..p,
+S     x: 7
+S     y: 8
+S }
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:4:5
+T   |
+T 4 |     y: 8
+T   |     ^
+T
+C TestUpdates_NoCommaIsRejected@184067c0
+A check main.nomi
+E 1
+N 0
+H 4024c93839dbb5efdddb451414c3d16cebdd15695d6688e048e66b098ffe5887
+S -- main.nomi 26 --
+S q = {a: {.. city: "NYC"}}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..`
+T  --> main.nomi:1:13
+T   |
+T 1 | q = {a: {.. city: "NYC"}}
+T   |             ^^^^
+T
+C TestUpdates_NoCommaIsRejected@235af667
+A check main.nomi
+E 1
+N 0
+H d6c11d100deda988bcaf1671757559f01e7bbedcb8632b8426b765713b9188d9
+S -- main.nomi 34 --
+S q = {
+S     ..p
+S     x: 7
+S     y: 8
+S }
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..p`
+T  --> main.nomi:3:5
+T   |
+T 3 |     x: 7
+T   |     ^
+T
+C TestUpdates_NoCommaIsRejected@46da76b5
+A check main.nomi
+E 1
+N 0
+H b8c529599d43a58b5af3755e539b92021be140bd9ffdfc50e6c1500aa3fb1d5a
+S -- main.nomi 36 --
+S q = {a: {.., city: "NYC" zip: "1"}}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `city`
+T  --> main.nomi:1:26
+T   |
+T 1 | q = {a: {.., city: "NYC" zip: "1"}}
+T   |                          ^^^
+T
+C TestUpdates_NoCommaIsRejected@58c9fb2f
+A check main.nomi
+E 1
+N 0
+H e8165272e854d03ba0c617b0316e5176cc1fd098db1de0785b4b5a935e9d3ce8
+S -- main.nomi 19 --
+S q = {..m "b" => 2}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..m`
+T  --> main.nomi:1:10
+T   |
+T 1 | q = {..m "b" => 2}
+T   |          ^^^
+T
+C TestUpdates_NoCommaIsRejected@5b3c91ab
+A check main.nomi
+E 1
+N 0
+H 0b798e5d2e1bac27c2ff7b6ac49e26f1b38f5cccf16f1089c1f32ee84dc59726
+S -- main.nomi 34 --
+S q = {
+S     ..p // base
+S     x: 7,
+S }
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..p`
+T  --> main.nomi:3:5
+T   |
+T 3 |     x: 7,
+T   |     ^
+T
+C TestUpdates_NoCommaIsRejected@6933a2af
+A check main.nomi
+E 1
+N 0
+H cbc0cda6b68cb2dec7c420de46a5cafb78a3cbb68bd943e2f66a7c6052db37f4
+S -- main.nomi 60 --
+S q = Struct.update(u, {address: {.., city: "NYC" zip: "1"}})
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `city`
+T  --> main.nomi:1:49
+T   |
+T 1 | q = Struct.update(u, {address: {.., city: "NYC" zip: "1"}})
+T   |                                                 ^^^
+T
+C TestUpdates_NoCommaIsRejected@724ac970
+A check main.nomi
+E 1
+N 0
+H dda5727fb4bced0fbf486654dd5aaab2b5ca9adc8cd3460fc04d7e0422a3ab44
+S -- main.nomi 37 --
+S q = {a: {
+S     ..
+S     city: "NYC",
+S }}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..`
+T  --> main.nomi:3:5
+T   |
+T 3 |     city: "NYC",
+T   |     ^^^^
+T
+C TestUpdates_NoCommaIsRejected@84117185
+A check main.nomi
+E 1
+N 0
+H 3327f156e24a7dab7e4399d8d285eb8330d0e2440424b21a317e7c79c3e52c89
+S -- main.nomi 34 --
+S q = {
+S     "a" => 1
+S     "b" => 2
+S }
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the map entry
+T  --> main.nomi:3:5
+T   |
+T 3 |     "b" => 2
+T   |     ^^^
+T
+C TestUpdates_NoCommaIsRejected@ad1a521b
+A check main.nomi
+E 1
+N 0
+H 3730602580650edf7f510f9b103629e4c37f8014eb83133eeb35e540fe871457
+S -- main.nomi 29 --
+S q = {..m, "a" => 1 "b" => 2}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the map entry
+T  --> main.nomi:1:20
+T   |
+T 1 | q = {..m, "a" => 1 "b" => 2}
+T   |                    ^^^
+T
+C TestUpdates_NoCommaIsRejected@ca479f33
+A check main.nomi
+E 1
+N 0
+H 4cb0f59b887dc807457969ed19219e6564be946d0b733cd77d67d4863fd40678
+S -- main.nomi 30 --
+S q = {
+S     ..m
+S     "b" => 2,
+S }
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..m`
+T  --> main.nomi:3:5
+T   |
+T 3 |     "b" => 2,
+T   |     ^^^
+T
+C TestUpdates_NoCommaIsRejected@d2e379a1
+A check main.nomi
+E 1
+N 0
+H 21928c11bd0b0404ff790020c01ac885d12c0637dcef4dd5c02dfaf79d1caeab
+S -- main.nomi 44 --
+S x = case m
+S     {"a" => a "b" => b} -> 0
+S end
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the map entry
+T  --> main.nomi:2:15
+T   |
+T 2 |     {"a" => a "b" => b} -> 0
+T   |               ^^^
+T
+C TestUpdates_NoCommaIsRejected@e593eca7
+A check main.nomi
+E 1
+N 0
+H 22c3b03634af3f6a8b0387ed54f7b36568746a2712dbc43948375944e61e22bd
+S -- main.nomi 23 --
+S q = {..p, x: 10 y: 20}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the field `x`
+T  --> main.nomi:1:17
+T   |
+T 1 | q = {..p, x: 10 y: 20}
+T   |                 ^
+T
+C TestUpdates_NoCommaIsRejected@ede40b57
+A check main.nomi
+E 1
+N 0
+H 673e7fb5597c417b8bd6d5fb1b8e84d579399ee42db94b055606fd218b72a9b7
+S -- main.nomi 19 --
+S q = {..f(p) x: 10}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the spread
+T  --> main.nomi:1:13
+T   |
+T 1 | q = {..f(p) x: 10}
+T   |             ^
+T
+C TestUpdates_NoCommaIsRejected@f586cde3
+A check main.nomi
+E 1
+N 0
+H 4db7c7164dfff9b544cfec949f55c1d949aadce40d2a8531210ffdfca5509346
+S -- main.nomi 21 --
+S q = {..p.home x: 10}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..p.home`
+T  --> main.nomi:1:15
+T   |
+T 1 | q = {..p.home x: 10}
+T   |               ^
+T
+C TestUpdates_NoCommaIsRejected@fc6baac0
+A check main.nomi
+E 1
+N 0
+H b77ef0330873c14fb29687e895b198a44847ebc14fffcdbb7925d95343275dcd
+S -- main.nomi 16 --
+S q = {..p x: 10}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after `..p`
+T  --> main.nomi:1:10
+T   |
+T 1 | q = {..p x: 10}
+T   |          ^
+T
+C TestUpdates_NoCommaIsRejected@fc81de37
+A check main.nomi
+E 1
+N 0
+H 038f52aad6d36e0805d29b6f99ec6b06ce6f85e2eda74dbd01f4c150c4350dc9
+S -- main.nomi 24 --
+S q = {"a" => 1 "b" => 2}
+S
+S
+T --- stderr ---
+T error: expected `,` or `}` after the map entry
+T  --> main.nomi:1:15
+T   |
+T 1 | q = {"a" => 1 "b" => 2}
+T   |               ^^^
+T

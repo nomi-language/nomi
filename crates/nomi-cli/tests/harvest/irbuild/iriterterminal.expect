@@ -1,0 +1,90 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRIterTerminal_CountAndShortCircuit@71d80149
+A run main.nomi
+E 0
+N 0
+H d62eaf9e2c9fb542b3cbdf7d97ce176cfa398b9804d7e328150b60e5ff0e1355
+S -- main.nomi 461 --
+S import std::io
+S fn empty() -> List<Int>
+S     []
+S end
+S fn main()
+S  io.print(Iter.count([]))
+S  io.print(Iter.count(empty()))
+S  io.print(Iter.count([1, 2, 3]))
+S  xs = Iter.filter([1, 2, 3, 4], fn n ->
+S      io.print(n)
+S      n > 2
+S  end)
+S  io.print("created")
+S  io.print(Iter.empty?(xs))
+S  io.print(not Iter.empty?(xs))
+S  io.print(Iter.count(xs))
+S  io.print(Iter.empty?(empty()))
+S  io.print(not Iter.empty?(empty()))
+S  io.print(Iter.empty?([1]))
+S  io.print(not Iter.empty?([1]))
+S end
+S
+S
+T 0
+T 0
+T 3
+T created
+T 1
+T 2
+T 3
+T False
+T 1
+T 2
+T 3
+T True
+T 1
+T 2
+T 3
+T 4
+T 2
+T True
+T False
+T False
+T True
+T
+C TestIRIterTerminal_EmptyCountStandalone@1162a502
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 37 --
+S fn main()
+S     _ = Iter.count([])
+S end
+S
+S
+T
+C TestIRIterTerminal_TourPipelines@fe6cead7
+A run main.nomi
+E 0
+N 0
+H 9422b95a5e9325e99b4848aa8d911c6ddf0745dea8d00a54dc8915fa23de5d2f
+S -- main.nomi 176 --
+S import std::io
+S fn main()
+S  io.print(Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2)))
+S  [1, 2, 3, 4, 5]
+S  |> Iter.filter(fn n -> n > 2)
+S  |> Iter.count()
+S  |> io.print()
+S end
+S
+S
+T 3
+T 3
+T

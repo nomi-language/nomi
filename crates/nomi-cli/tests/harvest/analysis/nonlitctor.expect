@@ -1,0 +1,749 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C TestStructCallForm_GenericRecordArgumentSolvesTypeArgs@262ba601
+A check main.nomi
+E 1
+N 0
+H 77cdd28ad815361b3571eb27357d7acdf045e010557b8b4ee4420a0f61fef73d
+S -- main.nomi 107 --
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S fn rec() -> {v: String}
+S     {v: "s"}
+S end
+S
+S fn f() -> Box<Int>
+S     Box(rec())
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Box<Int>, got Box<String>
+T   --> main.nomi:11:5
+T    |
+T 11 |     Box(rec())
+T    |     ^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:10:11
+T
+C TestStructCallForm_GenericRecordArgumentSolvesTypeArgs@4bcba63f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 142 --
+S
+S struct Box<T>
+S   v: T
+S end
+S
+S fn rec() -> {v: Int}
+S     {v: 1}
+S end
+S
+S fn f() -> Box<Int>
+S     Box(rec())
+S end
+S
+S fn g() -> Box<Int>
+S     Box({v: 1})
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_InterfaceTypedFieldFromARecord@31a14780
+A check main.nomi
+E 1
+N 0
+H 20e439e2e13de05b2a1e870605d0e0eb071906f875a862979b8976089c92c84b
+S -- main.nomi 282 --
+S
+S interface Greeter
+S   fn greet(g: self) -> String
+S end
+S
+S struct En
+S   name: String
+S end
+S
+S struct Site
+S   greeter: Greeter
+S   port: Int
+S end
+S
+S fn defaults() -> {port: Int, greeter: En}
+S     {port: 80, greeter: En{name: "x"}}
+S end
+S
+S fn f() -> Site
+S     Site({port: 80, greeter: En{name: "x"}})
+S end
+S
+S
+T --- stderr ---
+T error: field 'greeter' of Site: expected Greeter, got En
+T   --> main.nomi:20:30
+T    |
+T 20 |     Site({port: 80, greeter: En{name: "x"}})
+T    |                              ^^^^^^^^^^^^^
+T    = help: write an `impl Greeter for En` block with `fn greet(g: En) -> String`
+T
+C TestStructCallForm_InterfaceTypedFieldFromARecord@9835e7e5
+A check main.nomi
+E 1
+N 0
+H c08465cb206cf2f59449026c8273cf8237e4afba47d724ac74f6b8d3a720b854
+S -- main.nomi 258 --
+S
+S interface Greeter
+S   fn greet(g: self) -> String
+S end
+S
+S struct En
+S   name: String
+S end
+S
+S struct Site
+S   greeter: Greeter
+S   port: Int
+S end
+S
+S fn defaults() -> {port: Int, greeter: En}
+S     {port: 80, greeter: En{name: "x"}}
+S end
+S
+S fn f() -> Site
+S     Site(defaults())
+S end
+S
+S
+T --- stderr ---
+T error: field 'greeter' of Site: expected Greeter, got En
+T   --> main.nomi:20:10
+T    |
+T 20 |     Site(defaults())
+T    |          ^^^^^^^^^^
+T    = help: write an `impl Greeter for En` block with `fn greet(g: En) -> String`
+T
+C TestStructCallForm_InterfaceTypedFieldFromARecord@bac729b2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 330 --
+S
+S interface Greeter
+S   fn greet(g: self) -> String
+S end
+S
+S struct En
+S   name: String
+S end
+S
+S struct Site
+S   greeter: Greeter
+S   port: Int
+S end
+S
+S fn defaults() -> {port: Int, greeter: En}
+S     {port: 80, greeter: En{name: "x"}}
+S end
+S
+S impl Greeter for En
+S   fn greet(g: En) -> String
+S       g.name
+S   end
+S end
+S
+S fn f() -> Site
+S     Site(defaults())
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_OpaqueStructStillPrivate@078096c7
+A check main.nomi
+E 1
+N 0
+H 15c255a8a33e8744eb867aca99923226c96566f89886a7de92366ac5bcecbbbb
+S -- main.nomi 88 --
+S import secret.{self, Secret}
+S
+S fn sneak() -> Secret
+S     Secret({token: "t", ttl: 9})
+S end
+S
+S -- secret.nomi 253 --
+S pub opaque struct Secret
+S   token: String
+S   ttl: Int
+S end
+S
+S fn defaults() -> {ttl: Int, token: String}
+S     {ttl: 30, token: "t"}
+S end
+S
+S pub fn make() -> Secret
+S     Secret(defaults())
+S end
+S
+S pub fn make_literal() -> Secret
+S     Secret({token: "t", ttl: 30})
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'secret') is unused — remove it from the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import secret.{self, Secret}
+T   |                ^^^^
+T
+T error: constructor of opaque type 'Secret' is private to `secret.nomi` — use an exported constructor function
+T  --> main.nomi:4:5
+T   |
+T 4 |     Secret({token: "t", ttl: 9})
+T   |     ^^^^^^
+T
+C TestStructCallForm_OpaqueStructStillPrivate@257248f3
+A check main.nomi
+E 1
+N 0
+H b8e4274f0a12637cfd510c7ef18f4eee41feff67361702a4e33a8b75aa10ef48
+S -- main.nomi 141 --
+S import secret.{self, Secret}
+S
+S fn rec() -> {token: String, ttl: Int}
+S     {token: "t", ttl: 9}
+S end
+S
+S fn sneak() -> Secret
+S     Secret(rec())
+S end
+S
+S -- secret.nomi 253 --
+S pub opaque struct Secret
+S   token: String
+S   ttl: Int
+S end
+S
+S fn defaults() -> {ttl: Int, token: String}
+S     {ttl: 30, token: "t"}
+S end
+S
+S pub fn make() -> Secret
+S     Secret(defaults())
+S end
+S
+S pub fn make_literal() -> Secret
+S     Secret({token: "t", ttl: 30})
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'secret') is unused — remove it from the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import secret.{self, Secret}
+T   |                ^^^^
+T
+T error: constructor of opaque type 'Secret' is private to `secret.nomi` — use an exported constructor function
+T  --> main.nomi:8:5
+T   |
+T 8 |     Secret(rec())
+T   |     ^^^^^^
+T
+C TestStructCallForm_OpaqueStructStillPrivate@b2d0c40e
+A check main.nomi
+E 1
+N 0
+H 652066f8f1bf4316035453c3206407ac34617b0ca90702847876f3a88207b4e1
+S -- main.nomi 39 --
+S import secret
+S
+S fn f() -> Int
+S     0
+S end
+S
+S -- secret.nomi 253 --
+S pub opaque struct Secret
+S   token: String
+S   ttl: Int
+S end
+S
+S fn defaults() -> {ttl: Int, token: String}
+S     {ttl: 30, token: "t"}
+S end
+S
+S pub fn make() -> Secret
+S     Secret(defaults())
+S end
+S
+S pub fn make_literal() -> Secret
+S     Secret({token: "t", ttl: 30})
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'secret' is unused — remove the import
+T  --> main.nomi:1:8
+T   |
+T 1 | import secret
+T   |        ^^^^^^
+T
+C TestStructCallForm_RecordArgumentAccepted@2c925ec0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f(m: {a: Int, b: String}) -> P
+S     P(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentAccepted@36abb610
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f(m: {b: String, a: Int}) -> P
+S     P(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentAccepted@89daf8aa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S     P({a: 1, b: "x"})
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentAccepted@9d63e8e1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S   m = {a: 1, b: "x"}
+S   P(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentAccepted@bf2fd035
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 121 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn rec() -> {b: String, a: Int}
+S     {b: "x", a: 1}
+S end
+S
+S fn f() -> P
+S     P(rec())
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentAccepted@e2903e77
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 101 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S   m: {a: Int, b: String} = {a: 1, b: "x"}
+S   P(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentAccepted@f19f8e60
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 121 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn rec() -> {a: Int, b: String}
+S     {a: 1, b: "x"}
+S end
+S
+S fn f() -> P
+S     P(rec())
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentDefaults@108bfbf7
+A check main.nomi
+E 1
+N 0
+H 20a26ada475c717a94a787cd22162e7671f140ce04e4e2b9f35bace9da4e9c1c
+S -- main.nomi 66 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S     P({a: 1})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'b' of P
+T  --> main.nomi:8:7
+T   |
+T 8 |     P({a: 1})
+T   |       ^
+T
+C TestStructCallForm_RecordArgumentDefaults@41a23a68
+A check main.nomi
+E 1
+N 0
+H bc2423eef4e31c34114d53834c489403031284e8c72887af81b66cbd598ce958
+S -- main.nomi 102 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn rec() -> {a: Int}
+S     {a: 1}
+S end
+S
+S fn f() -> P
+S     P(rec())
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'b' of P
+T   --> main.nomi:12:7
+T    |
+T 12 |     P(rec())
+T    |       ^^^^^
+T
+C TestStructCallForm_RecordArgumentDefaults@c52eb6e8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 77 --
+S
+S struct A
+S   p: Int = 1
+S   q: Int = 2
+S end
+S
+S fn f(m: {p: Int}) -> A
+S     A(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentDefaults@dda67542
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 108 --
+S
+S struct D
+S   a: Int
+S   b: String = "d"
+S end
+S
+S fn rec() -> {a: Int}
+S     {a: 1}
+S end
+S
+S fn f() -> D
+S     D(rec())
+S end
+S
+S
+T ok main.nomi
+T
+C TestStructCallForm_RecordArgumentFieldFaults@28835908
+A check main.nomi
+E 1
+N 0
+H 15707721e0f59f2c9211bac54c6c3b247af4748fe144bec2a69a9e37e3be3540
+S -- main.nomi 76 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S     P({a: "n", b: "x"})
+S end
+S
+S
+T --- stderr ---
+T error: field 'a' of P: expected Int, got String
+T  --> main.nomi:8:11
+T   |
+T 8 |     P({a: "n", b: "x"})
+T   |           ^^^
+T
+C TestStructCallForm_RecordArgumentFieldFaults@2ccdf8d7
+A check main.nomi
+E 1
+N 0
+H ed8b6aa594e4c07fdbb314454aacd56856e16e23e707c6ad8d3339266373b6a7
+S -- main.nomi 126 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn rec() -> {a: String, b: String}
+S     {a: "n", b: "x"}
+S end
+S
+S fn f() -> P
+S     P(rec())
+S end
+S
+S
+T --- stderr ---
+T error: field 'a' of P: expected Int, got String
+T   --> main.nomi:12:7
+T    |
+T 12 |     P(rec())
+T    |       ^^^^^
+T
+C TestStructCallForm_RecordArgumentFieldFaults@7b37854b
+A check main.nomi
+E 1
+N 0
+H a723a0cbce8eacee5c1d3c78fb8382129b130b9a1cbdec185aecfb4bfbaead68
+S -- main.nomi 80 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S     P({a: 1, b: "x", c: 2})
+S end
+S
+S
+T --- stderr ---
+T error: P has no field 'c'
+T  --> main.nomi:8:22
+T   |
+T 8 |     P({a: 1, b: "x", c: 2})
+T   |                      ^
+T
+C TestStructCallForm_RecordArgumentFieldFaults@8090eee9
+A check main.nomi
+E 1
+N 0
+H fd604ad9bbc3736d77f2fe22e3f59186585043d5b35ecac980c404c5184cd3c8
+S -- main.nomi 135 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn rec() -> {a: Int, b: String, c: Int}
+S     {a: 1, b: "x", c: 2}
+S end
+S
+S fn f() -> P
+S     P(rec())
+S end
+S
+S
+T --- stderr ---
+T error: P has no field 'c'
+T   --> main.nomi:12:7
+T    |
+T 12 |     P(rec())
+T    |       ^^^^^
+T
+C TestStructCallForm_StillRefusesNonRecordArguments@23a2c2cf
+A check main.nomi
+E 1
+N 0
+H 2c9c09dabb122f0af50e5c1faa6576d1e3d1507160150651d006e1a5984a0996
+S -- main.nomi 109 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn rec() -> (Int, String)
+S     (1, "x")
+S end
+S
+S fn f() -> P
+S     P(rec())
+S end
+S
+S
+T --- stderr ---
+T error: P expects an anonymous struct literal {...} matching its fields, got (Int, String)
+T   --> main.nomi:12:7
+T    |
+T 12 |     P(rec())
+T    |       ^^^^^
+T
+C TestStructCallForm_StillRefusesNonRecordArguments@2d4a9dbe
+A check main.nomi
+E 1
+N 0
+H 251fa31cd654e9b1f5a1df2fc1602d6e419abb80910769092d01a156f8df8c8e
+S -- main.nomi 61 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S     P(7)
+S end
+S
+S
+T --- stderr ---
+T error: P expects an anonymous struct literal {...} matching its fields, got Int
+T  --> main.nomi:8:7
+T   |
+T 8 |     P(7)
+T   |       ^
+T
+C TestStructCallForm_StillRefusesNonRecordArguments@3dd6f6fc
+A check main.nomi
+E 1
+N 0
+H 4e0cba506e5fc3bba1c419aa72aa5be71ef6aef44502a1ebf3d2466afd147789
+S -- main.nomi 110 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S struct Q
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S     P(Q{a: 1, b: "x"})
+S end
+S
+S
+T --- stderr ---
+T error: P expects an anonymous struct literal {...} matching its fields, got Q
+T   --> main.nomi:13:7
+T    |
+T 13 |     P(Q{a: 1, b: "x"})
+T    |       ^^^^^^^^^^^^^^^
+T
+C TestStructCallForm_StillRefusesNonRecordArguments@93bf8e71
+A check main.nomi
+E 1
+N 0
+H 437d7766fd0f79b7e4c20e0cd39dc7c89d33984bc7dea3e940b4d455acb2e666
+S -- main.nomi 76 --
+S
+S struct P
+S   a: Int
+S   b: String
+S end
+S
+S fn f() -> P
+S     P({a: 1}, {b: "x"})
+S end
+S
+S
+T --- stderr ---
+T error: P takes 1 argument, got 2; expected P({...}) with the struct's fields
+T  --> main.nomi:8:15
+T   |
+T 8 |     P({a: 1}, {b: "x"})
+T   |               ^^^^^^^^
+T

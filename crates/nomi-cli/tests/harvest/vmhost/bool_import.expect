@@ -1,0 +1,42 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 1
+failing 0
+C TestBoolImport_TheTypeNamesAreTheVariants@b006230f
+A test --all --timeout 0 bool_import_test.nomi
+E 0
+N 1
+H 4c8eaa197354e70d7440f71188378e7f768607dae06c55300fdf641eaff55121
+S -- bool_import_test.nomi 509 --
+S import std::bool.{False, True}
+S
+S fn pick?(n: Int) -> Bool
+S     if n > 0 then True else False
+S end
+S
+S fn step(xs: List<Int>, flag: Bool) -> (List<Int>, Bool)
+S     case xs
+S         [_, ..rest] when flag -> (rest, flag)
+S         _                     -> (xs, True)
+S     end
+S end
+S
+S test "the imported names are Bool's variants"
+S     flag = True
+S     assert flag
+S     assert pick?(1)
+S     refute pick?(0)
+S
+S     pair: (List<Int>, Bool) = ([], False)
+S     assert pair == ([], 1 == 2)
+S     assert step([1], False) == ([1], 1 == 1)
+S end
+S
+S
+T ok bool_import_test.nomi :: the imported names are Bool's variants
+T test result: ok. 1 passed, 0 failed
+T

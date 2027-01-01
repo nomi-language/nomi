@@ -1,0 +1,466 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C TestDestructurePattern_RecordsTheStatementAndItsParts@abe9248e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 616 --
+S struct Box<T>
+S     item: T
+S     label: String
+S end
+S
+S fn body(b: Box<Int>) -> Int
+S     (n, _) = (b.item, "x")
+S     {item: m, label:} = b
+S     (n, k) = (n + m, label)
+S     if k == label then n else m
+S end
+S
+S fn arm(flag: Bool) -> Int
+S     if flag then
+S         (a, _, c) = (1, 2, 3)
+S         {x:, y: z} = {x: a, y: c}
+S         x + z
+S     else
+S         0
+S     end
+S end
+S
+S fn block() -> Int
+S     total = begin
+S         {item:, ..} = Box{item: 4, label: "four"}
+S         (p, q) = (item, item)
+S         p + q
+S     end
+S     total
+S end
+S
+S test "a test body"
+S     (s, _) = ("a", 1)
+S     {label: name, ..} = Box{item: 1, label: s}
+S     assert name == "a"
+S end
+S
+S
+T ok main.nomi
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@28b2a477
+A check main.nomi
+E 1
+N 0
+H 0c3fd8f5a11a494bb9423c43e916eaf8d74247288755f89e205cda6fcceabf97
+S -- main.nomi 87 --
+S type Meters Int end
+S type Feet Int end
+S fn f(d: Feet) -> Int
+S     Meters(n) = d
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: pattern names Meters, but the value is a Feet
+T  --> main.nomi:4:5
+T   |
+T 4 |     Meters(n) = d
+T   |     ^^^^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@2d79bb5a
+A check main.nomi
+E 1
+N 0
+H 5b1a0387ea0f07a163c0159bf5f4deb1a8078db3733d9edea8f8002cb1faeb49
+S -- main.nomi 86 --
+S enum Opt
+S     Has(Int)
+S     Empty
+S end
+S fn f(m: Opt) -> Int
+S     Opt.Many(n) = m
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: variant Many not found in enum Opt
+T  --> main.nomi:6:5
+T   |
+T 6 |     Opt.Many(n) = m
+T   |     ^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@4ae2612d
+A check main.nomi
+E 1
+N 0
+H 9c0202a014fcc3b4f17e63c9bf26a42042ab771ad51d7bd0f754aa7af70a8606
+S -- main.nomi 85 --
+S enum Opt
+S     Has(Int)
+S     Empty
+S end
+S fn f(m: Opt) -> Int
+S     Opt.Has(n) = m
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Opt; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:6:5
+T   |
+T 6 |     Opt.Has(n) = m
+T   |     ^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@668b29bb
+A check main.nomi
+E 1
+N 0
+H 8ee1be5e36e81f91ec929b70160bcf85a2823b154d031d351f7598d22c8744ca
+S -- main.nomi 26 --
+S fn f()
+S     (a, b) = 5
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:6
+T   |
+T 2 |     (a, b) = 5
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:2:9
+T   |
+T 2 |     (a, b) = 5
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: tuple pattern requires a tuple type, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     (a, b) = 5
+T   |     ^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@74c1739c
+A check main.nomi
+E 1
+N 0
+H edc65758b2ae8efbd9302fcd34762dbdabc38e7e76b86e1f19948411a7c84a96
+S -- main.nomi 47 --
+S enum E
+S     A
+S end
+S fn f(e: E)
+S     E.A(n) = e
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:5:9
+T   |
+T 5 |     E.A(n) = e
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: variant A carries no data; use the bare pattern A
+T  --> main.nomi:5:5
+T   |
+T 5 |     E.A(n) = e
+T   |     ^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@8c554ee0
+A check main.nomi
+E 1
+N 0
+H 8cb8754d9a52e0caac2b71af7b4b3e718557c6f8fdd02a5f42e72635453df07f
+S -- main.nomi 24 --
+S fn f()
+S     {w:} = 5
+S end
+S
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T  --> main.nomi:2:6
+T   |
+T 2 |     {w:} = 5
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: struct pattern requires a struct type, got Int
+T  --> main.nomi:2:5
+T   |
+T 2 |     {w:} = 5
+T   |     ^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@a3eb2698
+A check main.nomi
+E 1
+N 0
+H ca54e803b2a0b0efe1230d8253331ce77639112e00f69c15dbf788d1a0461e67
+S -- main.nomi 52 --
+S struct P
+S     x: Int
+S end
+S fn f(p: P)
+S     {y:} = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'y' is never read
+T  --> main.nomi:5:6
+T   |
+T 5 |     {y:} = p
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: field y not found in type P
+T  --> main.nomi:5:5
+T   |
+T 5 |     {y:} = p
+T   |     ^
+T   = help: did you mean 'x'?
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@aba404b7
+A check main.nomi
+E 1
+N 0
+H 1cac0aa2f3742edd51776a0377a4d455247745c33de42be8f345cf59be88ce08
+S -- main.nomi 132 --
+S enum Opt
+S     Has(Int)
+S     Empty
+S end
+S fn f(m: Opt) -> Int
+S     case m
+S         Opt.Has(bigN) -> bigN
+S         Opt.Empty -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding name "bigN" must be snake_case
+T  --> main.nomi:7:17
+T   |
+T 7 |         Opt.Has(bigN) -> bigN
+T   |                 ^^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@b0d59aae
+A check main.nomi
+E 1
+N 0
+H 76b2cb641d871ba6904b3a1ae4d2500878d86257c141e7a2238b31cc742f8097
+S -- main.nomi 44 --
+S fn f() -> Int
+S     (a, a) = (1, 2)
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: `a` is bound twice in one pattern; give each binding its own name
+T  --> main.nomi:2:9
+T   |
+T 2 |     (a, a) = (1, 2)
+T   |         ^
+T
+T error: binding 'a' is never read
+T  --> main.nomi:2:6
+T   |
+T 2 |     (a, a) = (1, 2)
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@b9c7f3b3
+A check main.nomi
+E 1
+N 0
+H 833c0d1612e4da887ab7631e7b440604beb3b780280cdf56faf567a48f73fe80
+S -- main.nomi 34 --
+S fn f()
+S     (a, b) = (1, 2, 3)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:6
+T   |
+T 2 |     (a, b) = (1, 2, 3)
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:2:9
+T   |
+T 2 |     (a, b) = (1, 2, 3)
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: tuple pattern has 2 elements but expected 3
+T  --> main.nomi:2:5
+T   |
+T 2 |     (a, b) = (1, 2, 3)
+T   |     ^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@c9e38ba2
+A check main.nomi
+E 1
+N 0
+H 32283ef0e10061d4a1a5d99cd0d2a486648352489147918a77580b29f41034db
+S -- main.nomi 62 --
+S type Meters Int end
+S fn f() -> Int
+S     Meters(n) = 5
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: pattern names Meters, but the value is an Int
+T  --> main.nomi:3:5
+T   |
+T 3 |     Meters(n) = 5
+T   |     ^^^^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@e070bd58
+A check main.nomi
+E 1
+N 0
+H 76efb1d9dc2fbfd55f8696bdd3256ac1a56a34030d646eb708ae722c32a0dff6
+S -- main.nomi 57 --
+S struct P
+S     x: Int
+S end
+S fn f(p: P)
+S     {x: bigX} = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'bigX' is never read
+T  --> main.nomi:5:9
+T   |
+T 5 |     {x: bigX} = p
+T   |         ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding name "bigX" must be snake_case
+T  --> main.nomi:5:9
+T   |
+T 5 |     {x: bigX} = p
+T   |         ^^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@e304a101
+A check main.nomi
+E 1
+N 0
+H 9bd2df501bbf9bb61d8cf429f209f8828acf357da979b3c593538053ae48dd29
+S -- main.nomi 77 --
+S type Meters Int end
+S fn f(m: Meters) -> Int
+S     Meters(bigN) = m
+S     bigN
+S end
+S
+S
+T --- stderr ---
+T error: binding name "bigN" must be snake_case
+T  --> main.nomi:3:12
+T   |
+T 3 |     Meters(bigN) = m
+T   |            ^^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@ebffc3f2
+A check main.nomi
+E 1
+N 0
+H b3cbc527e2f223dfd6dfdac8bc860bf674e621b47ad01ebd4fd2eabcf6baaa68
+S -- main.nomi 95 --
+S type Meters Int end
+S fn f() -> Int
+S     case 5
+S         Meters(n) -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: pattern names Meters, but the value is an Int
+T  --> main.nomi:4:9
+T   |
+T 4 |         Meters(n) -> n
+T   |         ^^^^^^
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@f92e261e
+A check main.nomi
+E 1
+N 0
+H 030e75b87d6bd2a83a51b6b3e1e540261d33da49ba492da0351c2ae77ee2400f
+S -- main.nomi 84 --
+S struct P
+S     x: Int
+S     y: Int
+S end
+S fn f(p: P) -> Int
+S     {x: a, y: a} = p
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: `a` is bound twice in one pattern; give each binding its own name
+T  --> main.nomi:6:15
+T   |
+T 6 |     {x: a, y: a} = p
+T   |               ^
+T
+T error: binding 'a' is never read
+T  --> main.nomi:6:9
+T   |
+T 6 |     {x: a, y: a} = p
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestDestructurePattern_StatementsGiveThePatternsMessages@f972e104
+A check main.nomi
+E 1
+N 0
+H 1029f59585399db56d9f1123e2023ea035fdaf0d233627e62e025d65cb66b43f
+S -- main.nomi 65 --
+S enum Shape
+S     Rect {w: Int}
+S end
+S fn f(s: Shape)
+S     {w:} = s
+S end
+S
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T  --> main.nomi:5:6
+T   |
+T 5 |     {w:} = s
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: struct pattern requires a struct type, got Shape
+T  --> main.nomi:5:5
+T   |
+T 5 |     {w:} = s
+T   |     ^
+T

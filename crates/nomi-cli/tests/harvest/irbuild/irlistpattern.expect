@@ -1,0 +1,251 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestIRListPattern_ExactLengthsScopesAndEffects@d084196b
+A run main.nomi
+E 0
+N 0
+H 0b8b9594c0681d9b1b88622c474cf17b1d08a10fc23fd141e93bbb09d74c363e
+S -- main.nomi 505 --
+S import std::io
+S fn source() -> List<Int>
+S     io.print("subject")
+S     [1, 2, 3]
+S end
+S fn describe(xs: List<Int>) -> String
+S   case xs
+S     [] -> "empty"
+S     [_] -> "single"
+S     [_a, _b] -> "pair"
+S     [_, _, .._rest] -> "long"
+S   end
+S end
+S fn main()
+S   io.print(describe([]))
+S   io.print(describe([1]))
+S   io.print(describe([1, 2]))
+S   io.print(describe(source()))
+S   head = 9
+S   case source()
+S     [head, ..tail] ->
+S         io.print(head)
+S         io.inspect(tail)
+S     [] -> io.print("missing")
+S   end
+S   io.print(head)
+S end
+S
+S
+T empty
+T single
+T pair
+T subject
+T long
+T subject
+T 1
+T [2, 3]
+T 9
+T
+C TestIRListPattern_MultilineBindings@5205fac4
+A run main.nomi
+E 0
+N 0
+H c0f3e689b564843a3e7a3e1fb0f4017bb5814818c613ffb508b8b12ee2fc6556
+S -- main.nomi 182 --
+S import std::io
+S fn main()
+S   xs = [1, 2, 3]
+S   case xs
+S     [
+S       head,
+S       _,
+S       ..tail
+S     ] ->
+S       io.print(head)
+S       io.inspect(tail)
+S     _ -> io.print("short")
+S   end
+S end
+S
+S
+T 1
+T [3]
+T
+C TestIRListPattern_NestedListsAndClosure@cc52148a
+A run main.nomi
+E 0
+N 0
+H 1fb3ffcf3df89e31f56932d4a64a23eede8a2f6707898bf14d1fc42a78286868
+S -- main.nomi 163 --
+S import std::io
+S fn main()
+S   xs = [[1, 2], [3]]
+S   empty: List<Int> = []
+S   read = fn -> case xs
+S     [head, ..] -> head
+S     [] -> empty
+S   end
+S   io.inspect(read())
+S end
+S
+S
+T [1, 2]
+T
+C TestIRListPattern_RecursiveSum@badec6db
+A run main.nomi
+E 0
+N 0
+H eba887023fe300ff8ba6ec68b1b216a17b15462e6051bf884f080ce24f985f5c
+S -- main.nomi 176 --
+S import std::io
+S fn sum(xs: List<Int>) -> Int
+S   case xs
+S     [] -> 0
+S     [head, ..tail] -> head + sum(tail)
+S   end
+S end
+S fn main()
+S   io.print(sum([1, 2, 3]))
+S   io.print(sum([]))
+S end
+S
+S
+T 6
+T 0
+T
+C TestIRListPattern_RestIsAPattern@679bfca3
+A run main.nomi
+E 0
+N 0
+H c7295ccef0f7484ea79e17d63658f0749d0e802061cac3e6a229d289410dda9a
+S -- main.nomi 545 --
+S import std::io
+S fn f(xs: List<Int>) -> Int
+S   case xs
+S     [a, ..[b]] -> a + b
+S     [a, ..[]] -> a
+S     [a, ..[b, ..rest]] -> a + b + Iter.count(rest)
+S     _ -> 0
+S   end
+S end
+S fn g(xs: List<Int>) -> String
+S   case xs
+S     [..[]] -> "empty"
+S     [..[1, ..]] -> "starts with one"
+S     [_, ..([_] as one)] -> "two, ending ${one}"
+S     [.., last] -> "ends ${last}"
+S   end
+S end
+S fn main()
+S   io.print(f([1, 2]))
+S   io.print(f([1]))
+S   io.print(f([1, 2, 3, 4]))
+S   io.print(f([]))
+S   io.print(g([]))
+S   io.print(g([1, 5]))
+S   io.print(g([2, 5]))
+S   io.print(g([2, 5, 6]))
+S end
+S
+S
+T 3
+T 1
+T 5
+T 0
+T empty
+T starts with one
+T two, ending [5]
+T ends 6
+T
+C TestIRListPattern_RestIsAPatternInEveryPosition@8725c36e
+A run main.nomi
+E 0
+N 0
+H d4474bad2fe500d3874ed5da513b9ea9449f3490c299cb16795bb5b01683c24d
+S -- main.nomi 1506 --
+S import std::io
+S enum Tok
+S   Num Int
+S   Items List<Int>
+S end
+S type Path List<String> end
+S struct Box
+S   items: List<Int>
+S end
+S fn tok(t: Tok) -> Int
+S   case t
+S     .Items[a, ..[b]] -> a * b
+S     .Items[a, ..[b, ..rest]] -> a + b + Iter.count(rest)
+S     .Items(_) -> 0
+S     .Num(n) -> n
+S   end
+S end
+S fn toks(ts: List<Tok>) -> Int
+S   case ts
+S     [.Num(a), ..[.Num(b), ..[.Items[c, ..[d]]]]] -> a + b + c + d
+S     [_, ..rest] -> Iter.count(rest)
+S     [] -> -1
+S   end
+S end
+S fn path(p: Path) -> String
+S   case p
+S     Path[a, ..[b]] -> "${a}/${b}"
+S     Path[a, ..["x", ..rest]] -> "${a} x ${Iter.count(rest)}"
+S     _ -> "other"
+S   end
+S end
+S fn box(b: Box) -> Int
+S   case b
+S     Box{items: [a, ..[b]]} -> a - b
+S     Box{items: _} -> 0
+S   end
+S end
+S fn pair(p: (List<Int>, Option<List<String>>)) -> String
+S   case p
+S     ([_, ..[n]], Some(["a", ..[s]])) -> "${n} ${s}"
+S     _ -> "no"
+S   end
+S end
+S fn main()
+S   io.print(tok(.Items([3, 4])))
+S   io.print(tok(.Items([3, 4, 5, 6])))
+S   io.print(tok(.Items([3])))
+S   io.print(toks([.Num(1), .Num(2), .Items([3, 4])]))
+S   io.print(toks([.Num(1), .Num(2), .Items([3])]))
+S   io.print(path(Path(["a", "b"])))
+S   io.print(path(Path(["a", "x", "c", "d"])))
+S   io.print(path(Path(["a"])))
+S   io.print(box(Box{items: [9, 4]}))
+S   io.print(box(Box{items: [9]}))
+S   io.print(pair(([1, 2], Some(["a", "z"]))))
+S   io.print(pair(([1, 2, 3], Some(["a", "z"]))))
+S   [h, ..[i, ..tail]] = [10, 20, 30] else return
+S   io.print("${h} ${i} ${tail}")
+S   [j, ..[k]] = [10, 20, 30] else
+S     io.print("no match")
+S     return
+S   end
+S   io.print(j + k)
+S end
+S
+S
+T 12
+T 9
+T 0
+T 10
+T 2
+T a/b
+T a x 2
+T other
+T 5
+T 0
+T 2 z
+T no
+T 10 20 [30]
+T no match
+T

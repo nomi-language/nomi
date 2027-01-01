@@ -1,0 +1,58 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestCallee_EachCallIsClassified@35ab3677
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 584 --
+S interface Shown
+S     fn show(value: self) -> String
+S end
+S
+S type Id Int end
+S
+S enum Color
+S     Red
+S     Mix(Int)
+S end
+S
+S struct Point
+S     x: Int
+S end
+S
+S impl Shown for Point
+S     fn show(value: Point) -> String
+S         "p${value.x}"
+S     end
+S end
+S
+S fn sub(a: Int, b: Int = 1) -> Int
+S     a - b
+S end
+S
+S fn each<T>(value: T, f: (Int) -> Int) -> String
+S     where T: Shown
+S     g = sub
+S     n = g(f(2))
+S     _ = Id(n)
+S     _ = Color.Mix(n)
+S     _ = Point({x: n})
+S     _ = sub(n, 1)
+S     _ = String.length("ab")
+S     _ = Shown.show(Point{x: 1})
+S     T.show(value)
+S end
+S
+S fn main()
+S     _ = each(Point{x: 1}, fn n -> n)
+S end
+S
+S
+T

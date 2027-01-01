@@ -1,0 +1,637 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 28
+declared-cases 0
+failing 0
+C TestInternalStd_AProgramCannotNameIt@0efd6db0
+A run main.nomi
+E 1
+N 0
+H 1b7e46329f209b9c06da3b94035ab3137a6e0863ede4e522cfb751c2174469bc
+S -- main.nomi 59 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.moment(1)
+S end
+S
+S
+T --- stderr ---
+T error: `moment` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.moment(1)
+T   |                ^^^^^^
+T   = help: `moment` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@1254d14d
+A run main.nomi
+E 1
+N 0
+H b95a7980cadfa9e3894939932e16cbf9046a6bb0c84205beebd0864703a074f3
+S -- main.nomi 58 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.money(1)
+S end
+S
+S
+T --- stderr ---
+T error: `money` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.money(1)
+T   |                ^^^^^
+T   = help: `money` is not part of std's public surface
+T
+T error: argument 1: expected Money, got Int
+T  --> main.nomi:4:22
+T   |
+T 4 |     _ = phrase.money(1)
+T   |                      ^
+T
+C TestInternalStd_AProgramCannotNameIt@12db63f1
+A run main.nomi
+E 1
+N 0
+H 82367b7c46f3c299d63749d371e9fdf272acba94cd089d79740787333f6a06a9
+S -- main.nomi 57 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.date(1)
+S end
+S
+S
+T --- stderr ---
+T error: `date` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.date(1)
+T   |                ^^^^
+T   = help: `date` is not part of std's public surface
+T
+T error: argument 1: expected Date, got Int
+T  --> main.nomi:4:21
+T   |
+T 4 |     _ = phrase.date(1)
+T   |                     ^
+T
+C TestInternalStd_AProgramCannotNameIt@1455c925
+A run main.nomi
+E 1
+N 0
+H 6603711b51015981ee9c7f4858f050bb01cec0b179682972048f8e5e9fc176da
+S -- main.nomi 57 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.noun(1)
+S end
+S
+S
+T --- stderr ---
+T error: `noun` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.noun(1)
+T   |                ^^^^
+T   = help: `noun` is not part of std's public surface
+T
+T error: argument 1: expected Noun, got Int
+T  --> main.nomi:4:21
+T   |
+T 4 |     _ = phrase.noun(1)
+T   |                     ^
+T
+C TestInternalStd_AProgramCannotNameIt@153ca20c
+A run main.nomi
+E 1
+N 0
+H 7156f04aafe838cffeed99074c5c06790c10913c92f044e241201e25acd6219e
+S -- main.nomi 57 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.time(1)
+S end
+S
+S
+T --- stderr ---
+T error: `time` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.time(1)
+T   |                ^^^^
+T   = help: `time` is not part of std's public surface
+T
+T error: argument 1: expected Time, got Int
+T  --> main.nomi:4:21
+T   |
+T 4 |     _ = phrase.time(1)
+T   |                     ^
+T
+C TestInternalStd_AProgramCannotNameIt@1ad7d9a2
+A run main.nomi
+E 1
+N 0
+H b884eea09274b2735ff77b2ca796145c393553da54b689af65ea9a45904104f1
+S -- main.nomi 73 --
+S import std::currency.Currency
+S
+S fn main()
+S     _ = Currency.iso("EUR")
+S end
+S
+S
+T --- stderr ---
+T error: type 'Currency' has no member 'iso'
+T  --> main.nomi:4:18
+T   |
+T 4 |     _ = Currency.iso("EUR")
+T   |                  ^^^
+T   = help: did you mean `Currency.iso?`?
+T
+C TestInternalStd_AProgramCannotNameIt@2a75a9f1
+A run main.nomi
+E 1
+N 0
+H 93c2d2a8db63bd4bd9f104ddb74a0faa736328c288ba9807babb1ba858ad6559
+S -- main.nomi 75 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.localized_variant("A", 1)
+S end
+S
+S
+T --- stderr ---
+T error: `localized_variant` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.localized_variant("A", 1)
+T   |                ^^^^^^^^^^^^^^^^^
+T   = help: `localized_variant` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@3f0593f7
+A run main.nomi
+E 1
+N 0
+H 93d7cd5c6b448fadbaeb74a1b7fac678831d1cd7db63315fea11cbf16a24a030
+S -- main.nomi 59 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.nested(1)
+S end
+S
+S
+T --- stderr ---
+T error: `nested` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.nested(1)
+T   |                ^^^^^^
+T   = help: `nested` is not part of std's public surface
+T
+T error: argument 1: expected Phrase, got Int
+T  --> main.nomi:4:23
+T   |
+T 4 |     _ = phrase.nested(1)
+T   |                       ^
+T
+C TestInternalStd_AProgramCannotNameIt@59e26632
+A run main.nomi
+E 1
+N 0
+H c59a86f6f09d726587002d8e929bee78fea4b6cdef8ef37f7226faf0de694c40
+S -- main.nomi 60 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.float(1.0)
+S end
+S
+S
+T --- stderr ---
+T error: `float` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.float(1.0)
+T   |                ^^^^^
+T   = help: `float` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@6c73d6f9
+A run main.nomi
+E 1
+N 0
+H d18e202abd64a44d5fb38d64655e17375ed403a60b4c499b8b4b43b597c4ab46
+S -- main.nomi 77 --
+S import std::phrase
+S
+S fn f(a: phrase.Argument) -> Int
+S     1
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(a: phrase.Argument) -> Int
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Argument` is internal to package `std`
+T  --> main.nomi:3:16
+T   |
+T 3 | fn f(a: phrase.Argument) -> Int
+T   |                ^^^^^^^^
+T   = help: `Argument` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@72684c42
+A run main.nomi
+E 1
+N 0
+H d97a1f4b1df692c4ac2d2ae092f9c0211292de2659734588569ad8e4719464bf
+S -- main.nomi 61 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.decimal(1d)
+S end
+S
+S
+T --- stderr ---
+T error: `decimal` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.decimal(1d)
+T   |                ^^^^^^^
+T   = help: `decimal` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@850fdbb6
+A run main.nomi
+E 1
+N 0
+H c7ded62009f272836c7c2c8560a10445c9cc8ad50b8fb0548039dfb16507fb94
+S -- main.nomi 59 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.text("a")
+S end
+S
+S
+T --- stderr ---
+T error: `text` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.text("a")
+T   |                ^^^^
+T   = help: `text` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@906b63fd
+A run main.nomi
+E 1
+N 0
+H 881917d0d45db2eab8a6ef2e56ac01913a8a0dffa45e4f6cc778590ee4f7132f
+S -- main.nomi 56 --
+S import std::fs::host
+S
+S fn main()
+S     _ = host.here()
+S end
+S
+S
+T --- stderr ---
+T error: `here` is internal to package `std`
+T  --> main.nomi:4:14
+T   |
+T 4 |     _ = host.here()
+T   |              ^^^^
+T   = help: `here` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@9b9a9616
+A run main.nomi
+E 1
+N 0
+H ff55a1ce8c2c636704707d6b7d6b782b2f201cd50d4683538a7ffe05d9b626d7
+S -- main.nomi 62 --
+S import std::money::format
+S
+S fn main()
+S     _ = format.label
+S end
+S
+S
+T --- stderr ---
+T error: `label` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = format.label
+T   |                ^^^^^
+T   = help: `label` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@9cc7de36
+A run main.nomi
+E 1
+N 0
+H e27418733963d4b341f581c9d04213db8180f48d50d3db02b4e62cdfb9104c09
+S -- main.nomi 49 --
+S fn main()
+S     _ = Locale.genders(Locale"pl")
+S end
+S
+S
+T --- stderr ---
+T error: type 'Locale' has no member 'genders'
+T  --> main.nomi:2:16
+T   |
+T 2 |     _ = Locale.genders(Locale"pl")
+T   |                ^^^^^^^
+T
+C TestInternalStd_AProgramCannotNameIt@cc5c8dd5
+A run main.nomi
+E 1
+N 0
+H 85127c3685fdb46c5659944f08af763af9afb32023f5d5dd14d4928ccec2d05f
+S -- main.nomi 62 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.localized(1)
+S end
+S
+S
+T --- stderr ---
+T error: `localized` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.localized(1)
+T   |                ^^^^^^^^^
+T   = help: `localized` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@cd3de630
+A run main.nomi
+E 1
+N 0
+H f1b8656a53971cb71b5c2a58b96d94f33dc1c2cc21409ad8b20db2f3e68c7a78
+S -- main.nomi 87 --
+S import
+S     std::phrase::format.variant_name
+S end
+S
+S fn main()
+S     _ = variant_name(1)
+S end
+S
+S
+T --- stderr ---
+T error: `variant_name` is internal to package `std`
+T  --> main.nomi:2:25
+T   |
+T 2 |     std::phrase::format.variant_name
+T   |                         ^^^^^^^^^^^^
+T   = help: `variant_name` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@d6b95661
+A run main.nomi
+E 1
+N 0
+H c53e818455df6aa211d6a8118f4a7ce651bf0ccb6e2b35d7758638f0b5e3f1db
+S -- main.nomi 61 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.list(["a"])
+S end
+S
+S
+T --- stderr ---
+T error: `list` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.list(["a"])
+T   |                ^^^^
+T   = help: `list` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@df2f4984
+A run main.nomi
+E 1
+N 0
+H fd6517d65ee1c8961f13ec2dc98211c36540be976182a1bd69ee34b26a4261c4
+S -- main.nomi 72 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.compiled("x", "t", [])
+S end
+S
+S
+T --- stderr ---
+T error: `compiled` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.compiled("x", "t", [])
+T   |                ^^^^^^^^
+T   = help: `compiled` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@eb825a82
+A run main.nomi
+E 1
+N 0
+H d2fe108fa0122644eb22438ddcb602d5ab1eb24328f134f3f47bd86522295888
+S -- main.nomi 60 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.integer(1)
+S end
+S
+S
+T --- stderr ---
+T error: `integer` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.integer(1)
+T   |                ^^^^^^^
+T   = help: `integer` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@ecdb9b5f
+A run main.nomi
+E 1
+N 0
+H fe9bd128a39ce5a2cbeddb2083164b5858839d210acd433f7b7e4d61684881d3
+S -- main.nomi 69 --
+S import
+S     std::phrase.integer
+S end
+S
+S fn main()
+S     _ = integer(1)
+S end
+S
+S
+T --- stderr ---
+T error: `integer` is internal to package `std`
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::phrase.integer
+T   |                 ^^^^^^^
+T   = help: `integer` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@ee79d376
+A run main.nomi
+E 1
+N 0
+H e1c913c4e5d7a57ffd477eb0bdf0c1b78143b51a21f3053046d589e9541c20bb
+S -- main.nomi 62 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.variant("A")
+S end
+S
+S
+T --- stderr ---
+T error: `variant` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.variant("A")
+T   |                ^^^^^^^
+T   = help: `variant` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@f08fd7ea
+A run main.nomi
+E 1
+N 0
+H 99620d943922a46b4932b3fd617186475b39f691c43719b4034c1129a49ec2b9
+S -- main.nomi 73 --
+S import std::phrase
+S
+S fn main()
+S     _ = phrase.compiled_noun("x", "t")
+S end
+S
+S
+T --- stderr ---
+T error: `compiled_noun` is internal to package `std`
+T  --> main.nomi:4:16
+T   |
+T 4 |     _ = phrase.compiled_noun("x", "t")
+T   |                ^^^^^^^^^^^^^
+T   = help: `compiled_noun` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@f6fd8dae
+A run main.nomi
+E 1
+N 0
+H 26d628adac07de929e678b733b39474a665124fe41a52e2f4cf6be3f519e7d56
+S -- main.nomi 67 --
+S import std
+S
+S fn main()
+S     _ = std::http::host.default_client()
+S end
+S
+S
+T --- stderr ---
+T error: `default_client` is internal to package `std`
+T  --> main.nomi:4:25
+T   |
+T 4 |     _ = std::http::host.default_client()
+T   |                         ^^^^^^^^^^^^^^
+T   = help: `default_client` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@fad53ff2
+A run main.nomi
+E 1
+N 0
+H f05c10230fc25ef338531d3330e1250ec27ac3e43b82ab62310e6a7e91939b0e
+S -- main.nomi 74 --
+S import std::phrase.compiled
+S
+S fn main()
+S     _ = compiled("x", "t", [])
+S end
+S
+S
+T --- stderr ---
+T error: `compiled` is internal to package `std`
+T  --> main.nomi:1:20
+T   |
+T 1 | import std::phrase.compiled
+T   |                    ^^^^^^^^
+T   = help: `compiled` is not part of std's public surface
+T
+C TestInternalStd_AProgramCannotNameIt@fd4500c7
+A run main.nomi
+E 1
+N 0
+H 9bc0da882221bff9afa739043a67bae4044d90e108db91b0cc717f1438edd253
+S -- main.nomi 47 --
+S fn main()
+S     _ = Locale.cases(Locale"pl")
+S end
+S
+S
+T --- stderr ---
+T error: type 'Locale' has no member 'cases'
+T  --> main.nomi:2:16
+T   |
+T 2 |     _ = Locale.cases(Locale"pl")
+T   |                ^^^^^
+T
+C TestInternalStd_TheHelpSaysItIsNotPublic@4070bdeb
+A run main.nomi
+E 1
+N 0
+H 08aacf54ba7c26b9e06333f8b35956e02049af2966718d3cee41292048d11147
+S -- main.nomi 68 --
+S import std::http::host
+S
+S fn main()
+S     _ = host.default_client()
+S end
+S
+S
+T --- stderr ---
+T error: `default_client` is internal to package `std`
+T  --> main.nomi:4:14
+T   |
+T 4 |     _ = host.default_client()
+T   |              ^^^^^^^^^^^^^^
+T   = help: `default_client` is not part of std's public surface
+T
+C TestInternalStd_TheHelpSaysItIsNotPublic@bfd1a1f6
+A run main.nomi
+E 1
+N 0
+H 219feebe4bb613fee45e54658d6c76ffb63c10e868f0f7972f438dd2456aea87
+S -- main.nomi 88 --
+S import std::http::host
+S
+S fn f(_c: host.Client) -> Int
+S     1
+S end
+S
+S fn main()
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: `Client` is internal to package `std`
+T  --> main.nomi:3:15
+T   |
+T 3 | fn f(_c: host.Client) -> Int
+T   |               ^^^^^^
+T   = help: `Client` is not part of std's public surface; the public `Client` is in `std::http`, https://nomi-lang.org/reference/http/
+T

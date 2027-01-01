@@ -1,0 +1,190 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestInheritedDefaultKeepsTheImportRules@9d0cdb72
+A check main.nomi
+E 1
+N 0
+H 8f393e6a78390264d5e424dc27e407fdc780b39c8861fd943f026589d8a02103
+S -- main.nomi 76 --
+S import square.Square
+S
+S fn main()
+S     dbg Shape.describe(Square{side: 3})
+S end
+S
+S -- shape.nomi 122 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self) -> String
+S         "area ${area(s)}"
+S     end
+S end
+S
+S -- square.nomi 145 --
+S import shape.Shape
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined type or variant 'Shape'
+T  --> main.nomi:4:9
+T   |
+T 4 |     dbg Shape.describe(Square{side: 3})
+T   |         ^^^^^
+T
+C TestInheritedDefaultKeepsTheImportRules@b8e68d32
+A check main.nomi
+E 1
+N 0
+H 1c3ea97c673437042638afbb5aadf63ecd5c1e45dcdd2430eaa640f6e2149c65
+S -- main.nomi 96 --
+S import square.Square
+S import shape.Shape
+S
+S fn main()
+S     dbg Square.describe(Square{side: 3})
+S end
+S
+S -- shape.nomi 122 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self) -> String
+S         "area ${area(s)}"
+S     end
+S end
+S
+S -- square.nomi 145 --
+S import shape.Shape
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Shape' is unused — remove it from the import
+T  --> main.nomi:2:14
+T   |
+T 2 | import shape.Shape
+T   |              ^^^^^
+T
+C TestInheritedDefaultReachedThroughTheTypeWithoutTheInterface@d859b502
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 142 --
+S import square.Square
+S
+S fn main()
+S     a: Int = Square.area(Square{side: 3})
+S     d: String = Square.describe(Square{side: 3})
+S     dbg (a, d)
+S end
+S
+S -- shape.nomi 122 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self) -> String
+S         "area ${area(s)}"
+S     end
+S end
+S
+S -- square.nomi 145 --
+S import shape.Shape
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestInheritedDefaultsOfTwoUnimportedInterfacesAreAmbiguous@bb8f5ab5
+A check main.nomi
+E 1
+N 0
+H 0a63e2bc17b4e967644722bf43fbe1be271840c96856c46285818565572d21a6
+S -- label.nomi 126 --
+S pub interface Label
+S     fn name(s: self) -> String
+S
+S     fn describe(s: self) -> String
+S         "label ${name(s)}"
+S     end
+S end
+S
+S -- main.nomi 77 --
+S import square.Square
+S
+S fn main()
+S     dbg Square.describe(Square{side: 3})
+S end
+S
+S -- shape.nomi 122 --
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self) -> String
+S         "area ${area(s)}"
+S     end
+S end
+S
+S -- square.nomi 250 --
+S import shape.Shape
+S import label.Label
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S impl Label for Square
+S     fn name(_s: Square) -> String
+S         "square"
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: type 'Square' impl 'Label' and 'Shape', which each declare 'describe' — type-qualified 'Square.describe(...)' is ambiguous; qualify by interface, e.g. 'Label.describe(...)'
+T  --> main.nomi:4:16
+T   |
+T 4 |     dbg Square.describe(Square{side: 3})
+T   |                ^^^^^^^^
+T

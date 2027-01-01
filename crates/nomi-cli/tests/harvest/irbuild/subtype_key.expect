@@ -1,0 +1,55 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestSubtypeKey_EveryStepHasItsDeclarationsKey@0bd6e2c3
+A run main.nomi
+E 0
+N 0
+H 979a21e5db8e04f38f56babd814ec7677b4bddbf72f941a746804d13023d3c0f
+S -- main.nomi 553 --
+S subtype Wee Int
+S     when fn n -> n < 10
+S end
+S
+S type Loud Int
+S     when fn n -> n > 0
+S end
+S
+S type Pct Wee
+S     when fn n -> n <= 5
+S end
+S
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S subtype Many<T> List<T>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     a: Wee = 5
+S     dbg (a, Loud(5), Pct(Wee(3)), Span{low: 1, high: 2}, Tight{low: 1, high: 2})
+S     m: Many<Int> = [1]
+S     dbg (m, Short[1])
+S end
+S
+S
+T dbg line 33: (a, Loud(5), Pct(Wee(3)), Span{low: 1, high: 2}, Tight{low: 1, high: 2}) = (5, Loud(5), Pct(3), Span{low: 1, high: 2}, Span{low: 1, high: 2})
+T dbg line 35: (m, Short[1]) = ([1], Short([1]))
+T

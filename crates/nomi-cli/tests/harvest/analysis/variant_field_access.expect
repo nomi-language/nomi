@@ -1,0 +1,349 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestEnumFieldRead_EveryVariantHasTheField@8baf25a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 267 --
+S struct Box
+S     w: Float
+S end
+S
+S struct Wrapped
+S     w: Float
+S     h: Float
+S end
+S
+S enum Shape
+S     Rect {w: Float, h: Float}
+S     embeds Box
+S     Wrap Wrapped
+S end
+S
+S typealias Figure Shape
+S
+S enum Pair<T>
+S     One {x: T}
+S     Two {x: T, y: T}
+S end
+S
+S fn f(s: Shape) -> Float
+S     s.w
+S end
+S
+S
+T ok main.nomi
+T
+C TestEnumFieldRead_EveryVariantHasTheField@de2583a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 268 --
+S struct Box
+S     w: Float
+S end
+S
+S struct Wrapped
+S     w: Float
+S     h: Float
+S end
+S
+S enum Shape
+S     Rect {w: Float, h: Float}
+S     embeds Box
+S     Wrap Wrapped
+S end
+S
+S typealias Figure Shape
+S
+S enum Pair<T>
+S     One {x: T}
+S     Two {x: T, y: T}
+S end
+S
+S fn f(s: Figure) -> Float
+S     s.w
+S end
+S
+S
+T ok main.nomi
+T
+C TestEnumFieldRead_EveryVariantHasTheField@fa2ecbaa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 269 --
+S struct Box
+S     w: Float
+S end
+S
+S struct Wrapped
+S     w: Float
+S     h: Float
+S end
+S
+S enum Shape
+S     Rect {w: Float, h: Float}
+S     embeds Box
+S     Wrap Wrapped
+S end
+S
+S typealias Figure Shape
+S
+S enum Pair<T>
+S     One {x: T}
+S     Two {x: T, y: T}
+S end
+S
+S fn f(p: Pair<Int>) -> Int
+S     p.x
+S end
+S
+S
+T ok main.nomi
+T
+C TestEnumFieldRead_ManyLackingVariantsAreCounted@160dfa3a
+A check main.nomi
+E 1
+N 0
+H 4404029929f146ed6e2a8a75dc11997af116a1662c56ee7dc320f360272eda67
+S -- main.nomi 218 --
+S struct Circle
+S     radius: Float
+S end
+S
+S type Marker Int end
+S
+S enum Shape
+S     Rect {height: Int}
+S     Wrap Circle
+S     Round {radius: Float}
+S     Num Int
+S     embeds Marker
+S     Point
+S end
+S
+S fn f(s: Shape) -> Int
+S     s.height
+S end
+S
+S
+T --- stderr ---
+T error: field 'height' is not in every variant of Shape: Wrap, Round, Num and 2 more have none
+T   --> main.nomi:17:7
+T    |
+T 17 |     s.height
+T    |       ^^^^^^
+T    = help: match the value with `case` to read a field only some variants have
+T
+C TestEnumFieldRead_SomeVariantLacksTheField@13b7d507
+A check main.nomi
+E 1
+N 0
+H 9061c5ef64efaa10380e1527a3da1efc43fcc5eacaaafbe32eef501f50034737
+S -- main.nomi 268 --
+S struct Box
+S     w: Float
+S end
+S
+S struct Wrapped
+S     w: Float
+S     h: Float
+S end
+S
+S enum Shape
+S     Rect {w: Float, h: Float}
+S     embeds Box
+S     Wrap Wrapped
+S end
+S
+S typealias Figure Shape
+S
+S enum Pair<T>
+S     One {x: T}
+S     Two {x: T, y: T}
+S end
+S
+S fn f(s: Figure) -> Float
+S     s.h
+S end
+S
+S
+T --- stderr ---
+T error: field 'h' is not in every variant of Shape: Box has none
+T   --> main.nomi:24:7
+T    |
+T 24 |     s.h
+T    |       ^
+T    = help: match the value with `case` to read a field only some variants have
+T
+C TestEnumFieldRead_SomeVariantLacksTheField@24b44558
+A check main.nomi
+E 1
+N 0
+H 7a5f3355c6d43587c11c0bf1dcea1d13c009cb55d6255162fdd32078047130ca
+S -- main.nomi 269 --
+S struct Box
+S     w: Float
+S end
+S
+S struct Wrapped
+S     w: Float
+S     h: Float
+S end
+S
+S enum Shape
+S     Rect {w: Float, h: Float}
+S     embeds Box
+S     Wrap Wrapped
+S end
+S
+S typealias Figure Shape
+S
+S enum Pair<T>
+S     One {x: T}
+S     Two {x: T, y: T}
+S end
+S
+S fn f(p: Pair<Int>) -> Int
+S     p.y
+S end
+S
+S
+T --- stderr ---
+T error: field 'y' is not in every variant of Pair: One has none
+T   --> main.nomi:24:7
+T    |
+T 24 |     p.y
+T    |       ^
+T    = help: match the value with `case` to read a field only some variants have
+T
+C TestEnumFieldRead_SomeVariantLacksTheField@7f7e7fd5
+A check main.nomi
+E 1
+N 0
+H 9061c5ef64efaa10380e1527a3da1efc43fcc5eacaaafbe32eef501f50034737
+S -- main.nomi 267 --
+S struct Box
+S     w: Float
+S end
+S
+S struct Wrapped
+S     w: Float
+S     h: Float
+S end
+S
+S enum Shape
+S     Rect {w: Float, h: Float}
+S     embeds Box
+S     Wrap Wrapped
+S end
+S
+S typealias Figure Shape
+S
+S enum Pair<T>
+S     One {x: T}
+S     Two {x: T, y: T}
+S end
+S
+S fn f(s: Shape) -> Float
+S     s.h
+S end
+S
+S
+T --- stderr ---
+T error: field 'h' is not in every variant of Shape: Box has none
+T   --> main.nomi:24:7
+T    |
+T 24 |     s.h
+T    |       ^
+T    = help: match the value with `case` to read a field only some variants have
+T
+C TestEnumFieldRead_VariantsMustAgreeOnItsType@212c543e
+A check main.nomi
+E 1
+N 0
+H 49501619c642cddfcd5199505225934a5ff3e9dc0edf91b00e58c11d8ce41d21
+S -- main.nomi 128 --
+S enum Shape
+S     Rect {w: Int, label: String}
+S     Circle {w: Float, label: String}
+S     Dot
+S end
+S
+S fn f(s: Shape) -> Int
+S     s.w
+S end
+S
+S
+T --- stderr ---
+T error: field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type
+T  --> main.nomi:8:7
+T   |
+T 8 |     s.w
+T   |       ^
+T   = help: match the variant in a `case` and read the field there
+T
+C TestFieldAccessOnBareVariant_Rejected@1d01b938
+A check main.nomi
+E 1
+N 0
+H 95bc26e0b12ec3052f816eb33b459c38caedc7bf231fc151c942cf5e0c53cb82
+S -- main.nomi 29 --
+S fn f()
+S   x = None.foo
+S   x
+S end
+S
+T --- stderr ---
+T error: enum 'Option' has no field 'foo' (match on its variants instead)
+T  --> main.nomi:2:12
+T   |
+T 2 |   x = None.foo
+T   |            ^^^
+T
+C TestFieldAccessOnBareVariant_Rejected@7762aecb
+A check main.nomi
+E 1
+N 0
+H d4d8fa10f5f07356b436ed7ce91b54c1474b9da543eb083dbfbaa934b4d6ec19
+S -- main.nomi 27 --
+S fn f()
+S   None.
+S     Task
+S end
+S
+T --- stderr ---
+T error: enum 'Option' has no field 'Task' (match on its variants instead)
+T  --> main.nomi:3:5
+T   |
+T 3 |     Task
+T   |     ^^^^
+T
+C TestFieldAccessOnBareVariant_Rejected@e56dbc89
+A check main.nomi
+E 1
+N 0
+H e1f79bf5146b2270e6dc0a9b1d1fd033dd6e0693288710d1e0b13a6aea283a16
+S -- main.nomi 29 --
+S fn f()
+S   x = Some.foo
+S   x
+S end
+S
+T --- stderr ---
+T error: (T) -> Option<T> has no field 'foo'
+T  --> main.nomi:2:12
+T   |
+T 2 |   x = Some.foo
+T   |            ^^^
+T

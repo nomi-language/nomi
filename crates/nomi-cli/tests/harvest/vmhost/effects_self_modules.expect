@@ -1,0 +1,794 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 1
+failing 1
+C TestEffectDiagnostic_ADependencyOverItsOwnModuleEntry@63fa3733
+A run app/main.nomi
+E 1
+N 0
+H 1a0b55004642798f9607b665b6797d01c7d99f3316c7168983cbe2da3de56537
+S -- app/main.nomi 96 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S end
+S
+S -- app/nomi.toml 153 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.dependencies]
+S effects = ["std::io", "std::fs"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 112 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S [effects.self.modules]
+S "rules" = ["std::fss"]
+S
+S -- pricing/rules.nomi 106 --
+S import std::fs
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T --- stderr ---
+T error: [effects.self.modules] "rules" names std::fss, which is not a std module
+T  --> pricing/nomi.toml:8
+T   |
+T 8 | "rules" = ["std::fss"]
+T   | ^
+T   = help: did you mean "std::fs"?
+T
+C TestEffectDiagnostic_ADependencyOverItsOwnModuleEntry@e604bdc8
+A run app/main.nomi
+E 1
+N 0
+H 84bd89e6376265d1594764a37719085c5dc937e9507159a7d8e453eeb708382d
+S -- app/main.nomi 96 --
+S import
+S     std::io
+S     pricing::rules
+S end
+S
+S fn main()
+S     io.print(rules.load("prices.txt"))
+S end
+S
+S -- app/nomi.toml 153 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.dependencies]
+S effects = ["std::io", "std::fs"]
+S
+S [dependencies]
+S pricing = { dir = "../pricing" }
+S
+S -- pricing/nomi.toml 102 --
+S [package]
+S name = "pricing"
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S [effects.self.modules]
+S "rules" = []
+S
+S -- pricing/rules.nomi 106 --
+S import std::fs
+S
+S pub fn load(path: String) -> String
+S     fs.read_text(path) |> Result.with_default("")
+S end
+S
+S
+T --- stderr ---
+T error: pricing's `rules` has the effect std::fs, and its entry under the package's own [effects.self.modules] allows it no effects
+T  --> pricing/rules.nomi:4:5
+T   |
+T 4 |     fs.read_text(path) |> Result.with_default("")
+T   |     ^^
+T   = help: reached from `main`; `main` calls `load`
+T   = help: pricing declares fewer effects than its code has, and the fix is in that package: add "std::fs" to "rules" under [effects.self.modules] in <dir>/pricing/nomi.toml, or remove the call
+T   = note: your code has the effect std::fs in pricing here: `main` calls `load`: app/main.nomi:7:14
+T
+C TestEffectDiagnostic_AModuleOverItsEntry@41cb59c5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 166 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S
+S [effects.self.modules]
+S "pricing" = []
+S "net::fetch" = ["std::http"]
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T ok main.nomi
+T
+C TestEffectDiagnostic_AModuleOverItsEntry@b7b89f51
+A check main.nomi
+E 1
+N 0
+H cffbdf3cd709f7aa897e30fc0079c541b245fd21a1bd0a38f0c5252441dca42e
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 155 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S
+S [effects.self.modules]
+S "pricing" = []
+S "net::fetch" = []
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T --- stderr ---
+T error: `net::fetch` has the effect std::http, and its entry under [effects.self.modules] allows it no effects
+T  --> net/fetch.nomi:7:10
+T   |
+T 7 |     case http.get(Url"https://rates.example.com/today")
+T   |          ^^^^
+T   = help: reached from `main`; `main` calls `total`; `total` calls `rates`
+T   = help: add "std::http" to "net::fetch" under [effects.self.modules] in nomi.toml, or remove the call
+T
+C TestEffectDiagnostic_AModuleOverItsEntryAndSelf@ef171605
+A check main.nomi
+E 1
+N 0
+H bd7cad25b6333a57a8e21c9ea3ad5c153d4151bfb668775a9f4829910340efe6
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 127 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.self.modules]
+S "net::fetch" = []
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T --- stderr ---
+T error: `net::fetch` has the effect std::http, and its entry under [effects.self.modules] allows it no effects
+T  --> net/fetch.nomi:7:10
+T   |
+T 7 |     case http.get(Url"https://rates.example.com/today")
+T   |          ^^^^
+T   = help: reached from `main`; `main` calls `total`; `total` calls `rates`
+T   = help: effects under [effects.self] does not allow std::http either
+T   = help: add "std::http" to "net::fetch" under [effects.self.modules] and to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectDiagnostic_ATestFilesEntry@0d4c6bc5
+A test --all --timeout 0 pricing_test.nomi
+E 1
+N 1
+H e4ae1cf65b1420bcb091e814a50636554409956b4e14d93c3665eb36fab1cb31
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 173 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S effects_in_tests = ["std::fs"]
+S
+S [effects.self.modules]
+S "pricing_test" = []
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T FAIL pricing_test.nomi
+T error: `pricing_test` has the effect std::fs, and its entry under [effects.self.modules] allows it no effects
+T  --> pricing_test.nomi:7:9
+T   |
+T 7 |     _ = fs.read_text("rates.txt")
+T   |         ^^
+T   = help: reached from test "totals"
+T   = help: add "std::fs" to "pricing_test" under [effects.self.modules] in nomi.toml, or remove the call
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestEffectLists_AnUnknownSelfModule@08f371fe
+A check main.nomi
+E 1
+N 0
+H c4f6517a645395d4101c8a2dab126a8efbf7fa732fb50f444ae3c102eb6794f6
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 199 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S
+S [effects.self.modules]
+S "pricng" = []
+S "net::fetch" = ["std::http"]
+S "unused" = []
+S "plugin::calc" = []
+S
+S -- plugin/calc.nomi 30 --
+S pub fn one() -> Int
+S     1
+S end
+S
+S -- plugin/nomi.toml 26 --
+S [package]
+S name = "plugin"
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S -- unused.nomi 34 --
+S pub fn nothing() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: [effects.self.modules] names plugin::calc, which is no module of this project
+T   --> nomi.toml:12
+T    |
+T 12 | "plugin::calc" = []
+T    | ^
+T    = help: a key is a module of this project as its own code imports it: main, net::fetch, pricing, pricing_test, unused
+T
+T error: [effects.self.modules] names pricng, which is no module of this project
+T  --> nomi.toml:9
+T   |
+T 9 | "pricng" = []
+T   | ^
+T   = help: did you mean "pricing"?
+T
+C TestEffectLists_AnUnknownSelfModule@f372225f
+A check main.nomi
+E 1
+N 0
+H 3e6ecefccae31c9f7cf99e4f937557bfcecef2138b5d85ee95c8a24ad88594fd
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 134 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.self.modules]
+S "pricing" = ["std::fss"]
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T --- stderr ---
+T error: [effects.self.modules] "pricing" names std::fss, which is not a std module
+T  --> nomi.toml:9
+T   |
+T 9 | "pricing" = ["std::fss"]
+T   | ^
+T   = help: did you mean "std::fs"?
+T
+C TestEffectLists_SelfEntriesRequired@2317f7eb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 143 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S
+S [effects.self.modules]
+S "main" = ["std::io"]
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T ok main.nomi
+T
+C TestEffectLists_SelfEntriesRequired@9125f481
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 168 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S entries_required = false
+S
+S [effects.self.modules]
+S "main" = ["std::io"]
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T ok main.nomi
+T
+C TestEffectLists_SelfEntriesRequired@c811b3aa
+A check main.nomi
+E 1
+N 0
+H 5336c90c7c4c756e9bb2f77f8f8496d7bca343609dfe39fd10621caf41bf17b2
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 167 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S entries_required = true
+S
+S [effects.self.modules]
+S "main" = ["std::io"]
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T --- stderr ---
+T error: [effects.self] entries_required: net::fetch has no entry
+T  --> nomi.toml:7
+T   |
+T 7 | entries_required = true
+T   | ^
+T   = help: add "net::fetch" under [effects.self.modules] in nomi.toml
+T
+T error: [effects.self] entries_required: pricing has no entry
+T  --> nomi.toml:7
+T   |
+T 7 | entries_required = true
+T   | ^
+T   = help: add "pricing" under [effects.self.modules] in nomi.toml
+T
+C TestEffectLists_SelfEntriesRequired@fd0aba71
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S import
+S     std::io
+S     pricing
+S end
+S
+S fn main()
+S     io.print(pricing.total())
+S end
+S
+S -- net/fetch.nomi 186 --
+S import
+S     std::http
+S     std::url.Url
+S end
+S
+S pub fn rates() -> String
+S     case http.get(Url"https://rates.example.com/today")
+S         Ok(_) -> "ok"
+S         Err(_) -> "offline"
+S     end
+S end
+S
+S -- nomi.toml 211 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io", "std::http"]
+S entries_required = true
+S
+S [effects.self.modules]
+S "main" = ["std::io"]
+S "pricing" = []
+S "net::fetch" = ["std::http"]
+S
+S -- pricing.nomi 66 --
+S import net::fetch
+S
+S pub fn total() -> String
+S     fetch.rates()
+S end
+S
+S -- pricing_test.nomi 121 --
+S import
+S     std::fs
+S     pricing
+S end
+S
+S test "totals"
+S     _ = fs.read_text("rates.txt")
+S     assert pricing.total() != ""
+S end
+S
+S
+T ok main.nomi
+T

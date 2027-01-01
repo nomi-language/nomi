@@ -1,0 +1,85 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestBootProgram_TheFrontEndPinsBootToTheEntryWithMain@3d53eed9
+A run main.nomi
+E 1
+N 0
+H bd84765f84408087279e16c44583035114de810711f330faf6fba608f363a4a5
+S -- cfg.nomi 111 --
+S
+S
+S pub struct Cfg
+S   name: String = "dev"
+S end
+S
+S fn boot(_startup: Startup) -> Result<Cfg, String>
+S   Ok(Cfg{})
+S end
+S
+S -- main.nomi 42 --
+S import cfg.Cfg
+S
+S fn main()
+S   _ = Cfg{}
+S end
+S
+S
+T --- stderr ---
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> cfg.nomi:7:4
+T   |
+T 7 | fn boot(_startup: Startup) -> Result<Cfg, String>
+T   |    ^^^^
+T
+C TestBootProgram_TheFrontEndPinsBootToTheEntryWithMain@53d71bf7
+A check bcbootnomain.nomi
+E 1
+N 0
+H 4d5e8a3095aced2bcd1a333159669155a098d7d078cf7da03ddbccf5205276df
+S -- bcbootnomain.nomi 111 --
+S
+S
+S pub struct Cfg
+S   name: String = "dev"
+S end
+S
+S fn boot(_startup: Startup) -> Result<Cfg, String>
+S   Ok(Cfg{})
+S end
+S
+S
+T --- stderr ---
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> bcbootnomain.nomi:7:4
+T   |
+T 7 | fn boot(_startup: Startup) -> Result<Cfg, String>
+T   |    ^^^^
+T
+C TestBootProgram_TheFrontEndPinsBootToTheEntryWithMain@c4880ce3
+A run bcbootmain.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- bcbootmain.nomi 141 --
+S
+S
+S pub struct Cfg
+S   name: String = "dev"
+S end
+S
+S fn boot(_startup: Startup) -> Result<Cfg, String>
+S   Ok(Cfg{})
+S end
+S
+S fn main()
+S   _ = Cfg.name
+S end
+S
+S
+T

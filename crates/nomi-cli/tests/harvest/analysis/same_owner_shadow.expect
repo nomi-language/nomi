@@ -1,0 +1,76 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestSameOwner_LocalCallableHasItsOwnSignature@4b344d65
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 173 --
+S struct Box
+S     value: Int
+S
+S     fn read(b: Box) -> Int
+S         b.value
+S     end
+S
+S     fn use(_b: Box) -> String
+S         read = fn _n: Int -> "local"
+S         read(3)
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSameOwner_LocalCallableHasItsOwnSignature@83521a09
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 177 --
+S struct Box
+S     value: Int
+S
+S     fn read(b: Box) -> Int
+S         b.value
+S     end
+S
+S     fn use(_b: Box) -> String
+S         read = fn _n: Int -> "local"
+S         3 |> read()
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestSameOwner_LocalValueKeepsItsBinding@853e3458
+A check main.nomi
+E 1
+N 0
+H dd872cfe8f902c9b7a464baad3354d968e85c166b29538140eb1805512ce5f74
+S -- main.nomi 149 --
+S struct Box
+S     value: Int
+S
+S     fn read(b: Box) -> Int
+S         b.value
+S     end
+S
+S     fn use(b: Box) -> Int
+S         read = 7
+S         read(b)
+S     end
+S end
+S
+T --- stderr ---
+T error: `Int` is not a function
+T   --> main.nomi:10:9
+T    |
+T 10 |         read(b)
+T    |         ^^^^
+T

@@ -1,0 +1,559 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestExport_AProgramWithNoMainBuildsForTheWeb@022c00aa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 363 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S
+T ok main.nomi
+T
+C TestExport_AnUnreachedExportedFunctionIsChecked@7274363b
+A run main.nomi
+E 0
+N 0
+H 98ea6e4f216f2fb4b69fff9b3a44842c38686ca685f3f55dc48c5d3fb1107be4
+S -- main.nomi 159 --
+S import std::io
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S export fn short?(x: Int) -> Bool
+S     planted_decline(x) > 0
+S end
+S
+S fn planted_decline(x: Int) -> Int
+S     x
+S end
+S
+S
+T hi
+T
+C TestExport_NamesAreUniqueAcrossTheProgram@9ed96697
+A check main.nomi
+E 1
+N 0
+H c2c3be3b682c17b346ea26be535129db25b62866fcc9f20b41488f5779281222
+S -- main.nomi 72 --
+S import other.{helper}
+S
+S export fn guess(n: Int) -> Int
+S     helper(n)
+S end
+S
+S -- other.nomi 81 --
+S pub fn helper(n: Int) -> Int
+S     n
+S end
+S
+S export fn guess(n: Int) -> Int
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: exported function `guess` is already exported by other.nomi: a host calls exported functions by name, so each name is exported once
+T  --> main.nomi:3:11
+T   |
+T 3 | export fn guess(n: Int) -> Int
+T   |           ^^^^^
+T   = note: `guess` is exported here: other.nomi:5:11
+T
+C TestExport_SignatureRefusals@2aa907d3
+A check main.nomi
+E 1
+N 0
+H 2d2d2ca22e21d5ae89e909273ae0be8d786f5b92b1cd2e49601476f637eb8743
+S -- main.nomi 498 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn sum(p: Plain) -> Int
+S     p.x
+S end
+S
+S
+T --- stderr ---
+T error: parameter `p` of exported function `sum` cannot cross as JSON: `Plain` does not implement `FromJson`
+T   --> main.nomi:32:18
+T    |
+T 32 | export fn sum(p: Plain) -> Int
+T    |                  ^^^^^
+T    = help: add `derive FromJson for Plain`
+T
+C TestExport_SignatureRefusals@2bc0aff5
+A check main.nomi
+E 1
+N 0
+H 59cb535f4ca91bd1e6c665a236848bffe4daf1f9d6ff717e9336a202b2621a29
+S -- main.nomi 495 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn ident<T>(x: T) -> T
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: exported function `ident` cannot be generic: a host calls it with JSON values of one known type
+T   --> main.nomi:32:17
+T    |
+T 32 | export fn ident<T>(x: T) -> T
+T    |                 ^
+T    = help: declare it with concrete types, as a wrapper over the generic function
+T
+C TestExport_SignatureRefusals@2fb383c8
+A check main.nomi
+E 1
+N 0
+H 9b91d988addcdd9608a3dc7df1ab4e98ecbb760e72f9f797b79189aa902db3b2
+S -- main.nomi 505 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn make(x: Int) -> Plain
+S     Plain{x:}
+S end
+S
+S
+T --- stderr ---
+T error: the result of exported function `make` cannot cross as JSON: `Plain` does not implement `ToJson`
+T   --> main.nomi:32:27
+T    |
+T 32 | export fn make(x: Int) -> Plain
+T    |                           ^^^^^
+T    = help: add `derive ToJson for Plain`
+T
+C TestExport_SignatureRefusals@48229599
+A check main.nomi
+E 1
+N 0
+H e5d74310418eb06a896a9986b66b26f9cdf0e3c74403ee8ae1dc6e929aa1f868
+S -- main.nomi 522 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn shown(d: Display) -> String
+S     Display.to_string(d)
+S end
+S
+S
+T --- stderr ---
+T error: parameter `d` of exported function `shown` has type `Display`, which is not concrete: a host passes JSON values of one known type
+T   --> main.nomi:32:20
+T    |
+T 32 | export fn shown(d: Display) -> String
+T    |                    ^^^^^^^
+T
+C TestExport_SignatureRefusals@623c3bed
+A check main.nomi
+E 1
+N 0
+H 6049b1c2e8d40e4d145bc7fc79d96e7add12eb3fda8f6a29d508aaf65a72d224
+S -- main.nomi 518 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn add(p: (Int, Int)) -> Int
+S     p.first + p.second
+S end
+S
+S
+T --- stderr ---
+T error: parameter `p` of exported function `add` cannot cross as JSON: `(Int, Int)` does not implement `FromJson`
+T   --> main.nomi:32:18
+T    |
+T 32 | export fn add(p: (Int, Int)) -> Int
+T    |                  ^^^^^^^^^^
+T    = help: a parameter's type must implement `FromJson` and a result's `ToJson`: std implements both for Int, Float, String, Bool, List, Vector, Set, Option, Result and Map with String keys, and a struct or enum the program declares can derive them
+T
+C TestExport_SignatureRefusals@ccc141bf
+A check main.nomi
+E 1
+N 0
+H d9446e072b54f17a24c26c0c7e74b7899193548dab06007e8864ac419360ef74
+S -- main.nomi 507 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn won?(o: Outcome) -> Bool
+S     o == Won
+S end
+S
+S
+T --- stderr ---
+T error: variant 'Won' must be qualified through its enum; use 'Outcome.Won'
+T   --> main.nomi:33:10
+T    |
+T 33 |     o == Won
+T    |          ^^^
+T
+T error: parameter `o` of exported function `won?` cannot cross as JSON: `Outcome` does not implement `FromJson`
+T   --> main.nomi:32:19
+T    |
+T 32 | export fn won?(o: Outcome) -> Bool
+T    |                   ^^^^^^^
+T    = help: add `derive FromJson for Outcome`
+T
+C TestExport_SignatureRefusals@d086402d
+A check main.nomi
+E 1
+N 0
+H 7ceef96bb1eb395c1fc57023eef7f125234a76de4148b4a2c804e2b45864e07d
+S -- main.nomi 518 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn size(m: Map<Int, String>) -> Int
+S     Map.size(m)
+S end
+S
+S
+T --- stderr ---
+T error: parameter `m` of exported function `size` cannot cross as JSON: `Map<Int, String>` does not implement `FromJson`
+T   --> main.nomi:32:19
+T    |
+T 32 | export fn size(m: Map<Int, String>) -> Int
+T    |                   ^^^^^^^^^^^^^^^^
+T    = help: a parameter's type must implement `FromJson` and a result's `ToJson`: std implements both for Int, Float, String, Bool, List, Vector, Set, Option, Result and Map with String keys, and a struct or enum the program declares can derive them
+T
+C TestExport_SignatureRefusals@e9576dcb
+A check main.nomi
+E 1
+N 0
+H 68da990ae13f22c715d14767cb6894d630fef373bbe1915032893542269601b8
+S -- main.nomi 518 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S     guesses: List<String>
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:, guesses: []}
+S end
+S
+S export fn guess(game: Game, letter: String) -> Game
+S     {..game, guesses: [letter, ..game.guesses]}
+S end
+S
+S export fn reset(_: Game) -> Unit end
+S
+S enum Outcome
+S     Won
+S     Lost
+S end
+S
+S derive ToJson for Outcome
+S
+S struct Plain
+S     x: Int
+S end
+S
+S export fn count(ps: List<Plain>) -> Int
+S     List.count(ps)
+S end
+S
+S
+T --- stderr ---
+T error: type 'List' has no member 'count'
+T   --> main.nomi:33:10
+T    |
+T 33 |     List.count(ps)
+T    |          ^^^^^
+T    = help: did you mean `List.length`?
+T
+T error: parameter `ps` of exported function `count` cannot cross as JSON: `Plain`, in `List<Plain>`, does not implement `FromJson`
+T   --> main.nomi:32:21
+T    |
+T 32 | export fn count(ps: List<Plain>) -> Int
+T    |                     ^^^^^^^^^^^
+T    = help: add `derive FromJson for Plain`
+T
+C TestExport_WebDeclarations@878cf77c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 972 --
+S import std::json.{Json, ToJson, FromJson}
+S
+S struct Point
+S     x_pos: Int
+S     label: Option<String>
+S end
+S
+S derive ToJson for Point with ToJson.Options{rename_all: Json.Case.Camel}
+S derive FromJson for Point with FromJson.Options{rename_all: Json.Case.Camel}
+S
+S enum Shape
+S     Dot
+S     Circle {radius: Float}
+S     Pair (Int, String)
+S     Tagged Point
+S end
+S
+S derive ToJson for Shape
+S derive FromJson for Shape
+S
+S struct Opaque
+S     n: Int
+S end
+S
+S impl ToJson for Opaque
+S     fn to_json(value: Opaque) -> Json
+S         Json.Int(value.n)
+S     end
+S end
+S
+S export fn shapes(points: List<Point>, scale: Float) -> Vector<Shape>
+S     Iter.map(points, fn p -> if scale > 0.0 then Shape.Tagged(p) else Shape.Dot) |> Iter.to_vector()
+S end
+S
+S export fn counts(new: Map<String, Int>, seen: Set<String>) -> Option<Bool>
+S     Some(Map.size(new) > Set.size(seen))
+S end
+S
+S export fn hidden() -> Opaque
+S     Opaque{n: 1}
+S end
+S
+S export fn reset() end
+S
+S export fn moved(Point{x_pos:, ..}, Point, by: Int) -> Int
+S     x_pos + by
+S end
+S
+S
+T ok main.nomi
+T

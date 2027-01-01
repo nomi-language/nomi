@@ -1,0 +1,731 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 34
+declared-cases 0
+failing 0
+C TestComparisonOperand_BothDotLeading_Error@2eb58547
+A check main.nomi
+E 1
+N 0
+H bd77db54f43f16c39da3cff1fa3453bb12053e1dc576fda836298e6028b94a90
+S -- main.nomi 108 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S fn same() -> Int
+S     if .Deposit == .Withdrawal then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: neither operand of `==` names its enum; qualify one variant with the enum's name (write `E.Deposit` for `.Deposit`)
+T  --> main.nomi:7:17
+T   |
+T 7 |     if .Deposit == .Withdrawal then 1 else 0
+T   |                 ^^
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@099f471d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn f?() -> Bool
+S     (1, []) == (1, [2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@1d658124
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 37 --
+S fn f?() -> Bool
+S     [[]] < [[1]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@32dd0a19
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 44 --
+S fn f?() -> Bool
+S     (1, [2]) >= (1, [])
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@46b38662
+A check main.nomi
+E 1
+N 0
+H 8f63ac09ab91b9b2fb10980a56c11aa949b856e0be9d83f7fd4f11cbbb7c6a5d
+S -- main.nomi 90 --
+S fn f?(xs: List<Int>, ys: List<String>) -> Bool
+S     _ = (xs, ys)
+S     (1, xs) < (1, ys)
+S end
+S
+S
+T --- stderr ---
+T error: comparison type mismatch: (Int, List<Int>) vs (Int, List<String>)
+T  --> main.nomi:3:13
+T   |
+T 3 |     (1, xs) < (1, ys)
+T   |             ^
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@58bc39c6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 33 --
+S fn f?() -> Bool
+S     [2] > []
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@5f4720fd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 34 --
+S fn f?() -> Bool
+S     [2] >= []
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@67078d7c
+A check main.nomi
+E 1
+N 0
+H 918b916a9529d6da55e635975a996a633c7beae73dbd63fa885cf6dea62e2256
+S -- main.nomi 80 --
+S fn f?(xs: List<Int>, ys: List<String>) -> Bool
+S     _ = (xs, ys)
+S     xs < ys
+S end
+S
+S
+T --- stderr ---
+T error: comparison type mismatch: List<Int> vs List<String>
+T  --> main.nomi:3:8
+T   |
+T 3 |     xs < ys
+T   |        ^
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@b92e5825
+A check main.nomi
+E 1
+N 0
+H 1ee6cdc848e762c0d4acc56de214f23dd3ce68e6dad3ad262dfc41da6d8f7134
+S -- main.nomi 94 --
+S fn f?(xs: List<Int>, ys: List<String>) -> Bool
+S     _ = (xs, ys)
+S     List.length(xs) < 1.0
+S end
+S
+S
+T --- stderr ---
+T error: comparison type mismatch: Int vs Float
+T  --> main.nomi:3:21
+T   |
+T 3 |     List.length(xs) < 1.0
+T   |                     ^
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@bce611f0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 34 --
+S fn f?() -> Bool
+S     [] <= [2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@c05487fc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 43 --
+S fn f?() -> Bool
+S     (1, []) < (1, [2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_OrderingSettlesAnEmptyLiteral@e4f35736
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 33 --
+S fn f?() -> Bool
+S     [] < [2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@373ad6ab
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 204 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     if .Deposit == k then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@41a722bc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 214 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     a = k == .Deposit
+S     if a then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@4beae02d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 220 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     b: Bool = k == .Deposit
+S     if b then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@66708b9d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 206 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     if k == (.Deposit) then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@87e193fa
+A check main.nomi
+E 1
+N 0
+H fd7d97486ca57983ad372dae5e187ed2639263ea449a77f8b56b8729361ee572
+S -- main.nomi 234 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     p = Point{x: 1, y: 2}
+S     if p == {x: 1, y: 2} then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'k' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn pick(k: Kind) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@90debba5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 292 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     r: Result<Txn, String> = Ok(Txn{kind: k})
+S     case r
+S         Ok(t) when t.kind == .Deposit -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@b64ada59
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 216 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     if Some(k) == Some(.Deposit) then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@ba53c0e2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 207 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     if k != .Withdrawal then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@c5a40a8c
+A check main.nomi
+E 1
+N 0
+H fd7d97486ca57983ad372dae5e187ed2639263ea449a77f8b56b8729361ee572
+S -- main.nomi 234 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     p = Point{x: 1, y: 2}
+S     if {x: 1, y: 2} != p then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'k' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn pick(k: Kind) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@dd34f0e0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 225 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     if k == .Deposit and .Withdrawal != k then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@fd0d4faf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 204 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     if k == .Deposit then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_TakesTheOtherOperandsType@ffb256bb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 224 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S derive Comparable for Kind
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Txn
+S     kind: Kind
+S end
+S
+S fn pick(k: Kind) -> Int
+S     if k < .Withdrawal and .Deposit <= k then 1 else 0
+S end
+S
+S
+T ok main.nomi
+T
+C TestComparisonOperand_UnknownVariant_NamesTheOperandsEnum@89959f2e
+A check main.nomi
+E 1
+N 0
+H 1f17f8ecf6cf6ea91f6bf72fd9b814bf22b065b1184952e7ac65450b2ce60a48
+S -- main.nomi 107 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S fn refund?(k: Kind) -> Bool
+S     b: Bool = k == .Refund
+S     b
+S end
+S
+S
+T --- stderr ---
+T error: no variant 'Refund' on enum Kind
+T  --> main.nomi:7:20
+T   |
+T 7 |     b: Bool = k == .Refund
+T   |                    ^
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@06f9d8c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 28 --
+S fn f()
+S     _ = [1]..=[]
+S end
+S
+S
+T ok main.nomi
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@25f19f59
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 37 --
+S fn f()
+S     _ = (1, [])..(2, [3])
+S end
+S
+S
+T ok main.nomi
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@47ef0dcb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 27 --
+S fn f()
+S     _ = []..[3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@5c607662
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 31 --
+S fn f()
+S     _ = [[]]..[[1]]
+S end
+S
+S
+T ok main.nomi
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@64c05a59
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn f()
+S     c: Range<List<Int>> = [1]..[]
+S     _ = c
+S end
+S
+S
+T ok main.nomi
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@6511d572
+A check main.nomi
+E 1
+N 0
+H 84d19fa5d7fa0c0872faf142426fd462e98672da468d7dcead72507373ff75e2
+S -- main.nomi 57 --
+S fn f(xs: List<Int>, ys: List<String>)
+S     _ = 1..2.0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(xs: List<Int>, ys: List<String>)
+T   |      ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ys' is never read
+T  --> main.nomi:1:21
+T   |
+T 1 | fn f(xs: List<Int>, ys: List<String>)
+T   |                     ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: range endpoints must have the same type, got Int and Float
+T  --> main.nomi:2:10
+T   |
+T 2 |     _ = 1..2.0
+T   |          ^^
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@c25ac870
+A check main.nomi
+E 1
+N 0
+H 14030db9130f26bcc934906a5e593186ecb90ab1e93acbe4bb75b857e2b0fe24
+S -- main.nomi 67 --
+S fn f(xs: List<Int>, ys: List<String>)
+S     _ = (1, xs)..(1, ys)
+S end
+S
+S
+T --- stderr ---
+T error: range endpoints must have the same type, got (Int, List<Int>) and (Int, List<String>)
+T  --> main.nomi:2:16
+T   |
+T 2 |     _ = (1, xs)..(1, ys)
+T   |                ^^
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@e8891490
+A check main.nomi
+E 1
+N 0
+H f4596fc4bd4d44fc87f8f86899e09c3888b1d1c26f95e4830c602ce3a47f3f21
+S -- main.nomi 57 --
+S fn f(xs: List<Int>, ys: List<String>)
+S     _ = xs..ys
+S end
+S
+S
+T --- stderr ---
+T error: range endpoints must have the same type, got List<Int> and List<String>
+T  --> main.nomi:2:11
+T   |
+T 2 |     _ = xs..ys
+T   |           ^^
+T
+C TestRangeEndpoints_SettleAnEmptyLiteral@fc21831e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 37 --
+S fn f()
+S     _ = (1, [3])..(2, [])
+S end
+S
+S
+T ok main.nomi
+T

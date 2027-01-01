@@ -1,0 +1,236 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestIRTuple_CompletePrograms@0c3bc7a8
+A run main.nomi
+E 0
+N 0
+H 8a68a26c6447e47b1efc123540edd58df03a2460faaf8af487c136022f39af5c
+S -- main.nomi 144 --
+S import std::io
+S fn make(n: Int) -> (Int, Int)
+S   io.print(n)
+S   (n, n + 1)
+S end
+S fn main()
+S   io.print(make(10).second)
+S   (_, _) = make(20)
+S   Unit
+S end
+S
+T 10
+T 11
+T 20
+T
+C TestIRTuple_CompletePrograms@1bed2834
+A run main.nomi
+E 0
+N 0
+H 6d7dc3ad8a0bc5e86a59291b4f51f2f1d5e636286c02b54d6911f8385efd091c
+S -- main.nomi 162 --
+S import std::io
+S fn item(n: Int) -> Int
+S     io.print(n)
+S     n + 10
+S end
+S fn main()
+S   (a, _, c) = (item(
+S     1
+S   ), item(2), item(3))
+S   io.print(a)
+S     io.print(c)
+S end
+S
+T 1
+T 2
+T 3
+T 11
+T 13
+T
+C TestIRTuple_CompletePrograms@37063e33
+A run main.nomi
+E 0
+N 0
+H 55c2d74a478cb0d57dac30b1d17db80e60831c82e14d338166f8d1b0b34e51d0
+S -- main.nomi 159 --
+S import std::io
+S fn make(n: Int) -> (Int, String)
+S     (n + 1, "answer")
+S end
+S fn main()
+S     pair = make(41)
+S     io.print(pair.first)
+S     io.print(pair.second)
+S end
+S
+S
+T 42
+T answer
+T
+C TestIRTuple_CompletePrograms@9c2818ba
+A run main.nomi
+E 0
+N 0
+H d727f6d6d35c21f3a80e8fc5781f1830c264902d2f05848f5051ef7761b4726e
+S -- main.nomi 166 --
+S import std::io
+S struct Point
+S     x: Int
+S end
+S fn main()
+S   pair = ([1, 2], Point{x: 7})
+S   xs = pair.first
+S   point = pair.second
+S   io.inspect(xs)
+S     io.print(point.x)
+S end
+S
+T [1, 2]
+T 7
+T
+C TestIRTuple_CompletePrograms@b81c67c3
+A run main.nomi
+E 0
+N 0
+H e23d59ada03c64b6bba3c6b0a4e9c42d2d300d20173fddbdada1cdfdc5623633
+S -- main.nomi 481 --
+S import std::io
+S type Pair (Int, String) end
+S struct Holder
+S     first: (String, Int)
+S end
+S fn main()
+S   p = Pair(3, "three")
+S   io.print(p.first)
+S     io.print(p.second)
+S   h = Holder{first: ("h", 4)}
+S   io.print(h.first.first)
+S     io.print(h.first.second)
+S   [p] |> Iter.map(fn x -> x.second) |> Iter.to_list() |> io.inspect()
+S   [h] |> Iter.map(fn x -> x.first.second) |> Iter.to_list() |> io.inspect()
+S   [(1, 2)] |> Iter.map(fn x -> x.first + x.second) |> Iter.to_list() |> io.inspect()
+S end
+S
+T 3
+T three
+T h
+T 4
+T ["three"]
+T [4]
+T [3]
+T
+C TestIRTuple_CompletePrograms@ca1ff198
+A run main.nomi
+E 0
+N 0
+H 2c82d3faa23125caea634267cfba2fb9e48b67b2a3d3b2ba0bedd2057f8ee19a
+S -- main.nomi 180 --
+S import std::io
+S fn sum((a, b): (Int, Int)) -> Int
+S     a + b
+S end
+S fn main()
+S   nested = ((10, 20), "nested")
+S   inner = nested.first
+S   io.print(sum(inner))
+S   io.print(nested.second)
+S end
+S
+T 30
+T nested
+T
+C TestIRTuple_CompletePrograms@f41e7870
+A run main.nomi
+E 0
+N 0
+H bbadad0423ec48a70e0de32fa0cb4d15f48dc16014fe302957b53fc1b49d2e82
+S -- main.nomi 214 --
+S import std::io
+S fn choose(flag: Bool) -> (Int, String)
+S   if flag then (1, "first") else (2, "second")
+S end
+S fn main()
+S   get = fn flag: Bool -> choose(flag)
+S   (n, text) = get(False)
+S   io.print(n)
+S     io.print(text)
+S end
+S
+T 2
+T second
+T
+C TestVM_TupleFunctionPart@9265c590
+A run tuple_function_part.nomi
+E 0
+N 0
+H 56e781a08cb96705746bc0316c74d075d3f2fc62af0a93adb9eebb5ee9315718
+S -- tuple_function_part.nomi 1364 --
+S import std::io
+S
+S // A tuple or anonymous record holding a function value. It is built,
+S // projected, destructured, matched, passed and returned, and the held function
+S // is called. Its Debug renders the function as `<function>`. `==` over such a
+S // value stays a compile error (functions have no equality), so no row
+S // compares one.
+S struct Pt
+S     x: Int
+S end
+S
+S fn scaler(n: Int) -> (Int, (Int) -> Int)
+S     (n, fn x: Int -> x * n)
+S end
+S
+S fn apply(p: (Int, (Int) -> Int)) -> Int
+S     (n, f) = p
+S     f(n)
+S end
+S
+S fn main()
+S     p = (1, fn x: Int -> x + 1)
+S     (n, f) = p
+S     io.print("destructured = ${f(n)}")
+S     g = p.second
+S     io.print("projected = ${g(10)}")
+S     io.print("returned and passed = ${apply(scaler(7))}")
+S
+S     case p
+S         (0, _)  -> io.print("zero")
+S         (a, fa) -> io.print("matched = ${fa(a)}")
+S     end
+S
+S     offset = 100
+S     (label, add) = ("captured", fn x: Int -> x + offset)
+S     io.print("${label} = ${add(1)}")
+S     scaled = [scaler(2), scaler(3)] |> Iter.map(apply) |> Iter.to_list()
+S
+S     io.print("list = ${scaled}")
+S
+S     r = {n: 3, f: fn x: Int -> x * 2}
+S     h = r.f
+S     io.print("record = ${h(r.n)}")
+S     {n: m, f: k} = r
+S     io.print("record destructured = ${k(m)}")
+S
+S     io.print("debug = ${Debug.inspect(p)}")
+S     io.print("record debug = ${Debug.inspect(r)}")
+S     io.print("nested debug = ${Debug.inspect((Pt{x: 1}, fn x: Int -> x))}")
+S end
+S
+S
+T destructured = 2
+T projected = 11
+T returned and passed = 49
+T matched = 2
+T captured = 101
+T list = [4, 9]
+T record = 6
+T record destructured = 6
+T debug = (1, <function>)
+T record debug = {f: <function>, n: 3}
+T nested debug = (Pt{x: 1}, <function>)
+T

@@ -1,0 +1,59 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestOrPattern_Grouping@8366b1d0
+A check main.nomi
+E 1
+N 0
+H 8a7251d7701970cbe3dcac4c73251787af6e08c1692170bddcbe9f35fc9cb1b3
+S -- main.nomi 25 --
+S case v
+S     .A or -> 0
+S end
+S
+T --- stderr ---
+T error: expected a pattern after `or`; `A or B` matches a value either pattern matches
+T  --> main.nomi:2:8
+T   |
+T 2 |     .A or -> 0
+T   |        ^^
+T
+C TestOrPattern_Grouping@965c40b1
+A check main.nomi
+E 1
+N 0
+H 751c592f234ee2a7e479161471e401a2e342afd6474bc9709b807291c2de3b66
+S -- main.nomi 39 --
+S case v
+S     .A(n) as a or .B(n) -> 0
+S end
+S
+T --- stderr ---
+T error: an `as` names the whole `or` pattern, so it goes after the last alternative; to name one alternative, parenthesize it: `(P as a) or ...`
+T  --> main.nomi:2:16
+T   |
+T 2 |     .A(n) as a or .B(n) -> 0
+T   |                ^^
+T
+C TestOrPattern_StatementAndParameterPositions@0c00c87d
+A check main.nomi
+E 1
+N 0
+H 383f70ecd36d97fbc291fceb0c53ae366f27031319797c4cdff360c419066163
+S -- main.nomi 40 --
+S fn f(.A(n) or .B(n): E) -> Int
+S     n
+S end
+S
+T --- stderr ---
+T error: unknown type "E"
+T  --> main.nomi:1:22
+T   |
+T 1 | fn f(.A(n) or .B(n): E) -> Int
+T   |                      ^
+T

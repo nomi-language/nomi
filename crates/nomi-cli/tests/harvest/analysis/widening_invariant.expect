@@ -1,0 +1,364 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestWiden_AnInvariantArgumentConvertsNothing@136a6262
+A check main.nomi
+E 1
+N 0
+H 2c3f360514a6c949016b0964ea2e0cce70a56a573f635ed3dd2871de72f044d9
+S -- main.nomi 442 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     _ = two(ri, rp)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected ClosedRange<Int>, got ClosedRange<PositiveInt>
+T   --> main.nomi:25:17
+T    |
+T 25 |     _ = two(ri, rp)
+T    |                 ^^
+T    = help: ClosedRange<PositiveInt> does not convert to ClosedRange<Int>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<Int> from the value's parts
+T
+C TestWiden_AnInvariantArgumentConvertsNothing@258b0c09
+A check main.nomi
+E 1
+N 0
+H 60a123bf57215f1889063d227bf12ed5f6b068e686b2de7a2ff399db2d4cc4da
+S -- main.nomi 442 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     _ = hold(i, rp)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected ClosedRange<Int>, got ClosedRange<PositiveInt>
+T   --> main.nomi:25:17
+T    |
+T 25 |     _ = hold(i, rp)
+T    |                 ^^
+T    = help: ClosedRange<PositiveInt> does not convert to ClosedRange<Int>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<Int> from the value's parts
+T
+C TestWiden_AnInvariantArgumentConvertsNothing@5fe1ece5
+A check main.nomi
+E 1
+N 0
+H cc3f3bfe4d32a3b771e36c9d3a06847879244cbc71753b3a61b7aab0d553259f
+S -- main.nomi 452 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     _ = through(positive, ri)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected ClosedRange<PositiveInt>, got ClosedRange<Int>
+T   --> main.nomi:25:27
+T    |
+T 25 |     _ = through(positive, ri)
+T    |                           ^^
+T    = help: ClosedRange<Int> does not convert to ClosedRange<PositiveInt>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<PositiveInt> from the value's parts
+T
+C TestWiden_AnInvariantArgumentConvertsNothing@d892e832
+A check main.nomi
+E 1
+N 0
+H fa0358c2c6aa968c9d3522202639f1cb3e706083610561bf2f15b17c6f2806c0
+S -- main.nomi 442 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     _ = two(rp, ri)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected ClosedRange<PositiveInt>, got ClosedRange<Int>
+T   --> main.nomi:25:17
+T    |
+T 25 |     _ = two(rp, ri)
+T    |                 ^^
+T    = help: ClosedRange<Int> does not convert to ClosedRange<PositiveInt>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<PositiveInt> from the value's parts
+T
+C TestWiden_AnInvariantArgumentConvertsNothing@dcb29d34
+A check main.nomi
+E 1
+N 0
+H 2db7f771481828a6b630e43fef1d5c65ad2e8f1b741fe87f4bac1f8f17cf146e
+S -- main.nomi 447 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     _ = Int.clamp(i, rp)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected ClosedRange<Int>, got ClosedRange<PositiveInt>
+T   --> main.nomi:25:22
+T    |
+T 25 |     _ = Int.clamp(i, rp)
+T    |                      ^^
+T    = help: ClosedRange<PositiveInt> does not convert to ClosedRange<Int>: ClosedRange's type parameter T is invariant, since ClosedRange's inner type both holds a T and takes one; build a new ClosedRange<Int> from the value's parts
+T
+C TestWiden_ToTheAncestorAnInvariantArgumentNames@2ece7cb2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 447 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     _ = Int.clamp(p, ri)
+S end
+S
+S
+T ok main.nomi
+T
+C TestWiden_ToTheAncestorAnInvariantArgumentNames@47cb65f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 457 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     n: Int = hold(p, ri)
+S     _ = n
+S end
+S
+S
+T ok main.nomi
+T
+C TestWiden_ToTheAncestorAnInvariantArgumentNames@7ab57cdf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 466 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     n: Int = Int.clamp(p, -5..=5)
+S     _ = n
+S end
+S
+S
+T ok main.nomi
+T
+C TestWiden_ToTheAncestorAnInvariantArgumentNames@eb8ab926
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 445 --
+S fn two<T>(a: ClosedRange<T>, b: ClosedRange<T>) -> Int
+S     _ = (a, b)
+S     1
+S end
+S
+S fn hold<T>(x: T, r: ClosedRange<T>) -> T
+S     _ = r
+S     x
+S end
+S
+S fn through<T>(f: (T) -> Int, r: ClosedRange<T>) -> Int
+S     f(Range.start(r))
+S end
+S
+S fn positive(p: PositiveInt) -> Int
+S     p
+S end
+S
+S fn main()
+S     p: PositiveInt = 3
+S     i: Int = -1
+S     rp: ClosedRange<PositiveInt> = 1..=5
+S     ri: ClosedRange<Int> = -5..=5
+S     _ = (p, i, rp, ri)
+S     _ = Int.max(p, -5)
+S end
+S
+S
+T ok main.nomi
+T

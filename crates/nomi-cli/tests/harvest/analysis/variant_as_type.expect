@@ -1,0 +1,128 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestVariantAsTypeIsRefusedWithAHint@1b73b84c
+A check main.nomi
+E 1
+N 0
+H 23a090a1222dc8afed4ee9d9897a945bb9d0b3f9d8be639b3b1a1286f764231c
+S -- main.nomi 155 --
+S
+S struct Circle
+S   radius: Float
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Rectangle {width: Float, height: Float}
+S   Point
+S end
+S
+S fn f(_: Shape.Circle) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Shape.Circle"
+T   --> main.nomi:12:9
+T    |
+T 12 | fn f(_: Shape.Circle) -> Int
+T    |         ^^^^^
+T    = help: write `Circle`, the embedded variant's own type
+T
+C TestVariantAsTypeIsRefusedWithAHint@3dc33a21
+A check main.nomi
+E 1
+N 0
+H 100e26baa0a65632760bb30805a0cfc022e1af061c6a4104feb8dba7591b239b
+S -- main.nomi 152 --
+S
+S struct Circle
+S   radius: Float
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Rectangle {width: Float, height: Float}
+S   Point
+S end
+S
+S fn f(_: Rectangle) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Rectangle"
+T   --> main.nomi:12:9
+T    |
+T 12 | fn f(_: Rectangle) -> Int
+T    |         ^^^^^^^^^
+T    = help: `Rectangle` is a variant of `Shape`, not a type: take a `Shape`, or declare `Rectangle` on its own and write `embeds Rectangle` in `Shape`
+T
+C TestVariantAsTypeIsRefusedWithAHint@a41bfdf1
+A check main.nomi
+E 1
+N 0
+H 3d99aad3bc074411939fd623155371b168dff8fb4b9f386b4d9a3d95fb855d8a
+S -- main.nomi 158 --
+S
+S struct Circle
+S   radius: Float
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Rectangle {width: Float, height: Float}
+S   Point
+S end
+S
+S fn f(_: Shape.Rectangle) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Shape.Rectangle"
+T   --> main.nomi:12:9
+T    |
+T 12 | fn f(_: Shape.Rectangle) -> Int
+T    |         ^^^^^
+T    = help: `Rectangle` is a variant of `Shape`, not a type: take a `Shape`, or declare `Rectangle` on its own and write `embeds Rectangle` in `Shape`
+T
+C TestVariantAsTypeIsRefusedWithAHint@eea5063f
+A check main.nomi
+E 1
+N 0
+H b636de1e08048a81b083d964d87205125079be01212636926d2a55e1ac76ce3d
+S -- main.nomi 147 --
+S
+S struct Circle
+S   radius: Float
+S end
+S
+S enum Shape
+S   embeds Circle
+S   Rectangle {width: Float, height: Float}
+S   Point
+S end
+S
+S fn f(_: Some) -> Int
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Some"
+T   --> main.nomi:12:9
+T    |
+T 12 | fn f(_: Some) -> Int
+T    |         ^^^^
+T    = help: `Some` is a variant of `Option`, not a type: take an `Option`
+T

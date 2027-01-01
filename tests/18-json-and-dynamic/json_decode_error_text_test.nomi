@@ -1,7 +1,7 @@
 //# Contract test for `Json.decode`'s error text.
 //#
 //# These strings ARE a designed contract. Every message below is written by
-//# the runtime (rust/nomi-host), in Nomi's own vocabulary, built from the parser's
+//# the runtime (crates/nomi-host), in Nomi's own vocabulary, built from the parser's
 //# structured facts — a byte offset, and end-of-input vs. bad-character —
 //# and never from the host parser's message. The vocabulary is closed and
 //# documented on `Json.DecodeError` in `std/json.nomi`; changing any of it is

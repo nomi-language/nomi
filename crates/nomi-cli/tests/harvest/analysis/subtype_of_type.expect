@@ -1,0 +1,6671 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 95
+declared-cases 0
+failing 0
+C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@22e82a42
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 301 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S fn main()
+S     _a = Held({low: 2, high: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@39092075
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 287 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S fn main()
+S     _a = B(Few[1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@4254cfbe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 291 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S fn main()
+S     _a = Few(([1, 2]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@6d520aac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 305 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S fn main()
+S     _a = Held((({low: 2, high: 3})))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@71aa116f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 289 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S fn main()
+S     _a = Few([1, 2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@c5769c0c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 303 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S fn main()
+S     _a = Held(({low: 2, high: 3}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralInParenthesesIsRecordedOnce@cb2a0f58
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 289 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type B Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S fn main()
+S     _a = B((Few[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@14ebab73
+A check main.nomi
+E 1
+N 0
+H 8bce9c58719ec442e81146c88b4b649adb1bb448b8006ed9398279ac32860819
+S -- main.nomi 459 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 6
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 4
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S type A Int end
+S
+S type B A
+S     when fn A(n) -> n > 0
+S end
+S
+S type C B
+S     when fn B(A(n)) -> n < 10
+S end
+S
+S fn main()
+S     _t: Top = ["a"]
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Top, got List<String>
+T   --> main.nomi:32:15
+T    |
+T 32 |     _t: Top = ["a"]
+T    |               ^^^^^
+T    = help: Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.option_from(...)`
+T
+C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@2dcb4184
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 459 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 6
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 4
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S type A Int end
+S
+S type B A
+S     when fn A(n) -> n > 0
+S end
+S
+S type C B
+S     when fn B(A(n)) -> n < 10
+S end
+S
+S fn main()
+S     _c = C(B(A(5)))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@8d033232
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 466 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 6
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 4
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S type A Int end
+S
+S type B A
+S     when fn A(n) -> n > 0
+S end
+S
+S type C B
+S     when fn B(A(n)) -> n < 10
+S end
+S
+S fn main()
+S     _t = Top(Outer(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@c2ff2d5a
+A check main.nomi
+E 1
+N 0
+H 6b2ef446fb724d802db0fd83b8eaca5d6001858e84bc16427b540978f83234cb
+S -- main.nomi 459 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 6
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 4
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S type A Int end
+S
+S type B A
+S     when fn A(n) -> n > 0
+S end
+S
+S type C B
+S     when fn B(A(n)) -> n < 10
+S end
+S
+S fn main()
+S     _t = Top(["a"])
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Top, got List<String>
+T   --> main.nomi:32:14
+T    |
+T 32 |     _t = Top(["a"])
+T    |              ^^^^^
+T    = help: Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.option_from(...)`
+T
+C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@cd2804b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 466 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 6
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 4
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S type A Int end
+S
+S type B A
+S     when fn A(n) -> n > 0
+S end
+S
+S type C B
+S     when fn B(A(n)) -> n < 10
+S end
+S
+S fn main()
+S     _t: Top = Outer(["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt@d4722208
+A check main.nomi
+E 1
+N 0
+H 68d7cbdb3eae66f0a374c32f74888fdea9d480679cfd5e2b1ba88988dac4e68b
+S -- main.nomi 453 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 6
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 4
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S type A Int end
+S
+S type B A
+S     when fn A(n) -> n > 0
+S end
+S
+S type C B
+S     when fn B(A(n)) -> n < 10
+S end
+S
+S fn main()
+S     _c = C(5)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected C, got Int
+T   --> main.nomi:32:12
+T    |
+T 32 |     _c = C(5)
+T    |            ^
+T    = help: C is built from a B, so its call form takes B's literal: write `C(B(...))`, or check a B with `C.option_from(...)`
+T
+C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@109d527a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 545 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S subtype Tighter Tight
+S     when fn s -> s.high - s.low < 2
+S end
+S
+S fn main()
+S     _a = Held({low: 2, high: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@4d392f4a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 530 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S subtype Tighter Tight
+S     when fn s -> s.high - s.low < 2
+S end
+S
+S fn main()
+S     _a = Sub["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@78dcac82
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 550 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S subtype Tighter Tight
+S     when fn s -> s.high - s.low < 2
+S end
+S
+S fn main()
+S     _a: Low = Held({low: 2, high: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AStepsViaGoesThroughTheTypesItWraps@8208e675
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 546 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 2
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S subtype Tighter Tight
+S     when fn s -> s.high - s.low < 2
+S end
+S
+S fn main()
+S     _a = Tighter{low: 2, high: 3}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@10885535
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 408 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a = Tight{low: 2, high: 3}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@1d03ccca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 407 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a = Span{low: 2, high: 3}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@4c14928b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 414 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a: Low = Held({low: 2, high: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@9f9222a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 418 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a: Low = Held(Span{low: 2, high: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@b243eb2d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 409 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a = Held({low: 2, high: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@c002ae78
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 416 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a = Outer(Held({low: 2, high: 3}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@e019dc15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 414 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a = Low(Held({low: 2, high: 3}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_AValidatedStructsStepNamesTheLiteralOfItsRecord@e77a9b8b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 417 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S type Held Span
+S     when fn s -> s.low > 0
+S end
+S
+S subtype Low Held
+S     when fn Held(s) -> s.low < 5
+S end
+S
+S subtype Lowest Low
+S     when fn Held(s) -> s.low < 3
+S end
+S
+S type Outer Held
+S     when fn Held(s) -> s.high < 100
+S end
+S
+S subtype Tight Span
+S     when fn s -> s.high - s.low < 3
+S end
+S
+S fn main()
+S     _a: Lowest = Held({low: 2, high: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@00103707
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1090 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: FewKvs = Kvs{"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@0189fac7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1087 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: ShortPath = Path[1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@06d6d8e1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1082 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = One(Few([4]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@14b99ab1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1083 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: ShortPath = [1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@20c629a1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1077 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = One([5])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@3b87aa2a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1087 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: Good = Pair(1, "x")
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@3d5ceb49
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1093 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: FewIds<String> = Ids["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@3e36c8b8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1081 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = FewTags["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@4e3051e6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1087 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: FewKvs = {"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@51b31fb9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1087 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: FewTags = Tags["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@5c71b94c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1084 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = ShortPath[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@5c9e80fe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1082 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = TwoLots[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@654faf3e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1075 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = One[1]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@689ea8a8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1080 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: One = Few[3]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@6d321157
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1092 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = FewKvs(Kvs({"b" => 2}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@77e91c14
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1080 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = Tight(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7a8ee773
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1104 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: List<Admin> = [UserId(1), UserId(2)]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7eead519
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1095 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = ShortPath(Path(Vector[1]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7f304e68
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1089 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: Good = Pair((1, "x"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7fc14325
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1087 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = count(FewIds["x"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@7fda672d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1092 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = FewIds(Ids(["a", "b"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8532d108
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1081 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = Good(1, "x")
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@87de513c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1081 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = FewIds[1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8bbfb9ec
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1087 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = FewKvs({"b" => 2})
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8c3776b6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1084 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = Root(UserId(1))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@8e8eee82
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1089 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: Tight = Ordered(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@91dea848
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1085 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: Admin = UserId(5)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@9d083cea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1099 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: Option<Admin> = Some(UserId(2))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@a1f6e63a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1082 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: FewKvs = Kvs{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@a3bbc420
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1087 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = Good(Pair(1, "x"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@b2ffb1cd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1096 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: FewIds<PositiveInt> = [1, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@bd2cb283
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1085 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = FewKvs{"a" => 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@be7f5419
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1088 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: TwoLots = Lots[3, 4]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@c259705e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1077 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = FewKvs{}
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@cbdc2d82
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1089 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = count(Ids["x", "y"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@dd0eb14c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1091 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = Tight(Ordered((1, 3)))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@e93e1d37
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1084 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: Root = UserId(1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@eb9df600
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1085 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a = Admin(UserId(5))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules@fa842886
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1077 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn main()
+S     _a: One = [2]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@11314ee9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 164 --
+S subtype P Int
+S     when fn n -> n > 0
+S end
+S
+S type Id P
+S     when fn n -> n < 100
+S end
+S
+S subtype Low Id
+S     when fn Id(n) -> n < 10
+S end
+S
+S fn main()
+S     _a = Low(Id(5))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@168540c8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 164 --
+S subtype P Int
+S     when fn n -> n > 0
+S end
+S
+S type Id P
+S     when fn n -> n < 100
+S end
+S
+S subtype Low Id
+S     when fn Id(n) -> n < 10
+S end
+S
+S fn main()
+S     _a: Low = Id(5)
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@179f4687
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 361 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Outer(["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@3b0f18d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 365 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Sub(Over(["a"]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@9071fad8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 366 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: Top = Outer(["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@a97bcbb8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 357 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Sub["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@bd4ec82f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 359 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a: Sub = ["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@f362a616
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 363 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Sub(Over["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads@f9172890
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 359 --
+S subtype S List<String>
+S     when fn xs -> List.length(xs) < 4
+S end
+S
+S type Over S
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Sub Over
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S type Outer Sub
+S     when fn Over(xs) -> List.length(xs) < 3
+S end
+S
+S subtype Top Outer
+S     when fn Outer(Over(xs)) -> List.length(xs) < 2
+S end
+S
+S fn main()
+S     _a = Sub(["a"])
+S end
+S
+S
+T ok main.nomi
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@15dc948c
+A check main.nomi
+E 1
+N 0
+H 2e5ab2ca1f94d6c735d6149c5cfd174cfc9cdeeff695087949f6fbb252ded831
+S -- main.nomi 1112 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: Good = (1, "x")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Good, got (Int, String)
+T   --> main.nomi:69:16
+T    |
+T 69 |     _a: Good = (1, "x")
+T    |                ^^^^^^^^
+T    = help: Good is a subtype of Pair, so its literal is Pair's: write `Pair(...)`, or check a Pair with `Good.option_from(...)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@2545ae9c
+A check main.nomi
+E 1
+N 0
+H 788c5f461dcf5102f15ef0d650261f9a3d8703e5c742e895663a7559eac275ae
+S -- main.nomi 1106 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: Admin = u
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Admin, got UserId
+T   --> main.nomi:69:17
+T    |
+T 69 |     _a: Admin = u
+T    |                 ^
+T    = help: Admin is a subtype of UserId; check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@2c1fcd67
+A check main.nomi
+E 1
+N 0
+H ee2b0401d1d741c9781ff3fc479af94cae493cbd0cfdf65f6668d74e7f7aabe7
+S -- main.nomi 1106 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Admin(u)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Admin(...) takes a literal: Admin is a subtype, and a UserId computed when the program runs may not satisfy its rule
+T   --> main.nomi:69:16
+T    |
+T 69 |     _a = Admin(u)
+T    |                ^
+T    = help: check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
+T    = help: or test it with the pattern `Admin(name)`: in a `case` arm, as `if Admin(name) = value`, or as `value is Admin(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@4a6443a2
+A check main.nomi
+E 1
+N 0
+H 8590f9f712a3427dc0b7506acef6350bef5cbda2360a7e0e53f299904d459826
+S -- main.nomi 1116 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: Good = Pair(n, "x")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Good, got Pair
+T   --> main.nomi:69:16
+T    |
+T 69 |     _a: Good = Pair(n, "x")
+T    |                ^^^^^^^^^^^^
+T    = help: Good is a subtype of Pair; check the value with `Good.option_from(...)`, which is `Some` when it satisfies `fn Pair(n, _) -> n > 0` and `None` when not
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@632baf1b
+A check main.nomi
+E 1
+N 0
+H 51f5e93bc67f65b9d3f0bf91a46b01380a02b8d80bac285322fbe132da866a7f
+S -- main.nomi 1106 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Admin[1]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Admin is a subtype of UserId, which is no list, vector or set; `Admin[...]` requires a subtype of one
+T   --> main.nomi:69:10
+T    |
+T 69 |     _a = Admin[1]
+T    |          ^^^^^
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@699250f6
+A check main.nomi
+E 1
+N 0
+H 3551055d8b4546bada2d3e9c393edfbeb28d290deef1959b01272982fb5edfa3
+S -- main.nomi 1110 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Good(n, "x")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Good is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:69:15
+T    |
+T 69 |     _a = Good(n, "x")
+T    |               ^
+T    = help: build a Good from values known only when the program runs with `Good.option_from(...)`, an `Option<Good>`, which checks `fn Pair(n, _) -> n > 0`
+T    = help: or test a value with the pattern `Good(name)`: in a `case` arm, as `if Good(name) = value`, or as `value is Good(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@7bbe7d6c
+A check main.nomi
+E 1
+N 0
+H 12df89c45ff39d9476e0ff2e45199b0dfded7a1a306c46ca637706818759290f
+S -- main.nomi 1105 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = One(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: One(...) takes a literal: One is a subtype, and a List<Int> computed when the program runs may not satisfy its rule
+T   --> main.nomi:69:14
+T    |
+T 69 |     _a = One(xs)
+T    |              ^^
+T    = help: check the value with `One.option_from(...)`, which is `Some` when it satisfies `fn Few(xs) -> List.length(xs) == 1` and `None` when not
+T    = help: or test it with the pattern `One(name)`: in a `case` arm, as `if One(name) = value`, or as `value is One(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@856997e8
+A check main.nomi
+E 1
+N 0
+H 7380652f413206bb846b9bf3aa0cd63858cf28dfedf4fc247a150e89401978a1
+S -- main.nomi 1112 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: One = Few[1, n]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:69:22
+T    |
+T 69 |     _a: One = Few[1, n]
+T    |                      ^
+T    = help: build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@8ac05ce8
+A check main.nomi
+E 1
+N 0
+H b7cea3c451860fdd44735cf1c297bbc0b1149706102f1ab5e76aa052ef3716de
+S -- main.nomi 1119 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: ShortPath = Path[1, n]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: ShortPath is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:69:29
+T    |
+T 69 |     _a: ShortPath = Path[1, n]
+T    |                             ^
+T    = help: build a ShortPath from values known only when the program runs with `ShortPath.option_from(...)`, an `Option<ShortPath>`, which checks `fn Path(v) -> Vector.length(v) < 3`
+T    = help: or test a value with the pattern `ShortPath(name)`: in a `case` arm, as `if ShortPath(name) = value`, or as `value is ShortPath(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@8bfe9305
+A check main.nomi
+E 1
+N 0
+H 3c3ebc4dc504686edc74457ef9d1532a5925fcbfe8dbf613fa9e54f1da194ce1
+S -- main.nomi 1113 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Good(1, "x", 2)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Good is a subtype of Pair, a tuple of 2 elements; got 3
+T   --> main.nomi:69:23
+T    |
+T 69 |     _a = Good(1, "x", 2)
+T    |                       ^
+T    = help: build it from the elements, `Good(a, b)`, or from a tuple, `Good((a, b))`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@998b3cce
+A check main.nomi
+E 1
+N 0
+H 6f1247e4020f7333e5c83d3ecef982c3fde4df24b0c5bf4876174d77b278bf00
+S -- main.nomi 1114 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Admin(UserId(n))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Admin(...) takes a literal: Admin is a subtype, and a UserId computed when the program runs may not satisfy its rule
+T   --> main.nomi:69:16
+T    |
+T 69 |     _a = Admin(UserId(n))
+T    |                ^^^^^^^^^
+T    = help: check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
+T    = help: or test it with the pattern `Admin(name)`: in a `case` arm, as `if Admin(name) = value`, or as `value is Admin(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@9d69a48d
+A check main.nomi
+E 1
+N 0
+H 9b5e0f33c920e953b52e00a76cd18215dd33ed0fc4713c6799f558cf864d6ca7
+S -- main.nomi 1112 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Good((1, "x"))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Good, got (Int, String)
+T   --> main.nomi:69:15
+T    |
+T 69 |     _a = Good((1, "x"))
+T    |               ^^^^^^^^
+T    = help: Good is a subtype of Pair, so its literal is Pair's: write `Pair(...)`, or check a Pair with `Good.option_from(...)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@9fd7462c
+A check main.nomi
+E 1
+N 0
+H 5cfa0c79ba3e842e73362db61dafb07ba9dec1dae94481b56de8bf9637531c87
+S -- main.nomi 1111 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = One{"a" => 1}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: One is a subtype of Few, which is no map; `One{...}` requires a subtype of one
+T   --> main.nomi:69:10
+T    |
+T 69 |     _a = One{"a" => 1}
+T    |          ^^^
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@a27e4e7a
+A check main.nomi
+E 1
+N 0
+H c914a6896793f840f8899da9808cc106dff08965a9fb2e7b08c84ab1ee799886
+S -- main.nomi 1106 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: Admin = 5
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Admin, got Int
+T   --> main.nomi:69:17
+T    |
+T 69 |     _a: Admin = 5
+T    |                 ^
+T    = help: Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.option_from(...)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@b14151f5
+A check main.nomi
+E 1
+N 0
+H 1c8f2c738ba88fa55b11416aa316ac9ac3a3a0429aa5ae1188292ff63ec96c53
+S -- main.nomi 1109 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Tight(1, n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Tight is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:69:19
+T    |
+T 69 |     _a = Tight(1, n)
+T    |                   ^
+T    = help: build a Tight from values known only when the program runs with `Tight.option_from(...)`, an `Option<Tight>`, which checks `fn Ordered(a, b) -> b - a < 3`
+T    = help: or test a value with the pattern `Tight(name)`: in a `case` arm, as `if Tight(name) = value`, or as `value is Tight(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@bd5e1a46
+A check main.nomi
+E 1
+N 0
+H 1c863e38d86e911641566f50d1f7a13c9432a46446c33a1343ded4cb6080c7bd
+S -- main.nomi 1107 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = FewIds[n]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: FewIds is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:69:17
+T    |
+T 69 |     _a = FewIds[n]
+T    |                 ^
+T    = help: build a FewIds from values known only when the program runs with `FewIds.option_from(...)`, an `Option<FewIds<Int>>`, which checks `fn Ids(xs) -> List.length(xs) < 3`
+T    = help: or test a value with the pattern `FewIds(name)`: in a `case` arm, as `if FewIds(name) = value`, or as `value is FewIds(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@d0bfb33e
+A check main.nomi
+E 1
+N 0
+H e106931af0fbd8b8bbea83b0110e49f280be06727e9d4f6c4725083b7683056c
+S -- main.nomi 1114 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = FewKvs{"a" => n}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: FewKvs is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:69:24
+T    |
+T 69 |     _a = FewKvs{"a" => n}
+T    |                        ^
+T    = help: build a FewKvs from values known only when the program runs with `FewKvs.option_from(...)`, an `Option<FewKvs>`, which checks `fn Kvs(m) -> Map.size(m) < 3`
+T    = help: or test a value with the pattern `FewKvs(name)`: in a `case` arm, as `if FewKvs(name) = value`, or as `value is FewKvs(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@d3c74d92
+A check main.nomi
+E 1
+N 0
+H 2c1d4234c193f29f1a27a49bcc2d6ad37b99f9988537b103b0424fe515fdb1ca
+S -- main.nomi 1118 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: ShortPath = Vector[1]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected ShortPath, got Vector<Int>
+T   --> main.nomi:69:21
+T    |
+T 69 |     _a: ShortPath = Vector[1]
+T    |                     ^^^^^^^^^
+T    = help: ShortPath is a subtype of Path, so its literal is Path's: write `Path(...)`, or check a Path with `ShortPath.option_from(...)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@ead5e55d
+A check main.nomi
+E 1
+N 0
+H b63ddc7c6efad9dc109f74750ed9f7544922d6d240ca70ccce14f6a851543e1b
+S -- main.nomi 1109 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: One = [1, n]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: One is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:69:19
+T    |
+T 69 |     _a: One = [1, n]
+T    |                   ^
+T    = help: build an One from values known only when the program runs with `One.option_from(...)`, an `Option<One>`, which checks `fn Few(xs) -> List.length(xs) == 1`
+T    = help: or test a value with the pattern `One(name)`: in a `case` arm, as `if One(name) = value`, or as `value is One(_)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@f2ad5bcf
+A check main.nomi
+E 1
+N 0
+H a5df5b575f58c9799a4dbed19b24ed445266448aedd6aaf9910879655952a2b3
+S -- main.nomi 1106 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = Admin(5)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Admin, got Int
+T   --> main.nomi:69:16
+T    |
+T 69 |     _a = Admin(5)
+T    |                ^
+T    = help: Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.option_from(...)`
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@f48741e6
+A check main.nomi
+E 1
+N 0
+H 2ac95e3b490772a64a02313b86dcc448d06616f9d429ae0e814c0904609aee0d
+S -- main.nomi 1114 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a: Admin = UserId(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected Admin, got UserId
+T   --> main.nomi:69:17
+T    |
+T 69 |     _a: Admin = UserId(n)
+T    |                 ^^^^^^^^^
+T    = help: Admin is a subtype of UserId; check the value with `Admin.option_from(...)`, which is `Some` when it satisfies `fn UserId(n) -> n < 10` and `None` when not
+T
+C TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused@fdfe9ab7
+A check main.nomi
+E 1
+N 0
+H 1ebe5d3c24508636571ec4b8107b8d2b2b8de5a64aa49658d2a26dbf4637f45a
+S -- main.nomi 1115 --
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Root Admin
+S     when fn UserId(n) -> n < 2
+S end
+S
+S type Pair (Int, String) end
+S
+S subtype Good Pair
+S     when fn Pair(n, _) -> n > 0
+S end
+S
+S type Kvs Map<String, Int> end
+S
+S subtype FewKvs Kvs
+S     when fn Kvs(m) -> Map.size(m) < 3
+S end
+S
+S type Path Vector<Int> end
+S
+S subtype ShortPath Path
+S     when fn Path(v) -> Vector.length(v) < 3
+S end
+S
+S type Tags Set<String> end
+S
+S subtype FewTags Tags
+S     when fn Tags(s) -> Set.size(s) < 3
+S end
+S
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Ids<T> List<T> end
+S
+S subtype FewIds<T> Ids<T>
+S     when fn Ids(xs) -> List.length(xs) < 3
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 3
+S end
+S
+S type Lots NonEmptyList<Int> end
+S
+S subtype TwoLots Lots
+S     when fn Lots(xs) -> List.length(xs) == 2
+S end
+S
+S fn count<T>(xs: FewIds<T>) -> Int
+S     Ids(inner) = xs
+S     List.length(inner)
+S end
+S
+S fn f(n: Int, xs: List<Int>, u: UserId)
+S     _a = ShortPath[1, "a"]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:68:6
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'xs' is never read
+T   --> main.nomi:68:14
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'u' is never read
+T   --> main.nomi:68:29
+T    |
+T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
+T    |                             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:69:23
+T    |
+T 69 |     _a = ShortPath[1, "a"]
+T    |                       ^^^
+T

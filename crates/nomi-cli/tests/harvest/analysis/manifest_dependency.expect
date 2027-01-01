@@ -1,0 +1,398 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestDependencyManifest_ADependencyOfADependency@4fb2312e
+A check app/main.nomi
+E 1
+N 0
+H 9c2398dfc9bfcb5e528906fe0ff87e3f5f5b305ed8f535f33e3a123fec944611
+S -- app/main.nomi 77 --
+S import
+S     std::io
+S     mid
+S end
+S
+S fn main()
+S     io.print("${mid.three()}")
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S mid = { dir = "../mid" }
+S
+S -- kit/kit.nomi 30 --
+S pub fn two() -> Int
+S     2
+S end
+S
+S -- kit/nomi.toml 43 --
+S [package]
+S name = "kit"
+S
+S [tool]
+S out = "gen"
+S
+S -- mid/mid.nomi 56 --
+S import kit
+S
+S pub fn three() -> Int
+S     kit.two() + 1
+S end
+S
+S -- mid/nomi.toml 64 --
+S [package]
+S name = "mid"
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S
+T --- stderr ---
+T error: nomi.toml has no [tool] table; its tables are [dependencies], [effects], [i18n], [money], [package], and its tools' tables [kit]
+T  --> kit/nomi.toml:4:1
+T   |
+T 4 | [tool]
+T   | ^^^^^^
+T   = note: [dependencies] kit of <dir>/mid/nomi.toml names this package, which the project reaches through its [dependencies] mid: mid/nomi.toml:5:1
+T
+C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@8ded4d08
+A check app/main.nomi
+E 1
+N 0
+H 20d49800d3cd0115f64c7bb3668a63808de476d2110717b6bea17e492a926ed6
+S -- app/main.nomi 75 --
+S import
+S     std::io
+S     kit
+S end
+S
+S fn main()
+S     io.print("${kit.two()}")
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 30 --
+S pub fn two() -> Int
+S     2
+S end
+S
+S -- kit/nomi.toml 56 --
+S [package]
+S name = "kit"
+S
+S [effects.self]
+S effects = ["fs"]
+S
+S
+T --- stderr ---
+T error: [effects.self] effects: "fs" is not a std module; write one as an import does, such as "std::fs"
+T  --> kit/nomi.toml:5:1
+T   |
+T 5 | effects = ["fs"]
+T   | ^^^^^^^^^^^^^^^^
+T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
+T
+C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@c2f21dea
+A check app/main.nomi
+E 1
+N 0
+H 1c50354b3ea3cb1333daa97f62857a8ac90cef4a88e74b0ef472de2a667ae47e
+S -- app/main.nomi 75 --
+S import
+S     std::io
+S     kit
+S end
+S
+S fn main()
+S     io.print("${kit.two()}")
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 30 --
+S pub fn two() -> Int
+S     2
+S end
+S
+S -- kit/nomi.toml 34 --
+S [package]
+S entry_points = ["main"]
+S
+S
+T --- stderr ---
+T error: [package] name is required (non-empty, non-whitespace)
+T  --> kit/nomi.toml:1:1
+T   |
+T 1 | [package]
+T   | ^^^^^^^^^
+T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
+T
+C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@e42efa9d
+A check app/main.nomi
+E 1
+N 0
+H e3933ecf5c56d95f82d2a5c0a50f8b8bb3958703d165f77e2c1bd6e5516e8c0d
+S -- app/main.nomi 75 --
+S import
+S     std::io
+S     kit
+S end
+S
+S fn main()
+S     io.print("${kit.two()}")
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 30 --
+S pub fn two() -> Int
+S     2
+S end
+S
+S -- kit/nomi.toml 40 --
+S [package]
+S name = "kit"
+S authors = ["me"]
+S
+S
+T --- stderr ---
+T error: [package] has no key `authors`; its keys are `name`, `nomi`, `entry_points`
+T  --> kit/nomi.toml:3:1
+T   |
+T 3 | authors = ["me"]
+T   | ^^^^^^^^^^^^^^^^
+T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
+T
+C TestDependencyManifest_ADirDependencyIsCheckedAsTheProjectIs@ed4d5089
+A check app/main.nomi
+E 1
+N 0
+H 3df34391b76fe186f8f7413d553c08f401fbe60b34531e1e37aad09813f2935d
+S -- app/main.nomi 75 --
+S import
+S     std::io
+S     kit
+S end
+S
+S fn main()
+S     io.print("${kit.two()}")
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- kit/kit.nomi 30 --
+S pub fn two() -> Int
+S     2
+S end
+S
+S -- kit/nomi.toml 68 --
+S [package]
+S name = "kit"
+S
+S [dependancies]
+S other = { dir = "../other" }
+S
+S
+T --- stderr ---
+T error: nomi.toml has no [dependancies] table; did you mean [dependencies]?
+T  --> kit/nomi.toml:4:1
+T   |
+T 4 | [dependancies]
+T   | ^^^^^^^^^^^^^^
+T   = note: [dependencies] kit of <dir>/app/nomi.toml names this package: app/nomi.toml:6:1
+T
+C TestDependencyManifest_AFetchedDependencyIsCheckedAndOffersNoFix@fd539f3c
+A check app/main.nomi
+E 1
+N 0
+H 4e8a660a18ee406f7b4fb9d860baa3a007dc51087f0ddab3958d4c946b0fff84
+S -- app/main.nomi 75 --
+S import
+S     std::io
+S     kit
+S end
+S
+S fn main()
+S     io.print("${kit.two()}")
+S end
+S
+S -- app/nomi.toml 136 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { repo = "example.com/tools", subdir = "kit", version = "v1.2.0" }
+S
+S
+T --- stderr ---
+T error: nomi.lock has no entry for package example.com/tools/kit v1.2.0; run `nomi fetch` to add it
+T  --> app/main.nomi:1:1
+T   |
+T 1 | import
+T   | ^^^^^^
+T
+C TestDependencyManifest_AMemberInErrorStopsAnotherMembersBuild@3df0d31e
+A check ws/billing/main.nomi
+E 1
+N 0
+H 5edfdc82ef9377a469ed2b6b2d528143d44423ef7d45972ecd7b1fb9674d4df7
+S -- ws/billing/main.nomi 49 --
+S import std::io
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S -- ws/billing/nomi.toml 51 --
+S [package]
+S name = "billing"
+S entry_points = ["main"]
+S
+S -- ws/nomi-workspace.toml 41 --
+S members = [
+S     "billing",
+S     "shop",
+S ]
+S
+S -- ws/shop/nomi.toml 63 --
+S [package]
+S name = "shop"
+S
+S [dependency]
+S kit = { dir = "../kit" }
+S
+S
+T --- stderr ---
+T error: nomi.toml has no [dependency] table; did you mean [dependencies]?
+T  --> ws/shop/nomi.toml:4:1
+T   |
+T 4 | [dependency]
+T   | ^^^^^^^^^^^^
+T   = note: members entry "shop" of <dir>/ws/nomi-workspace.toml names this package: ws/nomi-workspace.toml:3:5
+T
+C TestDependencyManifest_AMemberInErrorStopsAnotherMembersBuild@5208a544
+A check ws/billing/main.nomi
+E 1
+N 0
+H f034276e38a35585d0dbd45f2ae862822eb82e7c1d909aaa5aa97db1300957a7
+S -- ws/billing/main.nomi 49 --
+S import std::io
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S -- ws/billing/nomi.toml 51 --
+S [package]
+S name = "billing"
+S entry_points = ["main"]
+S
+S -- ws/nomi-workspace.toml 41 --
+S members = [
+S     "billing",
+S     "shop",
+S ]
+S
+S -- ws/shop/nomi.toml 15 --
+S [dependencies]
+S
+S
+T --- stderr ---
+T error: [package] name is required (non-empty, non-whitespace)
+T  --> ws/shop/nomi.toml:1:1
+T   |
+T 1 | [dependencies]
+T   | ^
+T   = note: members entry "shop" of <dir>/ws/nomi-workspace.toml names this package: ws/nomi-workspace.toml:3:5
+T
+C TestDependencyManifest_AValidDependencyWithToolTablesAndEffectsBuilds@26bb0889
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/main.nomi 75 --
+S import
+S     std::io
+S     kit
+S end
+S
+S fn main()
+S     io.print("${kit.two()}")
+S end
+S
+S -- app/nomi.toml 88 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S kit = { dir = "../kit" }
+S
+S -- helper/helper.nomi 30 --
+S pub fn one() -> Int
+S     1
+S end
+S
+S -- helper/nomi.toml 26 --
+S [package]
+S name = "helper"
+S
+S -- kit/kit.nomi 30 --
+S pub fn two() -> Int
+S     2
+S end
+S
+S -- kit/nomi.toml 147 --
+S [package]
+S name = "kit"
+S
+S [dependencies]
+S helper = { dir = "../helper" }
+S
+S [kit]
+S out = "gen"
+S
+S [helper]
+S level = 2
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S
+T ok app/main.nomi
+T

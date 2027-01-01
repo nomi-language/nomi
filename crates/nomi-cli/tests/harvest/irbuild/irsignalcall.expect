@@ -1,0 +1,334 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestIRSignalCall_AGenericFunction@098070d5
+A run main.nomi
+E 0
+N 0
+H 499087e4bd7d83b44dcbd699efa3020efd67635495782c7a1d4f28691e017e20
+S -- main.nomi 310 --
+S import std::io
+S
+S fn head_or_skip<T>(xs: List<T>) -> T
+S   case List.first(xs)
+S     Some(x) -> x
+S     None -> continue
+S   end
+S end
+S
+S fn main()
+S   io.print(Debug.inspect(Iter.map([[1], [], [2]], head_or_skip) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.map([["a"], [], ["b"]], head_or_skip) |> Iter.to_list()))
+S end
+S
+S
+T [1, 2]
+T ["a", "b"]
+T
+C TestIRSignalCall_ASeededCallWithFrom@6b1ed596
+A run main.nomi
+E 0
+N 0
+H 8470e27116e0cd72d554bc0bc0db8eaa166b8ebeaa8448df042daa6a0953a290
+S -- main.nomi 1150 --
+S import std::io
+S
+S fn add(acc: Int, x: Int) -> Int
+S   if x == 2 then continue
+S   if x == 4 then break acc * 100
+S   acc + x
+S end
+S
+S fn emit(s: Int, x: Int) -> (Int, Int)
+S   if x == 2 then continue
+S   if x == 4 then break
+S   (s + x, x * 10)
+S end
+S
+S fn tick(n: Int) -> Int
+S   if n == 5 then break n * 10
+S   n + 1
+S end
+S
+S fn halt(n: Int) -> Int
+S   if n == 3 then break
+S   n + 1
+S end
+S
+S fn odd_steps(n: Int) -> Int
+S   if Int.remainder(n, 2) == 0 then
+S     return n + 3
+S   end
+S   if n > 10 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3, 4, 5], 0, add)))
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 10, add)))
+S   io.print(Debug.inspect([1, 2, 3] |> Iter.reduce(0, add)))
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3], f: add, from: 0)))
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, add)))
+S   io.print(Debug.inspect(Iter.scan([1, 2, 3, 4, 5], 0, add) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.map_reduce([1, 2, 3, 4, 5], 0, emit)))
+S   io.print(Debug.inspect(Iter.loop(0, tick)))
+S   io.print(Debug.inspect(Iter.loop(0, halt)))
+S   io.print(Debug.inspect(Iter.loop(1, odd_steps)))
+S   io.print(Debug.inspect(Iter.loop(f: tick, from: 2)))
+S end
+S
+S
+T 400
+T 14
+T 4
+T 4
+T 4
+T [1, 4, 400]
+T (4, [10, 30])
+T 50
+T 3
+T 13
+T 50
+T
+C TestIRSignalCall_AnotherFilesFunction@c5877c60
+A run main.nomi
+E 0
+N 0
+H bdc4edd6cfa16c2f280c64fccd133cd66c977c3b8477b38dcf8b526bfa529360
+S -- lib.nomi 237 --
+S pub fn keep(n: Int) -> Int
+S   if n < 0 then continue
+S   if n > 100 then break n
+S   n * 2
+S end
+S
+S pub fn add(acc: Int, n: Int) -> Int
+S   if n < 0 then continue
+S   acc + n
+S end
+S
+S pub fn step(n: Int) -> Int
+S   if n >= 3 then break n * 100
+S   n + 1
+S end
+S
+S -- main.nomi 452 --
+S import std::io
+S import lib
+S import lib.{keep, add, step}
+S
+S fn main()
+S   io.print(Debug.inspect(Iter.map([3, -1, 4, 500, 6], lib.keep) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.map([3, -1, 4, 500, 6], keep) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.reduce([1, -5, 2], 0, lib.add)))
+S   io.print(Debug.inspect(Iter.reduce([1, -5, 2], 0, add)))
+S   io.print(Debug.inspect(Iter.loop(0, lib.step)))
+S   io.print(Debug.inspect(Iter.loop(1, step)))
+S end
+S
+S
+T [6, 8, 500]
+T [6, 8, 500]
+T 3
+T 3
+T 300
+T 300
+T
+C TestIRSignalCall_DefersRunAsTheFunctionLeaves@c96039ab
+A run main.nomi
+E 0
+N 0
+H 073cff4b15e81d2508af89ceab85462ef0317a0867968eb038c75118cbc4cc70
+S -- main.nomi 405 --
+S import std::io
+S
+S fn inner(x: Int) -> Int
+S   defer io.print("inner ${x}")
+S   if x == 2 then continue
+S   if x == 3 then break x * 10
+S   x
+S end
+S
+S fn step(n: Int) -> Int
+S   defer io.print("step ${n}")
+S   if n == 1 then return 2
+S   if n == 3 then break n * 10
+S   n + 1
+S end
+S
+S fn main()
+S   out = Iter.map([1, 2, 3, 4], inner) |> Iter.to_list()
+S   io.print(Debug.inspect(out))
+S   io.print(Debug.inspect(Iter.loop(0, step)))
+S end
+S
+S
+T inner 1
+T inner 2
+T inner 3
+T [1, 30]
+T step 0
+T step 1
+T step 2
+T step 3
+T 30
+T
+C TestIRSignalCall_FromWithAnyCallback@b8bd159a
+A run main.nomi
+E 0
+N 0
+H b12cf7b7a418cce10dfadbfc29f249a103fc9321b3f08efcbfcb4a9a4df7dd6d
+S -- main.nomi 934 --
+S import std::io
+S
+S fn plus(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn main()
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, plus)))
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 100, Int.add)))
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, fn a, b -> a * 10 + b)))
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3, 4], 0, fn acc, x ->
+S     if x == 2 then continue
+S     if x == 4 then break acc * 10
+S     acc + x
+S   end)))
+S   io.print(Debug.inspect(Iter.scan([1, 2, 3], 1, plus) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.map_reduce(["a", "bb"], 0, fn n, s -> (n + 1, s + s))))
+S   io.print(Debug.inspect(Iter.loop(1, fn n ->
+S     if n > 4 then break n
+S     n + 2
+S   end)))
+S   io.print(Debug.inspect(Iter.loop(0, fn x -> if x > 3 then break else x + 1)))
+S   io.print(Debug.inspect(Iter.reduce([1, 2, 3], 0, fn a, b -> if b == 2 then continue else a + b)))
+S   empty: List<Int> = []
+S   io.print(Debug.inspect(Iter.reduce(empty, 7, plus)))
+S end
+S
+S
+T 6
+T 106
+T 123
+T 40
+T [2, 4, 7]
+T (2, ["aa", "bbbb"])
+T 5
+T 4
+T 4
+T 7
+T
+C TestIRSignalCall_PatternSeedFrom@f951af6a
+A run main.nomi
+E 0
+N 0
+H 3c375bdd6bbfe49c20ed389390c628bdd0c9cf400114fff2c6a903214ef64bb1
+S -- main.nomi 613 --
+S import std::io
+S
+S struct Acc
+S   total: Int
+S   items: List<Int>
+S end
+S
+S fn keep(acc: (Int, List<Int>), x: Int) -> (Int, List<Int>)
+S   if x == 2 then continue
+S   (acc.first + x, acc.second + [x])
+S end
+S
+S fn add(acc: Acc, x: Int) -> Acc
+S   if x == 2 then continue
+S   if x == 4 then break
+S   Acc{total: acc.total + x, items: acc.items + [x]}
+S end
+S
+S fn main()
+S   a = Iter.reduce([1, 2, 3], (0, []), keep)
+S   io.print(Debug.inspect(a))
+S   b = Iter.reduce([1, 2, 3, 4, 5], Acc{total: 0, items: []}, add)
+S   io.print(Debug.inspect(b))
+S   c = Iter.reduce([1, 2, 3], (0, []), fn (n, xs), x -> (n + x, xs + [x]))
+S   io.print(Debug.inspect(c))
+S end
+S
+S
+T (4, [1, 3])
+T Acc{total: 4, items: [1, 3]}
+T (6, [1, 2, 3])
+T
+C TestIRSignalCall_TheCallbackItself@87f048de
+A run main.nomi
+E 0
+N 0
+H 41398ea908d6e97f47d00efd70cc3a2b28f312dcf727132b8c480c995fc7e2e8
+S -- main.nomi 1557 --
+S import std::io
+S
+S fn skip(x: Int) -> Int
+S   if x == 2 then continue
+S   if x == 4 then break
+S   x * 10
+S end
+S
+S fn decide?(x: Int) -> Bool
+S   if x == 2 then continue
+S   if x == 5 then break True
+S   Int.remainder(x, 2) == 1
+S end
+S
+S fn grow(n: Int) -> Int
+S   if n > 20 then break
+S   n * 2
+S end
+S
+S fn pair(x: Int) -> List<Int>
+S   if x == 2 then continue
+S   if x == 4 then break
+S   [x, x]
+S end
+S
+S fn show(x: Int)
+S   if x == 2 then continue
+S   if x == 4 then break
+S   io.print("each ${x}")
+S end
+S
+S fn main()
+S   io.print(Debug.inspect(Iter.map([1, 2, 3, 4, 5], skip) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.filter([1, 2, 3, 4, 5, 6, 7], decide?) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.take_while([1, 2, 3, 4, 5, 6, 7], decide?) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.drop_while([1, 2, 3, 4, 5, 6], decide?) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.flat_map([1, 2, 3, 4, 5], pair) |> Iter.to_list()))
+S   io.print(Debug.inspect(Iter.iterate(1, grow) |> Iter.to_list()))
+S   Iter.each([1, 2, 3, 4, 5], show)
+S   io.print(Debug.inspect(Iter.find([1, 2, 3, 4, 5, 6], decide?)))
+S   io.print(Debug.inspect(Iter.any_match?([2, 4, 6, 5, 7], decide?)))
+S   io.print(Debug.inspect(Iter.all_match?([1, 2, 3, 5, 6], decide?)))
+S   io.print(Debug.inspect(Map.map_values({"a" => 1, "b" => 2, "c" => 3, "d" => 4, "e" => 5}, skip)))
+S   io.print(Debug.inspect(Map.map_keys({1 => "a", 2 => "b", 3 => "c", 4 => "d", 5 => "e"}, skip)))
+S   io.print(Debug.inspect(Iter.find([1, 2, 3, 4, 5, 6], f: decide?)))
+S   io.print(Debug.inspect([1, 2, 3, 4, 5] |> Iter.map(skip) |> Iter.to_list()))
+S end
+S
+S
+T [10, 30]
+T [1, 3, 5]
+T [1, 3]
+T [4, 5, 6]
+T [1, 1, 3, 3]
+T [1, 2, 4, 8, 16]
+T each 1
+T each 3
+T Some(1)
+T True
+T True
+T {"a" => 10, "c" => 30}
+T {10 => "a", 30 => "c"}
+T Some(1)
+T [10, 30]
+T

@@ -1,0 +1,412 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestChecker_PatternMismatchThroughATypeVariableIsRejected@7e7e2cca
+A check main.nomi
+E 1
+N 0
+H cd7de675589386319c18c1c115f77ff4e352231c89cbe3a57a1c4c28c9b0ce76
+S -- main.nomi 275 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has(5))
+S     .Has((s, t)) -> s + String.length(t)
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: tuple pattern requires a tuple type, got Int
+T   --> main.nomi:19:10
+T    |
+T 19 |     .Has((s, t)) -> s + String.length(t)
+T    |          ^
+T
+C TestChecker_PatternMismatchThroughATypeVariableIsRejected@81486012
+A check main.nomi
+E 1
+N 0
+H 1ee6de42b8a9f3a5b4168bda003247239790067fe0fce0c7811dded23e38d1b3
+S -- main.nomi 281 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has((1, 2)))
+S     .Has((a, b, c)) -> a
+S     .Has(_) -> 0
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T   --> main.nomi:19:14
+T    |
+T 19 |     .Has((a, b, c)) -> a
+T    |              ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T   --> main.nomi:19:17
+T    |
+T 19 |     .Has((a, b, c)) -> a
+T    |                 ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: tuple pattern has 3 elements but expected 2
+T   --> main.nomi:19:10
+T    |
+T 19 |     .Has((a, b, c)) -> a
+T    |          ^
+T
+C TestChecker_PatternMismatchThroughATypeVariableIsRejected@901673eb
+A check main.nomi
+E 1
+N 0
+H 105ad7a3ebd177840a4378dba8b75196b6ae062b6ac412710cd5d76caebd70cd
+S -- main.nomi 260 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has(5))
+S     .Has(Pt{x:, y:}) -> x
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'y' is never read
+T   --> main.nomi:19:17
+T    |
+T 19 |     .Has(Pt{x:, y:}) -> x
+T    |                 ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: struct pattern requires a struct type, got Int
+T   --> main.nomi:19:10
+T    |
+T 19 |     .Has(Pt{x:, y:}) -> x
+T    |          ^^
+T
+C TestChecker_PatternMismatchThroughATypeVariableIsRejected@9408f777
+A check main.nomi
+E 1
+N 0
+H acb3ba3f67020329bb5f3759d646ed39d8d753481bf5edaec40b0fdeae12253e
+S -- main.nomi 297 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has(5))
+S     .Has([a, ..rest]) -> a + Iter.count(rest)
+S     .Has(_) -> 0
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: list pattern requires a list, vector or set, got Int
+T   --> main.nomi:19:10
+T    |
+T 19 |     .Has([a, ..rest]) -> a + Iter.count(rest)
+T    |          ^
+T
+C TestChecker_PatternMismatchThroughATypeVariableIsRejected@dac388a5
+A check main.nomi
+E 1
+N 0
+H 1b886841eda12c212bfb858f5f3ebe46c1e1f05fe8288f432faefe5c5218a010
+S -- main.nomi 274 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has(5))
+S     .Has(.Has(n)) -> n
+S     .Has(_) -> 0
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: enum pattern requires an enum type, got Int
+T   --> main.nomi:19:10
+T    |
+T 19 |     .Has(.Has(n)) -> n
+T    |          ^
+T
+C TestChecker_PatternsResolveABoundTypeVariable@36e0facf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 282 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has((1, "x")))
+S     .Has((s, t)) -> s + String.length(t)
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestChecker_PatternsResolveABoundTypeVariable@6c47d475
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 286 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has({"k" => 8}))
+S     .Has({"k" => v}) -> v
+S     .Has(_) -> 0
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestChecker_PatternsResolveABoundTypeVariable@711e43e7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 290 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has(Opt.Has(7)))
+S     .Has(.Has(n)) -> n
+S     .Has(.Nothing) -> 0
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestChecker_PatternsResolveABoundTypeVariable@77ba09c7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 277 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has(Pt{x: 3, y: 4}))
+S     .Has(Pt{x:, y:}) -> x + y
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestChecker_PatternsResolveABoundTypeVariable@a0119fe7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 259 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has(Id(9)))
+S     .Has(Id(i)) -> i
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestChecker_PatternsResolveABoundTypeVariable@ffab3cbd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 303 --
+S enum Opt<T>
+S   Nothing
+S   Has(T)
+S end
+S
+S struct Pt
+S   x: Int
+S   y: Int
+S end
+S
+S type Id Int end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S   if c then b else a
+S end
+S
+S fn f() -> Int
+S   case pick(True, Opt.Nothing, Opt.Has([1, 2]))
+S     .Has([a, ..rest]) -> a + Iter.count(rest)
+S     .Has([]) -> 0
+S     .Nothing -> 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,97 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRGenericAtFunctionType_Runs@28db580e
+A run entry.nomi
+E 0
+N 0
+H cfc36e05328eff1bdaa1885f424716976c2526cc20456185c1447b4a768e13e0
+S -- entry.nomi 1744 --
+S import std::io
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S enum Opt<T>
+S     Has T
+S     Nothing
+S end
+S
+S struct Ops
+S     fs: List<(Int) -> Int>
+S end
+S
+S enum Holder
+S     Many List<(Int) -> Int>
+S end
+S
+S fn first_or<T>(xs: List<T>, d: T) -> T
+S     Option.with_default(List.first(xs), d)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     dbl: (Int) -> Int = fn x -> x * 2
+S     b = Box{v: inc}.v
+S     io.inspect(b(1))
+S     case Opt.Has(dbl)
+S         .Has(g) -> io.inspect(g(2))
+S         .Nothing -> io.inspect(0)
+S     end
+S     g = Option.with_default(Some(inc), dbl)
+S     io.inspect(g(3))
+S     h = Result.with_default(Ok<(Int) -> Int, String>(dbl), inc)
+S     io.inspect(h(4))
+S     io.inspect(Option.map(Some(inc), fn f -> f(5)))
+S     io.inspect(Result.map(Ok<(Int) -> Int, String>(dbl), fn f -> f(6)))
+S     fs = [inc, dbl]
+S     io.inspect(Iter.count(fs))
+S     io.inspect(fs)
+S     io.inspect(Iter.map(fs, fn f -> f(10)) |> Iter.to_list())
+S     io.inspect(Iter.filter(fs, fn f -> f(1) > 1) |> Iter.count())
+S     io.inspect(Iter.reduce(fs, 3, fn acc, f -> f(acc)))
+S     composed = Iter.reduce(fs, inc, fn acc, f -> fn x: Int -> f(acc(x)))
+S     io.inspect(composed(1))
+S     adders = Iter.map([1, 2], fn n -> fn x: Int -> x + n) |> Iter.to_list()
+S     io.inspect(Iter.map(adders, fn f -> f(1)) |> Iter.to_list())
+S     io.inspect(Iter.any_match?(fs, fn f -> f(0) == 1))
+S     Iter.each(fs, fn f -> io.inspect(f(100)))
+S     io.inspect(first_or([], inc)(7))
+S     io.inspect(first_or(fs, inc)(7))
+S     io.inspect(Iter.map(Ops{fs:}.fs, fn f -> f(5)) |> Iter.to_list())
+S     case Holder.Many(fs)
+S         .Many(gs) -> io.inspect(Iter.map(gs, fn f -> f(7)) |> Iter.to_list())
+S     end
+S     held = Result.with_default(Err("no"), [fn x: Int -> x - 1])
+S     io.inspect(Iter.map(held, fn f -> f(1)) |> Iter.to_list())
+S end
+S
+S
+T 2
+T 4
+T 4
+T 8
+T Some(6)
+T Ok(12)
+T 2
+T [<function>, <function>]
+T [11, 20]
+T 2
+T 8
+T 6
+T [2, 3]
+T True
+T 101
+T 200
+T 8
+T 8
+T [6, 10]
+T [8, 14]
+T [0]
+T

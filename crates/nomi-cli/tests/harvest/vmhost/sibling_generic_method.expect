@@ -1,0 +1,901 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C TestSiblingGenericImplFunction_ImportCycle@df6d4308
+A run main.nomi
+E 0
+N 0
+H d456b5a85fa21b5305ad771af41ecc7beab8664d73075da484bd144aa5db0174
+S -- a.nomi 230 --
+S import b.{Pod}
+S
+S pub struct Cell<T>
+S     v: T
+S
+S     pub fn pair<U>(c: Cell<T>, u: U) -> Pod<(T, U)>
+S         Pod{ item: (c.v, u) }
+S     end
+S end
+S
+S pub fn round(c: Cell<Int>) -> Cell<(Int, String)>
+S     Pod.cell(Pod{ item: c.v }, "r")
+S end
+S
+S -- b.nomi 232 --
+S import a.{Cell}
+S
+S pub struct Pod<T>
+S     item: T
+S
+S     pub fn cell<U>(p: Pod<T>, u: U) -> Cell<(T, U)>
+S         Cell{ v: (p.item, u) }
+S     end
+S end
+S
+S pub fn back(p: Pod<Int>) -> Pod<(Int, Bool)>
+S     Cell.pair(Cell{ v: p.item }, True)
+S end
+S
+S -- main.nomi 240 --
+S import
+S     std::io
+S     a
+S     a.{Cell}
+S     b
+S     b.{Pod}
+S end
+S
+S fn main()
+S     c = Cell{ v: 1 }
+S     p = Pod{ item: 2 }
+S     io.inspect(Pod.cell(p, True))
+S     io.inspect(Cell.pair(c, "x"))
+S     io.inspect(a.round(c))
+S     io.inspect(b.back(p))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T Cell{v: (2, True)}
+T Pod{item: (1, "x")}
+T Cell{v: (1, "r")}
+T Pod{item: (2, True)}
+T
+C TestSiblingGenericImplFunction_Runs@223ac845
+A run main.nomi
+E 0
+N 0
+H f496ce6c9c0d2b6ba14d672cedc4d75c87352938530ce465d52239b0f7d180aa
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 284 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     io.inspect(both(1))
+S     io.inspect(both("a"))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T (1, 1)
+T ("a", "a")
+T
+C TestSiblingGenericImplFunction_Runs@23742584
+A run main.nomi
+E 0
+N 0
+H cf9c92445cc50388a1a576abaf0d75da5fdd4b064ec09eba47e7a2bc3116fc78
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 382 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     h: (Int) -> Int = fn x -> Box.pick(True, x, 4)
+S     io.inspect(h(9))
+S     k = fn x: String -> leaf.Box.pick(False, "a", x)
+S     io.inspect(k("b"))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 9
+T "b"
+T
+C TestSiblingGenericImplFunction_Runs@23cf729b
+A run main.nomi
+E 0
+N 0
+H 2b509a99fdd39ea15815e3384268c3a3f72939dfd9d4d831fab75963089c063b
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 333 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     io.inspect(Pairs.pair(Box{ value: 1 }, "x"))
+S     io.inspect(leaf.Box.pair(Box{ value: 1 }, 2))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T (Box{value: 1}, "x")
+T (Box{value: 1}, 2)
+T
+C TestSiblingGenericImplFunction_Runs@32c3d0a5
+A run main.nomi
+E 0
+N 0
+H c9225410675594432c9614ca8102dc54a0b3836c81e38aeccf5a8aee7bcc885e
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 347 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     w = Wrap{ v: 3 }
+S     io.inspect(Wrap.map(w, fn n -> n + 1))
+S     io.inspect(leaf.Wrap.map(w, fn n -> "${n}"))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T Wrap{v: 4}
+T Wrap{v: "3"}
+T
+C TestSiblingGenericImplFunction_Runs@33043366
+A run main.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 268 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     io.inspect(leaf.Box.ident(6))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 6
+T
+C TestSiblingGenericImplFunction_Runs@36f3c333
+A run main.nomi
+E 0
+N 0
+H 686513ed91231892fbf0c4e72acee20264caa8538e8389157a942a808dba6531
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 285 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     io.inspect(Pairs.second(Box{ value: 1 }, 2.5))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 2.5
+T
+C TestSiblingGenericImplFunction_Runs@6f4d6e3b
+A run main.nomi
+E 0
+N 0
+H 0fffd61ad4c63840a3ee545b66a5375fcb72687be85fbd6648925b099fba5ac3
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 303 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     io.inspect(Box.ident("s"))
+S     io.inspect(Box.pick(False, 1, 2))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T "s"
+T 2
+T
+C TestSiblingGenericImplFunction_Runs@98edbb7c
+A run main.nomi
+E 0
+N 0
+H 9eb52c9f7fd5ba99d76896acf96156e73e57c60bd6850cb5b1f69f3b79579d36
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 462 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     f: (Int) -> Int = leaf.Box.ident
+S     io.inspect(f(7))
+S     io.inspect([1, 2] |> Iter.map(Box.ident) |> Iter.to_list())
+S     m: (Wrap<Int>, (Int) -> Bool) -> Wrap<Bool> = Wrap.map
+S     io.inspect(m(Wrap{ v: 3 }, fn n -> n > 2))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 7
+T [1, 2]
+T Wrap{v: True}
+T
+C TestSiblingGenericImplFunction_Runs@b300d28e
+A run main.nomi
+E 0
+N 0
+H 10428bb93a11b55d04907c212799474c60edbff691fd84813968d3b29d8073d6
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 307 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     io.inspect(Box.pad("p"))
+S     io.inspect(leaf.Box.pad(n: 5, x: True))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T ("p", 2)
+T (True, 5)
+T
+C TestSiblingGenericImplFunction_Runs@ee6eb1d2
+A run main.nomi
+E 0
+N 0
+H a9bb4edf8cccedad040f69104a181b2125d41f37e5501bb72fe0215b2bec13f8
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 274 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Wrap, Pairs}
+S end
+S
+S fn uses<P>(x: P) -> P where P: Pairs
+S     x
+S end
+S
+S fn both<T>(x: T) -> (T, T)
+S     leaf.Box.twice(x)
+S end
+S
+S fn main()
+S     _ = uses(Box{ value: 0 })
+S     _ = both(Wrap{ v: 0 })
+S     io.inspect(Box.twice(Wrap{ v: 1 }))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T (Wrap{v: 1}, Wrap{v: 1})
+T
+C TestStdModuleQualifiedOwnFamily_Runs@407fbb28
+A run main.nomi
+E 0
+N 0
+H c347858d4f8f19fe45b4c3f8dc997e4d62d80535cf680b0a50dd53db39094eaf
+S -- main.nomi 487 --
+S import
+S     std::io
+S     std::iter
+S     std::lists
+S     std::maps
+S     std::option
+S end
+S
+S fn main()
+S     io.inspect(lists.List.first([4, 5]))
+S     io.inspect(iter.Iter.find([1, 2, 3], fn x -> x > 1))
+S     io.inspect(maps.Map.get({1 => "z"}, 1))
+S     io.inspect(option.Option.with_default(None, 3))
+S     f: (List<String>) -> Option<String> = lists.List.first
+S     io.inspect(f(["a"]))
+S     g: (Option<Int>, (Int) -> Int) -> Option<Int> = option.Option.map
+S     io.inspect(g(Some(2), fn x -> x * 3))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T Some(4)
+T Some(2)
+T Some("z")
+T 3
+T Some("a")
+T Some(6)
+T

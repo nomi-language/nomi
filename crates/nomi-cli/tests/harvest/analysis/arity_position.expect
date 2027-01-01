@@ -1,0 +1,1446 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 31
+declared-cases 0
+failing 0
+C TestArityErrorsAreAtTheCall@02d2d06e
+A check main.nomi
+E 1
+N 0
+H 42c5fc0ef62dcdad7e2e7a593f22d168a22475c8d53efe022fe7ccae70a8ebb0
+S -- main.nomi 287 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = P.get(P{x: 1}, 2)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 2
+T   --> main.nomi:33:22
+T    |
+T 33 |   _ = P.get(P{x: 1}, 2)
+T    |                      ^
+T
+C TestArityErrorsAreAtTheCall@0818d2a2
+A check main.nomi
+E 1
+N 0
+H 1950abd8848cee1c4d00ae35f116ab9cdebc89e96d1b693a3c7e168f1663253e
+S -- main.nomi 277 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = f(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 2
+T   --> main.nomi:33:12
+T    |
+T 33 |   _ = f(1, 2)
+T    |            ^
+T
+C TestArityErrorsAreAtTheCall@2691d6ef
+A check main.nomi
+E 1
+N 0
+H efa3956b88cd79692764fae35185378385b2cc6d477e1c5a323fb9dea01ae5fb
+S -- main.nomi 289 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = Int.to_string(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 2
+T   --> main.nomi:33:24
+T    |
+T 33 |   _ = Int.to_string(1, 2)
+T    |                        ^
+T
+C TestArityErrorsAreAtTheCall@33bbe1a3
+A check main.nomi
+E 1
+N 0
+H c88399f2ee6c4beefaa00fe9fede55289d671210c4b872b01824cb1f54311c67
+S -- main.nomi 285 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = Int.to_string()
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 0: missing 'n'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = Int.to_string()
+T    |       ^^^^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@37027338
+A check main.nomi
+E 1
+N 0
+H 306fbf9eb60fb8bb90a21e653975a8e9a3cf93d39850188b6209ede88edc6b44
+S -- main.nomi 279 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = E.A(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 2
+T   --> main.nomi:33:14
+T    |
+T 33 |   _ = E.A(1, 2)
+T    |              ^
+T
+C TestArityErrorsAreAtTheCall@4017bb4f
+A check main.nomi
+E 1
+N 0
+H 5ace4675036a04d971bb5135b9489dc74b869b9c73b339d0c63e3b1eb238d750
+S -- main.nomi 291 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = 1d |> Decimal.round()
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: missing argument for parameter 'scale'
+T   --> main.nomi:33:13
+T    |
+T 33 |   _ = 1d |> Decimal.round()
+T    |             ^^^^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@434afcea
+A check main.nomi
+E 1
+N 0
+H 7caae44de00b0b5d170c0404c899e557ee13d73db014eaa6f8da52fef16fadc0
+S -- main.nomi 278 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = id(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 2
+T   --> main.nomi:33:13
+T    |
+T 33 |   _ = id(1, 2)
+T    |             ^
+T
+C TestArityErrorsAreAtTheCall@43c2929a
+A check main.nomi
+E 1
+N 0
+H 47982fa6b5d97b10abdc31d8451837a44c8b8cadff35cd94203b27467a6879b9
+S -- main.nomi 291 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = List.first([1], 2, 3)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 3
+T   --> main.nomi:33:23
+T    |
+T 33 |   _ = List.first([1], 2, 3)
+T    |                       ^^^^
+T
+C TestArityErrorsAreAtTheCall@4b604ba6
+A check main.nomi
+E 1
+N 0
+H 750e54f16a4d45116e3cb7aae3c725960c8446a96f832540fed15ecceb31e6e4
+S -- main.nomi 282 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = opt(1, c: 3)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: no parameter named 'c'
+T   --> main.nomi:33:14
+T    |
+T 33 |   _ = opt(1, c: 3)
+T    |              ^
+T
+C TestArityErrorsAreAtTheCall@5576532b
+A check main.nomi
+E 1
+N 0
+H 8c4947c495d8dfb11d90c016549031118b44916ceb4fc55ba54ab11af3904dd2
+S -- main.nomi 287 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = Divide.divide(1d)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 2 arguments, got 1: missing 'rhs'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = Divide.divide(1d)
+T    |       ^^^^^^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@582c7f4c
+A check main.nomi
+E 1
+N 0
+H 3f3b15a8a993e9c5377980b93b36d0983ad879b93688cd3ce7ab2bd3e20f0e17
+S -- main.nomi 285 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = id<Int, Int>(1)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 type argument(s), got 2
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = id<Int, Int>(1)
+T    |       ^^^^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@5e08432d
+A check main.nomi
+E 1
+N 0
+H 61b896034e330d009cdd18f123e90198a52ca6fb2659c4297e6b74232d43e699
+S -- main.nomi 291 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = String.trim("a", "b")
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 2
+T   --> main.nomi:33:24
+T    |
+T 33 |   _ = String.trim("a", "b")
+T    |                        ^^^
+T
+C TestArityErrorsAreAtTheCall@74296c36
+A check main.nomi
+E 1
+N 0
+H ed77080273ef776d68294db1eaab0a316d22ea60355a6d8f13ea16588945dba0
+S -- main.nomi 279 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = id<Int>()
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 0: missing 'a'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = id<Int>()
+T    |       ^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@8c52868b
+A check main.nomi
+E 1
+N 0
+H 730a2770ce7738d3536f9b8dca0652e54bb966744a1c623db5f96195f28e0f3f
+S -- main.nomi 282 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = opt(1, 2, 3)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 to 2 arguments, got 3
+T   --> main.nomi:33:17
+T    |
+T 33 |   _ = opt(1, 2, 3)
+T    |                 ^
+T
+C TestArityErrorsAreAtTheCall@913f6d57
+A check main.nomi
+E 1
+N 0
+H 1ff97977c78dcf0bbb3d8e2271580483396649c55d13b43d377f552a0e71f6df
+S -- main.nomi 282 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = add(1, a: 2)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: parameter 'a' already has a value
+T   --> main.nomi:33:14
+T    |
+T 33 |   _ = add(1, a: 2)
+T    |              ^
+T
+T error: missing argument for parameter 'b'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = add(1, a: 2)
+T    |       ^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@91f98389
+A check main.nomi
+E 1
+N 0
+H ff4be6c17e136e08a1e8c327c84be00646c053bac7ce40ce1f17a7aeb5709864
+S -- main.nomi 286 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = Decimal.sqrt(1d)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 3 arguments, got 1: missing 'scale'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = Decimal.sqrt(1d)
+T    |       ^^^^^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@97855fae
+A check main.nomi
+E 1
+N 0
+H 138a3c06d378441fa9da8281d0d2961763dc6fa2a4eb1463195d76c26fb2e404
+S -- main.nomi 273 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = f()
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 0: missing 'a'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = f()
+T    |       ^^^
+T
+C TestArityErrorsAreAtTheCall@ade39bcd
+A check main.nomi
+E 1
+N 0
+H 59ba811a07024a5de0906d076244e57dbc2c1cd8b6a0524abaf7a1776edb0d8f
+S -- main.nomi 287 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = Decimal.round(1d)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 3 arguments, got 1: missing 'scale'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = Decimal.round(1d)
+T    |       ^^^^^^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@b0ba88e5
+A check main.nomi
+E 1
+N 0
+H 4c1ca0f8957c7e83b3d8135005b942ac9c54705719fe933f2f22536f119cc18a
+S -- main.nomi 280 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S       io.print()
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 0: missing 'value'
+T   --> main.nomi:33:7
+T    |
+T 33 |       io.print()
+T    |       ^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@bd1c40ec
+A check main.nomi
+E 1
+N 0
+H 5715ed0fc9d9b94ea38f64e2701d49f9c37a39c55777f6d509e2f75271d209d7
+S -- main.nomi 277 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = P.get()
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 0: missing 'p'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = P.get()
+T    |       ^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@da988ea3
+A check main.nomi
+E 1
+N 0
+H f0d94e74615b114e6c985eca509cef5d47e19f27df6f3f7ebfaca5cf1178a70e
+S -- main.nomi 289 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = Display.to_string()
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 argument, got 0: missing 'value'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = Display.to_string()
+T    |       ^^^^^^^^^^^^^^^^^^^
+T
+C TestArityErrorsAreAtTheCall@dfbb0738
+A check main.nomi
+E 1
+N 0
+H 74f6382e4d97caf8ff75607678f1d59a5a7432f0abb763e2ad9f4f24177053d2
+S -- main.nomi 275 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = opt()
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 1 to 2 arguments, got 0: missing 'a'
+T   --> main.nomi:33:7
+T    |
+T 33 |   _ = opt()
+T    |       ^^^^^
+T
+C TestArityErrorsAreAtTheCall@dfebe020
+A check main.nomi
+E 1
+N 0
+H b18063049201b83b54d14006d1cd63b66049f0524d3345c145a85c68cc116e43
+S -- main.nomi 284 --
+S import std::io
+S
+S struct P
+S   x: Int
+S
+S   fn get(p: P) -> Int
+S     p.x
+S   end
+S end
+S
+S enum E
+S   A(Int)
+S   B
+S end
+S
+S fn f(a: Int) -> Int
+S   a
+S end
+S
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn id<T>(a: T) -> T
+S   a
+S end
+S
+S fn main()
+S   _ = 1 |> add(2, 3)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::io
+T   |             ^^
+T
+T error: expected 2 arguments, got 3 (counting the piped value)
+T   --> main.nomi:33:19
+T    |
+T 33 |   _ = 1 |> add(2, 3)
+T    |                   ^
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@22a0d72d
+A check main.nomi
+E 1
+N 0
+H 0c8c0f8b5468fb698f7abdcd23c56650214087fa6e59e6646dfcb9810157899f
+S -- main.nomi 81 --
+S import std::testing
+S
+S test "t"
+S   _ = testing.check(true, false)
+S   assert true
+S end
+S
+S
+T --- stderr ---
+T error: testing.check expects 1 argument, got 2
+T  --> main.nomi:4:27
+T   |
+T 4 |   _ = testing.check(true, false)
+T   |                           ^^^^^
+T
+T error: undefined variable 'true'
+T  --> main.nomi:5:10
+T   |
+T 5 |   assert true
+T   |          ^^^^
+T   = help: the Bool literal is 'True'
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@8c72b6cd
+A check main.nomi
+E 1
+N 0
+H f0c8e2189f9fb868a960295ba7b0dc965a1cfeadde1cda622bce805522134553
+S -- main.nomi 56 --
+S struct Q
+S   x: Int
+S end
+S
+S fn main()
+S   _ = Q({x: 1}, 2)
+S end
+S
+S
+T --- stderr ---
+T error: Q takes 1 argument, got 2; expected Q({...}) with the struct's fields
+T  --> main.nomi:6:17
+T   |
+T 6 |   _ = Q({x: 1}, 2)
+T   |                 ^
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@952894b5
+A check main.nomi
+E 1
+N 0
+H f2616d2021298bb998b3f29507d4d2b258d7a622dc7173998e6e490728a9e7b5
+S -- main.nomi 81 --
+S fn opt(a: Int, b: Int = 2) -> Int
+S   a + b
+S end
+S
+S fn main()
+S   g = opt
+S   _ = g()
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 to 2 arguments, got 0
+T  --> main.nomi:7:7
+T   |
+T 7 |   _ = g()
+T   |       ^^^
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@9bb34433
+A check main.nomi
+E 1
+N 0
+H d2fd340dad6733b28246ec88165ba409abe9c36df9b3c7b04804dcbbebbaf689
+S -- main.nomi 49 --
+S fn twice(h: (Int, Int) -> Int) -> Int
+S   h(1)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1
+T  --> main.nomi:2:3
+T   |
+T 2 |   h(1)
+T   |   ^^^^
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@a0aff65a
+A check main.nomi
+E 1
+N 0
+H 0e689e1f4d2820925363888857871e8169821afe092ab21926db0bac038ef8f7
+S -- main.nomi 49 --
+S fn main()
+S   g = fn a: Int -> a
+S   _ = g(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 2
+T  --> main.nomi:3:12
+T   |
+T 3 |   _ = g(1, 2)
+T   |            ^
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@b65976de
+A check main.nomi
+E 1
+N 0
+H 2042e41d59e92d038a6a32713d7f983587473dc679292fe7403db9d6bb62a145
+S -- main.nomi 93 --
+S fn middle(a: Int, b: Int = 10, c: Int) -> Int
+S   a + b + c
+S end
+S
+S fn main()
+S   _ = middle(1)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 to 3 arguments, got 1: missing 'c'
+T  --> main.nomi:6:7
+T   |
+T 6 |   _ = middle(1)
+T   |       ^^^^^^^^^
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@c6f69130
+A check main.nomi
+E 1
+N 0
+H dca6e56033003f526ed50d222b2112e5cf7706eabd31eeaf3903a0cf9c0048d3
+S -- main.nomi 45 --
+S fn main()
+S   g = fn a: Int -> a
+S   _ = g()
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 0: missing 'a'
+T  --> main.nomi:3:7
+T   |
+T 3 |   _ = g()
+T   |       ^^^
+T
+C TestArityErrorsOfOtherCalleesAreAtTheCall@ffab6084
+A check main.nomi
+E 1
+N 0
+H 59764ed23ae805e19343b93e7cb88fa4af74ebd47db24ce9b9c785abc9e39565
+S -- main.nomi 73 --
+S fn sum((a, b): (Int, Int)) -> Int
+S   a + b
+S end
+S
+S fn main()
+S   _ = sum()
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 argument, got 0: missing argument 1, `(a, b): (Int, Int)`
+T  --> main.nomi:6:7
+T   |
+T 6 |   _ = sum()
+T   |       ^^^^^
+T

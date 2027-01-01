@@ -1,0 +1,128 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestLambda_OneLineBodyTakesNoOtherStatement@364479c0
+A check main.nomi
+E 1
+N 0
+H 57235c68db8198be29b687533143667b35a9dd1636e0a5cfebeae964574272a7
+S -- main.nomi 45 --
+S Iter.each(items, fn i -> return send(out, i))
+S
+T --- stderr ---
+T error: unexpected `return`
+T  --> main.nomi:1:26
+T   |
+T 1 | Iter.each(items, fn i -> return send(out, i))
+T   |                          ^^^^^^
+T
+C TestLambda_OneLineBodyTakesNoOtherStatement@3854cecf
+A check main.nomi
+E 1
+N 0
+H 50b535e040305d7125a15ae12a47ab129198dfc27f10780f5b4d40227aea6220
+S -- main.nomi 48 --
+S Iter.each(items, fn i -> _unused = send(out, i))
+S
+T --- stderr ---
+T error: expected ',' or ')' in argument list
+T  --> main.nomi:1:34
+T   |
+T 1 | Iter.each(items, fn i -> _unused = send(out, i))
+T   |                                  ^
+T
+C TestLambda_OneLineBodyTakesNoOtherStatement@ac3fff19
+A check main.nomi
+E 1
+N 0
+H 4966ba53d1360912301298e0260aeadd1a6e726b85658cc317444666f962d02f
+S -- main.nomi 42 --
+S Iter.each(items, fn i -> x = send(out, i))
+S
+T --- stderr ---
+T error: expected ',' or ')' in argument list
+T  --> main.nomi:1:28
+T   |
+T 1 | Iter.each(items, fn i -> x = send(out, i))
+T   |                            ^
+T
+C TestLambda_OneLineBodyTakesNoOtherStatement@b2a9a0fe
+A check main.nomi
+E 1
+N 0
+H bc72fc5fba837f528c6056ff1063074aa196c86abdbe7d983ec1b7aaacc57710
+S -- main.nomi 49 --
+S Iter.each(items, fn i -> _ = send(out, i) else 0)
+S
+T --- stderr ---
+T error: expected ',' or ')' in argument list
+T  --> main.nomi:1:43
+T   |
+T 1 | Iter.each(items, fn i -> _ = send(out, i) else 0)
+T   |                                           ^^^^
+T
+C TestLambda_OneLineBodyTakesNoOtherStatement@b3c22811
+A check main.nomi
+E 1
+N 0
+H b35642799122ea7eccd89005cc398dd4a794c55eaf42c8ff5d46944e6cad35f2
+S -- main.nomi 47 --
+S Iter.each(items, fn i -> (a, b) = send(out, i))
+S
+T --- stderr ---
+T error: expected ',' or ')' in argument list
+T  --> main.nomi:1:33
+T   |
+T 1 | Iter.each(items, fn i -> (a, b) = send(out, i))
+T   |                                 ^
+T
+C TestLambda_OneLineBodyTakesNoOtherStatement@dba89f38
+A check main.nomi
+E 1
+N 0
+H 2815400948f80145a53194da6248a0df816b2a999d44f5ee928791abfd26f4bc
+S -- main.nomi 31 --
+S Iter.each(items, fn i -> break)
+S
+T --- stderr ---
+T error: unexpected `break`
+T  --> main.nomi:1:26
+T   |
+T 1 | Iter.each(items, fn i -> break)
+T   |                          ^^^^^
+T
+C TestLambda_OneLineBodyTakesNoOtherStatement@ddeb6549
+A check main.nomi
+E 1
+N 0
+H d90f15a17097077fd6a25a72213151a943e07b617704e2638805d1280372955c
+S -- main.nomi 46 --
+S Iter.each(items, fn i -> _ = x = send(out, i))
+S
+T --- stderr ---
+T error: expected ',' or ')' in argument list
+T  --> main.nomi:1:32
+T   |
+T 1 | Iter.each(items, fn i -> _ = x = send(out, i))
+T   |                                ^
+T
+C TestLambda_OneLineBodyTakesNoOtherStatement@feed3b07
+A check main.nomi
+E 1
+N 0
+H a631ff4613ea041a6c72a4be50fad73bad4975e0fa9df4758665be1f0ed40d01
+S -- main.nomi 47 --
+S Iter.each(items, fn i -> _: Int = send(out, i))
+S
+T --- stderr ---
+T error: expected ',' or ')' in argument list
+T  --> main.nomi:1:27
+T   |
+T 1 | Iter.each(items, fn i -> _: Int = send(out, i))
+T   |                           ^
+T

@@ -7,7 +7,7 @@ not re-list language features. It tracks a punch list of spec sections that
 are still aspirational, the parts of shipped features that are not built, the
 tooling capabilities the spec does not describe, and known defects. How each
 part is built is in the crate doc of the crate that builds it
-(`rust/<crate>/src/lib.rs`; [`AGENTS.md`](../AGENTS.md) lists the crates).
+(`crates/<crate>/src/lib.rs`; [`AGENTS.md`](../AGENTS.md) lists the crates).
 
 For the forward view (big-ticket initiatives and their order) see
 [`roadmap.md`](roadmap.md).

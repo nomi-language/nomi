@@ -1,0 +1,62 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestParse_PromptBlankLineBetweenArguments@dd10a596
+A check main.nomi
+E 1
+N 0
+H 8f15aa2b0257e6659e4869f77cd8ca922a83b5adca438ecb89442b2b27ff5356
+S -- main.nomi 151 --
+S //! assert f(
+S //!     w,
+S //!
+S //!     Iter.from(1)
+S //!     |> Iter.take(3),
+S //!
+S //!     z,
+S //! ) == 1
+S pub fn f(a: Int, b: Int, c: Int) -> Int
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'b' is never read
+T  --> main.nomi:9:18
+T   |
+T 9 | pub fn f(a: Int, b: Int, c: Int) -> Int
+T   |                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'c' is never read
+T  --> main.nomi:9:26
+T   |
+T 9 | pub fn f(a: Int, b: Int, c: Int) -> Int
+T   |                          ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: undefined variable 'w'
+T  --> main.nomi:2:9
+T   |
+T 2 | //!     w,
+T   |         ^
+T   = help: did you mean 'f'?
+T
+T error: argument 2: expected Int, got Iter<Int>
+T  --> main.nomi:4:9
+T   |
+T 4 | //!     Iter.from(1)
+T   |         ^^^^^^^^^^^^ (through line 5)
+T
+T error: undefined variable 'z'
+T  --> main.nomi:7:9
+T   |
+T 7 | //!     z,
+T   |         ^
+T   = help: did you mean 'f'?
+T

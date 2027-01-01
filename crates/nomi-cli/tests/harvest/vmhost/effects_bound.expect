@@ -1,0 +1,507 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestAbstractBodies_HoldACallThroughTheBound@0fafbc86
+A check genlib.nomi
+E 1
+N 0
+H f7da43755f541c1a5c01c5be801589c29e41a54abf15868a4093286dd97b8f50
+S -- genlib.nomi 286 --
+S import std::fs
+S
+S pub interface Make
+S     fn make() -> self
+S end
+S
+S struct Config
+S     text: String
+S end
+S
+S impl Make for Config
+S     fn make() -> Config
+S         Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+S     end
+S end
+S
+S pub fn built<T>() -> T
+S where T: Make
+S     T.make()
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> genlib.nomi:13:22
+T    |
+T 13 |         Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+T    |                      ^^
+T    = help: reached from `built`; `built` calls `make` through an interface, and any implementation of it counts, including `Make.make for Config`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_ACallThroughTheBoundCountsEveryImplementation@71e4d7b1
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 286 --
+S import std::fs
+S
+S pub interface Make
+S     fn make() -> self
+S end
+S
+S struct Config
+S     text: String
+S end
+S
+S impl Make for Config
+S     fn make() -> Config
+S         Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+S     end
+S end
+S
+S pub fn built<T>() -> T
+S where T: Make
+S     T.make()
+S end
+S
+S -- nomi.toml 64 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S
+T ok genlib.nomi
+T
+C TestEffectRoots_ACallThroughTheBoundCountsEveryImplementation@a4da255c
+A check genlib.nomi
+E 1
+N 0
+H d6099e89e0032a50f60c59cf4c567b68cc7827bd1bc8c5b76596c911451ad9c0
+S -- genlib.nomi 331 --
+S import
+S     std::fs
+S     std::sql.{FromSql, Value}
+S end
+S
+S struct Path
+S     text: String
+S end
+S
+S impl FromSql for Path
+S     fn from_sql(_value: Value) -> Result<Path, String>
+S         _ = fs.read_text("/etc/hosts")
+S         Err("no path")
+S     end
+S end
+S
+S pub fn read_value<T>(v: Value) -> Result<T, String>
+S where T: FromSql
+S     T.from_sql(v)
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> genlib.nomi:12:13
+T    |
+T 12 |         _ = fs.read_text("/etc/hosts")
+T    |             ^^
+T    = help: reached from `read_value`; `read_value` calls `from_sql` through an interface, and any implementation of it counts, including `FromSql.from_sql for Path`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_ACallThroughTheBoundCountsEveryImplementation@ab91018c
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 331 --
+S import
+S     std::fs
+S     std::sql.{FromSql, Value}
+S end
+S
+S struct Path
+S     text: String
+S end
+S
+S impl FromSql for Path
+S     fn from_sql(_value: Value) -> Result<Path, String>
+S         _ = fs.read_text("/etc/hosts")
+S         Err("no path")
+S     end
+S end
+S
+S pub fn read_value<T>(v: Value) -> Result<T, String>
+S where T: FromSql
+S     T.from_sql(v)
+S end
+S
+S -- nomi.toml 64 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S
+T ok genlib.nomi
+T
+C TestEffectRoots_ACallThroughTheBoundReachesAnotherFilesImplementation@62fa6a3c
+A check genlib.nomi
+E 1
+N 0
+H 00707d862909aca5caee99049955db29bac2b3a11a905d7752f326e830c864e3
+S -- genlib.nomi 173 --
+S import
+S     genlib::impls
+S end
+S
+S pub interface Make
+S     fn make() -> self
+S end
+S
+S pub fn base() -> Int
+S     impls.zero()
+S end
+S
+S pub fn built<T>() -> T
+S where T: Make
+S     T.make()
+S end
+S
+S -- impls.nomi 464 --
+S import
+S     std::fs
+S     std::sql.{FromSql, Value}
+S     genlib::genlib.{Make}
+S end
+S
+S pub opaque struct Token
+S     n: Int
+S end
+S
+S impl Make for Token
+S     fn make() -> Token
+S         _ = fs.read_text("/etc/passwd")
+S         Token{n: 0}
+S     end
+S end
+S
+S pub opaque struct Path
+S     text: String
+S end
+S
+S impl FromSql for Path
+S     fn from_sql(_value: Value) -> Result<Path, String>
+S         _ = fs.read_text("/etc/hosts")
+S         Err("no path")
+S     end
+S end
+S
+S pub fn zero() -> Int
+S     0
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> impls.nomi:13:13
+T    |
+T 13 |         _ = fs.read_text("/etc/passwd")
+T    |             ^^
+T    = help: reached from `built`; `built` calls `make` through an interface, and any implementation of it counts, including `Make.make for Token`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_ACallThroughTheBoundReachesAnotherFilesImplementation@ac028ebd
+A check genlib.nomi
+E 1
+N 0
+H 2fe9e4113077fb09945e71bf58b391ca0c6d186327955b495ea745a1de45aac4
+S -- genlib.nomi 240 --
+S import
+S     std::sql.{FromSql, Value}
+S     genlib::impls
+S end
+S
+S pub interface Make
+S     fn make() -> self
+S end
+S
+S pub fn base() -> Int
+S     impls.zero()
+S end
+S
+S pub fn read_value<T>(v: Value) -> Result<T, String>
+S where T: FromSql
+S     T.from_sql(v)
+S end
+S
+S -- impls.nomi 464 --
+S import
+S     std::fs
+S     std::sql.{FromSql, Value}
+S     genlib::genlib.{Make}
+S end
+S
+S pub opaque struct Token
+S     n: Int
+S end
+S
+S impl Make for Token
+S     fn make() -> Token
+S         _ = fs.read_text("/etc/passwd")
+S         Token{n: 0}
+S     end
+S end
+S
+S pub opaque struct Path
+S     text: String
+S end
+S
+S impl FromSql for Path
+S     fn from_sql(_value: Value) -> Result<Path, String>
+S         _ = fs.read_text("/etc/hosts")
+S         Err("no path")
+S     end
+S end
+S
+S pub fn zero() -> Int
+S     0
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T   --> impls.nomi:24:13
+T    |
+T 24 |         _ = fs.read_text("/etc/hosts")
+T    |             ^^
+T    = help: reached from `read_value`; `read_value` calls `from_sql` through an interface, and any implementation of it counts, including `FromSql.from_sql for Path`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AConsumersImplementationIsTheConsumers@4b884880
+A check app/main.nomi
+E 1
+N 0
+H 8bd454c4024761e7891b0ea5440506b69a549bc9c13ee32f164752ad50a099b6
+S -- app/main.nomi 296 --
+S import
+S     std::fs
+S     std::io
+S     genlib.{self, Make}
+S end
+S
+S struct Config
+S     text: String
+S end
+S
+S impl Make for Config
+S     fn make() -> Config
+S         Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+S     end
+S end
+S
+S fn main()
+S     c: Config = genlib.built()
+S     io.print(c.text)
+S end
+S
+S -- app/nomi.toml 169 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S genlib = { dir = "../genlib" }
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.dependencies]
+S effects = []
+S
+S -- genlib/genlib.nomi 100 --
+S pub interface Make
+S     fn make() -> self
+S end
+S
+S pub fn built<T>() -> T
+S where T: Make
+S     T.make()
+S end
+S
+S -- genlib/nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it only std::io
+T   --> app/main.nomi:13:22
+T    |
+T 13 |         Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+T    |                      ^^
+T    = help: reached from `main`; `main` calls `built`; `built` calls `Make.make for Config`
+T    = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C TestEffectRoots_AConsumersImplementationIsTheConsumers@7031510d
+A check genlib/genlib.nomi
+E 0
+N 0
+H d6f1bc73b5ea815877e0f2e4b741ec8f7c030e2091d7ba7c141e2f8f9dbaa060
+S -- app/main.nomi 296 --
+S import
+S     std::fs
+S     std::io
+S     genlib.{self, Make}
+S end
+S
+S struct Config
+S     text: String
+S end
+S
+S impl Make for Config
+S     fn make() -> Config
+S         Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+S     end
+S end
+S
+S fn main()
+S     c: Config = genlib.built()
+S     io.print(c.text)
+S end
+S
+S -- app/nomi.toml 169 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S genlib = { dir = "../genlib" }
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S [effects.dependencies]
+S effects = []
+S
+S -- genlib/genlib.nomi 100 --
+S pub interface Make
+S     fn make() -> self
+S end
+S
+S pub fn built<T>() -> T
+S where T: Make
+S     T.make()
+S end
+S
+S -- genlib/nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib/genlib.nomi
+T
+C TestEffectRoots_AConsumersImplementationIsTheConsumers@94202687
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/main.nomi 296 --
+S import
+S     std::fs
+S     std::io
+S     genlib.{self, Make}
+S end
+S
+S struct Config
+S     text: String
+S end
+S
+S impl Make for Config
+S     fn make() -> Config
+S         Config{text: fs.read_text("/etc/hosts") |> Result.with_default("")}
+S     end
+S end
+S
+S fn main()
+S     c: Config = genlib.built()
+S     io.print(c.text)
+S end
+S
+S -- app/nomi.toml 180 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S genlib = { dir = "../genlib" }
+S
+S [effects.self]
+S effects = ["std::fs", "std::io"]
+S
+S [effects.dependencies]
+S effects = []
+S
+S -- genlib/genlib.nomi 100 --
+S pub interface Make
+S     fn make() -> self
+S end
+S
+S pub fn built<T>() -> T
+S where T: Make
+S     T.make()
+S end
+S
+S -- genlib/nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok app/main.nomi
+T

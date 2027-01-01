@@ -1,0 +1,83 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRun_DerivedFromJsonChecksAValidatedStructsRule@b02cb53d
+A run main.nomi
+E 0
+N 0
+H ccb6744fa8ae00d99ad534f63dda682e4b16b689520dceb4414b5ce5b43579bf
+S -- main.nomi 1446 --
+S import
+S     std::io
+S     std::json.{FromJson, Json}
+S end
+S
+S struct Span
+S     lo: Int
+S     hi: Int
+S     when fn s -> s.lo <= s.hi
+S end
+S
+S derive FromJson for Span
+S
+S struct Window
+S     lo:    Int
+S     hi:    Int = 10
+S     label: String = "w"
+S     when fn w -> w.lo <= w.hi
+S end
+S
+S derive FromJson for Window
+S
+S struct Holder
+S     name: String
+S     span: Span
+S end
+S
+S derive FromJson for Holder
+S
+S enum Shape
+S     embeds Span
+S     Dot
+S end
+S
+S derive FromJson for Shape
+S
+S fn show<T>(r: Result<T, Json.Error>) -> String where T: Debug
+S     case r
+S         Ok(v)  -> "Ok(${Debug.inspect(v)})"
+S         Err(e) -> "Err(${e})"
+S     end
+S end
+S
+S fn main()
+S     io.print(show(Json.decode_as<Span>("{\"lo\": 1, \"hi\": 2}")))
+S     io.print(show(Json.decode_as<Span>("{\"lo\": 3, \"hi\": 2}")))
+S     io.print(show(Json.decode_as<Holder>("{\"name\": \"a\", \"span\": {\"lo\": 3, \"hi\": 2}}")))
+S     io.print(show(Json.decode_as<List<Span>>("[{\"lo\": 1, \"hi\": 2}, {\"lo\": 3, \"hi\": 2}]")))
+S     io.print(show(Json.decode_as<{at: Span}>("{\"at\": {\"lo\": 3, \"hi\": 2}}")))
+S     io.print(show(Json.decode_as<Shape>("{\"Span\": {\"lo\": 3, \"hi\": 2}}")))
+S     io.print(show(Json.decode_as<Window>("{\"lo\": 3}")))
+S     io.print(show(Json.decode_as<Window>("{\"lo\": 30}")))
+S     io.print(show(Json.decode_as<Window>("{\"lo\": 30, \"hi\": 40, \"label\": \"x\"}")))
+S     broken = FromJson.from_json<Span>(Json.Obj{"lo" => Json.Int(5), "hi" => Json.Int(1)})
+S     io.print(Debug.inspect(Result.ok?(broken)))
+S end
+S
+S
+T Ok(Span{lo: 1, hi: 2})
+T Err(expected Span, got object)
+T Err(span: expected Span, got object)
+T Err([1]: expected Span, got object)
+T Err(at: expected Span, got object)
+T Err(Span: expected Span, got object)
+T Ok(Window{lo: 3, hi: 10, label: "w"})
+T Err(expected Window, got object)
+T Ok(Window{lo: 30, hi: 40, label: "x"})
+T False
+T

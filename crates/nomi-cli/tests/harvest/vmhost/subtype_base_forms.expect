@@ -1,0 +1,305 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestSubtype_ReadsAndPatternsRunOnTheBasesValue@b7413786
+A run main.nomi
+E 0
+N 0
+H d0fdf7780edd0f5bd2e9d72def35cadc1f48302d57884760e26d62c28d5a2756
+S -- main.nomi 5041 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Right Point
+S     when fn p -> p.x >= 0
+S end
+S
+S subtype Upper Right
+S     when fn p -> p.y >= 0
+S end
+S
+S struct Box<T>
+S     value: T
+S     count: Int
+S end
+S
+S subtype Full<T> Box<T>
+S     when fn b -> b.count > 0
+S end
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Rect {w: Float, h: Float}
+S     Dot
+S end
+S
+S subtype Round Shape
+S     when fn s -> not (s is .Rect{..})
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Id Int end
+S
+S subtype SmallId Id
+S     when fn id -> id != Id(0)
+S end
+S
+S subtype Short List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Scores Map<String, Int>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S subtype Row Vector<Int>
+S     when fn v -> Vector.length(v) < 4
+S end
+S
+S subtype Tags Set<String>
+S     when fn s -> Set.size(s) < 3
+S end
+S
+S subtype Present Option<Int>
+S     when fn o -> Option.some?(o)
+S end
+S
+S type Ids NonEmptyList<Int> end
+S
+S type Path NonEmptyVector<Int> end
+S
+S type Kvs NonEmptyMap<String, Int> end
+S
+S fn area(c: Circle) -> Float
+S     c.radius * c.radius
+S end
+S
+S fn upper(u: Upper) -> Int
+S     u.x + u.y
+S end
+S
+S fn full<T>(f: Full<T>) -> T
+S     f.value
+S end
+S
+S fn struct_pattern(r: Right) -> Int
+S     Point{x:, y:} = r
+S     x + y
+S end
+S
+S fn record_pattern(r: Right) -> Int
+S     {x:, ..} = r
+S     x
+S end
+S
+S fn parameter(Point{x:, y:}: Right) -> Int
+S     x * y
+S end
+S
+S fn update(r: Right) -> Point
+S     {..r, x: 9}
+S end
+S
+S fn variant(value: Round) -> Float
+S     case value
+S         .Circle{radius: _} -> area(value)
+S         .Rect{w:, h:}      -> w * h
+S         .Dot               -> 0.0
+S     end
+S end
+S
+S fn fallback(r: Round) -> Float
+S     .Circle(c) = r else Circle{radius: 0.5}
+S     c.radius
+S end
+S
+S fn present(p: Present) -> Int
+S     case p
+S         Some(n) -> n
+S         None    -> 0
+S     end
+S end
+S
+S fn tuple(a: Asc) -> Int
+S     (low, high) = a
+S     high - low
+S end
+S
+S fn tuple_parameter((low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn nested(a: Asc) -> Int
+S     Asc((low, high)) = a
+S     high - low
+S end
+S
+S fn lambda(pairs: List<Asc>) -> List<Int>
+S     Iter.map(pairs, fn (low, high) -> high - low) |> Iter.to_list()
+S end
+S
+S fn prefix(s: NonEmptyString) -> String
+S     case s
+S         "a" + rest -> rest
+S         _          -> s
+S     end
+S end
+S
+S fn distinct(s: SmallId) -> Int
+S     Id(n) = s
+S     n
+S end
+S
+S fn short(xs: Short) -> Int
+S     List.length(xs)
+S end
+S
+S fn named_list(xs: List<Int>) -> Int
+S     case xs
+S         Short[a, b]      -> a + b
+S         Short[first, ..] -> first
+S         _                -> -1
+S     end
+S end
+S
+S fn over_itself(xs: Short) -> Int
+S     case xs
+S         Short[]          -> 0
+S         Short[first, ..] -> first
+S     end
+S end
+S
+S fn narrowed(xs: List<Int>) -> Int
+S     if Short[a, _] = xs then a + short(xs) else -1
+S end
+S
+S fn as_name(xs: List<Int>) -> Int
+S     case xs
+S         Short[_, ..] as s -> short(s)
+S         _                 -> -1
+S     end
+S end
+S
+S fn std_named<T>(xs: List<T>) -> Option<T>
+S     case xs
+S         NonEmptyList[first, ..] -> Some(first)
+S         _                       -> None
+S     end
+S end
+S
+S fn named_map(m: Map<String, Int>) -> Int
+S     case m
+S         Scores{"a" => v} -> v
+S         _                -> -1
+S     end
+S end
+S
+S fn named_vector(v: Vector<Int>) -> Int
+S     case v
+S         Row[a, .., z] -> a + z
+S         _             -> -1
+S     end
+S end
+S
+S fn named_set(s: Set<String>) -> Int
+S     case s
+S         Tags["a", ..rest] -> Set.size(rest)
+S         _                 -> -1
+S     end
+S end
+S
+S fn ids(i: Ids) -> Int
+S     case i
+S         Ids[x, ..] -> x
+S         Ids[]      -> 0
+S     end
+S end
+S
+S fn path(p: Path) -> Int
+S     Path[a, ..] = p else return 0
+S     a
+S end
+S
+S fn kvs(k: Kvs) -> Int
+S     Kvs{"a" => v} = k else return 0
+S     v
+S end
+S
+S fn main()
+S     r = must Right.option_from(Point{x: 1, y: 2})
+S     io.inspect(r.x)
+S     io.inspect(upper(must Upper.option_from(Point{x: 3, y: 4})))
+S     io.inspect(full(must Full.option_from(Box{value: "v", count: 1})))
+S     io.inspect(struct_pattern(r))
+S     io.inspect(record_pattern(r))
+S     io.inspect(parameter(r))
+S     io.inspect(update(r))
+S     io.inspect(variant(must Round.option_from(Circle{radius: 2.0})))
+S     io.inspect(variant(must Round.option_from(Shape.Dot)))
+S     io.inspect(fallback(must Round.option_from(Shape.Dot)))
+S     io.inspect(present(must Present.option_from(Some(4))))
+S     io.inspect(tuple(Asc(1, 5)))
+S     io.inspect(tuple_parameter(Asc(2, 9)))
+S     io.inspect(nested(Asc(1, 5)))
+S     io.inspect(lambda([Asc(1, 2), Asc(3, 9)]))
+S     io.inspect(prefix("abc"))
+S     io.inspect(distinct(must SmallId.option_from(Id(4))))
+S     io.inspect((named_list([1, 2]), named_list([7]), named_list([1, 2, 3]), named_list([])))
+S     io.inspect((over_itself([4, 5]), over_itself([])))
+S     io.inspect((narrowed([5, 6]), narrowed([5, 6, 7])))
+S     io.inspect((as_name([1]), as_name([1, 2, 3])))
+S     io.inspect((std_named(["a"]), std_named([] as List<String>)))
+S     io.inspect((named_map({"a" => 9}), named_map({"a" => 1, "b" => 2, "c" => 3})))
+S     io.inspect((named_vector([1, 2, 3]), named_vector([1, 2, 3, 4])))
+S     io.inspect((named_set(["a", "b"]), named_set(["a", "b", "c"])))
+S     io.inspect(ids(Ids[4, 5]))
+S     io.inspect(path(Path[6, 7]))
+S     io.inspect(kvs(Kvs{"a" => 8}))
+S end
+S
+S
+T 1
+T 7
+T "v"
+T 3
+T 1
+T 2
+T Point{x: 9, y: 2}
+T 4.0
+T 0.0
+T 0.5
+T 4
+T 4
+T 7
+T 4
+T [1, 6]
+T "bc"
+T 4
+T (3, 7, -1, -1)
+T (4, 0)
+T (7, -1)
+T (1, -1)
+T (Some("a"), None)
+T (9, -1)
+T (4, -1)
+T (1, -1)
+T 4
+T 6
+T 8
+T

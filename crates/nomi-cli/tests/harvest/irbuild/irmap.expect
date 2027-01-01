@@ -1,0 +1,175 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRMap_CompletePrograms@cd277b0b
+A run main.nomi
+E 0
+N 0
+H eb3d77b051379878a12d5665e2bef248db2e8b1dd52cf4005429e715a6817984
+S -- main.nomi 551 --
+S import std::io
+S fn add(m: Map<String, Int>) -> Map<String, Int>
+S     Map.put(m, "c", 3)
+S end
+S fn main()
+S   a = "a"
+S   original = {a => 1, "b" => 2, a => 4}
+S   updated = add(original)
+S   io.print(Map.size(original))
+S   io.print(Map.size(updated))
+S   io.inspect(Map.get(original, "a"))
+S   io.inspect(Map.get(original, "c"))
+S   io.inspect(Map.get(updated, "c"))
+S   get = fn key: String -> Map.get(updated, key)
+S   io.inspect(get("b"))
+S   config = {"host" => "localhost", "port" => "8080"}
+S   io.inspect(Map.get(config, "host"))
+S   io.inspect(Map.get(config, "user"))
+S end
+S
+S
+T 2
+T 3
+T Some(4)
+T None
+T Some(3)
+T Some(2)
+T Some("localhost")
+T None
+T
+C TestIRMap_EvaluationOrder@cfe862f8
+A run main.nomi
+E 0
+N 0
+H 8804bb09acff6d898c5be1a4a2a9ba5645f4068fe0362145c3b13b7b708fb02f
+S -- main.nomi 363 --
+S import std::io
+S fn key(s: String) -> String
+S     io.print(s)
+S     s
+S end
+S fn val(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn mark(m: Map<String, Int>) -> Map<String, Int>
+S     io.print("map")
+S     m
+S end
+S fn main()
+S   m = {key("a") => val(1), key("b") => val(2)}
+S   n = Map.put(mark(m), key("c"), val(3))
+S   io.inspect(Map.get(mark(n), key("c")))
+S   io.print(Map.size(m))
+S end
+S
+S
+T a
+T 1
+T b
+T 2
+T map
+T c
+T 3
+T map
+T c
+T Some(3)
+T 2
+T
+C TestIRMap_FloatAndBoolKeys@6796cb49
+A run main.nomi
+E 0
+N 0
+H 10b160925a8a67e29224bb9e7262c2c66d46bba561274cbee0607ae766542130
+S -- main.nomi 325 --
+S import std::io
+S fn main()
+S   nan = 0.0 / 0.0
+S   m = {nan => "first", 0.0 / 0.0 => "last", -0.0 => "zero"}
+S   io.print(Map.size(m))
+S   io.inspect(Map.get(m, nan))
+S   io.inspect(Map.get(m, 0.0))
+S   flags = {True => 7, False => 8}
+S   io.inspect(Map.get(flags, False))
+S   nums = {1 => True, 2 => False}
+S   io.inspect(Map.get(nums, 2))
+S end
+S
+S
+T 2
+T Some("last")
+T Some("zero")
+T Some(8)
+T Some(False)
+T
+C TestIRMap_FunctionValuedFieldRuns@18b2c3e9
+A run main.nomi
+E 0
+N 0
+H 4b01f4b72ddaba80e125ee1ad40e249af986b74da2b68a331bd462bbf337b758
+S -- main.nomi 261 --
+S import std::io
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S   p: List<Point>
+S   hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn main()
+S   m = {"a" => 1}
+S   io.inspect(Outer{p: [Point{x: Map.size(m)}]})
+S   io.inspect(Outer{p: [], hooks: {"inc" => fn x: Int -> x + 1}})
+S end
+S
+S
+T Outer{p: [Point{x: 1}], hooks: {}}
+T Outer{p: [], hooks: {"inc" => <function>}}
+T
+C TestIRMap_MultilineAndPipelines@b411af3a
+A run main.nomi
+E 0
+N 0
+H ac6989a60edc299acf4b4af9bf534185ea8fbc3f07830d848594febb88ad1aa5
+S -- main.nomi 432 --
+S import std::io
+S fn key(s: String) -> String
+S     io.print(s)
+S     s
+S end
+S fn val(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn pick(b: Bool, a: Map<String, Int>, c: Map<String, Int>) -> Map<String, Int>
+S   if b then a else c
+S end
+S fn main()
+S   a = {
+S     key("a") => val(1),
+S     key("b") => val(2)
+S   }
+S   b = a
+S     |> Map.put(key("c"), val(3))
+S   pick(False, a, b)
+S     |> Map.get(key("c"))
+S     |> io.inspect()
+S   a |> Map.size() |> io.print()
+S end
+S
+S
+T a
+T 1
+T b
+T 2
+T c
+T 3
+T c
+T Some(3)
+T 2
+T

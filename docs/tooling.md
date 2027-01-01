@@ -2082,7 +2082,7 @@ BigInt.
 
 The crate `nomi-embed` links the engine into a Rust program, with no
 WebAssembly between the two. It is in Nomi's repository, under
-`rust/nomi-embed`, and not on crates.io. A program is the bytes of a
+`crates/nomi-embed`, and not on crates.io. A program is the bytes of a
 `.nomic` file, which the crate compiles from source or `nomi build --no-vm`
 writes:
 

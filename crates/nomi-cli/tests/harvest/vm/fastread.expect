@@ -1,0 +1,183 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestFastReads_AReadAllocatesNothing@16b739c5
+A run main.nomi
+E 0
+N 0
+H dc1f1bffa45a9c3baf57554265a2f8f28c7d94d3bc325ec9645294a4b8d091d8
+S -- main.nomi 603 --
+S import std::io
+S
+S fn down(n: Int, data: Bytes, v: Vector<Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         a = case Bytes.uint8_at(data, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         b = case Bytes.int32_be_at(data, 0)
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         c = case Vector.get(v, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         down(n - 1, data, v) + a + b + c
+S     end
+S end
+S
+S fn main()
+S     down(1, Bytes.from_list([1, 2, 3, 4, 5]), Vector[1000, 2000, 3000]) |> io.print()
+S end
+S
+S
+T 16911062
+T
+C TestFastReads_AReadAllocatesNothing@3286e598
+A run main.nomi
+E 0
+N 0
+H 4ff3c1e4e5f3f5cf4b4d296fa1272ccac7c2f5f74d849a46deb68100ccc04a8a
+S -- main.nomi 604 --
+S import std::io
+S
+S fn down(n: Int, data: Bytes, v: Vector<Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         a = case Bytes.uint8_at(data, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         b = case Bytes.int32_be_at(data, 0)
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         c = case Vector.get(v, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         down(n - 1, data, v) + a + b + c
+S     end
+S end
+S
+S fn main()
+S     down(50, Bytes.from_list([1, 2, 3, 4, 5]), Vector[1000, 2000, 3000]) |> io.print()
+S end
+S
+S
+T 845530113
+T
+C TestFastReads_AReadAllocatesNothing@93e57ef6
+A run main.nomi
+E 0
+N 0
+H dd3ecea55053f8c4cdfad27f50ba337e593dd06c68562df4fac7a1e64b0f6c41
+S -- main.nomi 605 --
+S import std::io
+S
+S fn down(n: Int, data: Bytes, v: Vector<Int>) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         a = case Bytes.uint8_at(data, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         b = case Bytes.int32_be_at(data, 0)
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         c = case Vector.get(v, Int.remainder(n, 4))
+S             Some(x) -> x
+S             None    -> -1
+S         end
+S         down(n - 1, data, v) + a + b + c
+S     end
+S end
+S
+S fn main()
+S     down(200, Bytes.from_list([1, 2, 3, 4, 5]), Vector[1000, 2000, 3000]) |> io.print()
+S end
+S
+S
+T 3382112450
+T
+C TestFastReads_AnswerAsTheirCrossings@31eb7f51
+A run main.nomi
+E 0
+N 0
+H 4f1c0965bb445bd16adf672ce64a279dac2aecae14257bb70649a51caa221a19
+S -- main.nomi 1404 --
+S import std::io
+S
+S fn show(m: Option<Int>) -> String
+S     case m
+S         Some(x) -> "${x}"
+S         None    -> "-"
+S     end
+S end
+S
+S fn all(data: Bytes, v: Vector<Int>, i: Int) -> String
+S     b = case Bytes.get(data, i)
+S         Some(x) -> "${Byte.to_int(x)}"
+S         None    -> "-"
+S     end
+S
+S     seen = case Bytes.uint16_le_at(data, i)
+S         Some(_) -> "y"
+S         None    -> "n"
+S     end
+S
+S     reads = [
+S         show(Bytes.uint8_at(data, i)),
+S         show(Bytes.int8_at(data, i)),
+S         show(Bytes.uint16_be_at(data, i)),
+S         show(Bytes.uint16_le_at(data, i)),
+S         show(Bytes.int16_be_at(data, i)),
+S         show(Bytes.int16_le_at(data, i)),
+S         show(Bytes.uint32_be_at(data, i)),
+S         show(Bytes.uint32_le_at(data, i)),
+S         show(Bytes.int32_be_at(data, i)),
+S         show(Bytes.int32_le_at(data, i)),
+S         show(Bytes.uint64_be_at(data, i)),
+S         show(Bytes.uint64_le_at(data, i)),
+S         show(Bytes.int64_be_at(data, i)),
+S         show(Bytes.int64_le_at(data, i)),
+S         show(Vector.get(v, i)),
+S     ]
+S     "${i}: ${b} ${seen} ${String.join(reads, " ")}"
+S end
+S
+S fn main()
+S     data = Bytes.from_list([255, 254, 1, 128, 0, 0, 0, 0, 7])
+S     v = Vector[10, 20, 30, 100000000000000000000]
+S     for_each = fn i: Int -> io.print(all(data, v, i))
+S     for_each(0)
+S     for_each(1)
+S     for_each(3)
+S     for_each(7)
+S     for_each(8)
+S     for_each(9)
+S     for_each(-1)
+S     for_each(100000000000000000000)
+S end
+S
+S
+T 0: 255 y 255 -1 65534 65279 -2 -257 4294836608 2147614463 -130688 -2147352833 18446182773023571968 2147614463 -561300685979648 2147614463 10
+T 1: 254 y 254 -2 65025 510 -511 510 4261511168 8389118 -33456128 8389118 18303051098098761735 504403158273884670 -143692975610789881 504403158273884670 20
+T 3: 128 y 128 -128 32768 128 -32768 128 2147483648 128 -2147483648 128 - - - - 100000000000000000000
+T 7: 0 y 0 0 7 1792 7 1792 - - - - - - - - -
+T 8: 7 n 7 7 - - - - - - - - - - - - -
+T 9: - n - - - - - - - - - - - - - - -
+T -1: - n - - - - - - - - - - - - - - -
+T 100000000000000000000: - n - - - - - - - - - - - - - - -
+T

@@ -1,0 +1,1199 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 25
+declared-cases 0
+failing 0
+C TestTaskLifetime_ACapturingFunctionInAVariantLeaves@0844b75d
+A check main.nomi
+E 1
+N 0
+H 8834972cb62f47b41d69d258e6eac2760d4ecfde7ec2dbacc21ae439eb8de150
+S -- main.nomi 239 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Option<() -> Int>
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         Some(fn -> Task.await(t))
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 11 awaits or cancels it only inside a lambda, which may never run; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:10:9
+T    |
+T 10 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: this function captures the task `t`, which cannot escape its enclosing concurrent block
+T   --> main.nomi:11:14
+T    |
+T 11 |         Some(fn -> Task.await(t))
+T    |              ^^
+T    = help: await `t` inside the block and capture its result
+T
+C TestTaskLifetime_ACapturingFunctionInAVariantLeaves@0bffa804
+A check main.nomi
+E 1
+N 0
+H c34a59deac14e78a7999e01b518843e6e0c19aff1a56a1c671f809b7ebe1b383
+S -- main.nomi 296 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(other: ConcurrentScope) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Actor.new(other, Some(fn -> Task.await(t)))
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: this function captures the task `t`, which cannot escape its enclosing concurrent block
+T   --> main.nomi:11:35
+T    |
+T 11 |         _ = Actor.new(other, Some(fn -> Task.await(t)))
+T    |                                   ^^
+T    = help: await `t` inside the block and capture its result
+T
+C TestTaskLifetime_ACapturingFunctionInAVariantLeaves@f74aa25f
+A check main.nomi
+E 1
+N 0
+H db0e67bd90df00baf96cdbdf5602a4e6fc3458cd96281ec57c1dba1d453e3c69
+S -- main.nomi 241 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S enum Later
+S     Run () -> Task<Int>
+S end
+S
+S fn f() -> Later
+S     concurrent scope
+S         .Run(fn -> Task.spawn(scope, fn -> 2))
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: this function captures `scope`, which cannot escape its enclosing concurrent block
+T   --> main.nomi:14:14
+T    |
+T 14 |         .Run(fn -> Task.spawn(scope, fn -> 2))
+T    |              ^^
+T    = help: a task started on `scope` after the block has ended is canceled; start the work inside the block, or take a `ConcurrentScope` that outlives it
+T
+C TestTaskLifetime_AHandleAwaitedThroughAVariantIsNotSettled@be10650e
+A check main.nomi
+E 1
+N 0
+H a536f9b88b4a668a3729711a86ac7a25a4f46c64ba7086e313766c56e86428f0
+S -- main.nomi 312 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Int
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         pending = Some(t)
+S         case pending
+S             Some(h) -> Task.await(h)
+S             None    -> 0
+S         end
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 11 passes it to `Some`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:10:9
+T    |
+T 10 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+C TestTaskLifetime_AVariantHandedToAnotherTaskLeaves@0f7d45a8
+A check main.nomi
+E 1
+N 0
+H 85e7d0e149f742f7cbfe4a619e8c7082ea624ff4e47c7a17e25cb5968a0510b4
+S -- main.nomi 294 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(out: Emitter<Result<Task<Int>, String>>) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Emitter.emit(out, Ok(t))
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:11:33
+T    |
+T 11 |         _ = Emitter.emit(out, Ok(t))
+T    |                                 ^
+T
+C TestTaskLifetime_AVariantHandedToAnotherTaskLeaves@2322d910
+A check main.nomi
+E 1
+N 0
+H e0d986f6783ecaaf6a8b32de209d3f144ba69b93c49b8f5f8797dda348929259
+S -- main.nomi 298 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(out: Emitter<Option<ConcurrentScope>>) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Emitter.emit(out, Some(scope))
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T   --> main.nomi:11:35
+T    |
+T 11 |         _ = Emitter.emit(out, Some(scope))
+T    |                                   ^
+T
+C TestTaskLifetime_AVariantHandedToAnotherTaskLeaves@acf6fc48
+A check main.nomi
+E 1
+N 0
+H 18b958cf7de79888a759b5f83e52d1ac03219494d3a83bd5b7f25cbf7ebabf5c
+S -- main.nomi 278 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(other: ConcurrentScope) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Actor.new(other, Some(t))
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:11:34
+T    |
+T 11 |         _ = Actor.new(other, Some(t))
+T    |                                  ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@1425f402
+A check main.nomi
+E 1
+N 0
+H 52f5381044d37eaa8c0efc352768da601c2c91697fe435ae81fafdb47f7598af
+S -- main.nomi 323 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(early: Bool) -> Option<Task<Int>>
+S     n =
+S         concurrent scope
+S             t = Task.spawn(scope, fn -> 1)
+S             if early then return Some(t)
+S             Task.await(t)
+S         end
+S
+S     _ = n
+S     None
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:12:38
+T    |
+T 12 |             if early then return Some(t)
+T    |                                      ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@1649f552
+A check main.nomi
+E 1
+N 0
+H f5d9bb6687068e5938a544039998c9145c289dbc4389b4fe2ed0bf1e7f7b4299
+S -- main.nomi 192 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Option<ConcurrentScope>
+S     concurrent scope
+S         Some(scope)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:5:16
+T   |
+T 5 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T   --> main.nomi:10:13
+T    |
+T 10 |         Some(scope)
+T    |             ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@232d6321
+A check main.nomi
+E 1
+N 0
+H 4b7bb63683926773a6b297ec0c8ccb1263287ca58c93ce933d6def5607848849
+S -- main.nomi 221 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Option<Task<Int>>
+S     concurrent scope
+S         u = Some(Task.spawn(scope, fn -> 1))
+S         u
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:11:9
+T    |
+T 11 |         u
+T    |         ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@2384ea42
+A check main.nomi
+E 1
+N 0
+H 97c7ed10e5e6321cf38fb9078fd5c9500259ed1d0a6f8506c49a134bbb4cc768
+S -- main.nomi 289 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S enum Job
+S     Holding Task<Int>
+S     Running {task: Task<Int>}
+S     Idle
+S end
+S
+S fn f() -> Job
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         Job.Holding(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 17 passes it to `Job.Holding`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:16:9
+T    |
+T 16 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:17:20
+T    |
+T 17 |         Job.Holding(t)
+T    |                    ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@2ab992f7
+A check main.nomi
+E 1
+N 0
+H 6273caf6745318e60a3a4cf5475388437a513e2f131dce42323300b4d83e7044
+S -- main.nomi 221 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Option<Task<Int>>
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         Some(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 11 passes it to `Some`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:10:9
+T    |
+T 10 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:11:13
+T    |
+T 11 |         Some(t)
+T    |             ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@56c2bbfc
+A check main.nomi
+E 1
+N 0
+H a4ae51f0bd2144049c9204f49a3f17881bc8e7eaab344f0440dda7f6ca7c509a
+S -- main.nomi 289 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S enum Job
+S     Holding Task<Int>
+S     Running {task: Task<Int>}
+S     Idle
+S end
+S
+S fn f() -> Job
+S     concurrent scope
+S         u = Job.Holding(Task.spawn(scope, fn -> 1))
+S         u
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:17:9
+T    |
+T 17 |         u
+T    |         ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@5edcaad3
+A check main.nomi
+E 1
+N 0
+H 713fbb79625e9bcd609ccf211f938205b2e29f6b3f96f13da5135006c3389182
+S -- main.nomi 286 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S enum Job
+S     Holding Task<Int>
+S     Running {task: Task<Int>}
+S     Idle
+S end
+S
+S fn f() -> Job
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         .Holding(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 17 passes it to `?`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:16:9
+T    |
+T 16 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:17:17
+T    |
+T 17 |         .Holding(t)
+T    |                 ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@8b2355af
+A check main.nomi
+E 1
+N 0
+H 93ee4f49b497300902fccf9696b953fe69ce6740173bc0c0ecd1ca249d3ac668
+S -- main.nomi 206 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Option<ConcurrentScope>
+S     concurrent scope
+S         u = Some(scope)
+S         u
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:5:16
+T   |
+T 5 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T   --> main.nomi:11:9
+T    |
+T 11 |         u
+T    |         ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@94d12755
+A check main.nomi
+E 1
+N 0
+H c80eafff34d644f8bea7a7a3f49ea25038b54c71ea56f4c621bbc982ce401fb7
+S -- main.nomi 227 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Result<Task<Int>, String>
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         Ok(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 11 passes it to `Ok`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:10:9
+T    |
+T 10 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:11:11
+T    |
+T 11 |         Ok(t)
+T    |           ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@a9e7092a
+A check main.nomi
+E 1
+N 0
+H d65954acf03464ab7e8e56297622430dc7419155631c4cc93901e7428954bfd8
+S -- main.nomi 229 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> List<Option<Task<Int>>>
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         [Some(t)]
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 11 passes it to `Some`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:10:9
+T    |
+T 10 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:11:9
+T    |
+T 11 |         [Some(t)]
+T    |         ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@b907c598
+A check main.nomi
+E 1
+N 0
+H 4f36420ce2c1397430732f8afbaa1914b1110af9fc429e45b42a3b4c5b5b7eee
+S -- main.nomi 204 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> (Int, Option<ConcurrentScope>)
+S     concurrent scope
+S         (1, Some(scope))
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:5:16
+T   |
+T 5 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T   --> main.nomi:10:9
+T    |
+T 10 |         (1, Some(scope))
+T    |         ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@bdc2bcee
+A check main.nomi
+E 1
+N 0
+H 723678792dead025d37fdb2f8ba381270dc18a800c89c6d84cd094dd3c6b7942
+S -- main.nomi 207 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Option<Task<Int>>
+S     concurrent scope
+S         Some(Task.spawn(scope, fn -> 1))
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:10:13
+T    |
+T 10 |         Some(Task.spawn(scope, fn -> 1))
+T    |             ^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@c6f9ebc0
+A check main.nomi
+E 1
+N 0
+H 337db9f516f58fe777b09a85c1f4c459b4cc140a0511ba38908204f9e31db515
+S -- main.nomi 295 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S enum Job
+S     Holding Task<Int>
+S     Running {task: Task<Int>}
+S     Idle
+S end
+S
+S fn f() -> Job
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         Job.Running{task: t}
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 17 reads it, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:16:9
+T    |
+T 16 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:17:9
+T    |
+T 17 |         Job.Running{task: t}
+T    |         ^^^
+T
+C TestTaskLifetime_AVariantsPayloadDoesNotLeaveItsBlock@f381f890
+A check main.nomi
+E 1
+N 0
+H 5d08cadf6404248d71b7d592c2c6724f9282cda331e7188999b49af5e0fe20b4
+S -- main.nomi 225 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Result<Int, Task<Int>>
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         Err(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 11 passes it to `Err`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:10:9
+T    |
+T 10 |         t = Task.spawn(scope, fn -> 1)
+T    |         ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:11:12
+T    |
+T 11 |         Err(t)
+T    |            ^
+T
+C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@05f28697
+A check main.nomi
+E 1
+N 0
+H 5d2da996ea46f566626725faf543a2a0a14d2290944b8a1b60c1cc1301a42b2d
+S -- main.nomi 294 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn one() -> Result<Int, String>
+S     Ok(1)
+S end
+S
+S fn f() -> Result<Int, String>
+S     concurrent scope
+S         t = Task.spawn(scope, one)
+S         n = try Task.await(t)
+S         Ok(n)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@ad262737
+A check main.nomi
+E 1
+N 0
+H 3ca2df25adaa24d8aeb61b009d56eb6b6cd8754041b7dca925794c3213c461dc
+S -- main.nomi 256 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Actor.new(scope, Some(t))
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@f4676201
+A check main.nomi
+E 1
+N 0
+H 5d2da996ea46f566626725faf543a2a0a14d2290944b8a1b60c1cc1301a42b2d
+S -- main.nomi 386 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Int
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         pending = Some(t)
+S         seen =
+S             case pending
+S                 Some(h) -> Task.inspect(h)
+S                 None    -> ""
+S             end
+S
+S         _ = seen
+S         Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+C TestTaskLifetime_VariantsThatCarryNothingOwned_OK@f88b9781
+A check main.nomi
+E 1
+N 0
+H 5d2da996ea46f566626725faf543a2a0a14d2290944b8a1b60c1cc1301a42b2d
+S -- main.nomi 227 --
+S import
+S     std::actors.Actor
+S     std::duration.Duration
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> Option<Int>
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         Some(Task.await(t))
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:3:19
+T   |
+T 3 |     std::duration.Duration
+T   |                   ^^^^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:4:18
+T   |
+T 4 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T

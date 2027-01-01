@@ -1,0 +1,2509 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 28
+declared-cases 0
+failing 0
+C TestDistinctCollectionSpread_IsAccepted@0beb277f
+A check main.nomi
+E 1
+N 0
+H 6089910943332a0e2370351ee3cb70a7e48019b7e7c79735c9a90758d95d6de2
+S -- main.nomi 458 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Ids = Ids[..xs, 3]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@14c378ae
+A check main.nomi
+E 1
+N 0
+H c468d4132b3b2d0affe0072399949af0a8680672247ce9e8983db5d7d6068975
+S -- main.nomi 457 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Tags = [..t, "d"]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@24dac37e
+A check main.nomi
+E 1
+N 0
+H c468d4132b3b2d0affe0072399949af0a8680672247ce9e8983db5d7d6068975
+S -- main.nomi 461 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Tags = Tags["c", ..t]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@31e086d4
+A check main.nomi
+E 1
+N 0
+H 6089910943332a0e2370351ee3cb70a7e48019b7e7c79735c9a90758d95d6de2
+S -- main.nomi 467 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Ids = Ids[0, ..xs, 1, ..xs]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@38bcf26e
+A check main.nomi
+E 1
+N 0
+H 5b08502ed7396903111089cdafca52a638474261483e254266e7ab75b0467462
+S -- main.nomi 471 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Scores = Scores{"z" => 0, ..sc}
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@3ed6d419
+A check main.nomi
+E 1
+N 0
+H cc731a68b3216a4477e58d8cfd306bf18350d7af4318103abddde24d7a71ad18
+S -- main.nomi 462 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Bag<Int> = Bag[..b, 3]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@4752114e
+A check main.nomi
+E 1
+N 0
+H 0e2d04c7e8d254d6690bbd21661cb04177742c8063dff42c45ea198e0ef73a73
+S -- main.nomi 456 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Ids = [..ids, 3]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@4cb682c6
+A check main.nomi
+E 1
+N 0
+H b390bc526fc7837563a3e6fb30c6ed82d764715e9024d8028b6d771898e75cde
+S -- main.nomi 455 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Path = [..p, 3]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@5dc9c003
+A check main.nomi
+E 1
+N 0
+H e5b19473c62cdf6a71ff2b36cc708c326d9e470f1d27e807060a5e55ddceba4f
+S -- main.nomi 461 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Tags = Tags[..s, "b"]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@78817a5a
+A check main.nomi
+E 1
+N 0
+H 6089910943332a0e2370351ee3cb70a7e48019b7e7c79735c9a90758d95d6de2
+S -- main.nomi 469 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a = Ids[..xs, 3]
+S     _b: Ids = a
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@aafa9214
+A check main.nomi
+E 1
+N 0
+H 17c6b20c06d444cb017becfbde57487ddc3ace45a69487abbc85e6ef85d6aef0
+S -- main.nomi 459 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Path = Path[..v, 3]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@b222a8a1
+A check main.nomi
+E 1
+N 0
+H b390bc526fc7837563a3e6fb30c6ed82d764715e9024d8028b6d771898e75cde
+S -- main.nomi 459 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Path = Path[0, ..p]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@ba0c3487
+A check main.nomi
+E 1
+N 0
+H 0e2d04c7e8d254d6690bbd21661cb04177742c8063dff42c45ea198e0ef73a73
+S -- main.nomi 459 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Ids = Ids[..ids, 3]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@bd5e1398
+A check main.nomi
+E 1
+N 0
+H 6089910943332a0e2370351ee3cb70a7e48019b7e7c79735c9a90758d95d6de2
+S -- main.nomi 463 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Bag<Int> = Bag[..xs, 3]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@c4b37c37
+A check main.nomi
+E 1
+N 0
+H 5b08502ed7396903111089cdafca52a638474261483e254266e7ab75b0467462
+S -- main.nomi 465 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Scores = {..sc, "d" => 4}
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@cc9aa645
+A check main.nomi
+E 1
+N 0
+H 0e2d04c7e8d254d6690bbd21661cb04177742c8063dff42c45ea198e0ef73a73
+S -- main.nomi 463 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Ids = Ids[..ids, ..ids]
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsAccepted@df86540c
+A check main.nomi
+E 1
+N 0
+H 60deacdaf8935fdc597b6dc5a4072f996f6e8232573bc9aa88482cdd021a4871
+S -- main.nomi 470 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     a: Scores = Scores{..m, "c" => 3}
+S     _ = a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDistinctCollectionSpread_IsRejected@0c5cfa9a
+A check main.nomi
+E 1
+N 0
+H 40e927808f83639dece81c8538f2a25362eb394ca86d9ee15bff321ad231c985
+S -- main.nomi 448 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a = Checked[..xs, 3]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Checked is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `xs` is not
+T   --> main.nomi:25:20
+T    |
+T 25 |     _a = Checked[..xs, 3]
+T    |                    ^^
+T    = help: build a Checked from values known only when the program runs with `Checked.option_from(...)`, an `Option<Checked>`, which checks `fn xs -> List.length(xs) < 5`
+T
+C TestDistinctCollectionSpread_IsRejected@7b87da0e
+A check main.nomi
+E 1
+N 0
+H 16e8ce052fa07506fdc336c31bcc3ba6c63cb900ff6d22042b227d495c6435a5
+S -- main.nomi 447 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a = Other[..ids, 3]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: list spread `..` requires an Iter of the list's elements, got Ids
+T   --> main.nomi:25:16
+T    |
+T 25 |     _a = Other[..ids, 3]
+T    |                ^^^^^
+T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
+T
+C TestDistinctCollectionSpread_IsRejected@92096520
+A check main.nomi
+E 1
+N 0
+H 257322d0c8fda5d42c6ef5776089c36da2791a79b5e99e84d41af3f39c8ac3cc
+S -- main.nomi 448 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a = Vector[..ids, 3]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: vector spread `..` requires an Iter of the vector's elements, got Ids
+T   --> main.nomi:25:17
+T    |
+T 25 |     _a = Vector[..ids, 3]
+T    |                 ^^^^^
+T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
+T
+C TestDistinctCollectionSpread_IsRejected@948dfc88
+A check main.nomi
+E 1
+N 0
+H fe79fb0fd6c36a826c3508c7ace775950573d14e3ea71439383f9a1789fd6151
+S -- main.nomi 453 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a: List<Int> = [..ids, 3]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: list spread `..` requires an Iter of the list's elements, got Ids
+T   --> main.nomi:25:22
+T    |
+T 25 |     _a: List<Int> = [..ids, 3]
+T    |                      ^^^^^
+T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
+T
+C TestDistinctCollectionSpread_IsRejected@c0cc75ff
+A check main.nomi
+E 1
+N 0
+H acc1b43301f644475c0ba130ebf87179bc9c3aa32da77fbfdcfdc1be1a5f87f7
+S -- main.nomi 441 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a = Top[..xs]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Top wraps Ids, not a list; type-prefixed list literal requires `type Top List<T>`
+T   --> main.nomi:25:10
+T    |
+T 25 |     _a = Top[..xs]
+T    |          ^^^
+T
+C TestDistinctCollectionSpread_IsRejected@cececb50
+A check main.nomi
+E 1
+N 0
+H 9bfa0220f706b62b4f290f9d739186e59fc2a70db11689b41d7563320f1cc9db
+S -- main.nomi 450 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a: Checked = [..xs, 3]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Checked is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `xs` is not
+T   --> main.nomi:25:22
+T    |
+T 25 |     _a: Checked = [..xs, 3]
+T    |                      ^^
+T    = help: build a Checked from values known only when the program runs with `Checked.option_from(...)`, an `Option<Checked>`, which checks `fn xs -> List.length(xs) < 5`
+T
+C TestDistinctCollectionSpread_IsRejected@e9079884
+A check main.nomi
+E 1
+N 0
+H 13573fef73152e6e877b1ca249334848f6f548cb7c0854f1f7b5d54fe77bae76
+S -- main.nomi 452 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a = Shape.Items[..xs, 3]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Shape.Items[...]` takes no spread `..`: a named literal takes one only for a type over a list, vector, set or map
+T   --> main.nomi:25:22
+T    |
+T 25 |     _a = Shape.Items[..xs, 3]
+T    |                      ^^^^
+T    = help: write the spread in the literal its call form takes: `Shape.Items([..base, item])`
+T
+C TestDistinctCollectionSpread_IsRejected@f3b9b649
+A check main.nomi
+E 1
+N 0
+H a87e65a8765d2de2a2a488ee17adad86cca8386d5c3226cf1e88ad4fdb9cd2f5
+S -- main.nomi 448 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a = {..sc, "c" => 3}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'ids' is never read
+T   --> main.nomi:24:21
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                     ^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: map spread `..` requires a map, got Scores
+T   --> main.nomi:25:11
+T    |
+T 25 |     _a = {..sc, "c" => 3}
+T    |           ^^^^
+T    = help: a Scores spreads only in a literal of Scores, `Scores{..sc, key => value}`; to spread its map here, take it out first: `Scores(map) = sc`
+T
+C TestDistinctCollectionSpread_IsRejected@f7ceabfa
+A check main.nomi
+E 1
+N 0
+H ecefeb8968e3dac3e81bba696b61095da608f74fdd52578918eb9d65e76bd388
+S -- main.nomi 442 --
+S type Ids List<Int> end
+S
+S type Other List<Int> end
+S
+S type Path Vector<Int> end
+S
+S type Tags Set<String> end
+S
+S type Scores Map<String, Int> end
+S
+S type Bag<T> List<T> end
+S
+S type Checked List<Int>
+S     when fn xs -> List.length(xs) < 5
+S end
+S
+S type Top Ids end
+S
+S enum Shape
+S     Items(List<Int>)
+S     Dot
+S end
+S
+S fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+S     _a = [..ids, 3]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:24:6
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'v' is never read
+T   --> main.nomi:24:31
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:24:47
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 's' is never read
+T   --> main.nomi:24:56
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 't' is never read
+T   --> main.nomi:24:72
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                        ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:24:81
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                 ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'sc' is never read
+T   --> main.nomi:24:102
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                      ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:24:114
+T    |
+T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t: Tags, m: Map<String, Int>, sc: Scores, b: Bag<Int>)
+T    |                                                                                                                  ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: list spread `..` requires an Iter of the list's elements, got Ids
+T   --> main.nomi:25:11
+T    |
+T 25 |     _a = [..ids, 3]
+T    |           ^^^^^
+T    = help: an Ids spreads only in a literal of Ids, `Ids[..ids, item]`; to spread its list here, take it out first: `Ids(list) = ids`
+T
+C TestDistinctCollectionSpread_OpaqueOutsideItsFile@70125235
+A check main.nomi
+E 1
+N 0
+H 8156d9e6403eb149a014ce1292f65d4023a33a7c3be4c4485c391097fe6523fb
+S -- lib.nomi 73 --
+S pub opaque type Ids List<Int> end
+S
+S pub fn ids() -> Ids
+S     Ids[1, 2]
+S end
+S
+S -- main.nomi 49 --
+S import lib
+S
+S fn main()
+S     _a = lib.Ids[1, 2]
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Ids' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:4:10
+T   |
+T 4 |     _a = lib.Ids[1, 2]
+T   |          ^^^
+T
+C TestDistinctCollectionSpread_OpaqueOutsideItsFile@886cfbdb
+A check main.nomi
+E 1
+N 0
+H fc9a0f239f32c3d22aad7aad601774c5ef1e09d486ddfbb3a65c76d2d49f449e
+S -- lib.nomi 73 --
+S pub opaque type Ids List<Int> end
+S
+S pub fn ids() -> Ids
+S     Ids[1, 2]
+S end
+S
+S -- main.nomi 65 --
+S import lib
+S
+S fn main()
+S     xs = [1]
+S     _a = lib.Ids[..xs, 2]
+S end
+S
+S
+T --- stderr ---
+T error: constructor of opaque type 'Ids' is private to `lib.nomi` — use an exported constructor function
+T  --> main.nomi:5:10
+T   |
+T 5 |     _a = lib.Ids[..xs, 2]
+T   |          ^^^
+T

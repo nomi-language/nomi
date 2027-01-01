@@ -1,0 +1,455 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C TestGenericArity_LeavesTheLegitimateFormsAlone@10dd1d5a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 112 --
+S interface Shown<T>
+S   fn show(x: T) -> String
+S end
+S
+S fn render<T, U>(_x: T) -> String where T: Shown<U>
+S   "ok"
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericArity_LeavesTheLegitimateFormsAlone@7084fd39
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 108 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn take(b: Box<Int>) -> Int
+S   b.inner
+S end
+S
+S struct Holder
+S   b: Box<String>
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericArity_LeavesTheLegitimateFormsAlone@7698998d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S enum Pick<T>
+S   One T
+S   Named { held: T }
+S end
+S
+S fn unwrap<T>(b: Box<T>) -> T
+S   b.inner
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericArity_LeavesTheLegitimateFormsAlone@a705eac9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn go() -> Int
+S   b = Box{inner: 1}
+S   b.inner
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericArity_LeavesTheLegitimateFormsAlone@b4e43497
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 152 --
+S interface Shown<T>
+S   fn show(x: T) -> String
+S end
+S
+S struct Tag
+S   name: String
+S end
+S
+S impl Shown for Tag
+S   fn show(_x: Int) -> String
+S     "tagged"
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericArity_RejectsAtTheDeclaration@04ee0c11
+A check main.nomi
+E 1
+N 0
+H 0db7f9ae8333ea19101dfdc3b4c48ed3b5efcb5ff315870d5cff492017575176
+S -- main.nomi 101 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S type Wrapper Box end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T  --> main.nomi:9:14
+T   |
+T 9 | type Wrapper Box end
+T   |              ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@2fd2a552
+A check main.nomi
+E 1
+N 0
+H cd59d6df6861fb64e45c5ef737435ed4eaea535323c8fc06e9167823663cfe0c
+S -- main.nomi 119 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S enum Carrier
+S   Holds { held: Box }
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T   --> main.nomi:10:17
+T    |
+T 10 |   Holds { held: Box }
+T    |                 ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@417eefcd
+A check main.nomi
+E 1
+N 0
+H 5e876455976acb79545b4bafe4096149fb60c032d7dd517675bf42ec849073dc
+S -- main.nomi 129 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S fn shown<T>(_x: T) -> Int where T: Shown
+S   0
+S end
+S
+S
+T --- stderr ---
+T error: `Shown` expects 1 type argument, got 0
+T  --> main.nomi:9:36
+T   |
+T 9 | fn shown<T>(_x: T) -> Int where T: Shown
+T   |                                    ^^^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@59be0ab7
+A check main.nomi
+E 1
+N 0
+H 62f2163386eb76cd5977f1a4d5a349657b3f34437f55e95d66dd30e0bd295b90
+S -- main.nomi 109 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S enum Carrier
+S   Wraps Box
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T   --> main.nomi:10:9
+T    |
+T 10 |   Wraps Box
+T    |         ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@5d4f8147
+A check main.nomi
+E 1
+N 0
+H 9b9379017d2fd0a0d6c25c418917d8d764134628ec1d9f7e1e988c4e145c6509
+S -- main.nomi 117 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S fn make() -> Box
+S   Box{inner: 1}
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T  --> main.nomi:9:14
+T   |
+T 9 | fn make() -> Box
+T   |              ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@735c128e
+A check main.nomi
+E 1
+N 0
+H aa51d5ed6caf1cf901998558930c07b34e53acf4946f6d34efb6fb9ae5e8c8d6
+S -- main.nomi 107 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S struct Holder
+S   b: Box
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T   --> main.nomi:10:6
+T    |
+T 10 |   b: Box
+T    |      ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@a27602bc
+A check main.nomi
+E 1
+N 0
+H 402967dfaef740f165202c9f7973c44a3708b21281e7b1935eb542a916c56f54
+S -- main.nomi 119 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S fn each(_xs: List<Box>) -> Int
+S   0
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T  --> main.nomi:9:19
+T   |
+T 9 | fn each(_xs: List<Box>) -> Int
+T   |                   ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@a8669e0c
+A check main.nomi
+E 1
+N 0
+H 6c9611c4e0cec5cf523f08b95fff80710fcdb43a8f92db710018d3516b977555
+S -- main.nomi 131 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S fn go() -> Int
+S   held: Box = Box{inner: 1}
+S   1
+S end
+S
+S
+T --- stderr ---
+T error: binding 'held' is never read
+T   --> main.nomi:10:3
+T    |
+T 10 |   held: Box = Box{inner: 1}
+T    |   ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `Box` expects 1 type argument, got 0
+T   --> main.nomi:10:9
+T    |
+T 10 |   held: Box = Box{inner: 1}
+T    |         ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@ae5709cf
+A check main.nomi
+E 1
+N 0
+H 7a22f899d041f7f03e94d940c4f6cce3c6d8c9c8106e7249776d45a029ff28a0
+S -- main.nomi 129 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S interface Handles
+S   fn handle(b: Box) -> Int
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T   --> main.nomi:10:16
+T    |
+T 10 |   fn handle(b: Box) -> Int
+T    |                ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@b3d109de
+A check main.nomi
+E 1
+N 0
+H d500211553f08bc8a7d810d51972a1a569545481091275673b5023bc0989874e
+S -- main.nomi 122 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S fn take(_b: Box<Int, Int>) -> Int
+S   0
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 2
+T  --> main.nomi:9:13
+T   |
+T 9 | fn take(_b: Box<Int, Int>) -> Int
+T   |             ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@cb392598
+A check main.nomi
+E 1
+N 0
+H ed80d5934f04c7c363ffdd9ac94967518cf21f2b4fe5c456e865103e168dd6d4
+S -- main.nomi 160 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S pub struct Probe.Held<T>
+S   inner: T
+S end
+S
+S fn take(_h: Probe.Held) -> Int
+S   0
+S end
+S
+S
+T --- stderr ---
+T error: `Probe.Held` expects 1 type argument, got 0
+T   --> main.nomi:13:13
+T    |
+T 13 | fn take(_h: Probe.Held) -> Int
+T    |             ^^^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@eacb7228
+A check main.nomi
+E 1
+N 0
+H af6cc0ccc1e70b4056184c0f262ff8869e396e14751b0d65ae1d04d02a7f447d
+S -- main.nomi 100 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S typealias Alias Box
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T  --> main.nomi:9:17
+T   |
+T 9 | typealias Alias Box
+T   |                 ^^^
+T
+C TestGenericArity_RejectsAtTheDeclaration@ed3cd1ea
+A check main.nomi
+E 1
+N 0
+H 31c20033bc071d465ddfdf0ca418c5a1f734348767601818eb419ff1f27a1af1
+S -- main.nomi 117 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S interface Shown<T>
+S   fn show(b: T) -> String
+S end
+S
+S fn take(b: Box) -> Int
+S   b.inner
+S end
+S
+S
+T --- stderr ---
+T error: `Box` expects 1 type argument, got 0
+T  --> main.nomi:9:12
+T   |
+T 9 | fn take(b: Box) -> Int
+T   |            ^^^
+T

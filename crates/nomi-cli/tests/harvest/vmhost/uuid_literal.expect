@@ -1,0 +1,92 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestUuidLiteral_InvalidTextIsACompileError@04ba3b2a
+A run main.nomi
+E 1
+N 0
+H 888e95faa8cd7164f7aa51e5dcef933e47dddf79bc38329d94f3d50ddbe83cea
+S -- main.nomi 88 --
+S import std::uuid.Uuid
+S
+S fn main()
+S     _ = Uuid"6ba7b810+9dad-11d1-80b4-00c04fd430c8"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Uuid"6ba7b810+9dad-11d1-80b4-00c04fd430c8" is invalid: expected `-` at index 8 of a UUID, found `+`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Uuid"6ba7b810+9dad-11d1-80b4-00c04fd430c8"
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestUuidLiteral_InvalidTextIsACompileError@16e1c0f5
+A run main.nomi
+E 1
+N 0
+H 1c2856121809d067a58f36a5eca621dc7ef87bccf9cfdeb04f91cf0dc8aae42c
+S -- main.nomi 60 --
+S import std::uuid.Uuid
+S
+S fn main()
+S     _ = Uuid"6ba7b810"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Uuid"6ba7b810" is invalid: a UUID is 36 characters or 16 bytes, not 8
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Uuid"6ba7b810"
+T   |         ^^^^^^^^^^^^^^
+T
+C TestUuidLiteral_InvalidTextIsACompileError@470d2cfa
+A run main.nomi
+E 1
+N 0
+H 7d93082098b63027d186e48c81a2bd34ea06f479bb45748c039a4c87ab375d4c
+S -- main.nomi 88 --
+S import std::uuid.Uuid
+S
+S fn main()
+S     _ = Uuid"6ba7b81g-9dad-11d1-80b4-00c04fd430c8"
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Uuid"6ba7b81g-9dad-11d1-80b4-00c04fd430c8" is invalid: expected a hexadecimal digit at index 7 of a UUID, found `g`
+T  --> main.nomi:4:9
+T   |
+T 4 |     _ = Uuid"6ba7b81g-9dad-11d1-80b4-00c04fd430c8"
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestUuidLiteral_IsTheParsedUuid@2c5ddd04
+A run main.nomi
+E 0
+N 0
+H 144fe0851ab2541bdf2caa6a6df1d2ba03a1472691b8708b15fed1b24705a45d
+S -- main.nomi 266 --
+S import
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S once dns = Uuid"6BA7B810-9DAD-11D1-80B4-00C04FD430C8"
+S
+S fn main()
+S     io.print(dns)
+S     io.print(Debug.inspect(Uuid"00000000-0000-0000-0000-000000000000"))
+S     io.print(dns == Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+S end
+S
+S
+T 6ba7b810-9dad-11d1-80b4-00c04fd430c8
+T Uuid"00000000-0000-0000-0000-000000000000"
+T True
+T

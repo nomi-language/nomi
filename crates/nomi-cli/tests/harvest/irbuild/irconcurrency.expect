@@ -1,0 +1,471 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestIRConcurrency_ACanceledTaskRunsItsDeferredCalls@dd01b9c7
+A run main.nomi
+E 0
+N 0
+H 6d5a2791e266ed32c2c601671933e5220b64524065f0ac4193f9836d20e529f0
+S -- main.nomi 372 --
+S import
+S   std::io
+S   std::streams.{Emitter, Stream}
+S   std::duration.Duration
+S   std::timer
+S end
+S
+S fn work(emit: Emitter<Int>) -> Unit
+S   defer io.print("cleanup")
+S   Emitter.emit(emit, 1)
+S   timer.sleep(Duration.seconds(30))
+S end
+S
+S fn main()
+S   first = concurrent scope
+S     s = Stream.new(scope, work)
+S     got = Stream.next(s)
+S     Stream.stop(s)
+S     got
+S   end
+S   dbg first
+S   Unit
+S end
+S
+S
+T cleanup
+T dbg line 21: first = Some(1)
+T
+C TestIRConcurrency_CompletePrograms@7b4561b8
+A run main.nomi
+E 0
+N 0
+H 156f2c4603820817a3ea595f40b009adaaddfbf4674632844e2b9ac5de4786da
+S -- main.nomi 546 --
+S import
+S   std::tasks.Task
+S   std::duration.Duration
+S   std::timer
+S end
+S
+S fn short_fail() -> Result<Int, String>
+S   timer.sleep(Duration.milliseconds(10))
+S   Err("boom")
+S end
+S
+S fn long_sleep() -> Result<Int, String>
+S   timer.sleep(Duration.seconds(5))
+S   Ok(0)
+S end
+S
+S fn first() -> Result<Int, String>
+S   n = concurrent scope
+S     short = Task.spawn(scope, fn -> short_fail())
+S     long = Task.spawn(scope, fn -> long_sleep())
+S     n = try Task.await(short)
+S     _ = try Task.await(long)
+S     n
+S   end
+S   Ok(n)
+S end
+S
+S fn main()
+S   outcome = first()
+S   _ = dbg outcome
+S end
+S
+S
+T dbg line 30: outcome = Err("boom")
+T
+C TestIRConcurrency_CompletePrograms@b9b911a8
+A run main.nomi
+E 0
+N 0
+H 2209989ca24ccea0aeed6ac6266829b0827d64d3cb13720d5bd48b8f503ef5e8
+S -- main.nomi 303 --
+S import std::tasks.Task
+S
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S fn main()
+S   total = concurrent scope
+S     a = Task.spawn(scope, fn -> double(10))
+S     b = Task.spawn(scope, fn -> double(20))
+S     c = Task.spawn(scope, fn -> double(30))
+S     Task.await(a) + Task.await(b) + Task.await(c)
+S   end
+S   dbg total
+S end
+S
+S
+T dbg line 14: total = 120
+T
+C TestIRConcurrency_CompletePrograms@c8b74652
+A run main.nomi
+E 0
+N 0
+H 350404658a4bc407e07cc42032ae22289a4ec6e5067bc651a6c11875f3f59b09
+S -- main.nomi 293 --
+S import
+S   std::tasks.Task
+S end
+S
+S fn active?(id: Int) -> Bool
+S   id != 2
+S end
+S
+S fn fetch_user(id: Int) -> String
+S   "user-${Display.to_string(id)}"
+S end
+S
+S fn main()
+S   results =
+S     [3, 2, 1]
+S     |> Iter.filter(active?)
+S     |> Task.map(fetch_user, max_running: 8)
+S     |> Iter.to_list()
+S   dbg results
+S end
+S
+S
+T dbg line 19: results = ["user-3", "user-1"]
+T
+C TestIRConcurrency_CompletePrograms@d57a1629
+A run main.nomi
+E 0
+N 0
+H 32eea4027539481bc7e6c7b88f6f67c34ccc75dfb25ac39130731bd49aaa8cbe
+S -- main.nomi 515 --
+S import
+S   std::streams.{Emitter, Stream}
+S   std::tasks.Task
+S end
+S
+S fn produce(out: Emitter<Int>) -> Unit
+S   Iter.each([10, 20, 30], fn n -> Emitter.emit(out, n))
+S end
+S
+S fn consume(numbers: Stream<Int>) -> Int
+S   Iter.loop(0, fn sum ->
+S     case Stream.next(numbers)
+S       Some(v) -> sum + v
+S       None -> break sum
+S     end
+S   end
+S   )
+S end
+S
+S fn main()
+S   total = concurrent scope
+S     numbers = Stream.new(scope, buffer: 4, produce)
+S     cons = Task.spawn(scope, fn -> consume(numbers))
+S     Task.await(cons)
+S   end
+S
+S   dbg total
+S end
+S
+S
+T dbg line 27: total = 60
+T
+C TestIRConcurrency_CompletePrograms@dc2d86ce
+A run main.nomi
+E 0
+N 0
+H b1bf2f28720d36c03ed0514c3cb46a57fcd4e50d805053bea706624e1fcdb4b6
+S -- main.nomi 435 --
+S import
+S   std::tasks.Task
+S   std::duration.Duration
+S   std::timer
+S end
+S
+S fn serve_conn() -> Int
+S   // Would take half a minute if left alone.
+S   timer.sleep(Duration.seconds(30))
+S   1
+S end
+S
+S fn main()
+S   outcome = concurrent scope
+S     conn = Task.spawn(scope, fn -> serve_conn())
+S     Task.cancel(conn)
+S     // `outcome`, not `await` — inheriting a cancellation you asked for
+S     // makes no sense.
+S     Task.outcome(conn)
+S   end
+S   dbg outcome
+S end
+S
+S
+T dbg line 21: outcome = Canceled
+T
+C TestIRConcurrency_Mechanisms@00ab8e50
+A run main.nomi
+E 0
+N 0
+H db0ef6456c317da637b122074ffc232d915a06d07356aa7a0b18ec397fc44f82
+S -- main.nomi 209 --
+S import std::tasks.Task
+S
+S fn main()
+S   offset = 100
+S   results =
+S     [1, 2, 3, 4]
+S     |> Iter.map(fn n -> n * 10)
+S     |> Task.map(fn n -> n + offset, max_running: 2)
+S     |> Iter.to_list()
+S   dbg results
+S   Unit
+S end
+S
+S
+T dbg line 10: results = [110, 120, 130, 140]
+T
+C TestIRConcurrency_Mechanisms@291e8c8f
+A run main.nomi
+E 0
+N 0
+H 33f41af8b6111c6b5605fa8ab04358240c414820077230cb51dd12826e0e8107
+S -- main.nomi 394 --
+S import std::tasks.Task
+S
+S fn greet(name: String, n: Int) -> String
+S   "${name}-${Display.to_string(n)}"
+S end
+S
+S fn main()
+S   base = 40
+S   who = "ada"
+S   label = concurrent scope
+S     a = Task.spawn(scope, fn -> greet(who, base + 1))
+S     b = Task.spawn(scope, fn -> base * 2)
+S     total = Task.await(b)
+S     greeting = Task.await(a)
+S     if total > 50 then greeting else "small"
+S   end
+S   dbg label
+S   Unit
+S end
+S
+S
+T dbg line 17: label = "ada-41"
+T
+C TestIRConcurrency_Mechanisms@90f47102
+A run main.nomi
+E 0
+N 0
+H 842a22cbd9db6b2beab90c33254152a8f9e0d1c79d6d911d898fbb8a7c1068cc
+S -- main.nomi 439 --
+S import
+S   std::io
+S   std::tasks.Task
+S end
+S
+S fn inner(n: Int) -> Int
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> n + 1)
+S     Task.await(t)
+S   end
+S end
+S
+S fn main()
+S   outer = concurrent scope
+S     a = Task.spawn(scope, fn -> inner(1))
+S     b = Task.spawn(scope, fn -> inner(2))
+S     Task.await(a) * Task.await(b)
+S   end
+S   _ = concurrent scope
+S     t = Task.spawn(scope, fn -> io.print("from a task"))
+S     Task.await(t)
+S   end
+S   dbg outer
+S   Unit
+S end
+S
+S
+T from a task
+T dbg line 23: outer = 6
+T
+C TestIRConcurrency_Mechanisms@ce984644
+A run main.nomi
+E 0
+N 0
+H 0a947238a3cc65fda18037751dfae087731f54ff5c466071c13715768cde3ca5
+S -- main.nomi 482 --
+S import std::tasks.Task
+S
+S fn half(n: Int) -> Option<Int>
+S   if Int.remainder(n, 2) == 0 then Some(n / 2) else None
+S end
+S
+S fn both() -> Option<Int>
+S   concurrent scope
+S     a = Task.spawn(scope, fn -> half(10))
+S     b = Task.spawn(scope, fn -> half(7))
+S     x = try Task.await(a)
+S     y = try Task.await(b)
+S     Some(x + y)
+S   end
+S end
+S
+S fn main()
+S   outcome = concurrent scope
+S     t = Task.spawn(scope, fn -> 21 * 2)
+S     Task.outcome(t)
+S   end
+S   dbg outcome
+S   found = both()
+S   dbg found
+S   Unit
+S end
+S
+S
+T dbg line 22: outcome = Completed(42)
+T dbg line 24: found = None
+T
+C TestIRConcurrency_Mechanisms@dd67d4c3
+A run main.nomi
+E 0
+N 0
+H cefd328b44475887c62ef601952dee0317561340218901fb2a51bbfe6b522a36
+S -- main.nomi 522 --
+S fn pick(limit: Int) -> Int
+S   Iter.loop(0, fn n ->
+S     if n > limit then break n * 10
+S     case n
+S       0 -> n + 1
+S       _ -> n + 2
+S     end
+S   end)
+S end
+S
+S fn find() -> Int
+S   Iter.loop(1, fn n ->
+S     case n
+S       1 -> 2
+S       2 -> 5
+S       _ -> break n
+S     end
+S   end
+S   )
+S end
+S
+S fn classify(_xs: Int) -> String
+S   Iter.loop("", fn s ->
+S     if String.length(s) > 8 then break "long"
+S     case String.length(s)
+S       3 -> break s
+S       _ -> s + "ab"
+S     end
+S   end)
+S end
+S
+S fn main()
+S   dbg pick(5)
+S   dbg classify(0)
+S   dbg find()
+S   Unit
+S end
+S
+S
+T dbg line 33: pick(5) = 70
+T dbg line 34: classify(0) = "long"
+T dbg line 35: find() = 5
+T
+C TestIRConcurrency_Mechanisms@fb509460
+A run main.nomi
+E 0
+N 0
+H bdfb595be6116ac89bbd6f2db44b83f468d739864ecc5ccbd6f546fd646074ed
+S -- main.nomi 277 --
+S import std::io
+S
+S fn show(n: Int, x: Float, b: Bool, s: String) -> String
+S   Display.to_string(n) + " " + Display.to_string(x) + " " + Display.to_string(b) + " " + Display.to_string(s)
+S end
+S
+S fn main()
+S   io.print(show(7, 1.5, True, "s"))
+S   io.print("n=${Display.to_string(3)}")
+S end
+S
+S
+T 7 1.5 True s
+T n=3
+T
+C TestIRConcurrency_TryAndLoopInsideTheBlockRun@0aa51436
+A run main.nomi
+E 0
+N 0
+H 4f3bcd001d9fa430c93c8f1b3e204706c5f790a89974cff5faede5972f408dbf
+S -- main.nomi 428 --
+S import
+S  std::io
+S  std::tasks.Task
+S end
+S fn run() -> Int
+S r = concurrent scope
+S  t = Task.spawn(scope, fn ->
+S  x = try Some(2)
+S  Some(x)
+S  end)
+S  Task.await(t)
+S  end
+S  Option.with_default(r, 0)
+S end
+S fn missing() -> Option<Int>
+S     None
+S end
+S fn none() -> Int
+S r = concurrent scope
+S  t = Task.spawn(scope, fn ->
+S  x = try missing()
+S  Some(x)
+S  end)
+S  Task.await(t)
+S  end
+S  Option.with_default(r, 0)
+S end
+S fn main()
+S  io.print(run())
+S  io.print(none())
+S end
+S
+S
+T 2
+T 0
+T
+C TestIRConcurrency_TryAndLoopInsideTheBlockRun@5f95263d
+A run main.nomi
+E 0
+N 0
+H 673650f936cb3b0a2f93ce09d81be10748b1b203c19e8176b4eefc1964a0cf3a
+S -- main.nomi 226 --
+S import
+S  std::io
+S  std::tasks.Task
+S end
+S fn run() -> Int
+S concurrent scope
+S  t = Task.spawn(scope, fn -> 1)
+S  n0 = Task.await(t)
+S  Iter.loop(n0, fn n ->
+S  if n > 3 then break n * 10
+S  n + 1
+S  end)
+S  end
+S end
+S fn main()
+S  io.print(run())
+S end
+S
+S
+T 40
+T

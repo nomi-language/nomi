@@ -1,0 +1,191 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C TestRun_StringPrefixPatternInATestBody@db5bce13
+A test --all --timeout 0 main_test.nomi
+E 0
+N 1
+H 133eee825fa3af7b5b95d24601fdb8606a455bec9e9b21ea2abfa5cdeefb4719
+S -- main_test.nomi 220 --
+S import std::io
+S
+S test "string prefix"
+S   r = case "/users/9"
+S     "/users/" + id -> id
+S     _ -> "none"
+S   end
+S   if "/x" + rest = "/y" then
+S     io.print("unexpected ${rest}")
+S   end
+S   io.print("id ${r}")
+S   assert r == "9"
+S end
+S
+S
+T ok main_test.nomi :: string prefix
+T   id 9
+T test result: ok. 1 passed, 0 failed
+T
+C TestRun_StringPrefixPatternRunsWherePatternsAreTested@22766d2c
+A run main.nomi
+E 0
+N 0
+H a8e12bdcea60bca41b567d80793a7aa6d715de25e5ddff22adb123d1d14d914a
+S -- main.nomi 2577 --
+S import std::io
+S
+S struct Req
+S   path: String
+S   n: Int
+S end
+S
+S fn route(path: String) -> String
+S   case path
+S     "/users/" + id -> "user [${id}]"
+S     "/health" -> "health"
+S     "" + rest -> "other [${rest}]"
+S     _ -> "unreachable"
+S   end
+S end
+S
+S fn pattern_if(path: String) -> String
+S   if "/users/" + id = path then
+S     "if user ${id}"
+S   else
+S     "if miss"
+S   end
+S end
+S
+S fn pattern_if_statement(path: String)
+S   if "/a/" + rest = path then
+S     io.print("statement ${rest}")
+S   end
+S   io.print("after")
+S end
+S
+S fn else_binding(path: String) -> String
+S   "é" + rest = path else return "else miss"
+S   "else [${rest}]"
+S end
+S
+S fn payload(m: Option<String>) -> String
+S   case m
+S     Some("héllo " + who) -> "greet ${who}"
+S     Some(s) -> "some ${s}"
+S     None -> "none"
+S   end
+S end
+S
+S fn tuple(t: (String, Int)) -> String
+S   case t
+S     ("k:" + key, n) -> "${key}=${n}"
+S     _ -> "tuple miss"
+S   end
+S end
+S
+S fn map_value(m: Map<String, String>) -> String
+S   case m
+S     {"auth" => "Bearer " + token} -> "token ${token}"
+S     _ -> "map miss"
+S   end
+S end
+S
+S fn field(r: Req) -> String
+S   case r
+S     Req{path: "/v1/" + rest, n:} -> "v1 ${rest} ${n}"
+S     _ -> "field miss"
+S   end
+S end
+S
+S fn list_head(xs: List<String>) -> String
+S   case xs
+S     ["-" + flag, ..rest] -> "flag ${flag} +${Iter.count(rest)}"
+S     _ -> "list miss"
+S   end
+S end
+S
+S fn as_whole(path: String) -> String
+S   case path
+S     "x" + rest as whole -> "${rest}|${whole}"
+S     _ -> "as miss"
+S   end
+S end
+S
+S fn escapes(s: String) -> String
+S   case s
+S     "a\tb" + r -> "tab ${r}"
+S     `c\d` + r -> "raw ${r}"
+S     _ -> "escape miss"
+S   end
+S end
+S
+S fn main()
+S   io.print(route("/users/42"))
+S   io.print(route("/users/"))
+S   io.print(route("/health"))
+S   io.print(route("/usersx"))
+S   io.print(pattern_if("/users/7"))
+S   io.print(pattern_if("/user/7"))
+S   pattern_if_statement("/a/b")
+S   pattern_if_statement("/b/a")
+S   io.print(else_binding("éa"))
+S   io.print(else_binding("é"))
+S   io.print(else_binding("e\u{301}a"))
+S   io.print(payload(Some("héllo wörld")))
+S   io.print(payload(Some("hello")))
+S   io.print(payload(None))
+S   io.print(tuple(("k:id", 3)))
+S   io.print(tuple(("id", 3)))
+S   io.print(map_value({"auth" => "Bearer abc"}))
+S   io.print(map_value({"auth" => "Basic abc"}))
+S   io.print(field(Req{path: "/v1/items", n: 2}))
+S   io.print(field(Req{path: "/v2/items", n: 2}))
+S   io.print(list_head(["-v", "a", "b"]))
+S   io.print(list_head(["v"]))
+S   io.print(as_whole("xyz"))
+S   io.print(as_whole("yz"))
+S   io.print(escapes("a\tbZ"))
+S   io.print(escapes("c\\dQ"))
+S   io.print(escapes("ab"))
+S   strip = fn s: String -> if "e" + r = s then "[${r}]" else "none"
+S   io.print(strip("e\u{301}"))
+S   io.print(strip("f"))
+S end
+S
+S
+T user [42]
+T user []
+T health
+T other [/usersx]
+T if user 7
+T if miss
+T statement b
+T after
+T after
+T else [a]
+T else []
+T else miss
+T greet wörld
+T some hello
+T none
+T id=3
+T tuple miss
+T token abc
+T map miss
+T v1 items 2
+T field miss
+T flag v +2
+T list miss
+T yz|xyz
+T as miss
+T tab Z
+T raw Q
+T escape miss
+T [́]
+T none
+T

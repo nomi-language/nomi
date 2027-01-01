@@ -1,0 +1,76 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRStdLeafErasure_Runs@d7ec44d6
+A run entry.nomi
+E 0
+N 0
+H 492f425081e5b2dc85eedc1e7112f99c63963e81e555144bf7607acd30d4a196
+S -- entry.nomi 1215 --
+S import std::io
+S import std::duration.Duration
+S import std::calendar.{Date, Time}
+S
+S fn show(d: Display) -> String
+S     "<${d}>"
+S end
+S
+S fn pick(n: Int) -> Display
+S     case n
+S         0 -> 'x'
+S         1 -> Duration.minutes(90)
+S         2 -> Date"2026-01-02"
+S         3 -> 7
+S         _ -> 2.5d
+S     end
+S end
+S
+S fn main()
+S     b: Byte = 0x41
+S     c: Display = 'c'
+S     io.print(Display.to_string(c))
+S     g: Debug = 'c'
+S     io.print(Debug.inspect(g))
+S     h: Hashable = 'c'
+S     io.inspect(Hashable.hash(h) == Hashable.hash('c'))
+S     db: Debug = b
+S     io.print(Debug.inspect(db))
+S     dd: Debug = 1.50d
+S     io.print(Debug.inspect(dd))
+S     io.print(show(Duration.seconds(5)))
+S     dg: Debug = Duration.seconds(2)
+S     io.print(Debug.inspect(dg))
+S     io.print(show(Date"2026-05-04"))
+S     up = True
+S     d: Display = if up then 'c' else "s"
+S     io.print("${d}")
+S     io.print(show('q'))
+S     xs: List<Display> = ['a', Duration.seconds(1), Date"2026-05-04", 3, Time"10:30:00", b]
+S     io.print("${xs}")
+S     io.print([pick(0), pick(1), pick(2), pick(3), pick(4)] |> Iter.map(fn x -> Display.to_string(x)) |> String.join(", "))
+S     gs: List<Debug> = ['a', Duration.seconds(1), Date"2026-05-04", 3, b, 1.5d]
+S     io.print(Debug.inspect(gs))
+S     dbg d
+S end
+S
+S
+T c
+T Codepoint(99)
+T True
+T 65
+T 1.50d
+T <5s>
+T 2s
+T <2026-05-04>
+T c
+T <q>
+T [a, 1s, 2026-05-04, 3, 10:30:00, 65]
+T x, 1h30m, 2026-01-02, 7, 2.5
+T [Codepoint(97), 1s, 2026-05-04, 3, 65, 1.5d]
+T dbg line 44: d = Codepoint(99)
+T

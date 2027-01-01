@@ -1,0 +1,423 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestConcurrentScope_ABareBlockIsRejectedWithAFix@36b6411d
+A check main.nomi
+E 1
+N 0
+H 9cb0ea7fcc047a85943d54b8ad95106c55a2e464cd0a3f00adbd5f841d63c209
+S -- main.nomi 75 --
+S import std::tasks.Task
+S
+S fn main()
+S   _ =
+S     concurrent
+S       42
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::tasks.Task
+T   |                   ^^^^
+T
+T error: a concurrent block names its scope: `concurrent scope`
+T  --> main.nomi:5:5
+T   |
+T 5 |     concurrent
+T   |     ^^^^^^^^^^
+T
+C TestConcurrentScope_ADiscardedHandleFromAHelperIsRejected@b9e4840a
+A check main.nomi
+E 1
+N 0
+H 1b0a4773f299b49ba854d81d285346f7f3972e378fc0555128c16f4cf0bfcbaa
+S -- main.nomi 301 --
+S import std::tasks.Task
+S
+S fn start(scope: ConcurrentScope) -> Task<Int>
+S   Task.spawn(scope, fn -> 1)
+S end
+S
+S fn both(scope: ConcurrentScope) -> (Task<Int>, Task<Int>)
+S   (start(scope), start(scope))
+S end
+S
+S fn main()
+S   concurrent scope
+S     _ = start(scope)
+S     (a, _) = both(scope)
+S     Task.cancel(a)
+S   end
+S end
+S
+T --- stderr ---
+T error: a task from `start` is awaited or canceled, and `_ =` discards its handle; await it, or start a task nobody awaits with `_ = Task.spawn(scope, body)`, whose body returns `Unit`
+T   --> main.nomi:13:5
+T    |
+T 13 |     _ = start(scope)
+T    |     ^
+T
+T error: a task from `both` is awaited or canceled, and `_` discards its handle; await it, or start a task nobody awaits with `_ = Task.spawn(scope, body)`, whose body returns `Unit`
+T   --> main.nomi:14:9
+T    |
+T 14 |     (a, _) = both(scope)
+T    |         ^
+T
+C TestConcurrentScope_ADiscardedSpawnOfAValueIsRefused@6fd044e0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S import std::tasks.Task
+S
+S fn start(scope: ConcurrentScope) -> Unit
+S   _ = Task.spawn(scope, fn -> Unit)
+S end
+S
+T ok main.nomi
+T
+C TestConcurrentScope_ADiscardedSpawnOfAValueIsRefused@b81d8814
+A check main.nomi
+E 1
+N 0
+H a8d71bfba447c8a24083eefeaaa691aa611814da066cc743d388b51dd408a2f4
+S -- main.nomi 101 --
+S import std::tasks.Task
+S
+S fn start(scope: ConcurrentScope) -> Unit
+S   _ = Task.spawn(scope, fn -> 1)
+S end
+S
+T --- stderr ---
+T error: `_ =` discards a task whose body returns a value nobody reads; await the task, or have its body handle its result and return `Unit`
+T  --> main.nomi:4:3
+T   |
+T 4 |   _ = Task.spawn(scope, fn -> 1)
+T   |   ^
+T
+C TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle@86ebd33c
+A check main.nomi
+E 1
+N 0
+H f12d967719ce7301ac248f284bbca78b8b330cc9fbf25cde863fd97cc26e8b61
+S -- main.nomi 833 --
+S import std::tasks.Task
+S
+S struct Held
+S   task: Task<Int>
+S end
+S
+S fn start(scope: ConcurrentScope) -> Task<Int>
+S   Task.spawn(scope, fn -> 1)
+S end
+S
+S fn handed(scope: ConcurrentScope, first: Bool) -> Task<Int>
+S   t = Task.spawn(scope, fn -> 2)
+S   if first then t else t
+S end
+S
+S fn pair(scope: ConcurrentScope) -> (Task<Int>, List<Task<Int>>)
+S   a = Task.spawn(scope, fn -> 3)
+S   hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> n)) |> Iter.to_list()
+S   (a, hs)
+S end
+S
+S fn held(scope: ConcurrentScope) -> Held
+S   h = Task.spawn(scope, fn -> 4)
+S   Held{task: h}
+S end
+S
+S fn main()
+S   concurrent scope
+S     t = start(scope)
+S     u = handed(scope, True)
+S     (a, hs) = pair(scope)
+S     kept = held(scope)
+S     _ = Task.await(t)
+S     _ = Task.await(u)
+S     _ = Task.await(a)
+S     _ = hs |> Iter.map(Task.await) |> Iter.to_list()
+S     _ = Task.await(kept.task)
+S   end
+S end
+S
+T --- stderr ---
+T error: Task bound to 'h' is never awaited or canceled: line 24 reads it, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:23:3
+T    |
+T 23 |   h = Task.spawn(scope, fn -> 4)
+T    |   ^
+T
+C TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle@8fa20c31
+A check main.nomi
+E 1
+N 0
+H 939574b0795b9f34bdd880eee5fc56c9c31f4b01d860ad9592fb3692004d49f0
+S -- main.nomi 708 --
+S import std::tasks.Task
+S
+S struct Held
+S   task: Task<Int>
+S end
+S
+S fn start(scope: ConcurrentScope) -> Task<Int>
+S   Task.spawn(scope, fn -> 1)
+S end
+S
+S fn handed(scope: ConcurrentScope, first: Bool) -> Task<Int>
+S   t = Task.spawn(scope, fn -> 2)
+S   if first then t else t
+S end
+S
+S fn pair(scope: ConcurrentScope) -> (Task<Int>, List<Task<Int>>)
+S   a = Task.spawn(scope, fn -> 3)
+S   hs = [1, 2] |> Iter.map(fn n -> Task.spawn(scope, fn -> n)) |> Iter.to_list()
+S   (a, hs)
+S end
+S
+S fn held(scope: ConcurrentScope) -> Held
+S   h = Task.spawn(scope, fn -> 4)
+S   Held{task: h}
+S end
+S
+S fn main()
+S   concurrent scope
+S     t = start(scope)
+S     u = handed(scope, True)
+S     (a, hs) = pair(scope)
+S     kept = held(scope)
+S     _ = Task.inspect(t)
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'u' is never read
+T   --> main.nomi:30:5
+T    |
+T 30 |     u = handed(scope, True)
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'a' is never read
+T   --> main.nomi:31:6
+T    |
+T 31 |     (a, hs) = pair(scope)
+T    |      ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'hs' is never read
+T   --> main.nomi:31:9
+T    |
+T 31 |     (a, hs) = pair(scope)
+T    |         ^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'kept' is never read
+T   --> main.nomi:32:5
+T    |
+T 32 |     kept = held(scope)
+T    |     ^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Task bound to 'h' is never awaited or canceled: line 24 reads it, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:23:3
+T    |
+T 23 |   h = Task.spawn(scope, fn -> 4)
+T    |   ^
+T
+T error: Task bound to 't' is never awaited or canceled: line 33 passes it to `Task.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:29:5
+T    |
+T 29 |     t = start(scope)
+T    |     ^
+T
+T error: Task bound to 'u' is never awaited or canceled; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:30:5
+T    |
+T 30 |     u = handed(scope, True)
+T    |     ^
+T
+T error: Task bound to 'a' is never awaited or canceled; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:31:6
+T    |
+T 31 |     (a, hs) = pair(scope)
+T    |      ^
+T
+T error: Tasks bound to 'hs' are never awaited or canceled; pass them to `Iter.map(Task.await)`, or each to `Task.await`, `Task.outcome` or `Task.cancel`
+T   --> main.nomi:31:9
+T    |
+T 31 |     (a, hs) = pair(scope)
+T    |         ^^
+T
+C TestConcurrentScope_AHelperTakingTheScopeSpawns_OK@caaf86a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 333 --
+S import std::tasks.Task
+S
+S fn both(scope: ConcurrentScope) -> Int
+S   a = Task.spawn(scope, fn -> 1)
+S   b = Task.spawn(scope, fn -> 2)
+S   Task.await(a) + Task.await(b)
+S end
+S
+S fn later(scope: ConcurrentScope) -> Unit
+S   _ = Task.spawn(scope, fn -> Unit)
+S end
+S
+S fn main()
+S   _ =
+S     concurrent scope
+S       later(scope)
+S       both(scope)
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestConcurrentScope_ATaskLeavingInsideAValueIsRejectedByType@97136abe
+A check main.nomi
+E 1
+N 0
+H 853405eb321470c04909871b0bc52e4a7c8e48efbe49eeecf00cf85bf42675db
+S -- main.nomi 381 --
+S import std::tasks.Task
+S
+S struct Held
+S   task: Task<Int>
+S end
+S
+S fn hold(scope: ConcurrentScope) -> Held
+S   Held{task: Task.spawn(scope, fn -> 1)}
+S end
+S
+S fn keep(scope: ConcurrentScope) -> List<ConcurrentScope>
+S   [scope]
+S end
+S
+S fn main()
+S   held =
+S     concurrent scope
+S       hold(scope)
+S     end
+S   _ = Task.await(held.task)
+S   kept =
+S     concurrent scope
+S       keep(scope)
+S     end
+S   _ = kept
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:18:11
+T    |
+T 18 |       hold(scope)
+T    |           ^
+T
+C TestConcurrentScope_BareSpawnIsNotPrelude_Errors@015f2c4a
+A check main.nomi
+E 1
+N 0
+H ffdad363901d11614d05f76b688028177c4b7509822c8171993afe99affe0995
+S -- main.nomi 82 --
+S fn demo() -> Int
+S   concurrent scope
+S     t = spawn(scope, fn -> 42)
+S     t
+S   end
+S end
+S
+T --- stderr ---
+T error: undefined variable 'spawn'
+T  --> main.nomi:3:9
+T   |
+T 3 |     t = spawn(scope, fn -> 42)
+T   |         ^^^^^
+T
+C TestConcurrentScope_LocalSpawnFunctionIsNotTaskSpawn_OK@e05031cd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S fn spawn(n: Int) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = spawn(42)
+S end
+S
+T ok main.nomi
+T
+C TestConcurrentScope_SpawnIsStdsByDeclaration@0a46b3cf
+A check main.nomi
+E 1
+N 0
+H 62f9cae5e068a09e9fe318ee05a0bb64630c39d804f49232b6fa697b37f82748
+S -- main.nomi 129 --
+S import std::tasks.Task as Job
+S
+S fn start(scope: ConcurrentScope) -> Unit
+S   t = Job.spawn(scope, fn -> 42)
+S   _ = Job.inspect(t)
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 5 passes it to `Job.inspect`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:4:3
+T   |
+T 4 |   t = Job.spawn(scope, fn -> 42)
+T   |   ^
+T
+C TestConcurrentScope_SpawnIsStdsByDeclaration@9c1d4205
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S struct Task
+S   n: Int
+S
+S   fn spawn(f: () -> Int) -> Task
+S     Task{n: f()}
+S   end
+S end
+S
+S fn main()
+S   t = Task.spawn(fn -> 42)
+S   _ = t.n
+S end
+S
+T ok main.nomi
+T
+C TestConcurrentScope_SpawnOnTheBlocksScope_OK@0d7e82d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S import std::tasks.Task
+S
+S fn main()
+S   _ =
+S     concurrent scope
+S       t = Task.spawn(scope, fn -> 42)
+S       Task.await(t)
+S     end
+S end
+S
+T ok main.nomi
+T

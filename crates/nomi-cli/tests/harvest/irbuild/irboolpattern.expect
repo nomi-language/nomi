@@ -1,0 +1,72 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRBoolPattern_CaseBranches@25f3e044
+A run main.nomi
+E 0
+N 0
+H 355d0e91fb476df16e679765fe8f0254b324d04bb2ab3c0327aaffccd78c09a4
+S -- main.nomi 161 --
+S import std::io
+S fn label(b: Bool) -> String
+S   case b
+S     True -> "yes"
+S     False -> "no"
+S   end
+S end
+S fn main()
+S   io.print(label(True))
+S   io.print(label(False))
+S end
+S
+S
+T yes
+T no
+T
+C TestIRBoolPattern_QualifiedFallbackAndClosure@65b2e175
+A run main.nomi
+E 0
+N 0
+H 8cc821f45337d520c96867318e911be641fffcb4adaf31ac2a7f1a48444f0a8d
+S -- main.nomi 451 --
+S import std::io
+S fn source?(b: Bool) -> Bool
+S     io.print("subject")
+S     b
+S end
+S fn label(b: Bool) -> String
+S   case source?(b)
+S     Bool.False -> "false"
+S     _ -> "otherwise"
+S   end
+S end
+S fn main()
+S   io.print(label(False))
+S   io.print(label(True))
+S   b = False
+S   read = fn -> case b
+S     Bool.True -> "yes"
+S     Bool.False -> "no"
+S   end
+S   io.print(read())
+S   case (True)
+S     True -> io.print("matched")
+S     False -> io.print("wrong")
+S   end
+S   io.print("after")
+S end
+S
+S
+T subject
+T false
+T subject
+T otherwise
+T no
+T matched
+T after
+T

@@ -1,0 +1,46 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIROnce_AFunctionValuedCellIsReadAndCalled@f3c78907
+A run entry.nomi
+E 0
+N 0
+H dcda1b67693364820786ddfee9593e6ad486e095f76765f28569b0f84ae386fe
+S -- entry.nomi 421 --
+S import std::io
+S
+S fn add(a: Int) -> Int
+S   a + 1
+S end
+S
+S once add_op: (Int) -> Int = add
+S
+S once triple = fn n: Int -> n * 3
+S
+S fn use_it(n: Int) -> Int
+S   add_op(n) * 2
+S end
+S
+S fn main()
+S   g = add_op
+S   io.inspect(g(1))
+S   io.inspect(use_it(3))
+S   io.inspect(add_op(10))
+S   io.inspect(triple(4))
+S   io.inspect([1, 2] |> Iter.map(fn v -> triple(v) + add_op(v)) |> Iter.to_list())
+S   io.inspect([5] |> Iter.map(add_op) |> Iter.to_list())
+S end
+S
+S
+T 2
+T 8
+T 11
+T 12
+T [5, 9]
+T [6]
+T

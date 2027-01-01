@@ -1,0 +1,80 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestCipherRules_APureCallIsCheckedAndAKeyFromEntropyIsRefused@578035d8
+A run main.nomi
+E 1
+N 0
+H 2e57c2941b95dede7a6d7c7d8017658b2a3b2962dabc159fc076d4dded68a16c
+S -- main.nomi 219 --
+S import std::cipher.{Algorithm, Key}
+S
+S subtype Fresh String
+S     when fn s -> String.length(s) > 0 and Key.generate(Algorithm.Aes256Gcm) != Key.generate(Algorithm.Aes256Gcm)
+S end
+S
+S fn main()
+S     f: Fresh = "x"
+S     dbg f
+S end
+S
+S
+T --- stderr ---
+T error: the rule of Fresh has effects (Key.generate calls random.secure_bytes): a rule is a pure function of the value it checks
+T  --> main.nomi:4:5
+T   |
+T 4 |     when fn s -> String.length(s) > 0 and Key.generate(Algorithm.Aes256Gcm) != Key.generate(Algorithm.Aes256Gcm)
+T   |     ^^^^
+T   = help: a rule runs when the program is compiled, on each literal checked as the type; it may read an effect-free `once` and call pure functions that read no hash and whose cost its value's size bounds, and nothing else
+T
+C TestCipherRules_APureCallIsCheckedAndAKeyFromEntropyIsRefused@cdf731c8
+A run main.nomi
+E 0
+N 0
+H d2cc1d01340563055bf802a80a73fdb0bbc200cd8cd04f2ac555f467a6b1e43f
+S -- main.nomi 1177 --
+S import
+S     std::cipher.{self, Algorithm, Key}
+S     std::hash
+S     std::key_exchange.{self, Curve, PrivateKey}
+S end
+S
+S subtype Opens String
+S     when fn s ->
+S         key = must Key.from_bytes(Algorithm.ChaCha20Poly1305, String.to_bytes("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"))
+S         nonce = String.to_bytes("nnnnnnnnnnnn")
+S         sealed = must cipher.seal_with_nonce(key, nonce, String.to_bytes(s))
+S         cipher.open_with_nonce(key, nonce, sealed) == Ok(String.to_bytes(s))
+S     end
+S end
+S
+S subtype Derived String
+S     when fn s ->
+S         Bytes.length(must hash.hkdf_sha256(String.to_bytes(s), String.to_bytes(""), String.to_bytes("label"), 32)) == 32
+S     end
+S end
+S
+S subtype Agreed String
+S     when fn s ->
+S         ours = must PrivateKey.from_bytes(Curve.X25519, String.to_bytes(s))
+S         theirs = must PrivateKey.from_bytes(Curve.X25519, String.to_bytes("tttttttttttttttttttttttttttttttt"))
+S         key_exchange.shared_secret(ours, PrivateKey.public_key(theirs))
+S             == key_exchange.shared_secret(theirs, PrivateKey.public_key(ours))
+S     end
+S end
+S
+S fn main()
+S     a: Opens = "hello"
+S     b: Derived = "secret"
+S     c: Agreed = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+S     dbg (a, b, c)
+S end
+S
+S
+T dbg line 35: (a, b, c) = ("hello", "secret", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk")
+T

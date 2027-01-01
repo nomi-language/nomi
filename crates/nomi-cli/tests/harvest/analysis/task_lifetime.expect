@@ -1,0 +1,312 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestTaskLifetime_AHandleReturnedFromInsideTheBlock_Errors@f3d8a135
+A check main.nomi
+E 1
+N 0
+H 3b639ad2ca9b86a067146275695aa3bfb2e33581b59e436134e6a0e3d6b68e0c
+S -- main.nomi 174 --
+S import std::tasks.Task
+S
+S fn f(early: Bool) -> Task<Int>
+S   concurrent scope
+S     a = Task.spawn(scope, fn -> 1)
+S     if early then return a
+S     _ = Task.await(a)
+S   end
+S   todo
+S end
+S
+T --- stderr ---
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:6:26
+T   |
+T 6 |     if early then return a
+T   |                          ^
+T
+C TestTaskLifetime_AnEarlyExitSettlesTheBlocksTasks_OK@3a1cd62c
+A check main.nomi
+E 1
+N 0
+H 29ed4d06b121e08dc0ad7f24ed5406c47e85570cc7e43e643682a16caab78b3b
+S -- main.nomi 271 --
+S import std::tasks.Task
+S
+S fn one() -> Result<Int, String>
+S   Ok(1)
+S end
+S fn f(early: Bool) -> Result<Int, String>
+S   total = concurrent scope
+S     a = Task.spawn(scope, one)
+S     b = Task.spawn(scope, fn -> 2)
+S     n = try Task.await(a)
+S     n + Task.await(b)
+S   end
+S   Ok(total)
+S end
+S
+T --- stderr ---
+T error: parameter 'early' is never read
+T  --> main.nomi:6:6
+T   |
+T 6 | fn f(early: Bool) -> Result<Int, String>
+T   |      ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestTaskLifetime_AnEarlyExitSettlesTheBlocksTasks_OK@fc5e94f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 316 --
+S import std::tasks.Task
+S
+S fn one() -> Result<Int, String>
+S   Ok(1)
+S end
+S fn f(early: Bool) -> Result<Int, String>
+S   total = concurrent scope
+S     a = Task.spawn(scope, one)
+S     b = Task.spawn(scope, fn -> 2)
+S     n = 1
+S     if early then return Task.await(a)
+S     _ = Task.await(a)
+S     n + Task.await(b)
+S   end
+S   Ok(total)
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_BindingAwaited_OK@1888a92f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 123 --
+S import std::tasks.Task
+S
+S fn demo() -> Int
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     Task.await(t)
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_BindingNeverAwaited_Errors@e238fcc7
+A check main.nomi
+E 1
+N 0
+H 2d86cc42245ba79276e0fb26dd03e06a5ae0bd4d2899cd391eac4b03261d94a1
+S -- main.nomi 111 --
+S import std::tasks.Task
+S
+S fn demo() -> Int
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 't' is never read
+T  --> main.nomi:5:5
+T   |
+T 5 |     t = Task.spawn(scope, fn -> 42)
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Task bound to 't' is never awaited or canceled; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:5:5
+T   |
+T 5 |     t = Task.spawn(scope, fn -> 42)
+T   |     ^
+T
+C TestTaskLifetime_BindingReferencedInNestedConcurrent_OK@cc3b049d
+A check main.nomi
+E 1
+N 0
+H b495561781a70506b71a55dd300709d41035913ac28188921a6b80bc551a9692
+S -- main.nomi 166 --
+S import std::tasks.Task
+S
+S fn demo() -> Int
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     concurrent inner_scope
+S       Task.await(t)
+S     end
+S     0
+S   end
+S end
+S
+T --- stderr ---
+T error: binding 'inner_scope' is never read
+T  --> main.nomi:6:16
+T   |
+T 6 |     concurrent inner_scope
+T   |                ^^^^^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:6:5
+T   |
+T 6 |     concurrent inner_scope
+T   |     ^^^^^^^^^^
+T
+C TestTaskLifetime_BlockTailIsSpawn_Errors@669225e3
+A check main.nomi
+E 1
+N 0
+H ec930f0b3942554f2d10b7c4926b3c12ecc585542d3e3449ea058c3d916b1162
+S -- main.nomi 151 --
+S import std::tasks.Task
+S
+S fn spawn_one() -> Task<Int>
+S   concurrent scope
+S     Task.spawn(scope, fn -> 42)
+S   end
+S end
+S fn demo() -> Int
+S   spawn_one()
+S   0
+S end
+S
+T --- stderr ---
+T error: non-final expression has type Task<Int>, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:9:3
+T   |
+T 9 |   spawn_one()
+T   |   ^^^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:5:15
+T   |
+T 5 |     Task.spawn(scope, fn -> 42)
+T   |               ^
+T
+C TestTaskLifetime_BlockTailRefersToTaskBinding_Errors@f1131bc6
+A check main.nomi
+E 1
+N 0
+H 13f520b26415bcb5bebba02e834a16516df72811faa2f5d5996e7c69ab67b862
+S -- main.nomi 161 --
+S import std::tasks.Task
+S
+S fn spawn_one() -> Task<Int>
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     t
+S   end
+S end
+S fn demo() -> Int
+S   spawn_one()
+S   0
+S end
+S
+T --- stderr ---
+T error: non-final expression has type Task<Int>, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T   --> main.nomi:10:3
+T    |
+T 10 |   spawn_one()
+T    |   ^^^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 6 reads it, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:5:5
+T   |
+T 5 |     t = Task.spawn(scope, fn -> 42)
+T   |     ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:6:5
+T   |
+T 6 |     t
+T   |     ^
+T
+C TestTaskLifetime_BlockTailTupleWithTask_Errors@bb570b0d
+A check main.nomi
+E 1
+N 0
+H 9daa2b34eb394aabc711e2ef01b7b4c9ae89d632a58a654b043ef77f34e095e9
+S -- main.nomi 175 --
+S import std::tasks.Task
+S
+S fn spawn_pair() -> (Int, Task<Int>)
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     (1, t)
+S   end
+S end
+S fn demo() -> Int
+S   spawn_pair()
+S   0
+S end
+S
+T --- stderr ---
+T error: non-final expression has type (Int, Task<Int>), but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T   --> main.nomi:10:3
+T    |
+T 10 |   spawn_pair()
+T    |   ^^^^^^^^^^
+T
+T error: Task bound to 't' is never awaited or canceled: line 6 reads it, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:5:5
+T   |
+T 5 |     t = Task.spawn(scope, fn -> 42)
+T   |     ^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T  --> main.nomi:6:5
+T   |
+T 6 |     (1, t)
+T   |     ^
+T
+C TestTaskLifetime_DiscardingTheHandle_Errors@5818b41c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S import std::tasks.Task
+S
+S fn demo() -> Int
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     _ = Task.await(t)
+S     0
+S   end
+S end
+S
+T ok main.nomi
+T
+C TestTaskLifetime_DiscardingTheHandle_Errors@97e3315d
+A check main.nomi
+E 1
+N 0
+H b2051a0d3dce487079f5c4d04166bd8496d864180f73253c84c100ea0b4ef46d
+S -- main.nomi 121 --
+S import std::tasks.Task
+S
+S fn demo() -> Int
+S   concurrent scope
+S     t = Task.spawn(scope, fn -> 42)
+S     _ = t
+S     0
+S   end
+S end
+S
+T --- stderr ---
+T error: Task bound to 't' is never awaited or canceled: line 6 discards it with `_ =`, which neither awaits nor cancels it; pass it to `Task.await`, `Task.outcome` or `Task.cancel`
+T  --> main.nomi:5:5
+T   |
+T 5 |     t = Task.spawn(scope, fn -> 42)
+T   |     ^
+T

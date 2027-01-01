@@ -1,0 +1,250 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestAnErrorExitBeforeTheDeferLeaks@b782e178
+A check main.nomi
+E 1
+N 0
+H 079e1748eefcb8b33b42f57de4b64332f90a95c440d7a35b025193c335c919af
+S -- main.nomi 432 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn first(path: String, other: String) -> Result<Option<String>, Error>
+S     r = try fs.open(path)
+S     _ = try fs.read_text(other)
+S     defer Reader.close_quietly(r)
+S     Reader.read_line(r)
+S end
+S
+S fn handed(path: String, other: String) -> Result<Reader, Error>
+S     r = try fs.open(path)
+S     _ = try fs.read_text(other)
+S     defer on error Reader.close_quietly(r)
+S     Ok(r)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `r` leaks if this `try` returns an error: its `defer` comes after it; move the `defer` up to right after acquiring `r`
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = try fs.read_text(other)
+T   |         ^^^
+T
+T error: `r` leaks if this `try` returns an error: its `defer on error` comes after it; move it up to right after acquiring `r`
+T   --> main.nomi:13:9
+T    |
+T 13 |     _ = try fs.read_text(other)
+T    |         ^^^
+T
+C TestAnErrorExitBeforeTheHandOnLeaks@068b0e5a
+A check main.nomi
+E 1
+N 0
+H 266e1ee8dc9673ffbc71fefa6b7142ca1ced29abc0a756eaa2813767f1b4d919
+S -- main.nomi 426 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S struct Store
+S     reader: Reader
+S end
+S
+S fn open(path: String) -> Result<Store, Error>
+S     r = try fs.open(path)
+S     _ = try Reader.read_line(r)
+S     Ok(Store{reader: r})
+S end
+S
+S fn early(path: String, other: String) -> Result<Reader, Error>
+S     r = try fs.open(path)
+S     case fs.read_text(other)
+S         Err(e) -> return Err(e)
+S         Ok(_) -> Unit
+S     end
+S     Ok(r)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `r` leaks if this `try` returns an error: it isn't released on that path; add `defer on error Reader.close_quietly(r)` after acquiring it
+T   --> main.nomi:10:9
+T    |
+T 10 |     _ = try Reader.read_line(r)
+T    |         ^^^
+T
+T error: `r` leaks if this `return` runs: it isn't released on that path; add `defer on error Reader.close_quietly(r)` after acquiring it
+T   --> main.nomi:17:19
+T    |
+T 17 |         Err(e) -> return Err(e)
+T    |                   ^^^^^^
+T
+C TestDeferOnErrorAloneLeavesTheSuccessPathUnreleased@0bc789e2
+A check main.nomi
+E 1
+N 0
+H ccf04e26337337afb5386de6531f8e8edce771825d31c54e645a418b54409264
+S -- main.nomi 208 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn all(path: String) -> Result<String, Error>
+S     r = try fs.open(path)
+S     defer on error Reader.close_quietly(r)
+S     Reader.read_all_text(r)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `r` is released only if the body fails; write `defer Reader.close_quietly(r)` after it, or return it
+T  --> main.nomi:5:5
+T   |
+T 5 |     r = try fs.open(path)
+T   |     ^
+T
+C TestDeferOnErrorCoversTheErrorExitsOfAHandedOnValue@ddafe04b
+A check main.nomi
+E 1
+N 0
+H 529f9802ff1717194f4b3ad8af3425e9542d342ed0d3e0cf7ef82c62f957bcac
+S -- main.nomi 501 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S struct Store
+S     reader: Reader
+S end
+S
+S fn open(path: String) -> Result<Store, Error>
+S     r = try fs.open(path)
+S     defer on error Reader.close_quietly(r)
+S     _ = try Reader.read_line(r)
+S     Ok(Store{reader: r})
+S end
+S
+S fn returned(path: String, early: Bool) -> Result<Reader, Error>
+S     r = try fs.open(path)
+S     defer on error Reader.close_quietly(r)
+S     if early then
+S         return Ok(r)
+S     end
+S     _ = try Reader.read_line(r)
+S     Ok(r)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+C TestDeferOnErrorNeedsAFunctionThatCanFail@2cbad081
+A check main.nomi
+E 1
+N 0
+H d6b75b26c8a40d1173e9368e0dbe69c68ba9e1960c3d7ef7e0e0dc9aa854baab
+S -- main.nomi 327 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn note(n: Int)
+S     io.print(n)
+S end
+S
+S fn plain(n: Int) -> Int
+S     defer on error note(n)
+S     n + 1
+S end
+S
+S fn fallible(n: Int) -> Result<Int, String>
+S     defer on error note(n)
+S     Ok(n)
+S end
+S
+S fn optional(n: Int) -> Option<Int>
+S     defer on error note(n)
+S     Some(n)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'fs' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::fs
+T   |             ^^
+T
+T error: imported name 'Error' is unused — remove it from the import
+T  --> main.nomi:2:23
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                       ^^^^^
+T
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: `defer on error` runs only when `plain` fails, and it returns Int, which carries no failure; write `defer`
+T  --> main.nomi:9:5
+T   |
+T 9 |     defer on error note(n)
+T   |     ^^^^^
+T

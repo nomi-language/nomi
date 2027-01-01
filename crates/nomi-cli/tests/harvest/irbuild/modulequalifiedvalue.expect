@@ -1,0 +1,130 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRModuleQualifiedIface_AsAValue@6e6ab88a
+A run main.nomi
+E 0
+N 0
+H 4d82e65d43a6b6d58d21b8f25a497c202c4f87ba365a29a67392766deb4fbb18
+S -- main.nomi 350 --
+S import
+S     other std::io
+S end
+S
+S struct Sq
+S     side: Int
+S end
+S
+S impl other.Shape for Sq
+S     fn area(value: Sq) -> Int
+S         value.side * value.side
+S     end
+S end
+S
+S fn main()
+S     shapes = [Sq{side: 3}, Sq{side: 2}]
+S     io.print(shapes |> Iter.map(other.Shape.area) |> Iter.sum())
+S     area: (Sq) -> Int = other.Shape.area
+S     io.print(area(Sq{side: 4}))
+S end
+S
+S -- other.nomi 101 --
+S pub interface Shape
+S     fn area(value: self) -> Int
+S end
+S
+S pub fn helper(x: Int) -> Int
+S     x * 10
+S end
+S
+S
+T 13
+T 16
+T
+C TestIRModuleQualifiedIface_AsAValue@cdfeec21
+A run main.nomi
+E 0
+N 0
+H 8a1bb2e10754e60ded4ce85a530634db33709a72edc4dfeac5d9bf5a71a38bd7
+S -- main.nomi 558 --
+S import
+S     other std::io
+S end
+S
+S interface Shape
+S     fn label(value: self) -> String
+S end
+S
+S struct Sq
+S     side: Int
+S end
+S
+S impl other.Shape for Sq
+S     fn area(value: Sq) -> Int
+S         value.side * value.side
+S     end
+S end
+S
+S impl Shape for Sq
+S     fn label(_: Sq) -> String
+S         "square"
+S     end
+S end
+S
+S fn main()
+S     shapes = [Sq{side: 3}, Sq{side: 2}]
+S     io.print(shapes |> Iter.map(other.Shape.area) |> Iter.sum())
+S     area: (Sq) -> Int = other.Shape.area
+S     io.print(area(Sq{side: 4}))
+S     label: (Sq) -> String = Shape.label
+S     io.print(label(Sq{side: 1}))
+S end
+S
+S -- other.nomi 101 --
+S pub interface Shape
+S     fn area(value: self) -> Int
+S end
+S
+S pub fn helper(x: Int) -> Int
+S     x * 10
+S end
+S
+S
+T 13
+T 16
+T square
+T
+C TestIRModuleQualifiedIface_AsAValue@cee03b40
+A run main.nomi
+E 0
+N 0
+H d57eddb2b8591085eb50d448639f5a47f859715ad38e5fe473b094420a7197a0
+S -- main.nomi 148 --
+S import
+S     other std::io
+S end
+S
+S fn main()
+S     io.print([1, 2, 3] |> Iter.map(other.helper) |> Iter.sum())
+S     h = other.helper
+S     io.print(h(4))
+S end
+S
+S -- other.nomi 101 --
+S pub interface Shape
+S     fn area(value: self) -> Int
+S end
+S
+S pub fn helper(x: Int) -> Int
+S     x * 10
+S end
+S
+S
+T 60
+T 40
+T

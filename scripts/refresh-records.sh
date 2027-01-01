@@ -1,8 +1,8 @@
 #!/bin/sh
 # Refreshes the golden files: the records under testdata/expectations and
-# rust/nomi-cli/tests/harvest, and what the tour's pages and the cheat sheet
+# crates/nomi-cli/tests/harvest, and what the tour's pages and the cheat sheet
 # show under their blocks (docs/contributing/harnesses.md, "Golden files").
-# rust/nomi-cli/tests/expect runs each program and writes its record.
+# crates/nomi-cli/tests/expect runs each program and writes its record.
 #
 #   scripts/refresh-records.sh
 #
@@ -28,7 +28,7 @@ failed=0
 SOURCES="corpus stdlib failure tour reference pages"
 start=$(date +%s)
 if NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT="${NOMI_EXPECT:-$SOURCES}" cargo test --release \
-	--manifest-path "$ROOT/rust/Cargo.toml" -p nomi-cli --test expect -- \
+	--manifest-path "$ROOT/Cargo.toml" -p nomi-cli --test expect -- \
 	--nocapture programs_print_what_is_recorded >"$log" 2>&1; then
 	echo ">> records ok ($(($(date +%s) - start))s), log: $log"
 else
@@ -37,5 +37,5 @@ else
 	grep -E '^(error|Error:|thread .* panicked)|\.\.\. FAILED$|have no answer to record|has no answer to record' "$log" | head -40
 fi
 grep -E '^[a-z]+: [0-9]+ of [0-9]+ run: ' "$log"
-git -C "$ROOT" status --short testdata rust/nomi-cli/tests/harvest tour/src/content docs/cheatsheet.md
+git -C "$ROOT" status --short testdata crates/nomi-cli/tests/harvest tour/src/content docs/cheatsheet.md
 exit $failed

@@ -1,0 +1,151 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestShortNameImport_ADependencysImportsAreItsOwn@9ef34429
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/main.nomi 113 --
+S import
+S     greet
+S     fmt::words
+S     std::io
+S end
+S
+S fn main()
+S     io.print(greet.hello())
+S     _ = words.other()
+S end
+S
+S -- app/nomi.toml 245 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S fmt = { dir = "../other" }
+S format = { repo = "example.com/words", version = "v0.1.0", dir = "../words" }
+S greet = { repo = "example.com/greet", version = "v0.1.0", dir = "../greet" }
+S
+S -- greet/greet.nomi 65 --
+S import fmt::words
+S
+S pub fn hello() -> String
+S     words.word()
+S end
+S
+S -- greet/nomi.toml 116 --
+S [package]
+S name = "greet"
+S
+S [dependencies]
+S fmt = { repo = "example.com/words", version = "v0.1.0", dir = "../words" }
+S
+S -- other/nomi.toml 23 --
+S [package]
+S name = "fmt"
+S
+S -- other/words.nomi 32 --
+S pub fn other() -> Int
+S     1
+S end
+S
+S -- words/nomi.toml 23 --
+S [package]
+S name = "fmt"
+S
+S -- words/words.nomi 40 --
+S pub fn word() -> String
+S     "hello"
+S end
+S
+S
+T ok app/main.nomi
+T
+C TestShortNameImport_APathBelowAPackagesFileOfItsName@67af759e
+A check greet/main.nomi
+E 1
+N 0
+H 47b4bf8bd1ead0f0c87026673caa311cb0f2e61921c4cd682ecc722cf78f340e
+S -- greet/greet.nomi 93 --
+S import greet::words
+S
+S pub fn hello(name: String) -> String
+S     "${words.word()}, ${name}"
+S end
+S
+S -- greet/jobs.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- greet/main.nomi 78 --
+S import greet
+S
+S fn main()
+S     _ = (greet.hello("you"), greet::words.word())
+S end
+S
+S -- greet/nomi.toml 25 --
+S [package]
+S name = "greet"
+S
+S -- greet/plugin/nomi.toml 26 --
+S [package]
+S name = "plugin"
+S
+S -- greet/plugin/x.nomi 28 --
+S pub fn f() -> Int
+S     2
+S end
+S
+S -- greet/words.nomi 40 --
+S pub fn word() -> String
+S     "hello"
+S end
+S
+S
+T --- stderr ---
+T error: main has a `fn main` but is not declared in nomi.toml entry_points; add "main" to entry_points, or move `fn main` to an entry file or to a tool under tools/
+T  --> greet/main.nomi:3:4
+T   |
+T 3 | fn main()
+T   |    ^^^^
+T
+C TestShortNameImport_FromThePackageCacheAndMissingFromIt@f64d1b23
+A check app/main.nomi
+E 1
+N 0
+H a2f594716f24ca94af286cbeefd8a228aae0c2a30c0952e2874033a9420e1e1f
+S -- app/main.nomi 81 --
+S import
+S     greet
+S     std::io
+S end
+S
+S fn main()
+S     io.print(greet.hello("you"))
+S end
+S
+S -- app/nomi.toml 122 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S greet = { repo = "example.com/greet", version = "v0.1.0" }
+S
+S
+T --- stderr ---
+T error: nomi.lock has no entry for package example.com/greet v0.1.0; run `nomi fetch` to add it
+T  --> app/main.nomi:1:1
+T   |
+T 1 | import
+T   | ^^^^^^
+T

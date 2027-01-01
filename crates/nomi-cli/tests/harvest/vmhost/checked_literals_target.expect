@@ -1,0 +1,158 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestCheckedLiteral_UntaggedErrors@0f02cdc6
+A run main.nomi
+E 1
+N 0
+H d7ddc6cbceb37a140c69970c4c6f6e1e9f44e5c37eb38073da52cb3b3c09a5fc
+S -- main.nomi 214 --
+S import
+S     std::io
+S     std::jobs.Cron
+S     std::url.Url
+S end
+S
+S fn show(u: Url)
+S     io.print(u)
+S end
+S
+S fn tick() -> Cron
+S     "0 0 * * *"
+S end
+S
+S fn main()
+S     io.print(tick())
+S     s = "https://example.com/"
+S     show(s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Url, got String
+T   --> main.nomi:18:10
+T    |
+T 18 |     show(s)
+T    |          ^
+T
+C TestCheckedLiteral_UntaggedErrors@5769cc78
+A run main.nomi
+E 1
+N 0
+H f1bb1b2496ea821e9ad90fc7b334e735b23518c80f252f78cb133e81ca3ef85f
+S -- main.nomi 240 --
+S import
+S     std::io
+S     std::jobs.Cron
+S     std::url.Url
+S end
+S
+S fn show(u: Url)
+S     io.print(u)
+S end
+S
+S fn tick() -> Cron
+S     "0 0 * * *"
+S end
+S
+S fn main()
+S     io.print(tick())
+S     v = "evil.org"
+S     u: Url = "https://${v}/greet"
+S     io.print(u)
+S end
+S
+S
+T --- stderr ---
+T error: `Url` literal "https://${v}/greet" is invalid: a slot in the scheme, user or host cannot be escaped
+T   --> main.nomi:18:23
+T    |
+T 18 |     u: Url = "https://${v}/greet"
+T    |                       ^
+T
+C TestCheckedLiteral_UntaggedErrors@c7d40274
+A run main.nomi
+E 1
+N 0
+H 28c5f1798a44ced6bea53f18bab03a71fe41ecb79fcf16250f3de6b263805cf7
+S -- main.nomi 214 --
+S import
+S     std::io
+S     std::jobs.Cron
+S     std::url.Url
+S end
+S
+S fn show(u: Url)
+S     io.print(u)
+S end
+S
+S fn tick() -> Cron
+S     "0 0 * * *"
+S end
+S
+S fn main()
+S     io.print(tick())
+S     c: Cron = "0 25 * * *"
+S     io.print(c)
+S end
+S
+S
+T --- stderr ---
+T error: `Cron` literal "0 25 * * *" is invalid: hour 25 is out of range 0-23
+T   --> main.nomi:17:18
+T    |
+T 17 |     c: Cron = "0 25 * * *"
+T    |                  ^
+T
+C TestCheckedLiteral_UntaggedTakesItsPositionsType@c2cf1a34
+A run main.nomi
+E 0
+N 0
+H 6d499281aed7ad8879a9c2c8601e9d29bd2645143b651a071502412b7ce6ca6f
+S -- main.nomi 607 --
+S import
+S     std::io
+S     std::url.Url
+S end
+S
+S struct Site
+S     home: Url
+S end
+S
+S fn show(u: Url) -> String
+S     "${u}"
+S end
+S
+S fn make() -> Url
+S     "https://example.com/made"
+S end
+S
+S fn main()
+S     a: Url = "https://example.com/a"
+S     name = "ann b"
+S     b: Url = "https://example.com/greet/${name}"
+S     io.print(a)
+S     io.print(b)
+S     io.print(show("https://example.com/arg"))
+S     io.print(Site{home: "https://example.com/field"}.home)
+S     io.print(make())
+S     us: List<Url> = ["https://example.com/1", "https://example.com/2"]
+S     io.print(us)
+S     plain = "https://example.com/plain"
+S     io.print(String.length(plain))
+S end
+S
+S
+T https://example.com/a
+T https://example.com/greet/ann%20b
+T https://example.com/arg
+T https://example.com/field
+T https://example.com/made
+T [https://example.com/1, https://example.com/2]
+T 25
+T

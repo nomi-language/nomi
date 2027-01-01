@@ -1,0 +1,240 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestEmbedsDistinct_GenericEnumConstructionTakesItsInstance@7832978d
+A run main.nomi
+E 0
+N 0
+H 2af71d81740ff1faac32d3ce057f4d8e20c4918e0cd678c9ada52786e43b2793
+S -- main.nomi 921 --
+S import std::io
+S
+S type UserId Int end
+S
+S type Expired end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape<T>
+S     embeds UserId
+S     embeds Circle
+S     embeds Expired
+S     Val(T)
+S     Rect {w: Int}
+S end
+S
+S fn first(s: Shape<Int>) -> Int
+S     case s
+S         Shape.UserId(n) -> n
+S         Shape.Circle{r:} -> r
+S         Shape.Expired -> 7
+S         Shape.Val(v) -> v
+S         Shape.Rect{w:} -> w
+S     end
+S end
+S
+S fn main()
+S     io.print("${first(Shape.UserId(3))} ${first(4 |> Shape.UserId())} ${first(Shape.Val(5))}")
+S     io.print("${first(Shape.Circle({r: 6}))} ${first({r: 8} |> Shape.Circle())} ${first(Shape.Expired)}")
+S     io.print("${first(Shape.Rect({w: 12}))} ${first({w: 13} |> Shape.Rect())}")
+S     t: Shape<String> = Shape.UserId(9)
+S     io.print(Debug.inspect(t))
+S     xs = [Shape.UserId(10), Shape.Val("a")]
+S     io.print(Debug.inspect(xs))
+S     f: (Int) -> Shape<Float> = Shape.UserId
+S     io.print(Debug.inspect([f(11), Shape.Val(1.5)]))
+S end
+S
+S
+T 3 4 5
+T 6 8 7
+T 12 13
+T UserId(9)
+T [UserId(10), Val("a")]
+T [UserId(11), Val(1.5)]
+T
+C TestEmbedsDistinct_OverAStructAnEnumAndAGenericStruct@41d09baa
+A run main.nomi
+E 0
+N 0
+H 19f45b0602fd7cdc1c66c81d0c6d781a7239147ba6b4f0189acbbddb4714f6cc
+S -- main.nomi 1545 --
+S import std::io
+S
+S struct Circle
+S     r: Int
+S end
+S
+S type Wrapped Circle end
+S
+S type Tagged Color end
+S
+S type Boxed Box<Int> end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S enum Shape
+S     embeds Wrapped
+S     embeds Tagged
+S     embeds Boxed
+S     Dot
+S end
+S
+S fn describe(s: Shape) -> String
+S     case s
+S         Shape.Wrapped(c) -> "circle ${c.r}"
+S         Shape.Tagged(c) -> case c
+S             .Red -> "red"
+S             .Green -> "green"
+S         end
+S         Shape.Boxed(b) -> "box ${b.value}"
+S         .Dot -> "dot"
+S     end
+S end
+S
+S fn radius(s: Shape) -> Int
+S     Shape.Wrapped(c) = s else
+S         return 0
+S     end
+S     c.r
+S end
+S
+S fn circle(r: Int) -> Circle
+S     io.print("circle ${r}")
+S     Circle{r:}
+S end
+S
+S fn main()
+S     shapes = [
+S         Shape.Wrapped(circle(1)),
+S         Shape.Tagged(Color.Green),
+S         Shape.Boxed(Box{value: 4}),
+S         Circle{r: 2} |> Shape.Wrapped(),
+S         Shape.Dot,
+S     ]
+S     io.print(Debug.inspect(shapes))
+S     shapes |> Iter.map(describe) |> String.join(", ") |> io.print()
+S     io.print("${radius(Shape.Wrapped(Circle{r: 9}))} ${radius(Shape.Dot)}")
+S     widened: List<Shape> = [Wrapped(circle(3)), Tagged(Color.Red), Boxed(Box{value: 5})]
+S     io.print(Debug.inspect(widened))
+S     t: Shape = Tagged(Color.Red)
+S     io.print("${Shape.Tagged(Color.Red) == t} ${Shape.Boxed(Box{value: 5}) == Shape.Boxed(Box{value: 6})}")
+S     w: Shape = Wrapped(Circle{r: 7})
+S     io.print("${Shape.Wrapped(Circle{r: 7}) == w}")
+S     [Circle{r: 8}] |> Iter.map(Shape.Wrapped) |> Iter.map(Debug.inspect) |> String.join(", ") |> io.print()
+S end
+S
+S
+T circle 1
+T [Wrapped(Circle{r: 1}), Tagged(Green), Boxed(Box{value: 4}), Wrapped(Circle{r: 2}), Dot]
+T circle 1, green, box 4, circle 2, dot
+T 9 0
+T circle 3
+T [Wrapped(Circle{r: 3}), Tagged(Red), Boxed(Box{value: 5})]
+T True False
+T True
+T Wrapped(Circle{r: 8})
+T
+C TestEmbedsDistinct_OverAStructAnEnumAndAGenericStruct@67f5d7df
+A run main.nomi
+E 0
+N 0
+H 19f45b0602fd7cdc1c66c81d0c6d781a7239147ba6b4f0189acbbddb4714f6cc
+S -- main.nomi 1545 --
+S import std::io
+S
+S enum Shape
+S     embeds Wrapped
+S     embeds Tagged
+S     embeds Boxed
+S     Dot
+S end
+S
+S struct Circle
+S     r: Int
+S end
+S
+S type Wrapped Circle end
+S
+S type Tagged Color end
+S
+S type Boxed Box<Int> end
+S
+S enum Color
+S     Red
+S     Green
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S fn describe(s: Shape) -> String
+S     case s
+S         Shape.Wrapped(c) -> "circle ${c.r}"
+S         Shape.Tagged(c) -> case c
+S             .Red -> "red"
+S             .Green -> "green"
+S         end
+S         Shape.Boxed(b) -> "box ${b.value}"
+S         .Dot -> "dot"
+S     end
+S end
+S
+S fn radius(s: Shape) -> Int
+S     Shape.Wrapped(c) = s else
+S         return 0
+S     end
+S     c.r
+S end
+S
+S fn circle(r: Int) -> Circle
+S     io.print("circle ${r}")
+S     Circle{r:}
+S end
+S
+S fn main()
+S     shapes = [
+S         Shape.Wrapped(circle(1)),
+S         Shape.Tagged(Color.Green),
+S         Shape.Boxed(Box{value: 4}),
+S         Circle{r: 2} |> Shape.Wrapped(),
+S         Shape.Dot,
+S     ]
+S     io.print(Debug.inspect(shapes))
+S     shapes |> Iter.map(describe) |> String.join(", ") |> io.print()
+S     io.print("${radius(Shape.Wrapped(Circle{r: 9}))} ${radius(Shape.Dot)}")
+S     widened: List<Shape> = [Wrapped(circle(3)), Tagged(Color.Red), Boxed(Box{value: 5})]
+S     io.print(Debug.inspect(widened))
+S     t: Shape = Tagged(Color.Red)
+S     io.print("${Shape.Tagged(Color.Red) == t} ${Shape.Boxed(Box{value: 5}) == Shape.Boxed(Box{value: 6})}")
+S     w: Shape = Wrapped(Circle{r: 7})
+S     io.print("${Shape.Wrapped(Circle{r: 7}) == w}")
+S     [Circle{r: 8}] |> Iter.map(Shape.Wrapped) |> Iter.map(Debug.inspect) |> String.join(", ") |> io.print()
+S end
+S
+S
+T circle 1
+T [Wrapped(Circle{r: 1}), Tagged(Green), Boxed(Box{value: 4}), Wrapped(Circle{r: 2}), Dot]
+T circle 1, green, box 4, circle 2, dot
+T 9 0
+T circle 3
+T [Wrapped(Circle{r: 3}), Tagged(Red), Boxed(Box{value: 5})]
+T True False
+T True
+T Wrapped(Circle{r: 8})
+T

@@ -1,0 +1,497 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@26f5bc41
+A run main.nomi
+E 0
+N 0
+H e8ab07ffd693b323f421ae75e808f4403c2298de64334bdb4d1c2a844da92a47
+S -- main.nomi 124 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency.custom("POINTS", 19)))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Err(Digits{digits: 19})
+T
+C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@402b3635
+A run main.nomi
+E 0
+N 0
+H 7aa8c4c319ddd7db8df3c37299c4faec636dd1de61cc501308c2ce2a2a8d5229
+S -- main.nomi 120 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency.custom("EUR", 2)))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Err(IsoCode{code: "EUR"})
+T
+C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@5cbf2617
+A run main.nomi
+E 0
+N 0
+H 870901e227a467b585d7e6fb7f1fbff3d51722e35d6607158bbd3c328544a741
+S -- main.nomi 120 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency.custom("PTS", 0)))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Ok(Currency"PTS:0")
+T
+C TestCurrencyCustomCall_LiteralArgumentsListedIsAHint@dea31ce2
+A run main.nomi
+E 0
+N 0
+H 870901e227a467b585d7e6fb7f1fbff3d51722e35d6607158bbd3c328544a741
+S -- main.nomi 120 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency.custom("PTS", 0)))
+S end
+S
+S
+T Ok(Currency"PTS:0")
+T
+C TestCurrencyCustomCall_LiteralArgumentsUnlistedIsACompileError@628feaa6
+A run main.nomi
+E 1
+N 0
+H 536a0723f6eb2c33c813d550be1575bcf6a67847206871e1167fd52993e6f2e3
+S -- main.nomi 140 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency.custom(code: "PST", minor_digits: 0)))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: Currency.custom("PST", 0): `PST:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Debug.inspect(Currency.custom(code: "PST", minor_digits: 0)))
+T   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: did you mean `PTS:0`? nomi.toml lists it
+T   = help: write Currency"PST:0", which the compiler checks
+T
+C TestCurrencyCustomCall_LiteralArgumentsUnlistedIsACompileError@89c18e6d
+A run main.nomi
+E 1
+N 0
+H f7479a06f226c33f4bee5b3d51d7f96456eb3315a9df25a30ccc331a46138e49
+S -- main.nomi 120 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency.custom("PST", 0)))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: Currency.custom("PST", 0): `PST:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Debug.inspect(Currency.custom("PST", 0)))
+T   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: did you mean `PTS:0`? nomi.toml lists it
+T   = help: write Currency"PST:0", which the compiler checks
+T
+C TestCurrencyLiteral_ListedIsAccepted@7212987b
+A run main.nomi
+E 0
+N 0
+H d1cbf25265a5759885e6dec00c7d8daecdb8667209e08d5a1400b3a495ad3ae8
+S -- main.nomi 285 --
+S import
+S     std::io
+S     std::currency.Currency
+S     std::money.Money
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"PTS:0"))
+S     io.print(Debug.inspect(Money"1200 PTS:0".currency))
+S     io.print(Debug.inspect(Money"0.5 BTC:8".currency))
+S     io.print(Debug.inspect(Currency"EUR"))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Currency"PTS:0"
+T Currency"PTS:0"
+T Currency"BTC:8"
+T Currency"EUR"
+T
+C TestCurrencyLiteral_NoListAndNoModule@7d3737ae
+A run main.nomi
+E 0
+N 0
+H f81ea48c773bb0218c92bed994c0e08f1a337dec706378599bb456540bd4a1d3
+S -- main.nomi 110 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"PTS:0"))
+S end
+S
+S
+T Currency"PTS:0"
+T
+C TestCurrencyLiteral_NoListAndNoModule@84f6abcf
+A run main.nomi
+E 1
+N 0
+H 039b5433994d3c2cedd7834c6460abb89996bfed186644c9bc076f32639e17bb
+S -- main.nomi 110 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"PTS:0"))
+S end
+S
+S -- nomi.toml 51 --
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: typed literal Currency"PTS:0": `PTS:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Debug.inspect(Currency"PTS:0"))
+T   |                            ^^^^^^^^^^^^^^^
+T
+C TestCurrencyLiteral_NoListAndNoModule@b8e744ce
+A run main.nomi
+E 1
+N 0
+H 039b5433994d3c2cedd7834c6460abb89996bfed186644c9bc076f32639e17bb
+S -- main.nomi 110 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"PTS:0"))
+S end
+S
+S -- nomi.toml 85 --
+S [money]
+S   custom_currencies = []
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: typed literal Currency"PTS:0": `PTS:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Debug.inspect(Currency"PTS:0"))
+T   |                            ^^^^^^^^^^^^^^^
+T
+C TestCurrencyLiteral_TheListIsPerModule@33755b8f
+A run app/main.nomi
+E 0
+N 0
+H 961620590e061925487dc7140070595db092137b48add293c7103dc649564e40
+S -- app/main.nomi 164 --
+S import
+S     std::io
+S     std::currency.Currency
+S     gems::shop
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"PTS:0"))
+S     io.print(Debug.inspect(shop.gems))
+S end
+S
+S -- app/nomi.toml 129 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [money]
+S custom_currencies = ["PTS:0"]
+S
+S [dependencies]
+S gems = { dir = "../gems" }
+S
+S -- gems/nomi.toml 64 --
+S [package]
+S name = "gems"
+S
+S [money]
+S custom_currencies = ["GEMS:2"]
+S
+S -- gems/shop.nomi 64 --
+S import std::currency.Currency
+S
+S pub once gems = Currency"GEMS:2"
+S
+S
+T Currency"PTS:0"
+T Currency"GEMS:2"
+T
+C TestCurrencyLiteral_TheListIsPerModule@377daba4
+A run app/main.nomi
+E 1
+N 0
+H 98436961e819784e88541c52c4c5737070419e1742bfd3610c67251e84241795
+S -- app/main.nomi 164 --
+S import
+S     std::io
+S     std::currency.Currency
+S     gems::shop
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"PTS:0"))
+S     io.print(Debug.inspect(shop.gems))
+S end
+S
+S -- app/nomi.toml 129 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [money]
+S custom_currencies = ["PTS:0"]
+S
+S [dependencies]
+S gems = { dir = "../gems" }
+S
+S -- gems/nomi.toml 64 --
+S [package]
+S name = "gems"
+S
+S [money]
+S custom_currencies = ["GEMS:2"]
+S
+S -- gems/shop.nomi 63 --
+S import std::currency.Currency
+S
+S pub once gems = Currency"PTS:0"
+S
+S
+T --- stderr ---
+T error: typed literal Currency"PTS:0": `PTS:0` is a custom currency this package does not list: add it to [money].custom_currencies in <dir>/gems/nomi.toml
+T  --> gems/shop.nomi:3:17
+T   |
+T 3 | pub once gems = Currency"PTS:0"
+T   |                 ^^^^^^^^^^^^^^^
+T
+C TestCurrencyLiteral_UnlistedIsACompileError@0e644044
+A run main.nomi
+E 1
+N 0
+H cd1a289c6349f337bcfbbcb6f84b507faaa16576ca461d4e37b0573c1b47ea17
+S -- main.nomi 112 --
+S import
+S     std::io
+S     std::money.Money
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Money"5 PTS:2".currency))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: typed literal Money"5 PTS:2": `PTS:2` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Debug.inspect(Money"5 PTS:2".currency))
+T   |                            ^^^^^^^^^^^^^^
+T   = help: did you mean `PTS:0`? nomi.toml lists it
+T
+C TestCurrencyLiteral_UnlistedIsACompileError@a6199baf
+A run main.nomi
+E 1
+N 0
+H 890ee8262e353261287227e723ca939789d01c2b29582a39bb9df608f6f544fa
+S -- main.nomi 110 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"PST:0"))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: typed literal Currency"PST:0": `PST:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Debug.inspect(Currency"PST:0"))
+T   |                            ^^^^^^^^^^^^^^^
+T   = help: did you mean `PTS:0`? nomi.toml lists it
+T
+C TestCurrencyLiteral_UnlistedIsACompileError@d301fa59
+A run main.nomi
+E 1
+N 0
+H af71f5839fa2ffc2a3307a0f6dc23c4a7db55cddfb46f71135bb9e6b4b269cb5
+S -- main.nomi 111 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     io.print(Debug.inspect(Currency"GEMS:0"))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T --- stderr ---
+T error: typed literal Currency"GEMS:0": `GEMS:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
+T  --> main.nomi:7:28
+T   |
+T 7 |     io.print(Debug.inspect(Currency"GEMS:0"))
+T   |                            ^^^^^^^^^^^^^^^^
+T
+C TestCurrency_RuntimeIsUnrestricted@bbc59301
+A run main.nomi
+E 0
+N 0
+H 580c0c2a6cb907c9cd73669d3f6f4ff776264c830a0be02fee49622f5d7c141b
+S -- main.nomi 210 --
+S import
+S     std::io
+S     std::currency.Currency
+S end
+S
+S fn main()
+S     code = "GEMS"
+S     digits = 3
+S     io.print(Debug.inspect(Currency.custom(code, digits)))
+S     io.print(Debug.inspect(Currency.parse("PST:0")))
+S end
+S
+S -- nomi.toml 101 --
+S [money]
+S   custom_currencies = ["PTS:0", "BTC:8"]
+S
+S [package]
+S   entry_points = ["main"]
+S   name = "app"
+S
+S
+T Ok(Currency"GEMS:3")
+T Ok(Currency"PST:0")
+T

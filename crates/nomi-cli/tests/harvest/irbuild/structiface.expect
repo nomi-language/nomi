@@ -1,0 +1,32 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 1
+failing 0
+C TestStructIface_TheStdDeclarationStillHasTheShapeThisFileAssumes@42b2c641
+A test --all --timeout 0 j3struct.nomi
+E 0
+N 1
+H 051125d174fa15e1ad2e63138bb6e60988c0051afb5236113c7352e89b6e06b0
+S -- j3struct.nomi 115 --
+S
+S
+S struct Point
+S   x: Int
+S end
+S
+S fn one(_s: Struct) -> Int
+S   1
+S end
+S
+S test "anchored"
+S   assert one(Point{x: 1}) == 1
+S end
+S
+S
+T ok j3struct.nomi :: anchored
+T test result: ok. 1 passed, 0 failed
+T

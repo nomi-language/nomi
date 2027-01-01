@@ -1,0 +1,56 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 3
+failing 0
+C TestRun_AStructVariantsRecordBindsInEveryParameterPosition@d152039f
+A test --all --timeout 0 record_param_test.nomi
+E 0
+N 3
+H 84a938338a9d4c600db1be018eedc56e31ef289402f43a01c3a4a1e5c3e95ebc
+S -- record_param_test.nomi 634 --
+S enum One
+S     Rec {w: Int, h: Int}
+S end
+S
+S fn whole(One.Rec(r)) -> Int
+S     r.w * r.h
+S end
+S
+S fn fields(One.Rec({w:, h:})) -> Int
+S     w + h
+S end
+S
+S fn nested((One.Rec(r), n): (One, Int)) -> Int
+S     r.w + n
+S end
+S
+S test "function parameters"
+S     assert whole(One.Rec{w: 2, h: 3}) == 6
+S     assert fields(One.Rec{w: 2, h: 3}) == 5
+S     assert nested((One.Rec{w: 5, h: 0}, 1)) == 6
+S end
+S
+S test "a lambda parameter"
+S     f = fn One.Rec(r) -> r.w - r.h
+S     assert f(One.Rec{w: 9, h: 3}) == 6
+S end
+S
+S group "records"
+S     setup One.Rec{w: 2, h: 5}
+S
+S     test "a setup pattern", One.Rec({w:, h:} as r)
+S         assert w * h == 10
+S         assert r.h == 5
+S     end
+S end
+S
+S
+T ok record_param_test.nomi :: function parameters
+T ok record_param_test.nomi :: a lambda parameter
+T ok record_param_test.nomi :: records / a setup pattern
+T test result: ok. 3 passed, 0 failed
+T

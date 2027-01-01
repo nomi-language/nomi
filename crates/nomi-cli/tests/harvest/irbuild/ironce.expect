@@ -1,0 +1,115 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIROnce_CompleteProgram@720b14b6
+A run main.nomi
+E 0
+N 0
+H c6789a141ef16322d8097cefaceaccf77b377805ac8b59234bc4e6f70ad3baac
+S -- main.nomi 148 --
+S import std::io
+S once max_retries = 3
+S once timeout_ms = 30 * 1000
+S fn main()
+S   io.print(max_retries)
+S   io.print(timeout_ms)
+S   io.print(timeout_ms)
+S end
+S
+S
+T 3
+T 30000
+T 30000
+T
+C TestIROnce_ConditionalInitializerAndDefault@f8e6da58
+A run main.nomi
+E 0
+N 0
+H 37bc85b98a7685095b163791ea63ca99b8664aca9896ba70f0dff6c796f30dac
+S -- main.nomi 245 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S once answer: Int = if True then mark(41) + 1 else mark(99)
+S fn choose(n: Int = answer) -> Int
+S     n
+S end
+S fn main()
+S   io.print(choose(7))
+S   io.print(choose())
+S   io.print(choose())
+S end
+S
+S
+T 7
+T 41
+T 42
+T 42
+T
+C TestIROnce_LambdaReadIsLazyAndLocalsShadow@fa7b94e6
+A run main.nomi
+E 0
+N 0
+H 080854c2afe468e5364a6b71530bdb8299b40c7f5cf78a80f3e0f455de0ad423
+S -- main.nomi 306 --
+S import std::io
+S fn initialize(n: Int) -> Int
+S     io.print("initialize ${n}")
+S     n
+S end
+S once answer = initialize(21)
+S once unused = initialize(99)
+S fn main()
+S   read = fn -> answer
+S   io.print("created")
+S   io.print(read())
+S   io.print(read())
+S   answer = 7
+S   local_read = fn -> answer
+S   io.print(local_read())
+S end
+S
+S
+T created
+T initialize 21
+T 21
+T 21
+T 7
+T
+C TestIROnce_ReadOfAnUnretainedCellDeclines@f89ad905
+A run main.nomi
+E 0
+N 0
+H ec67c65f761043069061592cc083a4b6af7dadbc6e4248effc84e496f14b8037
+S -- main.nomi 277 --
+S import std::io
+S fn planted_decline(n: Int) -> Int
+S     n
+S end
+S fn early() -> Int
+S     late + 1
+S end
+S once late: Int = planted_decline(2)
+S once chained: Int = late
+S fn fine() -> Int
+S     ok + 1
+S end
+S fn main()
+S   io.print(early())
+S   io.print(chained)
+S   io.print(fine())
+S end
+S once ok: Int = 3
+S
+S
+T 3
+T 2
+T 4
+T

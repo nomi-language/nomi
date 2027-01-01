@@ -1,0 +1,1758 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 84
+declared-cases 0
+failing 0
+C TestCheckBareImportedFunctionDoesNotBecomeDispatch@be4907fe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 326 --
+S import std::io.inspect
+S
+S interface Greeting
+S   fn greet(value: self) -> String
+S end
+S
+S struct Guest
+S   name: String
+S end
+S
+S impl Greeting for Guest
+S   fn greet(guest: Guest) -> String
+S     "Welcome, " + guest.name + "!"
+S   end
+S end
+S
+S fn main()
+S   result = 42
+S   inspect(result)
+S
+S   Guest{name: "Bob"}
+S   |> Greeting.greet()
+S   |> inspect()
+S end
+S
+S
+S
+T ok main.nomi
+T
+C TestCheckBinding_AnnotationDrivesInference@171b3313
+A check main.nomi
+E 1
+N 0
+H 9e1415e9f43765b4f646ac7801ce7fe150fbcf506fd360dbe5da9b0d1c19f801
+S -- main.nomi 22 --
+S fn main()
+S   m = {}
+S end
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   m = {}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'm' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`m: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:2:3
+T   |
+T 2 |   m = {}
+T   |   ^
+T
+C TestCheckBinding_AnnotationDrivesInference@95cee9f8
+A check main.nomi
+E 1
+N 0
+H 177845f9d4af0d1f50f807f385523bbc88f625914dfa1f5df13354dbd276391e
+S -- main.nomi 40 --
+S fn main()
+S   m: Map<String, Int> = {}
+S end
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   m: Map<String, Int> = {}
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCheckBinding_AnnotationDrivesInference@ba2c5502
+A check main.nomi
+E 1
+N 0
+H 823a438e1d3f7eaaec788d66212c291381d3fc66ff3f8eed91ac74450d3c4000
+S -- main.nomi 79 --
+S fn main()
+S   pairs = [("a", "b")]
+S   m: Map<String, Int> = Iter.to_map(pairs)
+S end
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   m: Map<String, Int> = Iter.to_map(pairs)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: type mismatch: expected Map<String, Int>, got Map<String, String>
+T  --> main.nomi:3:25
+T   |
+T 3 |   m: Map<String, Int> = Iter.to_map(pairs)
+T   |                         ^^^^^^^^^^^^^^^^^^
+T
+C TestCheckBinding_VariantConstructorAnnotation@fca66e31
+A check main.nomi
+E 1
+N 0
+H 43628b144b2a769c0339943e17ff0af560888934f882e6d83ac4f608f083c6fb
+S -- main.nomi 49 --
+S fn main()
+S   res: Result<Int, String> = Ok(42)
+S end
+S
+T --- stderr ---
+T error: binding 'res' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   res: Result<Int, String> = Ok(42)
+T   |   ^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCheckBreakValueMustMatchCallbackReturn@12b524fb
+A check main.nomi
+E 1
+N 0
+H 7567d9a6d2bb62defc16f59947d520aa26afd723356ff95042c474fe4d6834f5
+S -- main.nomi 86 --
+S fn main()
+S   Iter.loop(5, fn n ->
+S     if n == 0 then break "hello"
+S     n - 1
+S   end)
+S end
+S
+T --- stderr ---
+T error: break value type mismatch: expected Int, got String
+T  --> main.nomi:3:20
+T   |
+T 3 |     if n == 0 then break "hello"
+T   |                    ^^^^^
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn main()
+T   |    ^^^^
+T
+C TestCheckImplMethodDoesNotCollideWithImportedFunction@343a2a96
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 204 --
+S import std::io.{print}
+S
+S interface Speak
+S   fn print(s: self) -> String
+S end
+S
+S struct Dog
+S   name: String
+S end
+S
+S impl Speak for Dog
+S   fn print(s: Dog) -> String
+S     s.name
+S   end
+S end
+S
+S fn main()
+S   print("hi")
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckImplMethodDoesNotCollideWithImportedFunction@83c18804
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 90 --
+S import std::io.inspect
+S
+S struct A
+S     n: Int
+S end
+S
+S fn main()
+S   a = A{n: 1}
+S   inspect(a)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckIterEachWithContinue@eefd793b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 94 --
+S
+S fn f() -> Unit
+S     Iter.each([1, 2, 3], fn x ->
+S         if x == 2 then continue
+S     end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckIterFilterInference@a259fbfc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S
+S fn f() -> List<Int>
+S     Iter.filter([1, 2, 3], fn x -> x > 1) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckIterLoopBindingType@92ca2a01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 124 --
+S
+S fn f() -> Int
+S     countdown = Iter.loop(5, fn n ->
+S         if n == 0 then break n
+S         n - 1
+S     end)
+S     countdown
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckIterLoopInference@e9d127bb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 98 --
+S
+S fn f() -> Int
+S     Iter.loop(5, fn n ->
+S         if n == 0 then break n
+S         n - 1
+S     end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckIterLoopReturnTypeFromDefault@ba7d1366
+A check main.nomi
+E 1
+N 0
+H 2a65ec287f62ed7c4ebfd4533587c47093e1309ce51e8f997cfb926abac82cfe
+S -- main.nomi 93 --
+S
+S fn main()
+S   countdown = Iter.loop(5, fn n ->
+S     if n == 0 then break n
+S     n - 1
+S   end)
+S end
+S
+T --- stderr ---
+T error: binding 'countdown' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   countdown = Iter.loop(5, fn n ->
+T   |   ^^^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCheckIterLoopWithZeroArgLambda@00122c7c
+A check main.nomi
+E 1
+N 0
+H 186b929f33ec0cb3f6f783bb81c500e9dd22b6798b9cdfac7895b39c0a423200
+S -- main.nomi 53 --
+S
+S fn main()
+S   x = Iter.loop(fn ->
+S     break
+S   end)
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   x = Iter.loop(fn ->
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCheckIterMapInference@e9962dcd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S
+S fn f() -> List<Int>
+S     Iter.map([1, 2, 3], fn x -> x * 2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckIterMapWithBreak@2b8f173c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S
+S fn f() -> List<Int>
+S     Iter.map([1, 2, 3, 4, 5], fn x ->
+S         if x == 4 then break
+S         x * 10
+S     end)
+S     |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckIterReduceWithDefault@a868b750
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 97 --
+S
+S fn f() -> Int
+S     Iter.reduce([1, 2, 3], 0, fn total, item ->
+S         total + item
+S     end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckMapAccumulatorNoAnnotation@071613e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S fn f(pairs: List<(String, Int)>) -> Map<String, Int>
+S   Iter.reduce(pairs, {}, fn acc, (k, v) -> Map.put(acc, k, v))
+S end
+S
+T ok main.nomi
+T
+C TestCheckNestedImportIsAllowed@44706a0e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S
+S fn use_list() -> Int
+S     Iter.count([1, 2, 3])
+S end
+S
+S fn demo() -> Int
+S     use_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckTupleStateDestructureNoAnnotation@b2076a75
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 194 --
+S fn f(xs: List<Int>) -> (Int, List<Int>)
+S   Iter.reduce(xs, (0, []), fn state, item ->
+S     (count, acc) = state
+S     if count >= 2 then break (count, acc) else (count + 1, [item, ..acc])
+S   end)
+S end
+S
+T ok main.nomi
+T
+C TestCheckerAcceptsImportedVariantPattern@3e66bd3d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 179 --
+S
+S import std::comparable: Ordering.{Equal, Greater, Less}
+S
+S fn f(ordering: Ordering) -> Int
+S     case ordering
+S         Less -> -1
+S         Equal -> 0
+S         Greater -> 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerAcceptsIterFieldWithWrapperSource@ddae4ba1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 150 --
+S
+S struct ProbeIter
+S     source: Iter<Int>
+S end
+S
+S fn nested() -> ProbeIter
+S     inner = Iter.map([1, 2, 3], fn x -> x * 2)
+S     ProbeIter{source: inner}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerAcceptsIterToMapOnValidPairs@63277033
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S
+S fn f() -> Map<String, Int>
+S     Iter.to_map([("a", 1), ("b", 2)])
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerAcceptsNestedEnumPatternLiteral@868a165d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S
+S fn f(x: Option<Int>) -> String
+S     case x
+S         Some(42) -> "match"
+S         Some(_) -> "other"
+S         None -> "none"
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerAcceptsNestedEnumPatternTupleDestructure@1abc13df
+A check main.nomi
+E 1
+N 0
+H 0535238564ec2fa1d6f49f1a46493748db7d544d8ea56b089ee1838e9b86efad
+S -- main.nomi 110 --
+S
+S fn f(x: Option<(Int, String)>) -> String
+S     case x
+S         Some((n, s)) -> s
+S         None -> ""
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:4:15
+T   |
+T 4 |         Some((n, s)) -> s
+T   |               ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCheckerAcceptsNestedEnumPatternVariantInsideVariant@ea3815c7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S
+S fn f(x: Option<Result<Int, String>>) -> Int
+S     case x
+S         Some(Ok(n)) -> n
+S         Some(Err(_)) -> -1
+S         None -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerAcceptsStringJoinOverAnyIterOfStrings@bf9cfd7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 343 --
+S
+S fn f() -> List<String>
+S     [
+S         String.join(["a", "b", "c"], ", "),
+S         String.join(["a", "b"]),
+S         Set["a"] |> String.join("-"),
+S         Vector["a", "b"] |> String.join(),
+S         String.graphemes("héllo") |> Iter.map(String.uppercase) |> String.join(),
+S         1..=3 |> Iter.map(Int.to_string) |> String.join("-"),
+S     ]
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerAcceptsValidMapIterConstruction@b42d338a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S
+S struct ProbeIter
+S     source: Iter<Int>
+S end
+S
+S fn good() -> ProbeIter
+S     ProbeIter{source: [1, 2, 3]}
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerBreakAtTopLevel@4e81d32d
+A check main.nomi
+E 1
+N 0
+H 489c2cac01f5cd3bbc2d123c9d9e00c011a62be2df21fb4d23b060cc8db74a81
+S -- main.nomi 30 --
+S pub fn main()
+S     break 0
+S end
+S
+S
+T --- stderr ---
+T error: 'main' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
+T
+C TestCheckerBreakAtTopLevel@59f530ee
+A check main.nomi
+E 1
+N 0
+H d3efd604e83867c2e3157431c4bea26a00a1e03603bce96ddd18115eb106ae49
+S -- main.nomi 135 --
+S struct Point
+S     x: Int
+S end
+S
+S impl Point
+S     private fn stop(p: Point) -> Int
+S         if p.x > 0 then break p.x
+S         p.x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `Point` is a type, and `impl Point` takes an interface: write these functions in the body of `Point`'s declaration, before its `end`
+T  --> main.nomi:5:1
+T   |
+T 5 | impl Point
+T   | ^^^^
+T
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:7:25
+T   |
+T 7 |         if p.x > 0 then break p.x
+T   |                         ^^^^^
+T
+C TestCheckerBreakAtTopLevel@7d02d5f3
+A check main.nomi
+E 1
+N 0
+H 489c2cac01f5cd3bbc2d123c9d9e00c011a62be2df21fb4d23b060cc8db74a81
+S -- main.nomi 26 --
+S fn main()
+S     break 0
+S end
+S
+S
+T --- stderr ---
+T error: 'main' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
+T
+C TestCheckerBreakAtTopLevel@7df79815
+A check main.nomi
+E 1
+N 0
+H 489c2cac01f5cd3bbc2d123c9d9e00c011a62be2df21fb4d23b060cc8db74a81
+S -- main.nomi 34 --
+S private fn main()
+S     break 0
+S end
+S
+S
+T --- stderr ---
+T error: 'main' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
+T
+C TestCheckerBreakAtTopLevel@8632accf
+A check main.nomi
+E 1
+N 0
+H a66d52d875d200fafb6cf14f9038e27c7c757f6c513cdf79a37b6a639156b27a
+S -- main.nomi 149 --
+S struct App
+S     port: Int
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     if True then break Ok(App{port: 1})
+S     Ok(App{port: 2})
+S end
+S
+S
+T --- stderr ---
+T error: function return exposes internal type App
+T  --> main.nomi:5:42
+T   |
+T 5 | pub fn boot(_startup: Startup) -> Result<App, String>
+T   |                                          ^^^
+T
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> main.nomi:5:8
+T   |
+T 5 | pub fn boot(_startup: Startup) -> Result<App, String>
+T   |        ^^^^
+T
+T error: 'boot' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:6:18
+T   |
+T 6 |     if True then break Ok(App{port: 1})
+T   |                  ^^^^^
+T
+C TestCheckerBreakAtTopLevel@91036dc5
+A check main.nomi
+E 1
+N 0
+H 25799129708729ad5b541d4631189700a4079e2e8b5d72b0475dccf61e7390ae
+S -- main.nomi 131 --
+S struct Point
+S     x: Int
+S end
+S
+S impl Point
+S     pub fn stop(p: Point) -> Int
+S         if p.x > 0 then break p.x
+S         p.x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `Point` is a type, and `impl Point` takes an interface: write these functions in the body of `Point`'s declaration, before its `end`
+T  --> main.nomi:5:1
+T   |
+T 5 | impl Point
+T   | ^^^^
+T
+T error: `stop` is `pub`, but its type `Point` is internal: drop `pub`, or write `pub struct Point`
+T  --> main.nomi:6:12
+T   |
+T 6 |     pub fn stop(p: Point) -> Int
+T   |            ^^^^
+T
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:7:25
+T   |
+T 7 |         if p.x > 0 then break p.x
+T   |                         ^^^^^
+T
+C TestCheckerBreakAtTopLevel@a3c3ad5b
+A check main.nomi
+E 1
+N 0
+H d3efd604e83867c2e3157431c4bea26a00a1e03603bce96ddd18115eb106ae49
+S -- main.nomi 127 --
+S struct Point
+S     x: Int
+S end
+S
+S impl Point
+S     fn stop(p: Point) -> Int
+S         if p.x > 0 then break p.x
+S         p.x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `Point` is a type, and `impl Point` takes an interface: write these functions in the body of `Point`'s declaration, before its `end`
+T  --> main.nomi:5:1
+T   |
+T 5 | impl Point
+T   | ^^^^
+T
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:7:25
+T   |
+T 7 |         if p.x > 0 then break p.x
+T   |                         ^^^^^
+T
+C TestCheckerBreakAtTopLevel@a7b4d24e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 155 --
+S private fn stop(x: Int) -> Int
+S     if x > 2 then break x
+S     x
+S end
+S
+S fn first_small() -> List<Int>
+S     [1, 2, 3, 4] |> Iter.map(stop) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerBreakAtTopLevel@a91f46f0
+A check main.nomi
+E 1
+N 0
+H 8bec80d10b3417dbf2a518957683776bf9dfbf6d97af62a24e9b2ee6a9e99504
+S -- main.nomi 33 --
+S fn stop() -> Int
+S     break 0
+S end
+S
+S
+T --- stderr ---
+T error: 'stop' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
+T
+C TestCheckerBreakAtTopLevel@c54b222f
+A check main.nomi
+E 1
+N 0
+H 8bec80d10b3417dbf2a518957683776bf9dfbf6d97af62a24e9b2ee6a9e99504
+S -- main.nomi 40 --
+S export fn stop() -> Int
+S     break 0
+S end
+S
+S
+T --- stderr ---
+T error: 'stop' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
+T
+C TestCheckerBreakAtTopLevel@d08c9898
+A check main.nomi
+E 1
+N 0
+H 8bec80d10b3417dbf2a518957683776bf9dfbf6d97af62a24e9b2ee6a9e99504
+S -- main.nomi 41 --
+S private fn stop() -> Int
+S     break 0
+S end
+S
+S
+T --- stderr ---
+T error: 'stop' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
+T
+C TestCheckerBreakAtTopLevel@d392d928
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 147 --
+S fn stop(x: Int) -> Int
+S     if x > 2 then break x
+S     x
+S end
+S
+S fn first_small() -> List<Int>
+S     [1, 2, 3, 4] |> Iter.map(stop) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerBreakAtTopLevel@f19eb94a
+A check main.nomi
+E 1
+N 0
+H ecd0b55cab0f621eb60296687f31df249f3e926d86a79d1394a06a37e95207b3
+S -- main.nomi 145 --
+S struct App
+S     port: Int
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     if True then break Ok(App{port: 1})
+S     Ok(App{port: 2})
+S end
+S
+S
+T --- stderr ---
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> main.nomi:5:4
+T   |
+T 5 | fn boot(_startup: Startup) -> Result<App, String>
+T   |    ^^^^
+T
+T error: 'boot' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:6:18
+T   |
+T 6 |     if True then break Ok(App{port: 1})
+T   |                  ^^^^^
+T
+C TestCheckerBreakAtTopLevel@f4738a94
+A check main.nomi
+E 1
+N 0
+H 8bec80d10b3417dbf2a518957683776bf9dfbf6d97af62a24e9b2ee6a9e99504
+S -- main.nomi 37 --
+S pub fn stop() -> Int
+S     break 0
+S end
+S
+S
+T --- stderr ---
+T error: 'stop' uses break/continue but has no iter-callback call site — break/continue can only be used where an iter-callback (Iter.map/Iter.filter/Iter.loop/etc.) can catch them
+T  --> main.nomi:2:5
+T   |
+T 2 |     break 0
+T   |     ^^^^^
+T
+C TestCheckerBreakInHelperCalledFromMap@add590ca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 142 --
+S
+S fn helper(x: Int) -> Int
+S     if x > 10 then break x else x * 2
+S end
+S fn f() -> List<Int>
+S     Iter.map([1, 2, 3], helper) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerBreakInHelperCalledFromNonIter@46d17c89
+A check main.nomi
+E 1
+N 0
+H 17fd85f1d473a8d9abd4ae893851fe64bf26863776fefa3b99367b8d6c7c966f
+S -- main.nomi 102 --
+S
+S fn helper(x: Int) -> Int
+S     if x > 10 then break x else x * 2
+S end
+S fn f() -> Int
+S     helper(100)
+S end
+S
+S
+T --- stderr ---
+T error: `helper` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, helper)`
+T  --> main.nomi:6:5
+T   |
+T 6 |     helper(100)
+T   |     ^^^^^^
+T
+C TestCheckerBreakInMapLambda@77cc8c6b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S
+S fn f() -> List<Int>
+S     Iter.map([1, 2, 3], fn x -> if x > 10 then break x else x * 2) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerBreakInSortComparator@b5ddc8f6
+A check main.nomi
+E 1
+N 0
+H 13a2eb97824900de35dcd721bee6a81daa0764bd5b4bceeccc788b1aad164ae2
+S -- main.nomi 195 --
+S
+S import std::comparable.{Ordering}
+S import std::comparable.Ordering.{Equal, Greater, Less}
+S fn f() -> List<Int>
+S     Iter.sort_with([3, 1, 2], fn a, _b -> if a > 100 then break Equal else Less)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Ordering' is unused — remove it from the import
+T  --> main.nomi:2:25
+T   |
+T 2 | import std::comparable.{Ordering}
+T   |                         ^^^^^^^^
+T
+T error: imported name 'Greater' is unused — remove it from the import
+T  --> main.nomi:3:41
+T   |
+T 3 | import std::comparable.Ordering.{Equal, Greater, Less}
+T   |                                         ^^^^^^^
+T
+T error: imported name 'Ordering' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:2:25
+T   |
+T 2 | import std::comparable.{Ordering}
+T   |                         ^^^^^^^^
+T
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:5:59
+T   |
+T 5 |     Iter.sort_with([3, 1, 2], fn a, _b -> if a > 100 then break Equal else Less)
+T   |                                                           ^^^^^
+T
+C TestCheckerBreakInTransitiveHelperCalledFromNonIter@39c90225
+A check main.nomi
+E 1
+N 0
+H 89aa619c1eb1675c6d70250f9e64bfa5e75b2caf9e206f8ff4c8508baea15b23
+S -- main.nomi 139 --
+S
+S fn inner(x: Int) -> Int
+S     if x > 10 then break x else x + 1
+S end
+S fn outer(x: Int) -> Int
+S     inner(x)
+S end
+S fn f() -> Int
+S     outer(5)
+S end
+S
+S
+T --- stderr ---
+T error: `inner` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, inner)`
+T  --> main.nomi:6:5
+T   |
+T 6 |     inner(x)
+T   |     ^^^^^
+T
+C TestCheckerCaseOnNestedEnumBranchIsInt@c845579c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 127 --
+S
+S
+S
+S
+S fn f() -> Int
+S     case Some(Err("boom"))
+S         Some(Ok(n)) -> n
+S         Some(Err(_)) -> -1
+S         None -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerExpandsTypeAliasForLambdaInference@27480482
+A check main.nomi
+E 1
+N 0
+H a84e4ad822115a5622bb74b2c17ac31c219ee5a7af4c840060430b14e92582bb
+S -- main.nomi 228 --
+S
+S
+S
+S typealias Handler (String, String) -> Result<String, String>
+S
+S fn run(handler: Handler) -> Result<String, String>
+S     handler("request", "/home")
+S end
+S
+S fn main()
+S     result = run(fn method, path -> Ok(method + " " + path))
+S end
+S
+S
+T --- stderr ---
+T error: binding 'result' is never read
+T   --> main.nomi:11:5
+T    |
+T 11 |     result = run(fn method, path -> Ok(method + " " + path))
+T    |     ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestCheckerExpandsTypeAliasInCall@954a21ba
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 271 --
+S
+S
+S
+S typealias Validator (String) -> Result<Int, String>
+S
+S fn validate_length(_s: String) -> Result<Int, String>
+S     Ok(0)
+S end
+S
+S fn run_validator(v: Validator) -> Result<Int, String>
+S     v("hello")
+S end
+S
+S fn demo() -> Result<Int, String>
+S     run_validator(validate_length)
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerFieldAccessFallback_StructFieldStillWins@ceb7279a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 123 --
+S
+S import std::maps
+S
+S struct Callbacks
+S     empty: Int
+S end
+S
+S fn f() -> Int
+S     maps = Callbacks{ empty: 99 }
+S     maps.empty
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerMixedPartialAliases@6156c3ec
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 142 --
+S
+S import std::option.Option.{Some as Just}
+S
+S fn f() -> Option<Int>
+S     case Just(1)
+S         Just(n) -> Some(n)
+S         None -> None
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerNestedEnumDistinctTypeParams@eaa7c0e0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S
+S
+S
+S
+S fn f() -> Option<Result<Int, String>>
+S     Some(Err("boom"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerRejectsInterfaceReturnTypeArgMismatch@880131a1
+A check main.nomi
+E 1
+N 0
+H 251406a923b305399de855580567a21c45c76cc26aa9fd3adb3239870c71895d
+S -- main.nomi 136 --
+S
+S fn broken<T, U>(source: Iter<T>) -> Iter<U>
+S     source
+S end
+S
+S fn explicit_broken<T, U>(source: Iter<T>) -> Iter<U>
+S     return source
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Iter<U>, got Iter<T>
+T  --> main.nomi:3:5
+T   |
+T 3 |     source
+T   |     ^^^^^^
+T   = note: the return type is declared here: main.nomi:2:37
+T
+T error: return type mismatch: expected Iter<U>, got Iter<T>
+T  --> main.nomi:7:12
+T   |
+T 7 |     return source
+T   |            ^^^^^^
+T
+C TestCheckerRejectsIterToMapOnNonPairElements@cd804cf6
+A check main.nomi
+E 1
+N 0
+H d43ae68d1771541f66f68da42d69b664f5bcea5f5ed92d89eaebfcb41133b264
+S -- main.nomi 56 --
+S
+S fn f() -> Map<Int, Int>
+S     Iter.to_map([1, 2, 3])
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Iter<(K, V)>, got List<Int>
+T  --> main.nomi:3:17
+T   |
+T 3 |     Iter.to_map([1, 2, 3])
+T   |                 ^^^^^^^^^
+T   = help: only std can implement `Iter` for `List<Int>`; wrap it in a type of your own that implements `Iter`
+T
+C TestCheckerRejectsNonIterValueInIterField@ad15b852
+A check main.nomi
+E 1
+N 0
+H 20ee082a7c0fa371c00fd3f3f3b0f13806221429ff289ad2448ea02867e4a84d
+S -- main.nomi 100 --
+S
+S struct ProbeIter
+S     source: Iter<Int>
+S end
+S
+S fn broken() -> ProbeIter
+S     ProbeIter{source: 42}
+S end
+S
+S
+T --- stderr ---
+T error: field 'source' of ProbeIter: expected Iter<Int>, got Int
+T  --> main.nomi:7:23
+T   |
+T 7 |     ProbeIter{source: 42}
+T   |                       ^^
+T   = help: only std can implement `Iter` for `Int`; wrap it in a type of your own that implements `Iter`
+T
+C TestCheckerRejectsOwnerCollectionConversions@3e07b8ef
+A check main.nomi
+E 1
+N 0
+H a7c69b9fc54cecc36e7f0ab7121df8a32e728a05e27b9dbbcab3aca5b40ee744
+S -- main.nomi 50 --
+S fn f() -> Set<Int>
+S     [1] |> Set.from_list()
+S end
+S
+S
+T --- stderr ---
+T error: type 'Set' has no member 'from_list'
+T  --> main.nomi:2:16
+T   |
+T 2 |     [1] |> Set.from_list()
+T   |                ^^^^^^^^^
+T
+C TestCheckerRejectsOwnerCollectionConversions@4663d1fb
+A check main.nomi
+E 1
+N 0
+H 4b51aa5f9810df2d77678b6e9f7eac8fffd0112147c18433b453d5e9a945e98a
+S -- main.nomi 46 --
+S fn f() -> Set<Int>
+S     Set.from_list([1])
+S end
+S
+S
+T --- stderr ---
+T error: type 'Set' has no member 'from_list'
+T  --> main.nomi:2:9
+T   |
+T 2 |     Set.from_list([1])
+T   |         ^^^^^^^^^
+T
+C TestCheckerRejectsOwnerCollectionConversions@57156fb0
+A check main.nomi
+E 1
+N 0
+H 1a5a8f9ae4cc1e14cf55c92b150a8f5160898941a8e2574b53e9184bb2902ac9
+S -- main.nomi 52 --
+S fn f() -> Vector<Int>
+S     Vector.from_list([1])
+S end
+S
+S
+T --- stderr ---
+T error: type 'Vector' has no member 'from_list'
+T  --> main.nomi:2:12
+T   |
+T 2 |     Vector.from_list([1])
+T   |            ^^^^^^^^^
+T
+C TestCheckerRejectsOwnerCollectionConversions@ab17e1db
+A check main.nomi
+E 1
+N 0
+H a018d05de783000728e7fc9fd3000534eb3b4c6411cff0e967cbdbc870f6670d
+S -- main.nomi 54 --
+S fn f() -> List<Int>
+S     Vector.to_list(Vector[1])
+S end
+S
+S
+T --- stderr ---
+T error: type 'Vector' has no member 'to_list'
+T  --> main.nomi:2:12
+T   |
+T 2 |     Vector.to_list(Vector[1])
+T   |            ^^^^^^^
+T   = help: `to_list` is an `Iter` function, and works on a Vector: write `Iter.to_list(...)`
+T
+C TestCheckerRejectsOwnerCollectionConversions@e57521cb
+A check main.nomi
+E 1
+N 0
+H 0c5ff235c86a3df33470017a639285e4a932991a0c319afc1fc75996d22bdf51
+S -- main.nomi 61 --
+S fn f() -> Map<String, Int>
+S     Map.from_list([("a", 1)])
+S end
+S
+S
+T --- stderr ---
+T error: type 'Map' has no member 'from_list'
+T  --> main.nomi:2:9
+T   |
+T 2 |     Map.from_list([("a", 1)])
+T   |         ^^^^^^^^^
+T
+C TestCheckerRejectsStringJoinOnNonStringElements@20feea5d
+A check main.nomi
+E 1
+N 0
+H 9ae3783b635aed5cdb48a998a8be5f2f66eafc8dd5b977be5cd543af7dc49d9c
+S -- main.nomi 55 --
+S
+S fn f() -> String
+S     String.join([1, 2, 3], ", ")
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected String, got Int
+T  --> main.nomi:3:18
+T   |
+T 3 |     String.join([1, 2, 3], ", ")
+T   |                  ^
+T
+T error: list element type mismatch: expected String, got Int
+T  --> main.nomi:3:21
+T   |
+T 3 |     String.join([1, 2, 3], ", ")
+T   |                     ^
+T
+T error: list element type mismatch: expected String, got Int
+T  --> main.nomi:3:24
+T   |
+T 3 |     String.join([1, 2, 3], ", ")
+T   |                        ^
+T
+C TestCheckerRejectsStringJoinOnNonStringElements@f9eb0b6d
+A check main.nomi
+E 1
+N 0
+H 21b3b98685a3356e3bba229ccbb2d40fe701df59d17c26690889493e13470d3f
+S -- main.nomi 61 --
+S
+S fn f(xs: List<Int>) -> String
+S     String.join(xs, ", ")
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Iter<String>, got List<Int>
+T  --> main.nomi:3:17
+T   |
+T 3 |     String.join(xs, ", ")
+T   |                 ^^
+T   = help: only std can implement `Iter` for `List<Int>`; wrap it in a type of your own that implements `Iter`
+T
+C TestCheckerRejectsTheRemovedIterToString@018ae36c
+A check main.nomi
+E 1
+N 0
+H 855cbd1cc3407fd85309d89c0da116e70de5385c5c55764107a3f9db7a004667
+S -- main.nomi 105 --
+S
+S fn f() -> String
+S     Iter.to_string(["a", "b"])
+S end
+S
+S fn g() -> String
+S     ["a"] |> Iter.to_string()
+S end
+S
+S
+T --- stderr ---
+T error: type 'Iter' has no member 'to_string'
+T  --> main.nomi:3:10
+T   |
+T 3 |     Iter.to_string(["a", "b"])
+T   |          ^^^^^^^^^
+T
+T error: type 'Iter' has no member 'to_string'
+T  --> main.nomi:7:19
+T   |
+T 7 |     ["a"] |> Iter.to_string()
+T   |                   ^^^^^^^^^
+T
+C TestCheckerResolvesSelectiveImportAlias@8a8b0859
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S
+S import std::option.{Option as Opt}
+S import std::option.Option.{Some as Just, None as Nothing}
+S
+S fn f() -> Opt<Int>
+S     Just(42)
+S end
+S
+S fn g() -> Opt<Int>
+S     Nothing
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerUserDefinedGenericIterElementType@a1b4b90d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 443 --
+S
+S struct Boxed<T>
+S     val: T
+S     rest: Int
+S end
+S
+S impl Iter for Boxed<T>
+S     fn each_while?(b: Boxed<T>, yield: (T) -> Bool) -> Bool
+S         if b.rest <= 0 then
+S             True
+S         else
+S             if yield(b.val) then
+S                 each_while?(Boxed{val: b.val, rest: b.rest - 1}, yield)
+S             else
+S                 False
+S             end
+S         end
+S     end
+S end
+S
+S fn f() -> List<String>
+S     Iter.to_list(Boxed{val: "x", rest: 3})
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerUserDefinedIterElementType@204bb8da
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 393 --
+S
+S struct Counter
+S     n: Int
+S end
+S
+S impl Iter for Counter
+S     fn each_while?(c: Counter, yield: (Int) -> Bool) -> Bool
+S         if c.n <= 0 then
+S             True
+S         else
+S             if yield(c.n) then
+S                 each_while?(Counter{n: c.n - 1}, yield)
+S             else
+S                 False
+S             end
+S         end
+S     end
+S end
+S
+S fn f() -> List<Int>
+S     Iter.to_list(Counter{n: 5})
+S end
+S
+S
+T ok main.nomi
+T
+C TestCheckerUserDefinedIterElementTypeMismatch@f7fe56fa
+A check main.nomi
+E 1
+N 0
+H 69cf4e6b8f98ff35b699656f05c56485c0cddf2416fff06fb9c5d95578f579e4
+S -- main.nomi 396 --
+S
+S struct Counter
+S     n: Int
+S end
+S
+S impl Iter for Counter
+S     fn each_while?(c: Counter, yield: (Int) -> Bool) -> Bool
+S         if c.n <= 0 then
+S             True
+S         else
+S             if yield(c.n) then
+S                 each_while?(Counter{n: c.n - 1}, yield)
+S             else
+S                 False
+S             end
+S         end
+S     end
+S end
+S
+S fn f() -> List<String>
+S     Iter.to_list(Counter{n: 5})
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected List<String>, got List<Int>
+T   --> main.nomi:21:5
+T    |
+T 21 |     Iter.to_list(Counter{n: 5})
+T    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = note: the return type is declared here: main.nomi:20:11
+T
+C TestCodepointRangeMaterializesToList@2e0bb87d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S
+S fn f(start: Codepoint, stop: Codepoint) -> List<Codepoint>
+S   Iter.to_list(start..=stop)
+S end
+S
+S
+T ok main.nomi
+T
+C TestDirectTakeStringJoin@8044351a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S
+S fn f() -> String
+S     x = Iter.take(Iter.repeat("ab"), 3)
+S     String.join(x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericCallSite_PipeChainStdlib@ab52c487
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 175 --
+S
+S fn f() -> Int
+S     result = [1, 2, 3]
+S         |> Iter.filter(fn x -> x > 1)
+S         |> Iter.map(fn x -> x * 10)
+S         |> Iter.reduce(0, fn acc, x -> acc + x)
+S     result
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericRangeLiterals@3471356f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 260 --
+S
+S fn ints() -> Range<Int>
+S     0..5
+S end
+S fn strings() -> Range<String>
+S     "a".."z"
+S end
+S fn floats() -> Range<Float>
+S     0.0..=1.0
+S end
+S fn contains_string?() -> Bool
+S     Range.contains?("a".."m", "h")
+S end
+S fn from_bindings(a: Int, b: Int) -> Range<Int>
+S     a..b
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterToListOnFilterIter@896ee28f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S
+S fn f() -> List<Int>
+S     Iter.to_list(Iter.filter([1, 2, 3], fn it -> it > 1))
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterToListOnMapIter@68003203
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S
+S fn f() -> List<Int>
+S     Iter.to_list(Iter.map([1, 2, 3], fn it -> it * 2))
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterToListOnZipIter@a2f5e506
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S
+S fn f() -> List<(Int, Int)>
+S     Iter.to_list(Iter.zip(Iter.from(0), [10, 11]))
+S end
+S
+S
+T ok main.nomi
+T
+C TestListGroupByTypeInfers@9b942a92
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 95 --
+S
+S fn f() -> Map<Int, List<Int>>
+S     Iter.group_by([1, 2, 3], fn it -> Int.remainder(it, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C TestListMapFilterZipInfer@1ff331d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 251 --
+S
+S fn m() -> List<Int>
+S     Iter.map([1, 2, 3], fn x -> x * 2) |> Iter.to_list()
+S end
+S fn f() -> List<Int>
+S     Iter.filter([1, 2, 3], fn x -> x > 1) |> Iter.to_list()
+S end
+S fn z() -> List<(Int, String)>
+S     Iter.zip([1, 2], ["a", "b"]) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestListZipTypeInfers@184ef18d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 89 --
+S
+S fn f() -> List<(Int, String)>
+S     Iter.zip([1, 2, 3], ["a", "b"]) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestMapKeysValuesToListInfer@316aa0d5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 200 --
+S
+S fn ks(m: Map<String, Int>) -> List<String>
+S     Map.keys(m)
+S end
+S fn vs(m: Map<String, Int>) -> List<Int>
+S     Map.values(m)
+S end
+S fn es(m: Map<String, Int>) -> List<(String, Int)>
+S     Iter.to_list(m)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNonIntRangeDoesNotMaterializeToList@e710a829
+A check main.nomi
+E 1
+N 0
+H 78f410193bdf28c4dc752621a82141ad1a946da38e4fae123f9f8420a0724a77
+S -- main.nomi 55 --
+S
+S fn f() -> List<String>
+S     Iter.to_list("a".."z")
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Discrete` for `String` (required by parameter `source` of `Iter.to_list`)
+T  --> main.nomi:3:21
+T   |
+T 3 |     Iter.to_list("a".."z")
+T   |                     ^^
+T   = help: `Range<T>`'s `Iter` impl requires `T: Discrete`
+T   = help: only std can implement `Discrete` for `String`; wrap it in a type of your own that implements `Discrete`
+T
+C TestPipeTakeIterToList@af83e3c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 84 --
+S
+S fn f() -> List<String>
+S     Iter.repeat("ab") |> Iter.take(3) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestPipeTakeStringJoin@22775cc3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 77 --
+S
+S fn f() -> String
+S     Iter.repeat("ab") |> Iter.take(3) |> String.join()
+S end
+S
+S
+T ok main.nomi
+T
+C TestRangeToListReturnsListInt@d680be00
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 48 --
+S
+S fn f() -> List<Int>
+S     Iter.to_list(0..5)
+S end
+S
+S
+T ok main.nomi
+T
+C TestStringToListReturnsListString@f6235cd2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S
+S fn f() -> List<String>
+S     Iter.to_list(String.graphemes("abc"))
+S end
+S
+S
+T ok main.nomi
+T

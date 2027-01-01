@@ -1,0 +1,53 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRGenericCallbackOverCallerTypeParam_Runs@90ccd84c
+A run entry.nomi
+E 0
+N 0
+H 3d1899a57b63e7b59a6f1650139c4748cce46afd2dbf2ea6f62b7822c1f3f82b
+S -- entry.nomi 601 --
+S import std::io
+S
+S fn call<T, U>(item: T, initial: U, f: (U, T) -> U) -> U
+S     f(initial, item)
+S end
+S
+S fn apply<T>(f: (T) -> Int, x: T) -> Int
+S     f(x)
+S end
+S
+S fn b<E>(item: E, list: List<E>) -> List<E>
+S     call(item, list, fn rest, _item -> rest)
+S end
+S
+S fn e<E>(item: E, n: Int) -> Int
+S     call(item, n, fn rest, _item -> rest)
+S end
+S
+S fn m<E>(item: E, opt: Option<E>) -> Option<E>
+S     call(item, opt, fn _rest, item -> Some(item))
+S end
+S
+S fn k<E>(item: E) -> Int
+S     apply(fn _x: E -> 7, item)
+S end
+S
+S fn main()
+S     io.inspect(e(1, 3))
+S     io.inspect(b(1, [2]))
+S     io.inspect(m("a", None))
+S     io.inspect(k("a"))
+S end
+S
+S
+T 3
+T [2]
+T Some("a")
+T 7
+T

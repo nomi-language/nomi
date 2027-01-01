@@ -1,0 +1,584 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestNamedArgThroughFunctionValue_DeclaredCalleesKeepNames@9dcaabcb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 418 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   a: String = connect(port: 1, host: "h")
+S   f = fn host: String, port: Int -> if port > 0 then host else ""
+S   b: String = f(port: 1, host: "h")
+S   holder = Holder{f: connect}
+S   g: String = holder.f("h", 1)
+S   _ = (a, b, g)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNamedArgThroughFunctionValue_IsAnError@0900ac15
+A check main.nomi
+E 1
+N 0
+H 8a59b39ef9c67542d6f4dec18904c480fa69303f7c2a1d80008251d3a72efd1d
+S -- main.nomi 315 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn through(g: (String, Int) -> String) -> (String) -> String
+S   fn x -> g(port: 1, host: x)
+S end
+S fn main()
+S   _ = through(connect)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:14:13
+T    |
+T 14 |   fn x -> g(port: 1, host: x)
+T    |             ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:14:22
+T    |
+T 14 |   fn x -> g(port: 1, host: x)
+T    |                      ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@302a5dc3
+A check main.nomi
+E 1
+N 0
+H 0c6c785fdbd91a69855467ca599dc7c22c1c2241bb924f0526b162628685f4db
+S -- main.nomi 247 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   g = connect
+S   x = g(port: 1, host: "h")
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:15:9
+T    |
+T 15 |   x = g(port: 1, host: "h")
+T    |         ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:15:18
+T    |
+T 15 |   x = g(port: 1, host: "h")
+T    |                  ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@3043436b
+A check main.nomi
+E 1
+N 0
+H 1026671a12fa059a90f78a2f35b8cf026160c37fa7f8e1bdc215ef7661b0e48e
+S -- main.nomi 282 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn apply<T>(g: (T) -> T, v: T) -> T
+S   g(value: v)
+S end
+S fn main()
+S   _ = apply(fn n: Int -> n, 1)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'value'
+T   --> main.nomi:14:5
+T    |
+T 14 |   g(value: v)
+T    |     ^^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@3fca9513
+A check main.nomi
+E 1
+N 0
+H 8f01ee7e14e473c96e17bf9cc57db49c9333574ace4154a1c8dfa37ff1bd1421
+S -- main.nomi 270 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   holder = Holder{f: connect}
+S   x = holder.f(port: 1, host: "h")
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:15:16
+T    |
+T 15 |   x = holder.f(port: 1, host: "h")
+T    |                ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:15:25
+T    |
+T 15 |   x = holder.f(port: 1, host: "h")
+T    |                         ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@42c51f56
+A check main.nomi
+E 1
+N 0
+H da33a55ec58dc860a2f149a3e5c9fe8842701b5a53c200586091174da75ce28d
+S -- main.nomi 277 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   x = case [connect]
+S     [g] -> g(port: 1, host: "h")
+S     _ -> ""
+S   end
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:15:14
+T    |
+T 15 |     [g] -> g(port: 1, host: "h")
+T    |              ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:15:23
+T    |
+T 15 |     [g] -> g(port: 1, host: "h")
+T    |                       ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@473d2f8e
+A check main.nomi
+E 1
+N 0
+H 1c53972c80f7ff4c304a1a75d38793dffa89742f3fbf9114e9c969260caf9c52
+S -- main.nomi 266 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   holder = Holder{f: connect}
+S   x = "h" |> holder.f(port: 1)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:15:23
+T    |
+T 15 |   x = "h" |> holder.f(port: 1)
+T    |                       ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@7b658111
+A check main.nomi
+E 1
+N 0
+H 5e9b20cdd6b8f554caf6ea0536ea2dbc7a42d28757671bb2207ce7803a9d9a35
+S -- main.nomi 297 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn through(g: (String, Int) -> String) -> String
+S   g(port: 1, host: "h")
+S end
+S fn main()
+S   _ = through(connect)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:14:5
+T    |
+T 14 |   g(port: 1, host: "h")
+T    |     ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:14:14
+T    |
+T 14 |   g(port: 1, host: "h")
+T    |              ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@8b171f8e
+A check main.nomi
+E 1
+N 0
+H 6b2dd674ad127c2d2881912a4426f3385dfc5198796ab073e202693e5fe9f16b
+S -- main.nomi 288 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   x = case Some(connect)
+S     Some(g) -> g(port: 1, host: "h")
+S     None -> ""
+S   end
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:15:18
+T    |
+T 15 |     Some(g) -> g(port: 1, host: "h")
+T    |                  ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:15:27
+T    |
+T 15 |     Some(g) -> g(port: 1, host: "h")
+T    |                           ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@9166b615
+A check main.nomi
+E 1
+N 0
+H 7c7910621fbd57b0a921a2d3aaee4d71ace64c48c2c0e3b52fe18f0df93f3198
+S -- main.nomi 238 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   x = make()(port: 1, host: "h")
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:14:14
+T    |
+T 14 |   x = make()(port: 1, host: "h")
+T    |              ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:14:23
+T    |
+T 14 |   x = make()(port: 1, host: "h")
+T    |                       ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@9f53f14e
+A check main.nomi
+E 1
+N 0
+H 0c6c785fdbd91a69855467ca599dc7c22c1c2241bb924f0526b162628685f4db
+S -- main.nomi 272 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   g: (String, Int) -> String = connect
+S   x = g(port: 1, host: "h")
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:15:9
+T    |
+T 15 |   x = g(port: 1, host: "h")
+T    |         ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:15:18
+T    |
+T 15 |   x = g(port: 1, host: "h")
+T    |                  ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@a1720d34
+A check main.nomi
+E 1
+N 0
+H 4249a595a9d6172c4ab434474892fe6086f9235ee8a88ea22fb2c63800ef9f9e
+S -- main.nomi 283 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   holder = Holder{f: connect}
+S   x = fn p: Int -> holder.f(port: p, host: "h")
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:15:29
+T    |
+T 15 |   x = fn p: Int -> holder.f(port: p, host: "h")
+T    |                             ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:15:38
+T    |
+T 15 |   x = fn p: Int -> holder.f(port: p, host: "h")
+T    |                                      ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@a83c093f
+A check main.nomi
+E 1
+N 0
+H 586cf7e5493f79c5a0e6f7e10b6dd15b928f61a91323ca576729c8828b7a0e46
+S -- main.nomi 307 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   f = fn host: String, port: Int -> if port > 0 then host else ""
+S   g = f
+S   x = g(port: 1, host: "h")
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:16:9
+T    |
+T 16 |   x = g(port: 1, host: "h")
+T    |         ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:16:18
+T    |
+T 16 |   x = g(port: 1, host: "h")
+T    |                  ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@dd9f287a
+A check main.nomi
+E 1
+N 0
+H 1cc38f5828229002087d0a0d78abed9dec8abcfb01faaa1fe8aeafd1d87446da
+S -- main.nomi 286 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn through(port: Int, g: (Int) -> Int) -> Int
+S   g(port:)
+S end
+S fn main()
+S   _ = through(1, fn n -> n)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:14:5
+T    |
+T 14 |   g(port:)
+T    |     ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestNamedArgThroughFunctionValue_IsAnError@fc23dbdd
+A check main.nomi
+E 1
+N 0
+H 98d90e2ef223a040aaf154fe7e72f125b780e250f64cc851f3d1b9283c288e29
+S -- main.nomi 275 --
+S
+S struct Holder
+S   f: (String, Int) -> String
+S end
+S
+S fn connect(host: String, port: Int) -> String
+S   if port > 0 then host else ""
+S end
+S
+S fn make() -> (String, Int) -> String
+S   connect
+S end
+S fn main()
+S   f = fn g: (String, Int) -> String -> g(port: 1, host: "h")
+S   _ = f(connect)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'port'
+T   --> main.nomi:14:42
+T    |
+T 14 |   f = fn g: (String, Int) -> String -> g(port: 1, host: "h")
+T    |                                          ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'host'
+T   --> main.nomi:14:51
+T    |
+T 14 |   f = fn g: (String, Int) -> String -> g(port: 1, host: "h")
+T    |                                                   ^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T

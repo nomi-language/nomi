@@ -1,0 +1,260 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestFileOrder_ImplAboveTheGenericStructItIsFor@4b853b13
+A run main.nomi
+E 0
+N 0
+H 4efa868841a1890b21e2f4db213360b20fd75ed9fd4eaa7cf51f067440359555
+S -- main.nomi 485 --
+S import std::io
+S
+S interface Greets
+S     fn name(value: self) -> String
+S end
+S
+S impl Greets for Wrap<T>
+S     fn name(value: Wrap<T>) -> String
+S         "wrap ${value.count}"
+S     end
+S end
+S
+S impl Greets for Shown<T>
+S     fn name(value: Shown<T>) -> String
+S         "shown ${value.item}"
+S     end
+S end
+S
+S struct Wrap<T>
+S     item: T
+S     count: Int = 1
+S end
+S
+S struct Shown<T> where T: Display
+S     item: T
+S end
+S
+S fn main()
+S     io.print(Greets.name(Wrap{item: 1.5}))
+S     io.print(Greets.name(Shown{item: 7}))
+S end
+S
+S
+T wrap 1
+T shown 7
+T
+C TestFileOrder_ImplHeaderOfAnInterfaceFromAnotherFile@9ccc72bf
+A run main.nomi
+E 0
+N 0
+H f034dac431e7a8ee4cf48ecfb1f1664f0a2f34f1cf62576e64e3d2e13f491eee
+S -- a.nomi 57 --
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S -- impls.nomi 246 --
+S import a.Holds
+S
+S pub struct Box
+S     n: Int
+S end
+S
+S impl Holds<Int> for Box
+S     fn held(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S pub struct Bag
+S     s: String
+S end
+S
+S impl Holds for Bag
+S     fn held(value: Bag) -> String
+S         value.s
+S     end
+S end
+S
+S -- main.nomi 265 --
+S import
+S     std::io
+S     impls.{Box, Bag}
+S     a.Holds
+S end
+S
+S fn first<H>(h: H) -> Int where H: Holds<Int>
+S     H.held(h)
+S end
+S
+S fn second<H>(h: H) -> String where H: Holds<String>
+S     H.held(h)
+S end
+S
+S fn main()
+S     io.print("${first(Box{n: 2})} ${second(Bag{s: "x"})}")
+S end
+S
+S
+T 2 x
+T
+C TestFileOrder_ImplHeaderOfAnInterfaceFromAnotherFile@a6717eee
+A run main.nomi
+E 0
+N 0
+H f034dac431e7a8ee4cf48ecfb1f1664f0a2f34f1cf62576e64e3d2e13f491eee
+S -- impls.nomi 246 --
+S import z.Holds
+S
+S pub struct Box
+S     n: Int
+S end
+S
+S impl Holds<Int> for Box
+S     fn held(value: Box) -> Int
+S         value.n
+S     end
+S end
+S
+S pub struct Bag
+S     s: String
+S end
+S
+S impl Holds for Bag
+S     fn held(value: Bag) -> String
+S         value.s
+S     end
+S end
+S
+S -- main.nomi 265 --
+S import
+S     std::io
+S     impls.{Box, Bag}
+S     z.Holds
+S end
+S
+S fn first<H>(h: H) -> Int where H: Holds<Int>
+S     H.held(h)
+S end
+S
+S fn second<H>(h: H) -> String where H: Holds<String>
+S     H.held(h)
+S end
+S
+S fn main()
+S     io.print("${first(Box{n: 2})} ${second(Bag{s: "x"})}")
+S end
+S
+S -- z.nomi 57 --
+S pub interface Holds<T>
+S     fn held(value: self) -> T
+S end
+S
+S
+T 2 x
+T
+C TestFileOrder_ImplOverAGenericStructFromAnotherFile@3a3bbfee
+A run main.nomi
+E 0
+N 0
+H 4efa868841a1890b21e2f4db213360b20fd75ed9fd4eaa7cf51f067440359555
+S -- a.nomi 108 --
+S pub struct Wrap<T>
+S     item: T
+S     count: Int = 1
+S end
+S
+S pub struct Shown<T> where T: Display
+S     item: T
+S end
+S
+S -- impls.nomi 296 --
+S import a.{Wrap, Shown}
+S
+S pub interface Greets
+S     fn name(value: self) -> String
+S end
+S
+S impl Greets for Wrap<T>
+S     fn name(value: Wrap<T>) -> String
+S         "wrap ${value.count}"
+S     end
+S end
+S
+S impl Greets for Shown<T>
+S     fn name(value: Shown<T>) -> String
+S         "shown ${value.item}"
+S     end
+S end
+S
+S -- main.nomi 160 --
+S import
+S     std::io
+S     impls.Greets
+S     a.{Wrap, Shown}
+S end
+S
+S fn main()
+S     io.print(Greets.name(Wrap{item: 1.5}))
+S     io.print(Greets.name(Shown{item: 7}))
+S end
+S
+S
+T wrap 1
+T shown 7
+T
+C TestFileOrder_ImplOverAGenericStructFromAnotherFile@f9f59965
+A run main.nomi
+E 0
+N 0
+H 4efa868841a1890b21e2f4db213360b20fd75ed9fd4eaa7cf51f067440359555
+S -- impls.nomi 296 --
+S import z.{Wrap, Shown}
+S
+S pub interface Greets
+S     fn name(value: self) -> String
+S end
+S
+S impl Greets for Wrap<T>
+S     fn name(value: Wrap<T>) -> String
+S         "wrap ${value.count}"
+S     end
+S end
+S
+S impl Greets for Shown<T>
+S     fn name(value: Shown<T>) -> String
+S         "shown ${value.item}"
+S     end
+S end
+S
+S -- main.nomi 160 --
+S import
+S     std::io
+S     impls.Greets
+S     z.{Wrap, Shown}
+S end
+S
+S fn main()
+S     io.print(Greets.name(Wrap{item: 1.5}))
+S     io.print(Greets.name(Shown{item: 7}))
+S end
+S
+S -- z.nomi 108 --
+S pub struct Wrap<T>
+S     item: T
+S     count: Int = 1
+S end
+S
+S pub struct Shown<T> where T: Display
+S     item: T
+S end
+S
+S
+T wrap 1
+T shown 7
+T

@@ -1,0 +1,81 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRReturnOperand_CompletePrograms@0b148f34
+A run main.nomi
+E 0
+N 0
+H d8bf61473d3003ad32a8785423020d2abb3d530b1327b78f9c979597cb1fedfb
+S -- main.nomi 297 --
+S import std::io
+S fn mark?() -> Bool
+S     io.print("marked")
+S     True
+S end
+S fn choose?(early: Bool, flag: Bool) -> Bool
+S   if early then return False
+S   return flag or mark?()
+S end
+S fn main()
+S   choose?(True, False) |> io.print()
+S   choose?(False, True) |> io.print()
+S   choose?(False, False) |> io.print()
+S end
+S
+T False
+T True
+T marked
+T True
+T
+C TestIRReturnOperand_CompletePrograms@bb41324a
+A run main.nomi
+E 0
+N 0
+H 898252d3d9f61d3620332845f2276e1543bee43c9d0816034971d7834a9a26fc
+S -- main.nomi 231 --
+S import std::io
+S fn mark?() -> Bool
+S     io.print("marked")
+S     True
+S end
+S fn main()
+S   base = False
+S   choose = fn flag: Bool ->
+S       return base or (flag and mark?())
+S   end
+S   choose(True) |> io.print()
+S   choose(False) |> io.print()
+S end
+S
+T marked
+T True
+T False
+T
+C TestIRReturnOperand_CompletePrograms@ca5ee9ba
+A run main.nomi
+E 0
+N 0
+H 4e6f7eb9d40b5bf8d0ed62d0af793802da5f118d423acb658bfbedf4a8348e31
+S -- main.nomi 211 --
+S import std::io
+S fn mark?() -> Bool
+S     io.print("marked")
+S     True
+S end
+S fn choose?(flag: Bool) -> Bool
+S     return flag and mark?()
+S end
+S fn main()
+S     choose?(False) |> io.print()
+S     choose?(True) |> io.print()
+S end
+S
+T False
+T marked
+T True
+T

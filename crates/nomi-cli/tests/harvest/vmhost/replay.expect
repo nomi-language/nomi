@@ -1,0 +1,740 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 19
+failing 5
+C TestReplay_APartialLinePromptIsOutput@096df64a
+A test --all --timeout 0 bank_test.nomi
+E 0
+N 1
+H b95c3b6d342016ca0c7c7621378fc0b182ddc2f53c9c1559a101ac6a37c465fe
+S -- bank_test.nomi 512 --
+S import std::io
+S
+S fn main()
+S     io.print("What is your name?")
+S     name = io.read_line() |> Result.with_default(None) |> Option.with_default("")
+S     io.write("Hello, ${name}. Your age: ")
+S     age = io.read_line() |> Result.with_default(None) |> Option.with_default("")
+S     io.print("${name} is ${age}")
+S end
+S
+S test "asks name and age"
+S     assert io.replay(
+S         """
+S         What is your name?
+S             > Ada
+S         Hello, Ada. Your age:
+S             > 36
+S         Ada is 36
+S         """,
+S         main,
+S     )
+S end
+S
+S
+T ok bank_test.nomi :: asks name and age
+T test result: ok. 1 passed, 0 failed
+T
+C TestReplay_APromptStartingWithTheMarker@20a5a432
+A test --all --timeout 0 bank_test.nomi
+E 0
+N 1
+H 337f31ae0346e038721fe4e960866a7fa62cf45b366715f0302ea162408bfcf0
+S -- bank_test.nomi 673 --
+S import std::io
+S
+S fn main()
+S     io.print("Exits: north, east.")
+S     play()
+S end
+S
+S fn play()
+S     io.write("> ")
+S     case io.read_line()
+S         Ok(Some("north")) ->
+S             io.print("You are in an old armory.")
+S             play()
+S         Ok(Some(word)) ->
+S             io.print("I don't know how to '${word}'.")
+S             play()
+S         _ -> io.print("Bye.")
+S     end
+S end
+S
+S test "walks north"
+S     assert io.replay("""
+S         Exits: north, east.
+S         >
+S             > north
+S         You are in an old armory.
+S         >
+S             >
+S         I don't know how to ''.
+S         >
+S             > > dance
+S         I don't know how to '> dance'.
+S         > Bye.
+S         """, main)
+S end
+S
+S
+T ok bank_test.nomi :: walks north
+T test result: ok. 1 passed, 0 failed
+T
+C TestReplay_APromptStartingWithTheMarker@97c06f54
+A run main.nomi
+E 0
+N 0
+H 8dc24a8705b1278df30fc37bb4297e7fa348e0856d898fe38b697522f86a3d41
+S -- main.nomi 250 --
+S import std::io
+S
+S fn main()
+S     run = io.capture("north\n", fn ->
+S         io.write("> ")
+S         _ = io.read_line()
+S         io.print("ok")
+S         io.write("> ")
+S         _ = io.read_line()
+S     end)
+S     io.write("[${run.transcript}|${run.output}]")
+S end
+S
+S
+T [> 
+T     > north
+T ok
+T > |> ok
+T > ]
+C TestReplay_AScriptNotWrittenAtTheCallIsNotNumbered@637b4ab9
+A test --all --timeout 0 bank_test.nomi
+E 1
+N 1
+H 02e85271335f8f84921e1b171f1299e69439bf5152ad37dae896ef2a8fa05831
+S -- bank_test.nomi 1094 --
+S import std::io
+S
+S fn main() -> Result<Unit, String>
+S     io.print("What is the starting balance?")
+S     balance = case io.read_line()
+S         Ok(Some(line)) -> String.to_int(line) |> Option.with_default(0)
+S         _ -> 0
+S     end
+S     io.print("Your starting balance: ${balance}")
+S     io.print("")
+S     io.print("Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)")
+S     loop(balance)
+S     Ok(Unit)
+S end
+S
+S fn loop(balance: Int) -> Unit
+S     io.write("amount: ")
+S     case io.read_line()
+S         Ok(Some(line)) -> case String.split(line, " ")
+S             ["deposit", n] ->
+S                 amount = String.to_int(n) |> Option.with_default(0)
+S                 io.print("${amount} deposited, new balance is ${balance + amount}")
+S                 loop(balance + amount)
+S             _ ->
+S                 io.print("> unknown command")
+S                 loop(balance)
+S         end
+S         _ -> io.print("bye")
+S     end
+S end
+S
+S test "bound script"
+S     script = """
+S         What is the starting balance?
+S             > 500
+S         Your starting balance is 500
+S         """
+S     assert io.replay(script, main)
+S end
+S
+S
+T FAIL bank_test.nomi :: bound script
+T   line 38: the transcript differs from the script
+T     assert io.replay(script, main)
+T     io.replay: the transcript (-) and what main printed (+) differ
+T
+T           │ What is the starting balance?
+T           │     > 500
+T         - │ Your starting balance is 500
+T         + │ Your starting balance: 500
+T         + │ (empty line)
+T         + │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+T         + │ amount: bye
+T test result: FAILED. 0 passed, 1 failed
+T
+C TestReplay_AScriptWithNoInputFailsWithALineDiff@e869ff87
+A test --all --timeout 0 bank_test.nomi
+E 1
+N 2
+H b8953eee97c012cd9ddc7da4cd26715f5c1d5f4ddece1240d620820c03b60f53
+S -- bank_test.nomi 396 --
+S import std::io
+S
+S fn main()
+S     io.print("-10.0 C |   14.0 F")
+S     io.print(" -5.0 C |   23.0 F")
+S end
+S
+S test "a wrong line"
+S     assert io.replay(
+S         """
+S         -10.0 C |   14.0 F
+S          -5.0 C |   24.0 F
+S         """,
+S         main,
+S     )
+S end
+S
+S test "indented"
+S     assert io.replay(
+S         """
+S             -10.0 C |   14.0 F
+S              -5.0 C |   23.0 F
+S         """,
+S         main,
+S     )
+S end
+S
+S
+T FAIL bank_test.nomi :: a wrong line
+T   line 9: the transcript differs from the script
+T     assert io.replay(""" lines 11-12 """, main)
+T     io.replay: the transcript (-) and what main printed (+) differ
+T
+T         11   │ -10.0 C |   14.0 F
+T         12 - │  -5.0 C |   24.0 F
+T            + │  -5.0 C |   23.0 F
+T FAIL bank_test.nomi :: indented
+T   line 19: the transcript differs from the script
+T     assert io.replay(""" lines 21-22 """, main)
+T     io.replay: the transcript (-) and what main printed (+) differ
+T
+T         21 - │     -10.0 C |   14.0 F
+T         22 - │      -5.0 C |   23.0 F
+T            + │ -10.0 C |   14.0 F
+T            + │  -5.0 C |   23.0 F
+T test result: FAILED. 0 passed, 2 failed
+T
+C TestReplay_AScriptWithNoInputIsTheOutputAsWritten@1ba182f9
+A test --all --timeout 0 bank_test.nomi
+E 0
+N 3
+H a7ca9c3cc2e432981e254594dff2ebb59b28e369b0f5c83516ff4e2542c831a3
+S -- bank_test.nomi 646 --
+S import std::io
+S
+S fn main()
+S     io.print("-10.0 C |   14.0 F")
+S     io.print(" -5.0 C |   23.0 F")
+S end
+S
+S fn padded()
+S     io.print(String.pad_start("1", 6))
+S     io.print("")
+S     io.print(String.pad_start("22", 6))
+S end
+S
+S test "e2e"
+S     assert io.replay(
+S         """
+S         -10.0 C |   14.0 F
+S          -5.0 C |   23.0 F
+S         """,
+S         main,
+S     )
+S end
+S
+S test "every line indented"
+S     assert io.replay(
+S         """
+S              1
+S
+S             22
+S         """,
+S         padded,
+S     )
+S end
+S
+S test "the indentation counts"
+S     refute io.replay(
+S         """
+S             -10.0 C |   14.0 F
+S              -5.0 C |   23.0 F
+S         """,
+S         main,
+S     )
+S end
+S
+S
+T ok bank_test.nomi :: e2e
+T ok bank_test.nomi :: every line indented
+T ok bank_test.nomi :: the indentation counts
+T test result: ok. 3 passed, 0 failed
+T
+C TestReplay_DiffHidesTheRowsItRepeats@788114a3
+A test --all --timeout 0 bank_test.nomi
+E 1
+N 2
+H 072bbc706746cf9493000ab9fad44e85bd97239c98df2af2710f3949a256db2c
+S -- bank_test.nomi 1449 --
+S import std::io
+S
+S fn main() -> Result<Unit, String>
+S     io.print("What is the starting balance?")
+S     balance = case io.read_line()
+S         Ok(Some(line)) -> String.to_int(line) |> Option.with_default(0)
+S         _ -> 0
+S     end
+S     io.print("Your starting balance: ${balance}")
+S     io.print("")
+S     io.print("Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)")
+S     loop(balance)
+S     Ok(Unit)
+S end
+S
+S fn loop(balance: Int) -> Unit
+S     io.write("amount: ")
+S     case io.read_line()
+S         Ok(Some(line)) -> case String.split(line, " ")
+S             ["deposit", n] ->
+S                 amount = String.to_int(n) |> Option.with_default(0)
+S                 io.print("${amount} deposited, new balance is ${balance + amount}")
+S                 loop(balance + amount)
+S             _ ->
+S                 io.print("> unknown command")
+S                 loop(balance)
+S         end
+S         _ -> io.print("bye")
+S     end
+S end
+S
+S group "bank"
+S     setup begin
+S         500
+S     end
+S
+S     test "replayed", starting_balance
+S         assert io.replay(
+S             """
+S             What is the starting balance?
+S                 > ${starting_balance}
+S             Your starting balance is ${starting_balance}
+S             """,
+S             main,
+S         )
+S     end
+S end
+S
+S test "compared"
+S     starting_balance = 500
+S     g = main
+S     assert io.capture("500\n", g).output == """
+S         What is the starting balance?
+S         Your starting balance is ${starting_balance}
+S         """
+S end
+S
+S
+T FAIL bank_test.nomi :: bank / replayed
+T   line 38: the transcript differs from the script
+T     assert io.replay(""" lines 40-42 """, main)
+T     io.replay: the transcript (-) and what main printed (+) differ
+T
+T         40   │ What is the starting balance?
+T         41   │     > 500
+T         42 - │ Your starting balance is 500
+T            + │ Your starting balance: 500
+T            + │ (empty line)
+T            + │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+T            + │ amount: bye
+T FAIL bank_test.nomi :: compared
+T   line 52: assertion failed
+T     assert io.capture("500\n", g).output == """ lines 53-54 """
+T     values:
+T       g
+T         = <func: main>
+T     expected """ ... """ (-) and actual io.capture("500\n", g).output (+) differ
+T
+T         53   │ What is the starting balance?
+T         54 - │ Your starting balance is 500
+T              │ \ no newline at end
+T            + │ Your starting balance: 500
+T            + │ (empty line)
+T            + │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+T            + │ amount: bye
+T test result: FAILED. 0 passed, 2 failed
+T
+C TestReplay_FailureIsALineDiff@51d33ad1
+A test --all --timeout 0 bank_test.nomi
+E 1
+N 2
+H c98dc9a6a35b48da0d3dedc56ee71a1d238f18cd882adb441505ee48811f79d0
+S -- bank_test.nomi 1838 --
+S import std::io
+S
+S fn main() -> Result<Unit, String>
+S     io.print("What is the starting balance?")
+S     balance = case io.read_line()
+S         Ok(Some(line)) -> String.to_int(line) |> Option.with_default(0)
+S         _ -> 0
+S     end
+S     io.print("Your starting balance: ${balance}")
+S     io.print("")
+S     io.print("Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)")
+S     loop(balance)
+S     Ok(Unit)
+S end
+S
+S fn loop(balance: Int) -> Unit
+S     io.write("amount: ")
+S     case io.read_line()
+S         Ok(Some(line)) -> case String.split(line, " ")
+S             ["deposit", n] ->
+S                 amount = String.to_int(n) |> Option.with_default(0)
+S                 io.print("${amount} deposited, new balance is ${balance + amount}")
+S                 loop(balance + amount)
+S             _ ->
+S                 io.print("> unknown command")
+S                 loop(balance)
+S         end
+S         _ -> io.print("bye")
+S     end
+S end
+S
+S test "deposit money"
+S     assert io.replay("""
+S         What is the starting balance?
+S             > 500
+S         Your starting balance is 500
+S
+S         Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+S         amount:
+S             > deposit 25
+S         25 deposited, new balance is 525
+S         amount: bye
+S         """, main)
+S end
+S
+S test "input left over"
+S     assert io.replay("""
+S         What is the starting balance?
+S             > 500
+S         Your starting balance: 500
+S
+S         Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+S         amount: bye
+S             > 7
+S             > 8
+S         """, fn ->
+S         io.print("What is the starting balance?")
+S         _ = io.read_line()
+S         io.print("Your starting balance: 500")
+S         io.print("")
+S         io.print("Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)")
+S         io.write("amount: ")
+S         io.print("bye")
+S     end)
+S end
+S
+S
+T FAIL bank_test.nomi :: deposit money
+T   line 33: the transcript differs from the script
+T     assert io.replay(""" lines 34-42 """, main)
+T     io.replay: the transcript (-) and what main printed (+) differ
+T
+T         34   │ What is the starting balance?
+T         35   │     > 500
+T         36 - │ Your starting balance is 500
+T            + │ Your starting balance: 500
+T         37   │
+T         38   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+T         39   │ amount:
+T              │   ... 3 lines match ...
+T FAIL bank_test.nomi :: input left over
+T   line 47: 2 input lines of the script were never read
+T     assert io.replay(""" lines 48-55 """, fn ->
+T         io.print("What is the starting balance?")
+T         _ = io.read_line()
+T         io.print("Your starting balance: 500")
+T         io.print("")
+T         io.print("Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)")
+T         io.write("amount: ")
+T         io.print("bye")
+T     end)
+T     io.replay: the transcript (-) and what the function printed (+) differ
+T
+T              │   ... 3 lines match ...
+T         51   │
+T         52   │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+T         53   │ amount: bye
+T         54 - │     > 7
+T         55 - │     > 8
+T test result: FAILED. 0 passed, 2 failed
+T
+C TestReplay_NamedArgumentsNumberAndCollapse@547f5f3b
+A test --all --timeout 0 bank_test.nomi
+E 1
+N 2
+H 8402311a365d3553c02a8b740595d7731844b82f9ebcc6eaee57797254e975e2
+S -- bank_test.nomi 1199 --
+S import std::io
+S
+S fn main() -> Result<Unit, String>
+S     io.print("What is the starting balance?")
+S     balance = case io.read_line()
+S         Ok(Some(line)) -> String.to_int(line) |> Option.with_default(0)
+S         _ -> 0
+S     end
+S     io.print("Your starting balance: ${balance}")
+S     io.print("")
+S     io.print("Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)")
+S     loop(balance)
+S     Ok(Unit)
+S end
+S
+S fn loop(balance: Int) -> Unit
+S     io.write("amount: ")
+S     case io.read_line()
+S         Ok(Some(line)) -> case String.split(line, " ")
+S             ["deposit", n] ->
+S                 amount = String.to_int(n) |> Option.with_default(0)
+S                 io.print("${amount} deposited, new balance is ${balance + amount}")
+S                 loop(balance + amount)
+S             _ ->
+S                 io.print("> unknown command")
+S                 loop(balance)
+S         end
+S         _ -> io.print("bye")
+S     end
+S end
+S
+S test "script first"
+S     assert io.replay(script: """
+S         What is the starting balance?
+S             > 500
+S         Your starting balance is 500
+S         """, run: main)
+S end
+S
+S test "run first"
+S     assert io.replay(run: fn -> io.print("hullo"), script: """
+S         hello
+S         """)
+S end
+S
+S
+T FAIL bank_test.nomi :: script first
+T   line 33: the transcript differs from the script
+T     assert io.replay(script: """ lines 34-36 """, run: main)
+T     io.replay: the transcript (-) and what main printed (+) differ
+T
+T         34   │ What is the starting balance?
+T         35   │     > 500
+T         36 - │ Your starting balance is 500
+T            + │ Your starting balance: 500
+T            + │ (empty line)
+T            + │ Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+T            + │ amount: bye
+T FAIL bank_test.nomi :: run first
+T   line 41: the transcript differs from the script
+T     assert io.replay(run: fn -> io.print("hullo"), script: """ line 42 """)
+T     io.replay: the transcript (-) and what the function printed (+) differ
+T
+T         42 - │ hello
+T            + │ hullo
+T test result: FAILED. 0 passed, 2 failed
+T
+C TestReplay_OutputThatReadsAsInputIsEscaped@da0f62c8
+A test --all --timeout 0 bank_test.nomi
+E 0
+N 3
+H 66367930baf7b047cebcafd944ac857ad4a4bee311d4d0c93227833070c18471
+S -- bank_test.nomi 803 --
+S import std::io
+S
+S fn quoted()
+S     io.print("    > quoted")
+S     io.print("  >")
+S     io.print("    >> double")
+S     io.print(">> at the edge")
+S     io.print("    >x")
+S     io.print("\\> kept")
+S     io.print("    \\x")
+S     io.write("ask: ")
+S     _ = io.read_line()
+S end
+S
+S test "escaped"
+S     assert io.replay(
+S         """
+S             \> quoted
+S           \>
+S             >> double
+S         >> at the edge
+S             >x
+S         \> kept
+S             \x
+S         ask:
+S             > typed
+S         """,
+S         quoted,
+S     )
+S end
+S
+S test "not escaped"
+S     refute io.replay(
+S         """
+S             > quoted
+S         """,
+S         fn -> io.print("    > quoted"),
+S     )
+S end
+S
+S test "a backslash in the output"
+S     assert io.replay(
+S         """
+S             \\> slashed
+S         """,
+S         fn -> io.print("    \\> slashed"),
+S     )
+S end
+S
+S
+T ok bank_test.nomi :: escaped
+T ok bank_test.nomi :: not escaped
+T ok bank_test.nomi :: a backslash in the output
+T test result: ok. 3 passed, 0 failed
+T
+C TestReplay_PassesOnAMatchingScript@042e8372
+A test --all --timeout 0 bank_test.nomi
+E 0
+N 2
+H 6e37314a75a15206a313200daf0357df035603f75afdf5ca6cd828bdc7d84ba0
+S -- bank_test.nomi 1555 --
+S import std::io
+S
+S fn main() -> Result<Unit, String>
+S     io.print("What is the starting balance?")
+S     balance = case io.read_line()
+S         Ok(Some(line)) -> String.to_int(line) |> Option.with_default(0)
+S         _ -> 0
+S     end
+S     io.print("Your starting balance: ${balance}")
+S     io.print("")
+S     io.print("Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)")
+S     loop(balance)
+S     Ok(Unit)
+S end
+S
+S fn loop(balance: Int) -> Unit
+S     io.write("amount: ")
+S     case io.read_line()
+S         Ok(Some(line)) -> case String.split(line, " ")
+S             ["deposit", n] ->
+S                 amount = String.to_int(n) |> Option.with_default(0)
+S                 io.print("${amount} deposited, new balance is ${balance + amount}")
+S                 loop(balance + amount)
+S             _ ->
+S                 io.print("> unknown command")
+S                 loop(balance)
+S         end
+S         _ -> io.print("bye")
+S     end
+S end
+S
+S test "deposit money"
+S     assert io.replay("""
+S         What is the starting balance?
+S             > 500
+S         Your starting balance: 500
+S
+S         Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+S         amount:
+S             > deposit 25
+S         25 deposited, new balance is 525
+S         amount:
+S             > withdraw
+S         > unknown command
+S         amount: bye
+S         """, main)
+S end
+S
+S test "no input at all"
+S     assert io.replay("""
+S         What is the starting balance?
+S         Your starting balance: 0
+S
+S         Enter a deposit (e.g. deposit 50) or withdrawal (e.g. withdraw 10)
+S         amount: bye
+S         """, main)
+S end
+S
+S
+T ok bank_test.nomi :: deposit money
+T ok bank_test.nomi :: no input at all
+T test result: ok. 2 passed, 0 failed
+T
+C TestReplay_TranscriptFields@95359c44
+A run main.nomi
+E 0
+N 0
+H 166c40403218a461f89958505e614fb9116398dc854e52fc593963b8d921bca1
+S -- main.nomi 686 --
+S import std::io
+S
+S fn main()
+S     run = io.capture("Ada\nGrace\n", fn ->
+S         io.write("name: ")
+S         _ = io.read_line()
+S         inner = io.capture("x\n", fn ->
+S             io.print("inner")
+S             io.read_line()
+S         end)
+S         io.print("got ${inner.transcript}")
+S         io.print("> quoted")
+S         io.print("  > padded")
+S         _ = io.read_line()
+S         _ = io.read_line()
+S     end)
+S     io.write("transcript [${run.transcript}]\n")
+S     io.write("output [${run.output}]\n")
+S     r = io.replay("q?\n  > a  \n\t> b\n", fn ->
+S         io.print("q?  ")
+S         _ = io.read_line()
+S     end)
+S     io.write("replayed [${r.output}|${r.transcript}|${r.expected}|${r.unread}]\n")
+S end
+S
+S
+T transcript [name: 
+T     > Ada
+T got inner
+T     \> x
+T
+T > quoted
+T   \> padded
+T     > Grace
+T ]
+T output [name: got inner
+T     > x
+T
+T > quoted
+T   > padded
+T ]
+T replayed [q?  
+T |q?
+T   > a
+T |q?
+T   > a
+T 	> b
+T |1]
+T

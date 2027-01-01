@@ -1,0 +1,3580 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 41
+declared-cases 0
+failing 0
+C TestRefusedLiteral_ACallFormThatBuiltItsValueIsStillJudged@56fa1c25
+A check main.nomi
+E 1
+N 0
+H 4fb27557f48a24b14428436c940be90b5f299818fc143049c59eb0be79081f0b
+S -- main.nomi 979 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f()
+S     _a: String = takes("x")
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected One, got String
+T   --> main.nomi:68:24
+T    |
+T 68 |     _a: String = takes("x")
+T    |                        ^^^
+T
+T error: type mismatch: expected String, got One
+T   --> main.nomi:68:18
+T    |
+T 68 |     _a: String = takes("x")
+T    |                  ^^^^^^^^^^
+T
+C TestRefusedLiteral_ACallFormThatBuiltItsValueIsStillJudged@c0ed7b9b
+A check main.nomi
+E 1
+N 0
+H 786e8ea6cb7cda47ce08b385f52fbc41aba53448b1f06250a2e13681ab90288f
+S -- main.nomi 976 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f()
+S     _a: String = Port(5)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected String, got Port
+T   --> main.nomi:68:18
+T    |
+T 68 |     _a: String = Port(5)
+T    |                  ^^^^^^^
+T
+C TestRefusedLiteral_ACallFormThatBuiltItsValueIsStillJudged@ef27d465
+A check main.nomi
+E 1
+N 0
+H efaa9caf999952a9db7c69a8c26301aced314b6dbf943288128ae684170fe92d
+S -- main.nomi 977 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f()
+S     _a: String = Few([1])
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected String, got Few
+T   --> main.nomi:68:18
+T    |
+T 68 |     _a: String = Few([1])
+T    |                  ^^^^^^^^
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@0e10662e
+A check main.nomi
+E 1
+N 0
+H dca23e50a90ff602f5da815981dfeb0eeda9b0fee33dc3a3607b4448996e7560
+S -- main.nomi 996 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Stock(Few(xs))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:20
+T    |
+T 68 |     _a = Stock(Few(xs))
+T    |                    ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@176d69a0
+A check main.nomi
+E 1
+N 0
+H 6a87e9896eceb80961506db844ab6ae01c2966caf315103b159350346b51ba55
+S -- main.nomi 1002 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: List<One> = [Few(xs)]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:26
+T    |
+T 68 |     _a: List<One> = [Few(xs)]
+T    |                          ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@5d1c53e4
+A check main.nomi
+E 1
+N 0
+H 329fab398aa46d1a5f41424cdb52e9ee0ba4a45ca72c058c6e6a46d3935c9fb0
+S -- main.nomi 994 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = One(Few(xs))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:18
+T    |
+T 68 |     _a = One(Few(xs))
+T    |                  ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@71e40c69
+A check main.nomi
+E 1
+N 0
+H 879438eaf24e2d6a6937b1e149d2a7d22262288a85011e4abe2e9578be772a45
+S -- main.nomi 1001 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Near = Ordered(1, n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:67:14
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:68:27
+T    |
+T 68 |     _a: Near = Ordered(1, n)
+T    |                           ^
+T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@790c0ad0
+A check main.nomi
+E 1
+N 0
+H b78b1149602689b85ebb6f2a8dc1f1429a1c7b5fb80cf5c4b7b0335eff107713
+S -- main.nomi 1008 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Option<One> = Some(Few(xs))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:32
+T    |
+T 68 |     _a: Option<One> = Some(Few(xs))
+T    |                                ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@7a1cc8d6
+A check main.nomi
+E 1
+N 0
+H 7464acf0ad48961e9e4e63de14a45a81b64116d9a121c434b3cb7af623b15625
+S -- main.nomi 996 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = takes(Few(xs))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:20
+T    |
+T 68 |     _a = takes(Few(xs))
+T    |                    ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@969edd05
+A check main.nomi
+E 1
+N 0
+H 98a371a47d1b5a31c9834d5ed8355a4ac83883c8951e990d04f2c322e0f363a1
+S -- main.nomi 1009 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Smallest(Smaller(Small(n)))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:67:14
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:68:33
+T    |
+T 68 |     _a = Smallest(Smaller(Small(n)))
+T    |                                 ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@a2b2c1ac
+A check main.nomi
+E 1
+N 0
+H c3686582d8f6ec67beb84daac4411abc355a83a147878455b62f33b6bd95cf51
+S -- main.nomi 1017 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Span{low: Small(n), high: Small(2)}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:67:14
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:68:26
+T    |
+T 68 |     _a = Span{low: Small(n), high: Small(2)}
+T    |                          ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@a38bf8ef
+A check main.nomi
+E 1
+N 0
+H e378fcec7ee22023e615fd9fe64988fd5fa3495c35319380924224ec94cb923f
+S -- main.nomi 1000 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Smalls = [Small(n)]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:67:14
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:68:25
+T    |
+T 68 |     _a: Smalls = [Small(n)]
+T    |                         ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@a4882ce9
+A check main.nomi
+E 1
+N 0
+H 823803ac5216a4dbb8c1b91ce931ea66572d84790f4dedca3b8c536c1f65d6a7
+S -- main.nomi 1002 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Tight(Ordered(1, n))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:67:14
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:68:27
+T    |
+T 68 |     _a = Tight(Ordered(1, n))
+T    |                           ^
+T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@b47d4b33
+A check main.nomi
+E 1
+N 0
+H 77a193de9d55449d7de5b051139ef93b311ae360c233383a12658f651ba25cff
+S -- main.nomi 998 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: One = xs |> Few()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:15
+T    |
+T 68 |     _a: One = xs |> Few()
+T    |               ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@e2ac2c6e
+A check main.nomi
+E 1
+N 0
+H 10a953012b3e0b70c61b409f3b00d0c6af911604e52aca92e8e9cdafc4bf1dd3
+S -- main.nomi 1001 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Team{lead: Few(xs)}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:25
+T    |
+T 68 |     _a = Team{lead: Few(xs)}
+T    |                         ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@f0560e86
+A check main.nomi
+E 1
+N 0
+H 4bddab0eb52fe66460858edf35e4f83a67c1f77aa85200b2e93914c60d3171f2
+S -- main.nomi 998 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Duo(1, Small(n))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:67:14
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:68:23
+T    |
+T 68 |     _a = Duo(1, Small(n))
+T    |                       ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@f59d34a6
+A check main.nomi
+E 1
+N 0
+H 5c5087c8c8b9c126bbf215095563dfe2e1be41110e3e72f80bb04d536f2fa44f
+S -- main.nomi 999 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Squad([Small(n)])
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:67:14
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:68:23
+T    |
+T 68 |     _a = Squad([Small(n)])
+T    |                       ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@f8e8fb61
+A check main.nomi
+E 1
+N 0
+H 13436decafd072f99ad17552a6ce99ee2c3f592e226466c7c48b4068f4998511
+S -- main.nomi 991 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>) -> One
+S     Few(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>) -> One
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:9
+T    |
+T 68 |     Few(xs)
+T    |         ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_ACallFormThatRefusesItsArgumentIsOneError@fafe808b
+A check main.nomi
+E 1
+N 0
+H 37a05bd02feaf6c19f2d001a8afde10325756f77abdb4ada2fd95aca8bee7973
+S -- main.nomi 994 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: One = Few(xs)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:67:6
+T    |
+T 67 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:68:19
+T    |
+T 68 |     _a: One = Few(xs)
+T    |                   ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@185363d5
+A check main.nomi
+E 1
+N 0
+H 0ee821abf9cef6b81c1da03c3fb2a4fc7a82e91c83468db60e11cc507e9b4296
+S -- main.nomi 253 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a: Narrow = {low: 1, step: 1}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Reach
+T   --> main.nomi:18:18
+T    |
+T 18 |     _a: Narrow = {low: 1, step: 1}
+T    |                  ^
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@428a0a6a
+A check main.nomi
+E 1
+N 0
+H 56752c18cc32b75e6a64be3392aec6d5ad90b264cd07aa326cee6e3102643de3
+S -- main.nomi 252 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a: Reach = {low: 1, step: 1}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Reach
+T   --> main.nomi:18:17
+T    |
+T 18 |     _a: Reach = {low: 1, step: 1}
+T    |                 ^
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@751d288e
+A check main.nomi
+E 1
+N 0
+H 86fecf635f4a5109a11523c1cc1abfff3a3c43f1f8be07e2d7d7a06345e3234e
+S -- main.nomi 251 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a = Narrow{low: 1, step: 1}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Reach
+T   --> main.nomi:18:10
+T    |
+T 18 |     _a = Narrow{low: 1, step: 1}
+T    |          ^^^^^^
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@8a40677d
+A check main.nomi
+E 1
+N 0
+H da544680e59ea7a3e6dd9a5916bf936ee1d81e73699801b76cef306819808069
+S -- main.nomi 250 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a = Reach{low: 1, high: 2}
+S end
+S
+S
+T --- stderr ---
+T error: Reach is a validated struct: a literal of it writes every field, so its rule can be checked when the program is compiled; `step` is missing
+T   --> main.nomi:18:10
+T    |
+T 18 |     _a = Reach{low: 1, high: 2}
+T    |          ^^^^^
+T    = help: build a Reach from values known only when the program runs with `Reach.option_from({...})`, an `Option<Reach>`, which checks `fn r -> r.low <= r.high`
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@ada8c772
+A check main.nomi
+E 1
+N 0
+H ff0ecb941d4606f74df13590a137896bc69b0da56ed423e44d79c03494500f02
+S -- main.nomi 250 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a = Reach{low: 1, step: 1}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Reach
+T   --> main.nomi:18:10
+T    |
+T 18 |     _a = Reach{low: 1, step: 1}
+T    |          ^^^^^
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@ae9292b9
+A check main.nomi
+E 1
+N 0
+H f4cf45c9d10624cea617d90b3e1f7da720339974bd6ef192ebce543269766863
+S -- main.nomi 258 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a = Narrow(Reach{low: 1, step: 1})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Reach
+T   --> main.nomi:18:17
+T    |
+T 18 |     _a = Narrow(Reach{low: 1, step: 1})
+T    |                 ^^^^^
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@be9c8a9e
+A check main.nomi
+E 1
+N 0
+H 1b25ff11c38bcfacade306de58ddeb9392ad20ac8b2febc5ce7938ec49b41f3f
+S -- main.nomi 255 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a = Kept.Reach{low: 1, step: 1}
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Kept.Reach
+T   --> main.nomi:18:15
+T    |
+T 18 |     _a = Kept.Reach{low: 1, step: 1}
+T    |               ^^^^^
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@e03ab531
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 301 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a = Reach{low: 1, high: 2, step: 1}
+S     _b = Narrow{low: 1, high: 2, step: 1}
+S end
+S
+S
+T ok main.nomi
+T
+C TestRefusedLiteral_AMissingFieldOfAValidatedStructIsOneError@f2d39e05
+A check main.nomi
+E 1
+N 0
+H 2ca378a3af7e55c16240fd499935f26a15ab55260f18d9c90b8e5fbd3efe1509
+S -- main.nomi 252 --
+S struct Reach
+S     low:  Int
+S     high: Int
+S     step: Int = 1
+S     when fn r -> r.low <= r.high
+S end
+S
+S subtype Narrow Reach
+S     when fn r -> r.high - r.low < 10
+S end
+S
+S enum Kept
+S     embeds Reach
+S     Plain(Int)
+S end
+S
+S fn f()
+S     _a = Reach({low: 1, step: 1})
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'high' of Reach
+T   --> main.nomi:18:16
+T    |
+T 18 |     _a = Reach({low: 1, step: 1})
+T    |                ^
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@07bf31f7
+A check main.nomi
+E 1
+N 0
+H b6eb29d82d1c7a9971bfdb2bdd4f2d950a30eadfeaca3e65e9525ba116b71c31
+S -- main.nomi 1305 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = keeps(Held.Small(n))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:27
+T    |
+T 95 |     _a = keeps(Held.Small(n))
+T    |                           ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@140c609d
+A check main.nomi
+E 1
+N 0
+H c879ec40e1977f985e93d34b1de96d916e7ecfc6b3a2f29f6eb4d31ab5fffd50
+S -- main.nomi 1307 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Low = n |> Held.Small()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:15
+T    |
+T 95 |     _a: Low = n |> Held.Small()
+T    |               ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@21d28489
+A check main.nomi
+E 1
+N 0
+H bf9df70caac3d223bbb816c7dcb7c6c368d405f1e131ac68e76d6743e3fb83fe
+S -- main.nomi 1291 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int)
+S     _a: String = Held.Small(5)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:94:6
+T    |
+T 94 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: type mismatch: expected String, got Held
+T   --> main.nomi:95:18
+T    |
+T 95 |     _a: String = Held.Small(5)
+T    |                  ^^^^^^^^^^^^^
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@32052011
+A check main.nomi
+E 1
+N 0
+H cf997a80e48023416206db9a820514a47cba8af4eb8dfde88e715a3d374c728f
+S -- main.nomi 1302 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Low(Held.Few(xs))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:94:6
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Few(...) takes a literal: Few is a validated type, and a List<Int> computed when the program runs may not satisfy its rule `fn xs -> List.length(xs) < 3`
+T   --> main.nomi:95:23
+T    |
+T 95 |     _a = Low(Held.Few(xs))
+T    |                       ^^
+T    = help: check the value with `Few.option_from(xs)`, an `Option<Few>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@3cf5fc88
+A check main.nomi
+E 1
+N 0
+H 38af833f8cf27b3d4082785a4d44b806a2a283eb68fc84de57a8cfde1b5e788e
+S -- main.nomi 1309 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Box{held: Held.Small(n)}
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:31
+T    |
+T 95 |     _a = Box{held: Held.Small(n)}
+T    |                               ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@41b65c0b
+A check main.nomi
+E 1
+N 0
+H 53c8da7919317a45af747448318cf0e5bbbdb4b04f0602c972cd92babff68a72
+S -- main.nomi 1313 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Crew = [.Small(n), .Plain(1)]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:24
+T    |
+T 95 |     _a: Crew = [.Small(n), .Plain(1)]
+T    |                        ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@a4a6e0a6
+A check main.nomi
+E 1
+N 0
+H ff59c7d63314cdc3b03e9d08f2522cc8d734599ccd430270607ff5625a485945
+S -- main.nomi 1304 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = Kept(Held.Small(n))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:26
+T    |
+T 95 |     _a = Kept(Held.Small(n))
+T    |                          ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b0b804ef
+A check main.nomi
+E 1
+N 0
+H ab0cc6de7d107d44910091b6a0e464973182595c79cff4a4bf1e1876057129c2
+S -- main.nomi 1299 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Low = .Small(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:22
+T    |
+T 95 |     _a: Low = .Small(n)
+T    |                      ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@b7ad294f
+A check main.nomi
+E 1
+N 0
+H 384994ad4b71bb5d73522a221d51640da8b87a434f8b7a34acba4b5936771707
+S -- main.nomi 1306 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: String = Held.Small(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:29
+T    |
+T 95 |     _a: String = Held.Small(n)
+T    |                             ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@d13c345c
+A check main.nomi
+E 1
+N 0
+H fe31f56e43737afcc70db1d305ff6511a5e6930b34cbcb4800ffea56cb894168
+S -- main.nomi 1306 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Crew = [Held.Small(n)]
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:28
+T    |
+T 95 |     _a: Crew = [Held.Small(n)]
+T    |                            ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@dbfe0893
+A check main.nomi
+E 1
+N 0
+H e6973341e4be3927ef28548822c5fb8806b1f516f5d0a1a35bb7bd91c05ba5da
+S -- main.nomi 1288 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int)
+S     _a: Low = Held.Plain(n)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Low, got Held
+T   --> main.nomi:95:15
+T    |
+T 95 |     _a: Low = Held.Plain(n)
+T    |               ^^^^^^^^^^^^^
+T    = help: Low is a subtype of Held; check the value with `Low.option_from(...)`, which is `Some` when it satisfies `fn _ -> True` and `None` when not
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@eb12c4bd
+A check main.nomi
+E 1
+N 0
+H 2e8f65a875a57fd5a7d62e623c5f1f574d6bb5c207c7a819ac489999f238a7e5
+S -- main.nomi 1313 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a = n |> Held.Small() |> keeps()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:10
+T    |
+T 95 |     _a = n |> Held.Small() |> keeps()
+T    |          ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T
+C TestRefusedLiteral_AnEmbeddedCallFormThatRefusesItsArgumentIsOneError@f4cca1ea
+A check main.nomi
+E 1
+N 0
+H f259fdc31de263ad2dd3d1bc8634612b4be6ffb7386bd8f6457d9183540f438b
+S -- main.nomi 1303 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype One Few
+S     when fn Few(xs) -> List.length(xs) == 1
+S end
+S
+S type Stock Few
+S     when fn Few(xs) -> List.length(xs) > 0
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Tight Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S subtype Near Ordered
+S     when fn Ordered(a, b) -> b - a < 5
+S end
+S
+S type Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Smaller Small
+S     when fn Small(n) -> n < 50
+S end
+S
+S type Smallest Smaller
+S     when fn Smaller(Small(n)) -> n < 10
+S end
+S
+S subtype Smalls List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Squad List<Small>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Duo (Int, Small)
+S     when fn p -> p.first != 0
+S end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S struct Span
+S     low:  Small
+S     high: Small
+S     when fn s -> s.low != s.high
+S end
+S
+S struct Team
+S     lead: One
+S end
+S
+S fn takes(o: One) -> One
+S     o
+S end
+S
+S enum Held
+S     embeds Small
+S     embeds Few
+S     Plain(Int)
+S end
+S
+S subtype Low Held
+S     when fn _ -> True
+S end
+S
+S type Kept Held
+S     when fn _ -> True
+S end
+S
+S subtype Crew List<Held>
+S     when fn hs -> List.length(hs) < 3
+S end
+S
+S struct Box
+S     held: Held
+S     when fn _ -> True
+S end
+S
+S fn keeps(l: Low) -> Low
+S     l
+S end
+S
+S fn f(n: Int, xs: List<Int>)
+S     _a: Low = Held.Small(n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T   --> main.nomi:94:14
+T    |
+T 94 | fn f(n: Int, xs: List<Int>)
+T    |              ^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Held.Small(...) takes a literal: Small is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n < 100`
+T   --> main.nomi:95:26
+T    |
+T 95 |     _a: Low = Held.Small(n)
+T    |                          ^
+T    = help: check the value with `Small.option_from(n)`, an `Option<Small>`
+T

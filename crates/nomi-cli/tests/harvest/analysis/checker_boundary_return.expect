@@ -1,0 +1,352 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C TestBoundaryReturn_ContextualInterface@b0156c15
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 237 --
+S interface Value end
+S struct Left end
+S struct Right end
+S impl Value for Left end
+S impl Value for Right end
+S fn use(f: (Bool) -> Value) -> Value
+S   f(True)
+S end
+S fn main()
+S   _ = use(fn b ->
+S     if b then return Left{}
+S     return Right{}
+S   end)
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_ContextualInterface@f7ee56b6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 230 --
+S interface Value end
+S struct Left end
+S struct Right end
+S impl Value for Left end
+S impl Value for Right end
+S fn use(f: (Bool) -> Value) -> Value
+S   f(True)
+S end
+S fn main()
+S   _ = use(fn b ->
+S     if b then return Left{}
+S     Right{}
+S   end)
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@033600fd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S fn main()
+S     f = fn ->
+S         dbg 1
+S         return
+S     end
+S     result = f()
+S     _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@6f1fcd79
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 137 --
+S fn main()
+S   f = fn ->
+S     inner = fn ->
+S         return "inner"
+S     end
+S     _ = inner()
+S     return 9
+S   end
+S   result = f()
+S   _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@7f817bb8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S fn main()
+S   f = fn b: Bool ->
+S       if b then return 1 else return 2
+S   end
+S   result = f(True)
+S   _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@8e570bf3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S fn identity<T>(value: T) -> T
+S   f = fn ->
+S       return value
+S   end
+S   f()
+S end
+S fn main()
+S     result = identity(7)
+S     _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@9046213c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 84 --
+S fn main()
+S     f = fn ->
+S         return 7
+S     end
+S     result = f()
+S     _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@9b060ce4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S fn main()
+S   f = fn ->
+S       _ = concurrent _scope
+S           "inner"
+S       end
+S       return 9
+S   end
+S   result = f()
+S   _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@b225ac20
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 126 --
+S fn main()
+S     f = fn ->
+S         concurrent _scope
+S             return 7
+S         end
+S     end
+S     result = f()
+S     _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@d7652562
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 144 --
+S fn main()
+S   f = fn ->
+S     fn inner() -> String
+S         return "inner"
+S     end
+S     _ = inner()
+S     return 9
+S   end
+S   result = f()
+S   _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_InferredValues@eabd91c2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 162 --
+S fn fallible() -> Result<Int, String>
+S     Ok(3)
+S end
+S fn main()
+S   f = fn ->
+S       value = try fallible()
+S       return Ok(value)
+S   end
+S   result = f()
+S   _ = result
+S end
+S
+T ok main.nomi
+T
+C TestBoundaryReturn_RejectsDisagreement@0e3e11eb
+A check main.nomi
+E 1
+N 0
+H 645c59424f5ce3a0fe2e6636c7ffd15d20dd743f9330fa635898516dac146bed
+S -- main.nomi 133 --
+S fn use(f: (Bool) -> Int) -> Int
+S     f(True)
+S end
+S fn main()
+S     _ = use(fn b ->
+S         (if b then return 7)
+S         "bad"
+S     end)
+S end
+S
+T --- stderr ---
+T error: return type mismatch: boundary returns Int, got String
+T  --> main.nomi:5:13
+T   |
+T 5 |     _ = use(fn b ->
+T   |             ^^
+T
+C TestBoundaryReturn_RejectsDisagreement@2308cea4
+A check main.nomi
+E 1
+N 0
+H 0620220538bb93881d55f325782c28c7d35f5e95ccddacbadf04319745aac4f3
+S -- main.nomi 139 --
+S fn main()
+S     f = fn ->
+S         concurrent _scope
+S             (if True then return "bad")
+S             7
+S         end
+S     end
+S     _ = f()
+S end
+S
+T --- stderr ---
+T error: return type mismatch: boundary returns Int, got String
+T  --> main.nomi:4:27
+T   |
+T 4 |             (if True then return "bad")
+T   |                           ^^^^^^
+T
+C TestBoundaryReturn_RejectsDisagreement@7604860d
+A check main.nomi
+E 1
+N 0
+H 28d9c586f3aa0fe7b668a300fe39e8b47ca948c4ca2b1a5f010da53e77bdea68
+S -- main.nomi 103 --
+S fn main()
+S     f = fn b: Bool ->
+S         (if b then return "bad")
+S         7
+S     end
+S     _ = f(False)
+S end
+S
+T --- stderr ---
+T error: return type mismatch: boundary returns Int, got String
+T  --> main.nomi:3:20
+T   |
+T 3 |         (if b then return "bad")
+T   |                    ^^^^^^
+T
+C TestBoundaryReturn_RejectsDisagreement@add31c65
+A check main.nomi
+E 1
+N 0
+H e3ae8bfdc5a6dd3ca0d99c9311a34f650ae48d3fb9f2dbe90c0f929f3f0d41b4
+S -- main.nomi 110 --
+S fn main()
+S     f = fn b: Bool ->
+S         (if b then return 7)
+S         return "bad"
+S     end
+S     _ = f(False)
+S end
+S
+T --- stderr ---
+T error: return type mismatch: boundary returns Int, got String
+T  --> main.nomi:4:9
+T   |
+T 4 |         return "bad"
+T   |         ^^^^^^
+T
+C TestBoundaryReturn_RejectsDisagreement@bf89b898
+A check main.nomi
+E 1
+N 0
+H ea99e302015c086a9e3e88fb115159d1e6f9244476e6f45d3206d79917e4935e
+S -- main.nomi 104 --
+S fn main()
+S     f = fn b: Bool ->
+S         (if b then return)
+S         return 7
+S     end
+S     _ = f(False)
+S end
+S
+T --- stderr ---
+T error: return type mismatch: boundary returns Unit, got Int
+T  --> main.nomi:4:9
+T   |
+T 4 |         return 7
+T   |         ^^^^^^
+T
+C TestBoundaryReturn_TryCannotEscapeScalarReturn@354636b1
+A check main.nomi
+E 1
+N 0
+H bb7213c929a31f90618f0eaf3d2af4a4f3da6bba9ef67cb5d7ce452379eac26b
+S -- main.nomi 150 --
+S fn fallible() -> Result<Int, String>
+S     Ok(3)
+S end
+S fn main()
+S     f = fn ->
+S         value = try fallible()
+S         return value
+S     end
+S     _ = f()
+S end
+S
+T --- stderr ---
+T error: `try` cannot propagate a Result out of a lambda whose result is Int: the lambda must produce a Result or an Option
+T  --> main.nomi:6:17
+T   |
+T 6 |         value = try fallible()
+T   |                 ^^^
+T

@@ -1,0 +1,44 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestEntries_AMachineWithoutCountingCompilesNoEnter@dbd12d17
+A run main.nomi
+E 0
+N 0
+H 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa
+S -- main.nomi 259 --
+S import std::io
+S
+S fn count_down(n: Int) -> Int
+S   if n <= 0 then
+S     0
+S   else
+S     count_down(n - 1)
+S   end
+S end
+S
+S fn twice(n: Int) -> Int
+S   count_down(n) + count_down(n)
+S end
+S
+S fn same(d: Decimal) -> Decimal
+S   d
+S end
+S
+S fn main()
+S   io.print(Int.to_string(twice(2)))
+S end
+S
+S -- nomi.toml 52 --
+S [package]
+S name = "dbgprobe"
+S entry_points = ["main"]
+S
+S
+T 0
+T

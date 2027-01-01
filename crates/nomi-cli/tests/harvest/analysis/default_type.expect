@@ -1,0 +1,420 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestDefaultType_BlockLocalStructField@f670221b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S fn main()
+S     struct Local
+S         n = 5
+S     end
+S     l = Local{}
+S     _ = l.n + 1
+S end
+S
+S
+T ok main.nomi
+T
+C TestDefaultType_DeriveFromJsonNeedsWrittenType@6bb3f5a0
+A check main.nomi
+E 1
+N 0
+H 1f6ee08d3a58eb12537bdf542ad806a5a0e57ad7bd3a785f468e454a712abef7
+S -- main.nomi 98 --
+S import std::json.FromJson
+S
+S struct Cfg
+S     port = 8080
+S end
+S
+S derive FromJson for Cfg
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: `derive FromJson for Cfg` needs field 'port' to have a written type
+T  --> main.nomi:4:5
+T   |
+T 4 |     port = 8080
+T   |     ^^^^
+T   = help: write its type: `port: T = 8080`
+T
+C TestDefaultType_FieldTypeIsReadFromAnotherFile@bde23494
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- lib.nomi 272 --
+S pub struct Settings
+S     retries = 3
+S     name = "app"
+S     origin = Point{x: 0, y: 0}
+S     limit = default_limit()
+S     tags: List<String> = []
+S end
+S
+S pub struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S pub enum Shape
+S     Circle{radius = 1.0}
+S end
+S
+S fn default_limit() -> Int
+S     100
+S end
+S
+S -- main.nomi 342 --
+S import lib.{Settings, Shape}
+S
+S fn retries(s: Settings) -> Int
+S     s.retries + s.limit + s.origin.x
+S end
+S
+S fn label(s: Settings) -> String
+S     s.name + "!"
+S end
+S
+S fn radius(s: Shape) -> Float
+S     case s
+S         .Circle{radius:} -> radius
+S     end
+S end
+S
+S fn main()
+S     _ = (retries(Settings{}), label(Settings{retries: 1}), radius(Shape.Circle{}))
+S end
+S
+S
+T ok main.nomi
+T
+C TestDefaultType_LambdaParamDefault@5e77b0f2
+A check main.nomi
+E 1
+N 0
+H 37a11566b1e4d960f3cf9334e4837327283205bc7a1ca56f32ec9194072f2e2e
+S -- main.nomi 143 --
+S fn apply(f: (Int) -> Int) -> Int
+S     f(1)
+S end
+S
+S fn main()
+S     add = fn a: Int, b = 1 -> a + b
+S     _ = add(1)
+S     _ = apply(fn x = "a" -> 1)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:8:18
+T   |
+T 8 |     _ = apply(fn x = "a" -> 1)
+T   |                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: default value for parameter 'x' is String, expected Int
+T  --> main.nomi:8:18
+T   |
+T 8 |     _ = apply(fn x = "a" -> 1)
+T   |                  ^
+T
+C TestDefaultType_ParamTypeIsReadFromAnotherFile@329b28f8
+A check main.nomi
+E 1
+N 0
+H 9096d50a03b0637f6c6dc6811b82279a8deae9e6fba3d63a2a2d91ce43dbe2f4
+S -- lib.nomi 331 --
+S pub enum Mode
+S     Replace
+S     Append
+S end
+S
+S pub fn search(query: String, limit = 10, offset = 0) -> String
+S     "${query}${limit}${offset}"
+S end
+S
+S pub fn write(path: String, mode = Mode.Replace) -> Mode
+S     mode
+S end
+S
+S pub struct Page
+S     size: Int
+S
+S     pub fn window(page: Page, offset = page.size * 2) -> Int
+S         offset
+S     end
+S end
+S
+S -- main.nomi 201 --
+S import lib.{Mode, Page, search, write}
+S
+S fn main()
+S     a: String = search("q", limit: 5)
+S     b: Mode = write("p", mode: .Append)
+S     c: Int = Page.window(Page{size: 1}, offset: 3)
+S     _ = (a, b, c)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'path' is never read
+T   --> lib.nomi:10:14
+T    |
+T 10 | pub fn write(path: String, mode = Mode.Replace) -> Mode
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDefaultType_ParamTypeIsReadFromAnotherFile@a3236098
+A check main.nomi
+E 1
+N 0
+H 4af024ee566e3ef447cf7acb6112c323093aad3bbd4552c86137be87a77fae17
+S -- lib.nomi 331 --
+S pub enum Mode
+S     Replace
+S     Append
+S end
+S
+S pub fn search(query: String, limit = 10, offset = 0) -> String
+S     "${query}${limit}${offset}"
+S end
+S
+S pub fn write(path: String, mode = Mode.Replace) -> Mode
+S     mode
+S end
+S
+S pub struct Page
+S     size: Int
+S
+S     pub fn window(page: Page, offset = page.size * 2) -> Int
+S         offset
+S     end
+S end
+S
+S -- main.nomi 68 --
+S import lib.search
+S
+S fn main()
+S     _ = search("q", limit: "many")
+S end
+S
+S
+T --- stderr ---
+T error: argument 'limit': expected Int, got String
+T  --> main.nomi:4:28
+T   |
+T 4 |     _ = search("q", limit: "many")
+T   |                            ^^^^^^
+T
+T error: parameter 'path' is never read
+T   --> lib.nomi:10:14
+T    |
+T 10 | pub fn write(path: String, mode = Mode.Replace) -> Mode
+T    |              ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestDefaultType_PublicFieldExposingPrivateTypeIsRejected@91e05524
+A check main.nomi
+E 1
+N 0
+H 36b9b56a472a0b3e634e10ddb465f154d1dae69b8e7fc9d905d9d45d1a5ecb87
+S -- main.nomi 95 --
+S private struct Secret
+S     v: Int
+S end
+S
+S pub struct Leaky
+S     s = Secret{v: 1}
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: public struct field exposes private type Secret
+T  --> main.nomi:6:5
+T   |
+T 6 |     s = Secret{v: 1}
+T   |     ^
+T
+C TestDefaultType_UndeterminedFieldIsRejected@f3de679a
+A check main.nomi
+E 1
+N 0
+H a084602a7e0154d4254019daea403888068c60938a66825dcbfc90a1697d770f
+S -- main.nomi 175 --
+S enum Restart
+S     Temporary
+S     Permanent
+S end
+S
+S struct Bad
+S     guessed = Set[]
+S     items = []
+S     later = None
+S     restart = .Temporary
+S     loop = Bad{}.loop
+S end
+S
+S fn main() end
+S
+S
+T --- stderr ---
+T error: can't tell this field's type from `Set[]`
+T  --> main.nomi:7:5
+T   |
+T 7 |     guessed = Set[]
+T   |     ^^^^^^^
+T   = help: write `guessed: Set<_> = Set[]`, with the type for each `_`
+T
+T error: can't tell this field's type from `[]`
+T  --> main.nomi:8:5
+T   |
+T 8 |     items = []
+T   |     ^^^^^
+T   = help: write `items: List<_> = []`, with the type for each `_`
+T
+T error: can't tell this field's type from `None`
+T  --> main.nomi:9:5
+T   |
+T 9 |     later = None
+T   |     ^^^^^
+T   = help: write `later: Option<_> = None`, with the type for each `_`
+T
+T error: can't tell this field's type from `.Temporary`
+T   --> main.nomi:10:5
+T    |
+T 10 |     restart = .Temporary
+T    |     ^^^^^^^
+T    = help: write `restart: T = .Temporary`, with its type for `T`
+T
+T error: can't tell this field's type from `Bad{}.loop`: it depends on a type that comes from this default
+T   --> main.nomi:11:5
+T    |
+T 11 |     loop = Bad{}.loop
+T    |     ^^^^
+T    = help: write its type: `loop: T = Bad{}.loop`
+T
+C TestDefaultType_UndeterminedParamIsRefused@078cab26
+A check main.nomi
+E 1
+N 0
+H bf2b1d6f6ae82c7d224afd623a76b14441ba546479c3590ea5dc95d1c7c72640
+S -- main.nomi 165 --
+S struct Secret
+S     v: Int
+S end
+S
+S fn f(since = None, items = []) -> Int
+S     1
+S end
+S
+S pub fn leak(s = Secret{v: 1}) -> Int
+S     s.v
+S end
+S
+S fn main()
+S     _ = (f(), leak())
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'since' is never read
+T  --> main.nomi:5:6
+T   |
+T 5 | fn f(since = None, items = []) -> Int
+T   |      ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'items' is never read
+T  --> main.nomi:5:20
+T   |
+T 5 | fn f(since = None, items = []) -> Int
+T   |                    ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: can't tell this parameter's type from `None`
+T  --> main.nomi:5:6
+T   |
+T 5 | fn f(since = None, items = []) -> Int
+T   |      ^^^^^
+T   = help: write `since: Option<_> = None`, with the type for each `_`
+T
+T error: can't tell this parameter's type from `[]`
+T  --> main.nomi:5:20
+T   |
+T 5 | fn f(since = None, items = []) -> Int
+T   |                    ^^^^^
+T   = help: write `items: List<_> = []`, with the type for each `_`
+T
+T error: function parameter exposes internal type Secret
+T  --> main.nomi:9:13
+T   |
+T 9 | pub fn leak(s = Secret{v: 1}) -> Int
+T   |             ^
+T
+C TestDefaultType_WrongUseOfInferredFieldIsRejected@b19298a4
+A check main.nomi
+E 1
+N 0
+H f61e513e6d7c59d86461ffc345a2ffee8f880cd250913e35b6bcc40d144e6ca1
+S -- lib.nomi 272 --
+S pub struct Settings
+S     retries = 3
+S     name = "app"
+S     origin = Point{x: 0, y: 0}
+S     limit = default_limit()
+S     tags: List<String> = []
+S end
+S
+S pub struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S pub enum Shape
+S     Circle{radius = 1.0}
+S end
+S
+S fn default_limit() -> Int
+S     100
+S end
+S
+S -- main.nomi 119 --
+S import lib.Settings
+S
+S fn wrong(s: Settings) -> String
+S     s.retries
+S end
+S
+S fn main()
+S     _ = wrong(Settings{name: 1})
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected String, got Int
+T  --> main.nomi:4:5
+T   |
+T 4 |     s.retries
+T   |     ^^^^^^^^^
+T   = note: the return type is declared here: main.nomi:3:26
+T
+T error: field 'name' of Settings: expected String, got Int
+T  --> main.nomi:8:30
+T   |
+T 8 |     _ = wrong(Settings{name: 1})
+T   |                              ^
+T

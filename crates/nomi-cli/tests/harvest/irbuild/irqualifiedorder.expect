@@ -1,0 +1,66 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestIRQualifiedCall_ArgumentEffectsStayInSourceOrder@e38c2bc5
+A run main.nomi
+E 0
+N 0
+H b85c32b76d8466d00fe8d25a300a5a595aa1b3c74266676dcaae33efd3fa3cd3
+S -- main.nomi 263 --
+S import std::io
+S struct Point
+S     x: Int
+S
+S   fn sum(p: Point, a: Int, b: Int) -> Int
+S       p.x + a + b
+S   end
+S end
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn main()
+S   p = Point{x: 0}
+S   result = Point.sum(p, mark(1), mark(2) + 3)
+S   io.print(result)
+S end
+S
+S
+T 1
+T 2
+T 6
+T
+C TestIRQualifiedCall_SiblingArgumentEffectsStayInSourceOrder@e4e5cdc4
+A run main.nomi
+E 0
+N 0
+H b85c32b76d8466d00fe8d25a300a5a595aa1b3c74266676dcaae33efd3fa3cd3
+S -- lib.nomi 47 --
+S pub fn sum(a: Int, b: Int) -> Int
+S     a + b
+S end
+S -- main.nomi 151 --
+S import
+S     std::io lib
+S end
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn main()
+S   io.print(lib.sum(
+S     mark(1),
+S     mark(2) + 3
+S   ))
+S end
+S
+S
+T 1
+T 2
+T 6
+T

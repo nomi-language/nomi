@@ -1,0 +1,1266 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 28
+declared-cases 0
+failing 0
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@087139cf
+A check main.nomi
+E 1
+N 0
+H 3a8949e15fd8ec191ae691a4359bb548c8c913b2be531094083d6b2ae3041afe
+S -- main.nomi 650 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   fs = [parse]
+S   _ = Iter.map(fs, fn f -> f("1")) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: expected 2 arguments, got 1
+T   --> main.nomi:38:28
+T    |
+T 38 |   _ = Iter.map(fs, fn f -> f("1")) |> Iter.to_list()
+T    |                            ^^^^^^
+T    = help: a function type's parameters have no defaults; pass every argument
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@147b257e
+A check main.nomi
+E 1
+N 0
+H 5ad642fe1de763be8616e23c87634de827a21016a208a21e47b028894781115b
+S -- main.nomi 603 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   _ = through(parse)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@6284eb60
+A check main.nomi
+E 1
+N 0
+H cbc14625b9b66fe6f61ff4f853203f84bf2bc2e4335afcbbed3c1ac1a42916d0
+S -- main.nomi 605 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   _ = "1" |> (parse)()
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:37:14
+T    |
+T 37 |   _ = "1" |> (parse)()
+T    |              ^^^^^^^^^
+T    = help: a function type's parameters have no defaults; pass every argument
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@6cf970d3
+A check main.nomi
+E 1
+N 0
+H 25bede4b5ba4533aa6df78b0d7a5ffb958c53f6259213bf9478f6adbe06524db
+S -- main.nomi 601 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   _ = (parse)("1")
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: expected 2 arguments, got 1
+T   --> main.nomi:37:7
+T    |
+T 37 |   _ = (parse)("1")
+T    |       ^^^^^^^^^^^^
+T    = help: a function type's parameters have no defaults; pass every argument
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@947a8228
+A check main.nomi
+E 1
+N 0
+H 6ef0e3b5c3c89097a5bd93d46d848f8e18ac1aed2285cdb80869c99961e9b506
+S -- main.nomi 624 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   g = parse
+S   _ = g(s: "1", strict: True)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: no parameter named 's'
+T   --> main.nomi:38:9
+T    |
+T 38 |   _ = g(s: "1", strict: True)
+T    |         ^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+T error: no parameter named 'strict'
+T   --> main.nomi:38:17
+T    |
+T 38 |   _ = g(s: "1", strict: True)
+T    |                 ^^^^^^
+T    = help: a function type's parameters have no names; pass the arguments by position
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@b0f62fe4
+A check main.nomi
+E 1
+N 0
+H da515890928c0c992e71f3a715ee13afba439c26af5cd5126351332865069b22
+S -- main.nomi 605 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   _ = pass(parse)("1")
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: expected 2 arguments, got 1
+T   --> main.nomi:37:7
+T    |
+T 37 |   _ = pass(parse)("1")
+T    |       ^^^^^^^^^^^^^^^^
+T    = help: a function type's parameters have no defaults; pass every argument
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@c33599bd
+A check main.nomi
+E 1
+N 0
+H acb240cdd148ab01d250f7319419b253c64522d1e76f3c790d028361ce89c356
+S -- main.nomi 620 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   b = Holder{f: parse}
+S   _ = b.f("1")
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: expected 2 arguments, got 1
+T   --> main.nomi:38:7
+T    |
+T 38 |   _ = b.f("1")
+T    |       ^^^^^^^^
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@d4a23eb5
+A check main.nomi
+E 1
+N 0
+H 0df85cb9b2022badad423ed17bf1507f9dddaa7ad1a5afbaee0c721ec4a4f931
+S -- main.nomi 638 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   g: (String, Bool) -> Option<Int> = parse
+S   _ = g("1")
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: expected 2 arguments, got 1
+T   --> main.nomi:38:7
+T    |
+T 38 |   _ = g("1")
+T    |       ^^^^^^
+T
+C TestFuncValueDefaults_ACallThroughTheValuePassesEveryArgument@e10a74ac
+A check main.nomi
+E 1
+N 0
+H faa387422dd1f0bde76825d3634de87ea59244733227d548ae1d33061d74df37
+S -- main.nomi 598 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn pass<T>(x: T) -> T
+S   x
+S end
+S
+S struct Holder
+S   f: (String, Bool) -> Option<Int>
+S end
+S
+S once held = parse
+S
+S fn through(f: (String, Bool) -> Option<Int>) -> Option<Int>
+S   "1" |> f()
+S end
+S
+S fn main()
+S   _ = held("1")
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1 (counting the piped value)
+T   --> main.nomi:33:10
+T    |
+T 33 |   "1" |> f()
+T    |          ^^^
+T
+T error: expected 2 arguments, got 1
+T   --> main.nomi:37:7
+T    |
+T 37 |   _ = held("1")
+T    |       ^^^^^^^^^
+T    = help: a function type's parameters have no defaults; pass every argument
+T
+C TestFuncValueDefaults_ADirectCallACopyAndALambdaKeepTheirDefaults@f0bc2960
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 858 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   a = parse("1")
+S   b = "1" |> parse()
+S   h = fn x = 1 -> x
+S   k = parse
+S   g = parse
+S   g2 = g
+S   p = Parsing.parse
+S   fn local(n: Int, m: Int = 5) -> Int
+S     n * m
+S   end
+S   l = local
+S   c = fn s: String -> g(s)
+S   _ = (a, b, h(), h(2), k("1"), g("1", True), "1" |> g(True), g("1"), "1" |> g(), g2("1"), p("1"), l(3), c("1"))
+S end
+S
+S struct Parsing
+S   n: Int
+S
+S   fn parse(s: String, strict: Bool = False) -> Option<Int>
+S     if strict then None else String.to_int(s)
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_AcceptedThroughALambda@e0cd213c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 784 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   a: Option<Option<Int>> = Option.map(Some("1"), fn s -> parse(s))
+S   b: List<Option<Int>> = Iter.map(["1"], parse) |> Iter.to_list()
+S   c: List<Option<Int>> = Iter.map(["1"], fn x -> parse(x, strict: True)) |> Iter.to_list()
+S   f: (String) -> Option<Int> = fn s -> parse(s)
+S   g: (String, Bool) -> Option<Int> = parse
+S   _ = (a, b, c, f("1"), g("1", True), apply(parse, "2"), parse("3"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@222d3345
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 450 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   f: (String) -> Option<Int> = parse
+S   _ = f("1")
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@324f51a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 426 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = parse |> apply("1")
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@5db7afa5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 429 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = Iter.map(["1"], parse)
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@6bdbb59f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 450 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   f: (String, Int) -> Int = three
+S   _ = f("a", 1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@7f6586b1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 435 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = Option.map(Some("1"), parse)
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@9b96686e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 430 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = apply(f: parse, s: "1")
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@a1250ffa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 441 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = Result.map(Ok(["a"]), String.join)
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@a4c269ad
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 424 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = apply(parse, "1")
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@b64ac604
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 451 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = [["a"], ["b", "c"]] |> Iter.map(String.join)
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@e5f7cccb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 432 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   f: () -> Int = seed
+S   _ = f()
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_FillWhereFewerParametersAreExpected@fecd5e39
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 431 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = ["1"] |> Iter.map(parse)
+S end
+S
+S
+T ok main.nomi
+T
+C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@17dc6fb0
+A check main.nomi
+E 1
+N 0
+H 83e722e265aa8e238dfd1f58f8e3aded61dd6420edc6ddec20b1a9e4a9998d9c
+S -- main.nomi 434 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   g = parse
+S   _ = g |> apply("1")
+S end
+S
+S
+T --- stderr ---
+T error: `apply` takes (String) -> Option<Int> as its first argument, but the pipe passes (String, Bool) -> Option<Int>
+T   --> main.nomi:24:12
+T    |
+T 24 |   _ = g |> apply("1")
+T    |            ^^^^^
+T    = help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn x -> g(x)
+T    = note: the piped value is (String, Bool) -> Option<Int>: main.nomi:24:7
+T
+C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@4ad56e2a
+A check main.nomi
+E 1
+N 0
+H 75befe9811fc184411772f8db78005368c863f3bc145c8425dabfefd528b42a4
+S -- main.nomi 424 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = two |> apply("1")
+S end
+S
+S
+T --- stderr ---
+T error: `apply` takes (String) -> Option<Int> as its first argument, but the pipe passes (String, Int) -> Int
+T   --> main.nomi:23:14
+T    |
+T 23 |   _ = two |> apply("1")
+T    |              ^^^^^
+T    = note: the piped value is (String, Int) -> Int: main.nomi:23:7
+T
+C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@c7c6e47e
+A check main.nomi
+E 1
+N 0
+H e404a37ba9f3dd562d5e6cdd6027b498fc394d22ad68d765d5853040b96f1df6
+S -- main.nomi 432 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   g = parse
+S   _ = apply(g, "1")
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected (String) -> Option<Int>, got (String, Bool) -> Option<Int>
+T   --> main.nomi:24:13
+T    |
+T 24 |   _ = apply(g, "1")
+T    |             ^
+T    = help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn x -> g(x)
+T
+C TestFuncValueDefaults_RejectedWhereADefaultCannotFill@ca6c1453
+A check main.nomi
+E 1
+N 0
+H 701e9e668e32662a0949a91491e04e32ae065a39a2558d6003adc5cf8b63f73f
+S -- main.nomi 427 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn main()
+S   _ = Iter.map(["1"], two)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected (String) -> U, got (String, Int) -> Int
+T   --> main.nomi:23:23
+T    |
+T 23 |   _ = Iter.map(["1"], two)
+T    |                       ^^^
+T
+C TestFuncValueDefaults_TheHintWritesALambdaOfNoParameters@0480e7ba
+A check main.nomi
+E 1
+N 0
+H 503f2c2c4f4139767e4db3b1a382a945f3fbcf49c4ed2c0a458903c6d3d1f85f
+S -- main.nomi 463 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn run(f: () -> Int) -> Int
+S   f()
+S end
+S
+S fn main()
+S   g = seed
+S   _ = run(g)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected () -> Int, got (Int) -> Int
+T   --> main.nomi:28:11
+T    |
+T 28 |   _ = run(g)
+T    |           ^
+T    = help: a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn -> g()
+T
+C TestFuncValueDefaults_TheHintWritesALambdaOfNoParameters@cd9b2596
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 471 --
+S
+S fn parse(s: String, strict: Bool = False) -> Option<Int>
+S   if strict then None else String.to_int(s)
+S end
+S
+S fn apply(f: (String) -> Option<Int>, s: String) -> Option<Int>
+S   f(s)
+S end
+S
+S fn two(a: String, b: Int) -> Int
+S   String.length(a) + b
+S end
+S
+S fn three(a: String, b: Int, strict: Bool = False) -> Int
+S   if strict then 0 else String.length(a) + b
+S end
+S
+S fn seed(n: Int = 1) -> Int
+S   n
+S end
+S
+S fn run(f: () -> Int) -> Int
+S   f()
+S end
+S
+S fn main()
+S   g = seed
+S   _ = run(fn -> g())
+S end
+S
+S
+T ok main.nomi
+T

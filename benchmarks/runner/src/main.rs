@@ -29,8 +29,8 @@
 //! -nomi (a nomi binary to time in place of one built from this checkout). A
 //! relative path is from the repository's root.
 //!
-//! It is a package of its own, and not one of the crates of `rust/`: nothing of
-//! Nomi needs it.
+//! It is a package of its own, and not one of the crates of the workspace: nothing
+//! of Nomi needs it.
 
 mod call;
 mod flags;
@@ -159,11 +159,10 @@ impl Runner {
         })?;
         let nomi = if flags.nomi.is_empty() {
             eprintln!("building nomi and the Go baselines ...");
-            let build = "build --release --manifest-path rust/Cargo.toml \
-                         -p nomi-cli -p nomi-vm -p nomi-compile";
+            let build = "build --release -p nomi-cli -p nomi-vm -p nomi-compile";
             Call::new(&root, "cargo").args(build.split(' ')).show()?;
             // The engine that it runs programs on is beside it.
-            root.join("rust/target/release/nomi-rs")
+            root.join("target/release/nomi-rs")
         } else {
             let nomi = root.join(&flags.nomi);
             let shown = nomi.display();
@@ -388,7 +387,7 @@ fn load_average() -> String {
 fn repo_root() -> io::Result<PathBuf> {
     let dir = env::current_dir()?;
     let mut dirs = dir.ancestors();
-    let root = dirs.find(|x| x.join("rust/nomi-cli/Cargo.toml").is_file());
+    let root = dirs.find(|x| x.join("crates/nomi-cli/Cargo.toml").is_file());
     let root = root.ok_or_else(|| io::Error::other("not inside the nomi repository"))?;
     Ok(root.to_path_buf())
 }

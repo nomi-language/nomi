@@ -1,0 +1,435 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C TestGenericOperatorImpl_Accepted@02cfb6ac
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn main()
+S     s: Set<String> = Set["a", "b"] - Set["a"]
+S     _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_Accepted@0473e891
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 61 --
+S fn main()
+S     s: Set<Int> = Set[1, 2] + Set[3]
+S     _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_Accepted@321707e4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 258 --
+S struct Box<T>
+S     items: List<T>
+S end
+S
+S impl Add<T, Box<T>> for Box<T>
+S     fn add(b: Box<T>, rhs: T) -> Box<T>
+S         Box{items: b.items + [rhs]}
+S     end
+S end
+S
+S fn grow<T>(b: Box<T>, x: T) -> Box<T>
+S     b + x
+S end
+S
+S fn main()
+S     _ = grow(Box{items: [1]}, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_Accepted@4d0cea08
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn main()
+S     m: Map<String, Int> = {"a" => 1} + {"b" => 2}
+S     _ = m
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_Accepted@55e2b2f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S fn f<T>(a: Set<T>, b: Set<T>) -> Set<T> where T: Hashable
+S     a + b
+S end
+S
+S fn main()
+S     _ = f(Set[1], Set[2])
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_Accepted@67ad92c1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 115 --
+S fn f<K, V>(a: Map<K, V>, b: Map<K, V>) -> Map<K, V>
+S     a + b
+S end
+S
+S fn main()
+S     _ = f({1 => "x"}, {2 => "y"})
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_Accepted@929de95a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 227 --
+S struct Box<T>
+S     items: List<T>
+S end
+S
+S impl Add<T, Box<T>> for Box<T>
+S     fn add(b: Box<T>, rhs: T) -> Box<T>
+S         Box{items: b.items + [rhs]}
+S     end
+S end
+S
+S fn main()
+S     b: Box<String> = Box{items: ["a"]} + "b"
+S     _ = b
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_Accepted@b1465d9a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S fn main()
+S     s: Set<Int> = Add.add(Set[1], Set[2])
+S     _ = s
+S end
+S
+S
+T ok main.nomi
+T
+C TestGenericOperatorImpl_NoMapSubtract@cd1de964
+A check main.nomi
+E 1
+N 0
+H c4a5efecdfee2cf0fca58d1437371da7134bedd81d0f00016583dfb8db80139a
+S -- main.nomi 46 --
+S fn main()
+S     _ = {"a" => 1} - {"a" => 1}
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `Map` (required via subtract operator `-`)
+T  --> main.nomi:2:20
+T   |
+T 2 |     _ = {"a" => 1} - {"a" => 1}
+T   |                    ^
+T   = help: write an `impl Subtract<Rhs, Out> for Map` block with `fn subtract(lhs: Map, rhs: Rhs) -> Out`
+T
+C TestGenericOperatorImpl_RightOperandMismatch@4f2c59e5
+A check main.nomi
+E 1
+N 0
+H 0817118f101715187e6d9065571149462572439ef78cea4bc73cbca54d46856c
+S -- main.nomi 33 --
+S fn main()
+S     _ = Set[1] + 2
+S end
+S
+S
+T --- stderr ---
+T error: binary + right operand mismatch: Add expects Set<Int>, got Int
+T  --> main.nomi:2:18
+T   |
+T 2 |     _ = Set[1] + 2
+T   |                  ^
+T
+C TestGenericOperatorImpl_RightOperandMismatch@552e71cb
+A check main.nomi
+E 1
+N 0
+H c9d4df596f9626732096a358cfb1027e1606f4ef725bc84693a563a714060284
+S -- main.nomi 48 --
+S fn main()
+S     _ = {"a" => 1} + {"a" => "x"}
+S end
+S
+S
+T --- stderr ---
+T error: binary + right operand mismatch: Add expects Map<String, Int>, got Map<String, String>
+T  --> main.nomi:2:22
+T   |
+T 2 |     _ = {"a" => 1} + {"a" => "x"}
+T   |                      ^
+T
+C TestGenericOperatorImpl_RightOperandMismatch@7ee2a616
+A check main.nomi
+E 1
+N 0
+H 87a69ef236eb63c45cda1ceeb0e72189a340d25964b8399952ee4fe1f092074a
+S -- main.nomi 202 --
+S struct Box<T>
+S     items: List<T>
+S end
+S
+S impl Add<T, Box<T>> for Box<T>
+S     fn add(b: Box<T>, rhs: T) -> Box<T>
+S         Box{items: b.items + [rhs]}
+S     end
+S end
+S
+S fn main()
+S     _ = Box{items: [1]} + "x"
+S end
+S
+S
+T --- stderr ---
+T error: binary + right operand mismatch: Add expects Int, got String
+T   --> main.nomi:12:27
+T    |
+T 12 |     _ = Box{items: [1]} + "x"
+T    |                           ^^^
+T
+C TestGenericOperatorImpl_RightOperandMismatch@806d2354
+A check main.nomi
+E 1
+N 0
+H 83b58c991dd4e3d3488ae42d7bfb5b44c97d581df317f0350a3481d7485e1d3b
+S -- main.nomi 40 --
+S fn main()
+S     _ = Set[1] + Set["x"]
+S end
+S
+S
+T --- stderr ---
+T error: binary + right operand mismatch: Add expects Set<Int>, got Set<String>
+T  --> main.nomi:2:18
+T   |
+T 2 |     _ = Set[1] + Set["x"]
+T   |                  ^^^
+T
+C TestGenericOperatorImpl_RightOperandMismatch@9110a02f
+A check main.nomi
+E 1
+N 0
+H 4e072d93fe01d18a1c7703be5d0f0882d027d2abaf439c69ba58da1a522b035f
+S -- main.nomi 41 --
+S fn main()
+S     _ = Add.add(Set[1], 2)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Set<Int>, got Int
+T  --> main.nomi:2:25
+T   |
+T 2 |     _ = Add.add(Set[1], 2)
+T   |                         ^
+T
+C TestGenericOperatorImpl_RightOperandMismatch@d719dd25
+A check main.nomi
+E 1
+N 0
+H 52be04c0af9627c45d0e565b07ffc85170c8f372b57ed9f6ed93bfa41d593287
+S -- main.nomi 35 --
+S fn main()
+S     _ = Set["a"] - 1
+S end
+S
+S
+T --- stderr ---
+T error: binary - right operand mismatch: Subtract expects Set<String>, got Int
+T  --> main.nomi:2:20
+T   |
+T 2 |     _ = Set["a"] - 1
+T   |                    ^
+T
+C TestGenericOperatorImpl_RightOperandMismatch@ee9f739e
+A check main.nomi
+E 1
+N 0
+H 7bb4e30e37f026c65da817d996b129075bad875c86a895c675a7346e0d376ab2
+S -- main.nomi 39 --
+S fn main()
+S     _ = {"a" => 1} + "b"
+S end
+S
+S
+T --- stderr ---
+T error: binary + right operand mismatch: Add expects Map<String, Int>, got String
+T  --> main.nomi:2:22
+T   |
+T 2 |     _ = {"a" => 1} + "b"
+T   |                      ^^^
+T
+C TestGenericOperatorImpl_SeveralImplsStillNoMatch@1f2fec6d
+A check main.nomi
+E 1
+N 0
+H 4a156656681eacd2e93309c6567ddbf3e0432e8f25c15b986e9ada0cb957e254
+S -- main.nomi 286 --
+S type Day Int end
+S type Days Int end
+S type Weeks Int end
+S
+S impl Add<Days, Day> for Day
+S     fn add(Day(d), Days(n)) -> Day
+S         Day(d + n)
+S     end
+S end
+S
+S impl Add<Weeks, Day> for Day
+S     fn add(Day(d), Weeks(n)) -> Day
+S         Day(d + 7 * n)
+S     end
+S end
+S
+S fn main()
+S     _ = Day(1) + "x"
+S end
+S
+S
+T --- stderr ---
+T error: no matching Add impl for Day + String
+T   --> main.nomi:18:16
+T    |
+T 18 |     _ = Day(1) + "x"
+T    |                ^
+T
+C TestInstantSubtract_Rejected@83542b02
+A check main.nomi
+E 1
+N 0
+H 5168cea0e211fda091bcaab1603e4441f04ed6e4143677cbd2c47edf89056cc6
+S -- main.nomi 152 --
+S import std::duration.Duration
+S import std::instant.Instant
+S
+S fn main()
+S     i: Instant = Instant.from_seconds(15) - Instant.from_seconds(10)
+S     _ = i
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:1:22
+T   |
+T 1 | import std::duration.Duration
+T   |                      ^^^^^^^^
+T
+T error: type mismatch: expected Instant, got Duration
+T  --> main.nomi:5:18
+T   |
+T 5 |     i: Instant = Instant.from_seconds(15) - Instant.from_seconds(10)
+T   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestInstantSubtract_Rejected@8adb576f
+A check main.nomi
+E 1
+N 0
+H c4a336ec465f13df139e0a06b09ed13e815020fc44ecefd614f089211c509a5b
+S -- main.nomi 110 --
+S import std::duration.Duration
+S import std::instant.Instant
+S
+S fn main()
+S     _ = Instant.from_seconds(15) - 5
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Duration' is unused — remove it from the import
+T  --> main.nomi:1:22
+T   |
+T 1 | import std::duration.Duration
+T   |                      ^^^^^^^^
+T
+T error: no matching Subtract impl for Instant - Int
+T  --> main.nomi:5:34
+T   |
+T 5 |     _ = Instant.from_seconds(15) - 5
+T   |                                  ^
+T
+C TestInstantSubtract_Rejected@b8ddb577
+A check main.nomi
+E 1
+N 0
+H 22e1a51dd9ddab6bf688f51fe790360b531796b91f5601da1364fd8764db9ce6
+S -- main.nomi 148 --
+S import std::duration.Duration
+S import std::instant.Instant
+S
+S fn main()
+S     d: Duration = Instant.from_seconds(15) - Duration.seconds(5)
+S     _ = d
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Duration, got Instant
+T  --> main.nomi:5:19
+T   |
+T 5 |     d: Duration = Instant.from_seconds(15) - Duration.seconds(5)
+T   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestInstantSubtract_SelectsByRightOperand@db7031d6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 277 --
+S import std::duration.Duration
+S import std::instant.Instant
+S
+S fn main()
+S     a = Instant.from_seconds(15)
+S     d: Duration = a - Instant.from_seconds(10)
+S     i: Instant = a - Duration.seconds(5)
+S     q: Duration = Subtract.subtract(a, Instant.from_seconds(10))
+S     _ = (d, i, q)
+S end
+S
+S
+T ok main.nomi
+T

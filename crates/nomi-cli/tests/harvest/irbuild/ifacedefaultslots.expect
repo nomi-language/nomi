@@ -1,0 +1,344 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIfaceDefault_KnownReceiverDefaultBeforeTheReceiver@314a73b3
+A run main.nomi
+E 0
+N 0
+H 13c6b756091e7342fd99affe140279a4142d8288151caa6982aca06e4c4d260e
+S -- main.nomi 319 --
+S import std::io
+S import tagger.Tagger
+S import tags.{P, Q}
+S
+S fn main()
+S     p = P{n: 1}
+S     q = Q{n: 3}
+S     io.print("q named ${Tagger.tag(target: q)}")
+S     io.print("q direct ${Q.tag(target: q)}")
+S     io.print("p named ${Tagger.tag(target: p)}")
+S     f = fn x: Q -> Tagger.tag(target: x)
+S     io.print("q lambda ${f(q)}")
+S end
+S
+S -- tagger.nomi 281 --
+S import std::io
+S
+S fn note(label: String, s: String) -> String
+S     io.print(label)
+S     s
+S end
+S
+S pub interface Tagger
+S     fn side(value: self) -> Int
+S
+S     open fn tag(label: String = note("tagger label", "x"), target: self) -> String
+S         "${label}${Tagger.side(target)}"
+S     end
+S end
+S
+S -- tags.nomi 415 --
+S import std::io
+S import tagger.Tagger
+S
+S fn mark(label: String, s: String) -> String
+S     io.print(label)
+S     s
+S end
+S
+S pub struct P
+S     n: Int
+S end
+S
+S impl Tagger for P
+S     fn side(p: P) -> Int
+S         p.n
+S     end
+S end
+S
+S pub struct Q
+S     n: Int
+S end
+S
+S impl Tagger for Q
+S     fn side(q: Q) -> Int
+S         q.n
+S     end
+S
+S     fn tag(label: String = mark("q label", "q"), target: Q) -> String
+S         "${label}/${target.n}"
+S     end
+S end
+S
+S
+T q label
+T q named q/3
+T q label
+T q direct q/3
+T tagger label
+T p named x1
+T q label
+T q lambda q/3
+T
+C TestIfaceDefault_KnownReceiverDefaultBeforeTheReceiver@c4040990
+A run main.nomi
+E 0
+N 0
+H 13c6b756091e7342fd99affe140279a4142d8288151caa6982aca06e4c4d260e
+S -- main.nomi 924 --
+S import std::io
+S
+S fn note(label: String, s: String) -> String
+S     io.print(label)
+S     s
+S end
+S
+S pub interface Tagger
+S     fn side(value: self) -> Int
+S
+S     open fn tag(label: String = note("tagger label", "x"), target: self) -> String
+S         "${label}${Tagger.side(target)}"
+S     end
+S end
+S
+S fn mark(label: String, s: String) -> String
+S     io.print(label)
+S     s
+S end
+S
+S pub struct P
+S     n: Int
+S end
+S
+S impl Tagger for P
+S     fn side(p: P) -> Int
+S         p.n
+S     end
+S end
+S
+S pub struct Q
+S     n: Int
+S end
+S
+S impl Tagger for Q
+S     fn side(q: Q) -> Int
+S         q.n
+S     end
+S
+S     fn tag(label: String = mark("q label", "q"), target: Q) -> String
+S         "${label}/${target.n}"
+S     end
+S end
+S
+S fn main()
+S     p = P{n: 1}
+S     q = Q{n: 3}
+S     io.print("q named ${Tagger.tag(target: q)}")
+S     io.print("q direct ${Q.tag(target: q)}")
+S     io.print("p named ${Tagger.tag(target: p)}")
+S     f = fn x: Q -> Tagger.tag(target: x)
+S     io.print("q lambda ${f(q)}")
+S end
+S
+S
+T q label
+T q named q/3
+T q label
+T q direct q/3
+T tagger label
+T p named x1
+T q label
+T q lambda q/3
+T
+C TestIfaceDefault_KnownReceiverTakesEachSlotsDefault@4e928324
+A run main.nomi
+E 0
+N 0
+H c7ef3d23ff7568e286f13782c2233143a542344484a9c83c7629cc6c9332bc80
+S -- main.nomi 1209 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("shape scale", 1), tail: Int = note("shape tail", scale + Shape.side(value))) -> Int
+S         Shape.side(value) * scale + tail
+S     end
+S end
+S
+S fn mark(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub struct Ring
+S     r: Int
+S end
+S
+S impl Shape for Ring
+S     fn side(g: Ring) -> Int
+S         g.r
+S     end
+S
+S     fn area(g: Ring, scale: Int = mark("ring scale", g.r * 10), tail: Int) -> Int
+S         g.r * scale + tail
+S     end
+S end
+S
+S fn written(n: Int) -> Int
+S     io.print("written")
+S     n
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x)
+S end
+S
+S fn erased(s: Shape) -> Int
+S     Shape.area(s)
+S end
+S
+S fn main()
+S     ring = Ring{r: 2}
+S     io.print("qualified ${Shape.area(ring)}")
+S     io.print("piped ${ring |> Shape.area()}")
+S     io.print("named ${Shape.area(value: ring)}")
+S     io.print("named after ${Shape.area(value: ring, tail: written(1))}")
+S     io.print("type parameter ${via(ring)}")
+S     f = fn x: Ring -> Shape.area(x)
+S     io.print("lambda ${f(ring)}")
+S     s: Shape = ring
+S     io.print("erased ${Shape.area(s)}")
+S end
+S
+S
+T ring scale
+T shape tail
+T qualified 62
+T ring scale
+T shape tail
+T piped 62
+T ring scale
+T shape tail
+T named 62
+T written
+T ring scale
+T named after 41
+T ring scale
+T shape tail
+T type parameter 62
+T ring scale
+T shape tail
+T lambda 62
+T ring scale
+T shape tail
+T erased 62
+T
+C TestIfaceDefault_KnownReceiverTakesEachSlotsDefault@d12ab481
+A run main.nomi
+E 0
+N 0
+H c7ef3d23ff7568e286f13782c2233143a542344484a9c83c7629cc6c9332bc80
+S -- main.nomi 644 --
+S import std::io
+S import shape.Shape
+S import ring.Ring
+S
+S fn written(n: Int) -> Int
+S     io.print("written")
+S     n
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x)
+S end
+S
+S fn erased(s: Shape) -> Int
+S     Shape.area(s)
+S end
+S
+S fn main()
+S     ring = Ring{r: 2}
+S     io.print("qualified ${Shape.area(ring)}")
+S     io.print("piped ${ring |> Shape.area()}")
+S     io.print("named ${Shape.area(value: ring)}")
+S     io.print("named after ${Shape.area(value: ring, tail: written(1))}")
+S     io.print("type parameter ${via(ring)}")
+S     f = fn x: Ring -> Shape.area(x)
+S     io.print("lambda ${f(ring)}")
+S     s: Shape = ring
+S     io.print("erased ${Shape.area(s)}")
+S end
+S
+S -- ring.nomi 326 --
+S import std::io
+S import shape.Shape
+S
+S fn mark(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub struct Ring
+S     r: Int
+S end
+S
+S impl Shape for Ring
+S     fn side(g: Ring) -> Int
+S         g.r
+S     end
+S
+S     fn area(g: Ring, scale: Int = mark("ring scale", g.r * 10), tail: Int) -> Int
+S         g.r * scale + tail
+S     end
+S end
+S
+S -- shape.nomi 324 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("shape scale", 1), tail: Int = note("shape tail", scale + Shape.side(value))) -> Int
+S         Shape.side(value) * scale + tail
+S     end
+S end
+S
+S
+T ring scale
+T shape tail
+T qualified 62
+T ring scale
+T shape tail
+T piped 62
+T ring scale
+T shape tail
+T named 62
+T written
+T ring scale
+T named after 41
+T ring scale
+T shape tail
+T type parameter 62
+T ring scale
+T shape tail
+T lambda 62
+T ring scale
+T shape tail
+T erased 62
+T

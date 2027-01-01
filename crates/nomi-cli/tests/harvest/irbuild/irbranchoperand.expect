@@ -1,0 +1,104 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRBranchOperand_CompletePrograms@22160ef9
+A run main.nomi
+E 0
+N 0
+H 985e1e585577f9eaa4be38e1017febaa01d72dc383de1a92de61b3b1b9ea2bb1
+S -- main.nomi 203 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn choose(n: Int = if True then mark(4) else mark(9)) -> Int
+S     n + 1
+S end
+S fn main()
+S   choose() |> io.print()
+S   choose(2) |> io.print()
+S end
+S
+T 4
+T 5
+T 3
+T
+C TestIRBranchOperand_CompletePrograms@4233d30e
+A run main.nomi
+E 0
+N 0
+H 4ce1138dfb7f275973ec4ef2a97970fb4f60f64e5fc26ed5bd6b03deaf2fbbe7
+S -- main.nomi 214 --
+S import std::io
+S fn choose(n: Int) -> String
+S   return case n
+S       0 -> "zero"
+S       1 -> "one"
+S       _ -> "other"
+S   end
+S end
+S fn main()
+S   choose(0) |> io.print()
+S   choose(1) |> io.print()
+S   choose(2) |> io.print()
+S end
+S
+T zero
+T one
+T other
+T
+C TestIRBranchOperand_CompletePrograms@dc1482eb
+A run main.nomi
+E 0
+N 0
+H 2bd0e3049240c95acae104e5131b715c3d8f280cbec8155a9776e04330524f08
+S -- main.nomi 218 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn choose(flag: Bool) -> Int
+S     return if flag then mark(4) else mark(9)
+S end
+S fn main()
+S     choose(True) |> io.print()
+S     choose(False) |> io.print()
+S end
+S
+T 4
+T 4
+T 9
+T 9
+T
+C TestIRBranchOperand_CompletePrograms@e1c9caa8
+A run main.nomi
+E 0
+N 0
+H ed604998acfd1bd9f2127975e034e53f77fa5688f0a3d764bc1ba87d51401d83
+S -- main.nomi 268 --
+S import std::io
+S fn choose(early: Bool, flag: Bool) -> Int
+S   if early then
+S       return if flag then 4 else 9
+S   end
+S   io.print("continued")
+S   12
+S end
+S fn main()
+S   choose(True, True) |> io.print()
+S   choose(True, False) |> io.print()
+S   choose(False, False) |> io.print()
+S end
+S
+T 4
+T 9
+T continued
+T 12
+T

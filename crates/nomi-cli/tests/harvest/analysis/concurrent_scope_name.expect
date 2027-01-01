@@ -1,0 +1,346 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C TestScopeBinding_ACallOfTheProgramsOwnIsNoHandOff@12869b0f
+A check main.nomi
+E 1
+N 0
+H 172ff333aaaaeeb6cd59d9797abd9a0a7db369b67d874856037d13b63350aa84
+S -- main.nomi 302 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn send(_out: Actor<Task<Int>>, _t: Task<Int>) -> Unit
+S     Unit
+S end
+S
+S fn f(out: Actor<Task<Int>>) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         send(out, t)
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+C TestScopeBinding_DoesNotLeaveItsBlock@2123d1fb
+A check main.nomi
+E 1
+N 0
+H 609cd8fe2941d06c0ea5848b27df847896046f9b3e686a9ea097b9d97253fac1
+S -- main.nomi 151 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f() -> ConcurrentScope
+S     concurrent scope
+S         scope
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:4:16
+T   |
+T 4 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T  --> main.nomi:9:9
+T   |
+T 9 |         scope
+T   |         ^^^^^
+T
+C TestScopeBinding_DoesNotLeaveItsBlock@9b1b7291
+A check main.nomi
+E 1
+N 0
+H 029641b1928b3446f865edbfde91a4b9a739aef5814bc5aebb8560ca1cb32764
+S -- main.nomi 197 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S struct Holder
+S     scope: ConcurrentScope
+S end
+S
+S fn f() -> Holder
+S     concurrent scope
+S         Holder{scope:}
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:4:16
+T   |
+T 4 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T   --> main.nomi:13:9
+T    |
+T 13 |         Holder{scope:}
+T    |         ^^^^^^
+T
+C TestScopeBinding_DoesNotLeaveItsBlock@cb1d342a
+A check main.nomi
+E 1
+N 0
+H 4b57f972d2723c6b89105e881c9e4592e759723b815700448fa68ef29f15bec0
+S -- main.nomi 221 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(early: Bool, other: ConcurrentScope) -> ConcurrentScope
+S     concurrent scope
+S         if early then return scope
+S         other
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:4:16
+T   |
+T 4 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T  --> main.nomi:9:30
+T   |
+T 9 |         if early then return scope
+T   |                              ^^^^^
+T
+C TestScopeBinding_DoesNotLeaveItsBlock@e2dc7f25
+A check main.nomi
+E 1
+N 0
+H 8c5ced381e30e5369360808ed56389968a58304f52dede9c338b3ff0222d5ed0
+S -- main.nomi 184 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(outer: ConcurrentScope) -> Unit
+S     concurrent scope
+S         _ = Actor.new(outer, scope)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: imported name 'Task' is unused — remove it from the import
+T  --> main.nomi:4:16
+T   |
+T 4 |     std::tasks.Task
+T   |                ^^^^
+T
+T error: ConcurrentScope cannot escape its enclosing concurrent block
+T  --> main.nomi:9:30
+T   |
+T 9 |         _ = Actor.new(outer, scope)
+T   |                              ^^^^^
+T
+C TestScopeBinding_PassingTheScopeIsNoEscape@1902a526
+A check main.nomi
+E 1
+N 0
+H 94d7f6d230cf2000ba56601edc88b168ad86e9b5299f7a5b0133025bc1fd13d9
+S -- main.nomi 274 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn start(scope: ConcurrentScope)
+S     _ = Task.spawn(scope, fn -> Unit)
+S end
+S
+S fn f() -> Int
+S     concurrent scope
+S         start(scope)
+S         _ = Task.spawn(scope, fn -> Unit)
+S         1
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+C TestScopeBinding_TaskHandedToAnotherTaskLeaves@21602924
+A check main.nomi
+E 1
+N 0
+H ef4a11d894da878d65256c9e905910ed7815c95f2a175b39ff4825346da9e946
+S -- main.nomi 245 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(outer: ConcurrentScope) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Actor.new(outer, t)
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:10:30
+T    |
+T 10 |         _ = Actor.new(outer, t)
+T    |                              ^
+T
+C TestScopeBinding_TaskHandedToAnotherTaskLeaves@995dc94c
+A check main.nomi
+E 1
+N 0
+H 4a5606cb4ac7885a52e01ad22b245f76425efc1462bfd09597d644190361c0e6
+S -- main.nomi 247 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(out: Emitter<Task<Int>>) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Emitter.emit(out, t)
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Actor' is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 |     std::actors.Actor
+T   |                 ^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:10:31
+T    |
+T 10 |         _ = Emitter.emit(out, t)
+T    |                               ^
+T
+C TestScopeBinding_TaskHandedToAnotherTaskLeaves@bc737ea9
+A check main.nomi
+E 1
+N 0
+H 8ab291f41dd5b1295dad2a65f570d5f22e0a0b574bd59c7bc2103fc3d3700bdd
+S -- main.nomi 267 --
+S import
+S     std::actors.Actor
+S     std::streams.Emitter
+S     std::tasks.Task
+S end
+S
+S fn f(outer: ConcurrentScope) -> Unit
+S     concurrent scope
+S         t = Task.spawn(scope, fn -> 1)
+S         _ = Actor.new(initial_state: t, scope: outer)
+S         _ = Task.await(t)
+S     end
+S end
+S
+T --- stderr ---
+T error: imported name 'Emitter' is unused — remove it from the import
+T  --> main.nomi:3:18
+T   |
+T 3 |     std::streams.Emitter
+T   |                  ^^^^^^^
+T
+T error: Task<T> cannot escape its enclosing concurrent block
+T   --> main.nomi:10:38
+T    |
+T 10 |         _ = Actor.new(initial_state: t, scope: outer)
+T    |                                      ^
+T

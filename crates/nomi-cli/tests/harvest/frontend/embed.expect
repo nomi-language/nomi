@@ -1,0 +1,1772 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 37
+declared-cases 0
+failing 0
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@33a07308
+A check main.nomi
+E 0
+N 0
+H 278249e67f253663245814b8793916b4f2e631ac57047f4c2b74cf926318f51b
+S -- empty/.keep 0 --
+S
+S -- main.nomi 88 --
+S import std::embed.Files
+S
+S embed site `web/dist`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `web/dist`
+T   |             ^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@661747b3
+A check main.nomi
+E 0
+N 0
+H 7cbac40988c4014fb3a6fe3da4cb4f7bdf5d7ccc0495426b40c13fcf0f2944d5
+S -- empty/.keep 0 --
+S
+S -- main.nomi 84 --
+S import std::embed.Files
+S
+S embed site `nope`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `nope` matches no file: `nope` does not exist, so `site` is empty until it does
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `nope`
+T   |             ^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@895bbb62
+A check main.nomi
+E 0
+N 0
+H 458f58061fb2fba045e94bb428b4590e0f9873658f0bd63e163244e6e0f2f905
+S -- empty/.keep 0 --
+S
+S -- main.nomi 95 --
+S import std::embed.Files
+S
+S embed site `static web/dist`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` holds nothing under it until it does
+T  --> main.nomi:3:20
+T   |
+T 3 | embed site `static web/dist`
+T   |                    ^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_APatternWhoseBaseDoesNotExistIsAccepted@9419382c
+A check main.nomi
+E 0
+N 0
+H 5d46866c31183aa3416d2e475d581d6d66d7a0a6153ac20df706e747d33729fe
+S -- empty/.keep 0 --
+S
+S -- main.nomi 93 --
+S import std::embed.Files
+S
+S embed site `web/dist/*.js`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: the `embed` pattern `web/dist/*.js` matches no file: `web/dist` does not exist, so `site` is empty until it does
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `web/dist/*.js`
+T   |             ^^^^^^^^^^^^^
+T   = help: `nomi run`, `check` and `test` go on with an empty directory there; `nomi build` refuses the pattern until it matches a file
+T
+C TestEmbed_AcceptedPatterns@23c48718
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 103 --
+S import std::embed.Files
+S
+S embed site `static/*.html page.html`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_AcceptedPatterns@26309680
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 110 --
+S import std::embed.Files
+S
+S embed site `
+S     static
+S     page.html
+S     `
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_AcceptedPatterns@29bd1c4e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 90 --
+S import std::embed.Files
+S
+S embed site `all:static`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_AcceptedPatterns@7d5ded6b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 86 --
+S import std::embed.Files
+S
+S embed site `*.html`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_AcceptedPatterns@8726eaca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 108 --
+S import std::embed.Files
+S
+S pub embed site `static static/index.html`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_AcceptedPatterns@c4506e64
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 86 --
+S import std::embed.Files
+S
+S embed site `static`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_AcceptedPatterns@e3b87c0c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 118 --
+S import std::embed.Files
+S
+S embed site `static/[a-j]nd[^_]x.html static/[c[]ss`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_AcceptedPatterns@ffb65463
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- empty/.keep 0 --
+S
+S -- main.nomi 92 --
+S import std::embed.Files
+S
+S embed site `static/.keep`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T ok main.nomi
+T
+C TestEmbed_EachPatternErrorRefuses@0804959e
+A check main.nomi
+E 1
+N 0
+H 1c3d22c428c741a93cafa75e8ed6eb27ffbd95d53d20df0364ff2b251683f1b2
+S -- empty/.keep 0 --
+S
+S -- main.nomi 84 --
+S import std::embed.Files
+S
+S embed site `all:`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: an `embed` pattern after `all:` is empty
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `all:`
+T   |             ^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@20720737
+A check main.nomi
+E 1
+N 0
+H e4142d3f5350316331e9717fd7062ed630df62b44d002003b9d78ef6b0e01d22
+S -- empty/.keep 0 --
+S
+S -- main.nomi 91 --
+S import std::embed.Files
+S
+S embed site `static/[-a]`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[-a]` is not a valid pattern: a `-` in a class does not join two characters into a range
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[-a]`
+T   |             ^^^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@212285b6
+A check main.nomi
+E 1
+N 0
+H 5d01e534f595b2fe742626a8ace0eda51fbcf69977059a77f69ce66d00c80f18
+S -- empty/.keep 0 --
+S
+S -- main.nomi 88 --
+S import std::embed.Files
+S
+S embed site `static\a`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static\a` holds `\`
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static\a`
+T   |             ^^^^^^^^
+T   = help: names in a pattern are separated by `/` on every system
+T
+C TestEmbed_EachPatternErrorRefuses@23a3c917
+A check main.nomi
+E 1
+N 0
+H 9cdc3d742156d80c3cb807f4d5923b527e1fb9ea5714ee152cdf65cb54825d3c
+S -- empty/.keep 0 --
+S
+S -- main.nomi 85 --
+S import std::embed.Files
+S
+S embed site `tools`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: cannot embed `tools`: it is another package, with its own nomi.toml
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `tools`
+T   |             ^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@276002c7
+A check main.nomi
+E 1
+N 0
+H efd6f20bf4d608ea20a0955aa70b413a0c2991c22196358366346719beaf4087
+S -- empty/.keep 0 --
+S
+S -- main.nomi 89 --
+S import std::embed.Files
+S
+S embed site `static//a`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static//a` has an empty name between two `/`
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static//a`
+T   |             ^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@2aece46f
+A check main.nomi
+E 1
+N 0
+H 52f7d9ff9d243ed52feb98be53a0206ef0e143b0bbaaf71e87d277295337bc18
+S -- empty/.keep 0 --
+S
+S -- main.nomi 90 --
+S import std::embed.Files
+S
+S embed site `static/[^]`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[^]` is not a valid pattern: the class `[^]` is empty
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[^]`
+T   |             ^^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@302a16b0
+A check main.nomi
+E 1
+N 0
+H 5469b31649c68925fcaaa0046218ca9966359c1b3f83f895dcdcc011df10ec26
+S -- empty/.keep 0 --
+S
+S -- main.nomi 99 --
+S import std::embed.Files
+S
+S embed site `static static/*.txt`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/*.txt` matches no file
+T  --> main.nomi:3:20
+T   |
+T 3 | embed site `static static/*.txt`
+T   |                    ^^^^^^^^^^^^
+T   = help: a pattern names files from the package root, as an import path does
+T
+C TestEmbed_EachPatternErrorRefuses@409226df
+A check main.nomi
+E 1
+N 0
+H d92c4b246dd9b3b2175e15a694efff86ebe64b73def83e7ea628c056cedf4926
+S -- empty/.keep 0 --
+S
+S -- main.nomi 100 --
+S import std::embed.Files
+S
+S embed site `static/[a-c]/[b-d-e]`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[a-c]/[b-d-e]` is not a valid pattern: a `-` in a class does not join two characters into a range
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[a-c]/[b-d-e]`
+T   |             ^^^^^^^^^^^^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@48d337a4
+A check main.nomi
+E 1
+N 0
+H bc39c19afe32a75109de1f25604123666dbcd4e4eab4e31bfa340416e8262259
+S -- empty/.keep 0 --
+S
+S -- main.nomi 85 --
+S import std::embed.Files
+S
+S embed site `empty`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: cannot embed `empty`: it holds no file to embed
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `empty`
+T   |             ^^^^^
+T   = help: files whose names start with `.` or `_` are left out of a directory; write `all:empty` to embed them too
+T
+C TestEmbed_EachPatternErrorRefuses@52e7b450
+A check main.nomi
+E 1
+N 0
+H 46ccce4bb46e2d5df64fbf8cc06ede1452bff1732cccd2dd9cf36c9dfcb3da22
+S -- empty/.keep 0 --
+S
+S -- main.nomi 84 --
+S import std::embed.Files
+S
+S embed site `../x`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `../x` names `..`
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `../x`
+T   |             ^^^^
+T   = help: an `embed` reads only files in its own package, named from the package root
+T
+C TestEmbed_EachPatternErrorRefuses@6994be53
+A check main.nomi
+E 1
+N 0
+H d4549803b8ab216833445a70565c714dd6e153e5d0287e37ed035279836bc72e
+S -- empty/.keep 0 --
+S
+S -- main.nomi 91 --
+S import std::embed.Files
+S
+S embed site `static/[]a]`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[]a]` is not a valid pattern: the class `[]` is empty
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[]a]`
+T   |             ^^^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@6e57ffde
+A check main.nomi
+E 1
+N 0
+H dc6cdaa1d6f6429a922a2bbe90bb65d4ffbf2c768ec0b1f70fd599ed10f22e85
+S -- empty/.keep 0 --
+S
+S -- main.nomi 87 --
+S import std::embed.Files
+S
+S embed site `/static`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `/static` starts with `/`
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `/static`
+T   |             ^^^^^^^
+T   = help: a pattern names files from the package root; remove the `/`
+T
+C TestEmbed_EachPatternErrorRefuses@8a7f692e
+A check main.nomi
+E 1
+N 0
+H 8c0efce8a8e7fa0a7bc98c4fb33f401fc02b2e81dd1f1ee4c4fba01e6a351163
+S -- empty/.keep 0 --
+S
+S -- main.nomi 91 --
+S import std::embed.Files
+S
+S embed site `static/[a-]`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[a-]` is not a valid pattern: a `-` in a class does not join two characters into a range
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[a-]`
+T   |             ^^^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@b3cb9dd4
+A check main.nomi
+E 1
+N 0
+H 162c72d5c8171dfcc111be3b2fd0ea1a51dd390d5d560fb9d344c132629f3900
+S -- empty/.keep 0 --
+S
+S -- main.nomi 88 --
+S import std::embed.Files
+S
+S embed site `./static`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `./static` names `.`
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `./static`
+T   |             ^^^^^^^^
+T   = help: a pattern names files from the package root; leave out `./`
+T
+C TestEmbed_EachPatternErrorRefuses@cbc1968a
+A check main.nomi
+E 1
+N 0
+H db0230b3d999dbf5a825e2e52a185671072c31257260af8e55b4e28744fd7d1d
+S -- empty/.keep 0 --
+S
+S -- main.nomi 89 --
+S import std::embed.Files
+S
+S embed site `static/[a`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[a` is not a valid pattern: a `[` has no `]` to close its class
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[a`
+T   |             ^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@d068984f
+A check main.nomi
+E 1
+N 0
+H 82c39a63935d859ec2fe31871299c7e93f3096a1c0cbda7fbda8e4fe52e7fe79
+S -- empty/.keep 0 --
+S
+S -- main.nomi 90 --
+S import std::embed.Files
+S
+S embed site `static/[a-`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[a-` is not a valid pattern: a `[` has no `]` to close its class
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[a-`
+T   |             ^^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@d939d999
+A check main.nomi
+E 1
+N 0
+H ce6e5a2c361ebea1d1021fe4151ad7d826d62e9e2ba67d09d8f57fed0728da01
+S -- empty/.keep 0 --
+S
+S -- main.nomi 89 --
+S import std::embed.Files
+S
+S embed site `static/**`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/**` holds `**`
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/**`
+T   |             ^^^^^^^^^
+T   = help: a directory's name embeds every file under it: write the directory
+T
+C TestEmbed_EachPatternErrorRefuses@dde09e9f
+A check main.nomi
+E 1
+N 0
+H dab44537cd5afc23d7def8c5a00465f77fe0bd26af3747312624b4df00105747
+S -- empty/.keep 0 --
+S
+S -- main.nomi 92 --
+S import std::embed.Files
+S
+S embed site `static/*.png`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/*.png` matches no file
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/*.png`
+T   |             ^^^^^^^^^^^^
+T   = help: a pattern names files from the package root, as an import path does
+T
+C TestEmbed_EachPatternErrorRefuses@e8ef529b
+A check main.nomi
+E 1
+N 0
+H 1b05f63f052cdc7c6123b7c3775ad2f663d718cfc759c3fee291d3556fbdade0
+S -- empty/.keep 0 --
+S
+S -- main.nomi 94 --
+S import std::embed.Files
+S
+S embed site `tools/gen.nomi`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: cannot embed files under `tools`: it is another package, with its own nomi.toml
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `tools/gen.nomi`
+T   |             ^^^^^^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@f443b125
+A check main.nomi
+E 1
+N 0
+H 80bcf49031367e35271f3dd361f8e3b6a4f598c0242c59d72c63c34125c52bc6
+S -- empty/.keep 0 --
+S
+S -- main.nomi 89 --
+S import std::embed.Files
+S
+S embed site `static/[]`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/[]` is not a valid pattern: the class `[]` is empty
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/[]`
+T   |             ^^^^^^^^^
+T
+C TestEmbed_EachPatternErrorRefuses@f8898e9c
+A check main.nomi
+E 1
+N 0
+H 3cfbaebdb649143fe08f083bf62a0a1db532e9f18dc02ea14972a47960972c07
+S -- empty/.keep 0 --
+S
+S -- main.nomi 87 --
+S import std::embed.Files
+S
+S embed site `static/`
+S
+S fn main()
+S     _ = Files.paths(site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- page.html 12 --
+S <p>page</p>
+S
+S -- static/.keep 0 --
+S
+S -- static/_draft.html 6 --
+S draft
+S
+S -- static/css/site.css 8 --
+S body {}
+S
+S -- static/index.html 12 --
+S <h1>hi</h1>
+S
+S -- tools/gen.nomi 14 --
+S fn main() end
+S
+S -- tools/nomi.toml 25 --
+S [package]
+S name = "tools"
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static/` ends with `/`
+T  --> main.nomi:3:13
+T   |
+T 3 | embed site `static/`
+T   |             ^^^^^^^
+T   = help: a directory's name embeds every file under it; remove the `/`
+T
+C TestEmbed_PatternsAreFromTheModuleRoot@0e6f5496
+A check main.nomi
+E 1
+N 0
+H 93830ea328aef4cea4fd03b52c43a99b2ebafd6b005c3532a22e7105e1000e57
+S -- assets/x.css 8 --
+S body {}
+S
+S -- main.nomi 94 --
+S import
+S     std::embed.Files
+S     web::pages
+S end
+S
+S fn main()
+S     _ = Files.paths(pages.site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- web/pages.nomi 31 --
+S pub embed site `assets static`
+S
+S -- web/static/b.html 2 --
+S b
+S
+S
+T --- stderr ---
+T error: the `embed` pattern `static` matches no file
+T  --> web/pages.nomi:1:24
+T   |
+T 1 | pub embed site `assets static`
+T   |                        ^^^^^^
+T   = help: a pattern names files from the package root, as an import path does
+T
+C TestEmbed_PatternsAreFromTheModuleRoot@7f54c052
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- assets/x.css 8 --
+S body {}
+S
+S -- main.nomi 100 --
+S import
+S     std::embed.Files
+S     web::deep::pages
+S end
+S
+S fn main()
+S     _ = Files.paths(pages.site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- static/a.html 2 --
+S a
+S
+S -- web/deep/pages.nomi 31 --
+S pub embed site `assets static`
+S
+S
+T ok main.nomi
+T
+C TestEmbed_PatternsAreFromTheModuleRoot@ca146cc9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- assets/x.css 8 --
+S body {}
+S
+S -- main.nomi 94 --
+S import
+S     std::embed.Files
+S     web::pages
+S end
+S
+S fn main()
+S     _ = Files.paths(pages.site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- static/a.html 2 --
+S a
+S
+S -- web/pages.nomi 31 --
+S pub embed site `assets static`
+S
+S
+T ok main.nomi
+T
+C TestEmbed_PatternsAreFromTheModuleRoot@e258b97b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- assets/x.css 8 --
+S body {}
+S
+S -- main.nomi 89 --
+S import
+S     std::embed.Files
+S     pages
+S end
+S
+S fn main()
+S     _ = Files.paths(pages.site)
+S end
+S
+S -- nomi.toml 48 --
+S [package]
+S name = "site"
+S entry_points = ["main"]
+S
+S -- pages.nomi 31 --
+S pub embed site `assets static`
+S
+S -- static/a.html 2 --
+S a
+S
+S
+T ok main.nomi
+T

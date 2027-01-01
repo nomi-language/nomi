@@ -1,0 +1,634 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C TestAsPattern_Errors@80d96758
+A check main.nomi
+E 1
+N 0
+H 42555287e8ecc0d1768bc74fcaafc9e7203e4909f7df69b466890c6d8f31dd69
+S -- main.nomi 343 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         Some(n) as n -> 0
+S         None -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `n` is bound twice in one pattern; give each binding its own name
+T   --> main.nomi:25:20
+T    |
+T 25 |         Some(n) as n -> 0
+T    |                    ^
+T
+T error: binding 'n' is never read
+T   --> main.nomi:25:14
+T    |
+T 25 |         Some(n) as n -> 0
+T    |              ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'n' is never read
+T   --> main.nomi:25:20
+T    |
+T 25 |         Some(n) as n -> 0
+T    |                    ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestAsPattern_Errors@91782027
+A check main.nomi
+E 1
+N 0
+H 8f25b5207b2eab2b634bed91e53c8c79f6b6501e1f24fbef75dedd39a1286761
+S -- main.nomi 404 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         Some(n) as a as b -> n + Option.with_default(a, 0) + Option.with_default(b, 0)
+S         None -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `as a as b` binds the same value twice; use one name
+T   --> main.nomi:25:25
+T    |
+T 25 |         Some(n) as a as b -> n + Option.with_default(a, 0) + Option.with_default(b, 0)
+T    |                         ^
+T
+C TestAsPattern_Errors@db2ba3ce
+A check main.nomi
+E 1
+N 0
+H 2056808dbb8773595d001a480a90a958b0d229c90617567f7e138422f6b026dc
+S -- main.nomi 375 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         Some(n) as nOK -> n + Option.with_default(nOK, 0)
+S         None -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding name "nOK" must be snake_case
+T   --> main.nomi:25:20
+T    |
+T 25 |         Some(n) as nOK -> n + Option.with_default(nOK, 0)
+T    |                    ^^^
+T
+C TestAsPattern_Errors@f49f1f86
+A check main.nomi
+E 1
+N 0
+H 6dd642e3fd053a0d218738354f215236854015d176cd023bdd6e2474529c641e
+S -- main.nomi 379 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         n as whole -> Option.with_default(whole, 0) + Option.with_default(n, 0)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `n as whole` binds the same value twice; use one name
+T   --> main.nomi:25:14
+T    |
+T 25 |         n as whole -> Option.with_default(whole, 0) + Option.with_default(n, 0)
+T    |              ^^^^^
+T
+C TestAsPattern_Errors@f6e2d6c7
+A check main.nomi
+E 1
+N 0
+H 82fc706962837a83bfcdd850d852169a8ff25e7cff77c2cee33d6a7c261d9a6a
+S -- main.nomi 351 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         _ as whole -> Option.with_default(whole, 0)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `_ as whole` matches every value, as `whole` does; write `whole`
+T   --> main.nomi:25:14
+T    |
+T 25 |         _ as whole -> Option.with_default(whole, 0)
+T    |              ^^^^^
+T
+C TestAsPattern_ExhaustivenessSeesThroughTheName@50fb04c1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 412 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         Some(n) as s -> n + Option.with_default(s, 0)
+S         None as nothing -> Option.with_default(nothing, 0)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestAsPattern_ExhaustivenessSeesThroughTheName@c398f591
+A check main.nomi
+E 1
+N 0
+H d924d27fae0bba92c9e9534b31910ce78e4bfaefb3eb9549cd8e022ebeb818b6
+S -- main.nomi 353 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     case m
+S         Some(n) as s -> n + Option.with_default(s, 0)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Option: missing None
+T   --> main.nomi:24:5
+T    |
+T 24 |     case m
+T    |     ^^^^^^
+T    = help: add an arm for each missing variant, or a `_` arm
+T
+C TestAsPattern_FallbackBindsTheNameInsideThePayload@84caf6d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 373 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(r: Result<(Int, Int), String>) -> Int
+S     Ok((w, h) as size) = r else
+S         (0, 0)
+S     end
+S     w + h + size.first
+S end
+S
+S
+T ok main.nomi
+T
+C TestAsPattern_NameHasTheTypeOfItsPosition@5ab8c744
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1459 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn arm(r: Result<Tx, String>) -> Int
+S     case r
+S         Ok(Tx{kind: .Deposit, ..} as deposit) -> deposit.stop
+S         Ok(_) as whole -> ok_count(whole)
+S         Err(_) -> 0
+S     end
+S end
+S
+S fn nested(xs: List<(Option<Int>, String)>, m: Map<String, Kind>, l: Line) -> Int
+S     a = case xs
+S         [(Some(_) as first, label), ..] as all -> Iter.count(all) + Option.with_default(first, 0) + String.length(label)
+S         _ -> 0
+S     end
+S     b = case m
+S         {"k" => .Deposit as kind} -> case kind
+S             .Deposit -> 1
+S             .Withdrawal -> 2
+S         end
+S         _ -> 0
+S     end
+S     c = case l
+S         Line{from: Tx{kind: .Withdrawal, ..} as src, ..} -> src.start
+S         _ -> 0
+S     end
+S     a + b + c
+S end
+S
+S fn param({start:, stop:, ..} as tx: Tx) -> Int
+S     start + stop + tx.start
+S end
+S
+S fn statements(m: Option<Int>, pair: (Int, Int)) -> Int
+S     (x, y) as both = pair
+S     Some(n) as found = m else
+S         return 0
+S     end
+S     r: Result<Int, String> = Ok(n)
+S     total = if Ok(v) as res = r then v + ok_count(res) else 0
+S     sums = [(1, 2)] |> Iter.map(fn (p, q) as whole_pair -> p + q + whole_pair.first) |> Iter.to_list()
+S     x + y + both.first + n + total + Iter.count(sums) + Option.with_default(found, 0)
+S end
+S
+S
+T ok main.nomi
+T
+C TestAsPattern_RefutabilityIsThePatterns@269af4db
+A check main.nomi
+E 1
+N 0
+H edaf919477943846bd1e03372c53e5f9eea0e9b9e256b891e42c1c6def4731be
+S -- main.nomi 333 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(Some(n) as whole: Option<Int>) -> Int
+S     n + Option.with_default(whole, 0)
+S end
+S
+S
+T --- stderr ---
+T error: refutable pattern in parameter; bind the parameter and use a `case` in the body
+T   --> main.nomi:23:6
+T    |
+T 23 | fn f(Some(n) as whole: Option<Int>) -> Int
+T    |      ^^^^
+T
+C TestAsPattern_RefutabilityIsThePatterns@3a6a9e5d
+A check main.nomi
+E 1
+N 0
+H 91e2a65efc78828b8008ac9aefb8e36a163b2edc8f2900c74236970122516ca1
+S -- main.nomi 343 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     Some(n) as whole = m
+S     n + Option.with_default(whole, 0)
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Option<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:24:5
+T    |
+T 24 |     Some(n) as whole = m
+T    |     ^^^^
+T
+C TestAsPattern_RefutabilityIsThePatterns@3a74ddd1
+A check main.nomi
+E 1
+N 0
+H 4e44bb0dc65b8363d3f1de01ed89dd2b3bbd7bc88b721be9f7a5fca1bb4d6051
+S -- main.nomi 366 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(m: Option<Int>) -> Int
+S     Some(n) as whole = m else
+S         0
+S     end
+S     n + Option.with_default(whole, 0)
+S end
+S
+S
+T --- stderr ---
+T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
+T   --> main.nomi:25:9
+T    |
+T 25 |         0
+T    |         ^
+T
+C TestAsPattern_RefutabilityIsThePatterns@7ca987c4
+A check main.nomi
+E 1
+N 0
+H 4c3bf28e44c44ea0ccbd3846924bbd7225962404838b5a7b7de81e81b1f02ad1
+S -- main.nomi 355 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(pair: (Int, Int)) -> Int
+S     (a, b) as p = pair else
+S         return 0
+S     end
+S     a + b + p.first
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches; remove the else
+T   --> main.nomi:24:24
+T    |
+T 24 |     (a, b) as p = pair else
+T    |                        ^^^^
+T
+C TestAsPattern_RefutabilityIsThePatterns@f8728d3f
+A check main.nomi
+E 1
+N 0
+H 9842692446183fdfc2e4e2b7124e7573edc99aa854e779097f5a55485ec0ca96
+S -- main.nomi 336 --
+S enum Kind
+S     Deposit
+S     Withdrawal
+S end
+S
+S struct Tx
+S     kind: Kind
+S     start: Int
+S     stop: Int
+S end
+S
+S struct Line
+S     from: Tx
+S     to: Tx
+S end
+S
+S fn ok_count<T>(r: Result<T, String>) -> Int
+S     case r
+S         Ok(_) -> 1
+S         Err(_) -> 0
+S     end
+S end
+S fn f(pair: (Int, Int)) -> Int
+S     if (a, b) as p = pair then a + b + p.first else 0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type (Int, Int), so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:24:8
+T    |
+T 24 |     if (a, b) as p = pair then a + b + p.first else 0
+T    |        ^
+T

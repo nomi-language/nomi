@@ -1,0 +1,1494 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 49
+declared-cases 0
+failing 0
+C TestPatternOr_CommentAfterOrLeadsTheNextAlternative@bce6b9d1
+A check main.nomi
+E 1
+N 0
+H 73cde19d95b3c62f933ebb31cd99db286be38bb801c3731dcc7c99fac969dae4
+S -- main.nomi 87 --
+S fn f()
+S     case n
+S         1 or // c
+S             2 or 3 -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'n'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case n
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternOr_CommentAfterOrLeadsTheNextAlternative@fd4f17c2
+A check main.nomi
+E 1
+N 0
+H 73cde19d95b3c62f933ebb31cd99db286be38bb801c3731dcc7c99fac969dae4
+S -- main.nomi 89 --
+S fn f()
+S     case n
+S         1 or // c
+S             (2 or 3) -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'n'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case n
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@0c74c092
+A check main.nomi
+E 1
+N 0
+H 8bca8a1b006a8ef189a291b58c7188a16a558f646fb5e9872a42a35edcd223e0
+S -- main.nomi 42 --
+S fn f()
+S     (Pair(a, b) // c
+S     ) = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:11
+T   |
+T 2 |     (Pair(a, b) // c
+T   |           ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:2:14
+T   |
+T 2 |     (Pair(a, b) // c
+T   |              ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:3:9
+T   |
+T 3 |     ) = p
+T   |         ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@0d590cb0
+A check main.nomi
+E 1
+N 0
+H ee5f099467a5d7eb3005239d363d946fafaf373d2b28dc076a3940e2da0fc6bb
+S -- main.nomi 56 --
+S fn f()
+S     b = o is ( // c
+S         Some(_) or None)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     b = o is ( // c
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'o'
+T  --> main.nomi:2:9
+T   |
+T 2 |     b = o is ( // c
+T   |         ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@1ebc21f3
+A check main.nomi
+E 1
+N 0
+H 01fd644fc3eaf5b6002e258fa696198b28a1857444736ef20b0634c3295ef8b0
+S -- main.nomi 47 --
+S fn g((Request // c
+S ), y: Int) -> Int
+S     y
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Request"
+T  --> main.nomi:1:7
+T   |
+T 1 | fn g((Request // c
+T   |       ^^^^^^^
+T   = help: import `std::http.Request`
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@2814853c
+A check main.nomi
+E 1
+N 0
+H e84ada457cf5af10d1465bb2b15d8d6021720321fc9c0d104c3474f85ae2a6f5
+S -- main.nomi 142 --
+S group "g"
+S     subtests [(1, 2)], ((a // c
+S     ), b), a
+S         setup b
+S
+S         test "t", v
+S             assert v == b
+S         end
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: the name of a `subtests` row must be a String, got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |     ), b), a
+T   |            ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@2aefb2f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S interface Shape
+S     fn area((k // c
+S     ): Int) -> Int
+S end
+S
+S
+T ok main.nomi
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@313c5d83
+A check main.nomi
+E 1
+N 0
+H 0612a1ab01a723b6a8104993865c165b6d56456cd44f981d159b340fe41f6ac8
+S -- main.nomi 101 --
+S fn f()
+S     case o
+S         (Some(n) // c
+S         ) -> n
+S         ( // d
+S         None) -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case o
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@32cca429
+A check main.nomi
+E 1
+N 0
+H 39cbfff8c4f36d857621131b9c138d8a44119e7d46533ac903bddd96215bbd9a
+S -- main.nomi 41 --
+S fn f()
+S     b = o is (None // c
+S     )
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     b = o is (None // c
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'o'
+T  --> main.nomi:2:9
+T   |
+T 2 |     b = o is (None // c
+T   |         ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@32da9b0e
+A check main.nomi
+E 1
+N 0
+H 34cc68c854b1db8e0ee73595f46777b03173b733730cca596951b79b08e4f4c9
+S -- main.nomi 83 --
+S test "t"
+S     rows |> subtests ((a // c
+S     ), b)
+S         assert a == b
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'rows'
+T  --> main.nomi:2:5
+T   |
+T 2 |     rows |> subtests ((a // c
+T   |     ^^^^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@3e8454eb
+A check main.nomi
+E 1
+N 0
+H f09f373b0061b5fc99730979ad5ec115e7c01986298a2beb32ce3f98620f1543
+S -- main.nomi 42 --
+S fn f()
+S     {x: (m // c
+S     ), y:} = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T  --> main.nomi:2:10
+T   |
+T 2 |     {x: (m // c
+T   |          ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'y' is never read
+T  --> main.nomi:3:8
+T   |
+T 3 |     ), y:} = p
+T   |        ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:3:14
+T   |
+T 3 |     ), y:} = p
+T   |              ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@53394776
+A check main.nomi
+E 1
+N 0
+H 70cc8743f79904b364ed5b81853350b6ea8d2da710b56b2a8f5a701574ba4b8c
+S -- main.nomi 33 --
+S fn f()
+S     (a // c
+S     ) = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:6
+T   |
+T 2 |     (a // c
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:3:9
+T   |
+T 3 |     ) = p
+T   |         ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@566fed96
+A check main.nomi
+E 1
+N 0
+H 150b183186c53950000314da90aff0c9e3e0a193ad6b5677edcb820ed5d15827
+S -- main.nomi 57 --
+S fn g(((a, b) // c
+S ), (Meters(m) // d
+S )) -> Int
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'b' is never read
+T  --> main.nomi:1:11
+T   |
+T 1 | fn g(((a, b) // c
+T   |           ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T  --> main.nomi:2:12
+T   |
+T 2 | ), (Meters(m) // d
+T   |            ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: tuple parameter needs a type annotation
+T  --> main.nomi:1:7
+T   |
+T 1 | fn g(((a, b) // c
+T   |       ^
+T
+T error: unknown type "Meters"
+T  --> main.nomi:2:5
+T   |
+T 2 | ), (Meters(m) // d
+T   |     ^^^^^^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@5b79c41f
+A check main.nomi
+E 1
+N 0
+H 228e7fa2f89f7a7d1442e27e2d7e6c19f7a22fd3ef561ae74dc351e8a2c61839
+S -- main.nomi 50 --
+S fn f()
+S     ((a // c
+S     ), ( // d
+S     b)) = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:7
+T   |
+T 2 |     ((a // c
+T   |       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:4:5
+T   |
+T 4 |     b)) = p
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:4:11
+T   |
+T 4 |     b)) = p
+T   |           ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@602a0c02
+A check main.nomi
+E 1
+N 0
+H cab7adb484cc490ecc99159f71506059218afc329ae6be8847ca8c3ec8c7f596
+S -- main.nomi 87 --
+S fn f()
+S     case o
+S         (Some(n) // c
+S         ) as x -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:4:14
+T   |
+T 4 |         ) as x -> n
+T   |              ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'o'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case o
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@65537e92
+A check main.nomi
+E 1
+N 0
+H 76bd7b30540175f2ee7e222a8f7d92ee336ed0c91266d838a52934ccc3d41d41
+S -- main.nomi 46 --
+S fn f()
+S     assert (Some(1) // c
+S     ) = o
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:3:9
+T   |
+T 3 |     ) = o
+T   |         ^
+T   = help: did you mean 'f'?
+T
+T error: `assert` can return AssertionFailure, but the enclosing function returns Unit
+T  --> main.nomi:2:5
+T   |
+T 2 |     assert (Some(1) // c
+T   |     ^^^^^^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@655bdf13
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S pub phrase cart_items((count // c
+S ): Int) `{$count :integer} items`
+S
+S
+T ok main.nomi
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@6c1a3dc8
+A check main.nomi
+E 1
+N 0
+H ff60844718d7a0ca6e6401d8482f8f5eeaf5df0f88264f7f0b115f11a8707a6b
+S -- main.nomi 45 --
+S fn f()
+S     ((a // c
+S     ), 2) = p else 0
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:7
+T   |
+T 2 |     ((a // c
+T   |       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:3:13
+T   |
+T 3 |     ), 2) = p else 0
+T   |             ^
+T   = help: did you mean 'f'?
+T
+T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
+T  --> main.nomi:3:20
+T   |
+T 3 |     ), 2) = p else 0
+T   |                    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@72134f45
+A check main.nomi
+E 1
+N 0
+H 10e51cb77899c8718fffa163496bf85c7f8d5c7ad66d7092db69558ace6d4fda
+S -- main.nomi 41 --
+S test "t", (ctx // c
+S )
+S     assert ctx
+S end
+S
+S
+T --- stderr ---
+T error: `assert` expects Bool, Result, Option, or Assertable, got Unit
+T  --> main.nomi:3:5
+T   |
+T 3 |     assert ctx
+T   |     ^^^^^^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@7990302f
+A check main.nomi
+E 1
+N 0
+H 0612a1ab01a723b6a8104993865c165b6d56456cd44f981d159b340fe41f6ac8
+S -- main.nomi 112 --
+S fn f()
+S     case o
+S         ( // a
+S         (Some(n) // b
+S         ) // c
+S         ) -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case o
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@7a1a5fb4
+A check main.nomi
+E 1
+N 0
+H 17a0bb322e8d2f82d671f13e73c8a74d72b7ed1a4d0c369ae920602318c64a6a
+S -- main.nomi 85 --
+S fn f()
+S     case m
+S         {"k" => (v // c
+S         )} -> v
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'm'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case m
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@7fbba719
+A check main.nomi
+E 1
+N 0
+H 6a9829a0a53485eeb27c8af6f9a684d40722a9037f2a829b14ad27c76de4fa2c
+S -- main.nomi 113 --
+S fn f()
+S     if b then
+S         1
+S     else if (Some(n) // c
+S     ) = o then
+S         n
+S     else
+S         0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'b'
+T  --> main.nomi:2:8
+T   |
+T 2 |     if b then
+T   |        ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'o'
+T  --> main.nomi:5:9
+T   |
+T 5 |     ) = o then
+T   |         ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@89b22857
+A check main.nomi
+E 1
+N 0
+H 4f64232baf59dea593c42f95cc304504a73ca9b1c0b1d8a02d1d045e92388a42
+S -- main.nomi 41 --
+S fn g(( // c
+S _), y: Int) -> Int
+S     y
+S end
+S
+S
+T --- stderr ---
+T error: parameter '_' needs a type annotation
+T  --> main.nomi:2:1
+T   |
+T 2 | _), y: Int) -> Int
+T   | ^
+T   = help: write `_: Type`; only a lambda's parameter types may be left out
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@a1f0c8eb
+A check main.nomi
+E 1
+N 0
+H 43043fd285e1c59fa64a70f807d10c990f2e0ecb22ff7bb7c5af9b42c3f6496d
+S -- main.nomi 45 --
+S fn g((x // c
+S ), y: Int) -> Int
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' needs a type annotation
+T  --> main.nomi:1:7
+T   |
+T 1 | fn g((x // c
+T   |       ^
+T   = help: write `x: Type`; only a lambda's parameter types may be left out
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@b29b3125
+A check main.nomi
+E 1
+N 0
+H 6ada41973699aef834c8c6d4e7b03ab4430dc760f9775e3202dcd5afa4f1b2f9
+S -- main.nomi 81 --
+S test "t"
+S     subtests rows, ((a // c
+S     ), b)
+S         assert a == b
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'rows'
+T  --> main.nomi:2:14
+T   |
+T 2 |     subtests rows, ((a // c
+T   |              ^^^^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@c5e6e267
+A check main.nomi
+E 1
+N 0
+H 1e5596c56614043e31b5a6d59f756d778ea5ef5b50a6865cad21b296e013dc91
+S -- main.nomi 66 --
+S fn f()
+S     case p
+S         (a, (b // c
+S         )) -> a
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 |         (a, (b // c
+T   |              ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case p
+T   |          ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@cb9482c2
+A check main.nomi
+E 1
+N 0
+H d62ca42bc08d7451cb446d29b9aad9a9cb88f914b6711faab24f02a4782e7900
+S -- main.nomi 38 --
+S fn f()
+S     ((_ // c
+S     ), b) = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:3:8
+T   |
+T 3 |     ), b) = p
+T   |        ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:3:13
+T   |
+T 3 |     ), b) = p
+T   |             ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@d0e23159
+A check main.nomi
+E 1
+N 0
+H 0612a1ab01a723b6a8104993865c165b6d56456cd44f981d159b340fe41f6ac8
+S -- main.nomi 82 --
+S fn f()
+S     case o
+S         Some((n // c
+S         )) -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case o
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@d37364a5
+A check main.nomi
+E 1
+N 0
+H 7b5e5cca43263aa2c5bc4c7fb0485c03c552b89bb71ba53aade159b6905676e9
+S -- main.nomi 77 --
+S fn f()
+S     case p
+S         Point{x: (a // c
+S         ), y: b} -> a
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:4:15
+T   |
+T 4 |         ), y: b} -> a
+T   |               ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case p
+T   |          ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@d37bca89
+A check main.nomi
+E 1
+N 0
+H 7774c509837ef961e8dbb3a422639582fea9abfdc3d5a64d5166ff909d4677a4
+S -- main.nomi 60 --
+S fn f()
+S     g(fn (x // c
+S     ), ((a, b) // d
+S     ) -> x)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T  --> main.nomi:3:10
+T   |
+T 3 |     ), ((a, b) // d
+T   |          ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T  --> main.nomi:3:13
+T   |
+T 3 |     ), ((a, b) // d
+T   |             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: undefined variable 'g'
+T  --> main.nomi:2:5
+T   |
+T 2 |     g(fn (x // c
+T   |     ^
+T   = help: did you mean 'f'?
+T
+T error: cannot infer type for parameter x
+T  --> main.nomi:2:11
+T   |
+T 2 |     g(fn (x // c
+T   |           ^
+T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+T error: tuple parameter needs a type annotation
+T  --> main.nomi:3:9
+T   |
+T 3 |     ), ((a, b) // d
+T   |         ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@d4773501
+A check main.nomi
+E 1
+N 0
+H e801e59b4158cc2ac1aae0270f6f613afe2c25871d82fea213f311189e7a8166
+S -- main.nomi 111 --
+S fn f()
+S     case xs
+S         [(first // c
+S         ), ..(rest // d
+S         )] -> first
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'rest' is never read
+T  --> main.nomi:4:15
+T   |
+T 4 |         ), ..(rest // d
+T   |               ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'xs'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case xs
+T   |          ^^
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@d9e792a8
+A check main.nomi
+E 1
+N 0
+H 73cde19d95b3c62f933ebb31cd99db286be38bb801c3731dcc7c99fac969dae4
+S -- main.nomi 99 --
+S fn f()
+S     case n
+S         (1 // c
+S         ) or ("s" // d
+S         ) -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'n'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case n
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@dfd8df40
+A check main.nomi
+E 1
+N 0
+H e6d6ee1ae95fa35263c4870ae1e81a92334f04824b9341e5023a656012ab5dff
+S -- main.nomi 46 --
+S fn f()
+S     (Some(n) // c
+S     ) = o else 0
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:2:11
+T   |
+T 2 |     (Some(n) // c
+T   |           ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'o'
+T  --> main.nomi:3:9
+T   |
+T 3 |     ) = o else 0
+T   |         ^
+T   = help: did you mean 'f'?
+T
+T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
+T  --> main.nomi:3:16
+T   |
+T 3 |     ) = o else 0
+T   |                ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@e09a3192
+A check main.nomi
+E 1
+N 0
+H 412a114c45f50c040f52c84ad0588392e121418fdeb8b472e16a9c912a0430df
+S -- main.nomi 79 --
+S fn f()
+S     Ok(v) = load() else
+S         (Err(e) // c
+S         ) -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'v' is never read
+T  --> main.nomi:2:8
+T   |
+T 2 |     Ok(v) = load() else
+T   |        ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'e' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 |         (Err(e) // c
+T   |              ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'load'
+T  --> main.nomi:2:13
+T   |
+T 2 |     Ok(v) = load() else
+T   |             ^^^^
+T
+T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
+T  --> main.nomi:4:14
+T   |
+T 4 |         ) -> 0
+T   |              ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@e10b1e72
+A check main.nomi
+E 1
+N 0
+H 089779f87eb1ce76d1d722e13ff5c79e7922581af996edfc48e1b8b6d2a1ed45
+S -- main.nomi 60 --
+S fn f()
+S     if ( // c
+S         Some(n)) = o then n else 0
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:3:20
+T   |
+T 3 |         Some(n)) = o then n else 0
+T   |                    ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@e5bf65b6
+A check main.nomi
+E 1
+N 0
+H 9e763c2fa1d60f8e0b5a931931fb8ab6791097c8df3676f3da6ec26cc54ddf9a
+S -- main.nomi 85 --
+S fn f()
+S     o |> case
+S         (Some(n) // c
+S         ) -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:2:5
+T   |
+T 2 |     o |> case
+T   |     ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedAtEveryPatternSite@f7481c9f
+A check main.nomi
+E 1
+N 0
+H 73cde19d95b3c62f933ebb31cd99db286be38bb801c3731dcc7c99fac969dae4
+S -- main.nomi 107 --
+S fn f()
+S     case n
+S         (1 or 2 // c
+S         ) or ( // d
+S         3 or 4) -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'n'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case n
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedForNothingElse@01fff00a
+A check main.nomi
+E 1
+N 0
+H a5d3459b130f9463f2dc0ec5cc1de210da4cc2254edb34b3c8728237a5c70447
+S -- main.nomi 89 --
+S fn f()
+S     case xs
+S         [first, .. // c
+S         ] -> first
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'xs'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case xs
+T   |          ^^
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedForNothingElse@060304f8
+A check main.nomi
+E 1
+N 0
+H 0612a1ab01a723b6a8104993865c165b6d56456cd44f981d159b340fe41f6ac8
+S -- main.nomi 81 --
+S fn f()
+S     case o
+S         // c
+S         (Some(n)) -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case o
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedForNothingElse@073c94fd
+A check main.nomi
+E 1
+N 0
+H 197ad5e25ff3100e74dae971a4a755993e2c9ccd330fa574481503683d3a085f
+S -- main.nomi 78 --
+S fn f()
+S     case (o // c
+S     )
+S         Some(n) -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:2:11
+T   |
+T 2 |     case (o // c
+T   |           ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedForNothingElse@1fb7a6e9
+A check main.nomi
+E 1
+N 0
+H 06cba1f37eb3f4a243b4f4053e2e40b7f71f8a585d07bb595e1ca2ba35a0f2d6
+S -- main.nomi 46 --
+S fn f()
+S     ( // c
+S     a, b // d
+S     ) = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     a, b // d
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:3:8
+T   |
+T 3 |     a, b // d
+T   |        ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:4:9
+T   |
+T 4 |     ) = p
+T   |         ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedForNothingElse@7cc12331
+A check main.nomi
+E 1
+N 0
+H b0f8ed9b02221fec90ae2121b41c0893d89f48087f7ef15856ef69e884051647
+S -- main.nomi 57 --
+S fn g( // c
+S     x: Int, // d
+S     y: Int) -> Int
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'y' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     y: Int) -> Int
+T   |     ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestPatternParenComments_AreRecordedForNothingElse@8a3e871e
+A check main.nomi
+E 1
+N 0
+H e5bf956374784060fcf873dc53e554d20bda87f31fbf198099c9096c4924356f
+S -- main.nomi 54 --
+S fn f()
+S     if ( // c
+S         ready) then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'ready'
+T  --> main.nomi:3:9
+T   |
+T 3 |         ready) then 1 else 0
+T   |         ^^^^^
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedForNothingElse@93471b58
+A check main.nomi
+E 1
+N 0
+H c2c22facf72fc5330356f226bc7b08ea453e2bf9d042bd70b82c1e45461dd767
+S -- main.nomi 67 --
+S fn f()
+S     case p
+S         (x, // c
+S             y) -> x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'y' is never read
+T  --> main.nomi:4:13
+T   |
+T 4 |             y) -> x
+T   |             ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case p
+T   |          ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedForNothingElse@a589077e
+A check main.nomi
+E 1
+N 0
+H d660003c02d3c72f657196bcc9f11e0d86b30fa9a2ca7aa57f4856920ae6c893
+S -- main.nomi 39 --
+S fn f()
+S     {x: m, // c
+S     y:} = p
+S end
+S
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T  --> main.nomi:2:9
+T   |
+T 2 |     {x: m, // c
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'y' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     y:} = p
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'p'
+T  --> main.nomi:3:11
+T   |
+T 3 |     y:} = p
+T   |           ^
+T   = help: did you mean 'f'?
+T
+C TestPatternParenComments_AreRecordedForNothingElse@b4999d46
+A check main.nomi
+E 1
+N 0
+H 1ddaf2dea9ff70d23f2eac5ae7b30355fb0a8d54364a17a9ea886ac1ce8f1b26
+S -- main.nomi 44 --
+S fn f()
+S     g(fn x, // c
+S         y -> x)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'y' is never read
+T  --> main.nomi:3:9
+T   |
+T 3 |         y -> x)
+T   |         ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: undefined variable 'g'
+T  --> main.nomi:2:5
+T   |
+T 2 |     g(fn x, // c
+T   |     ^
+T   = help: did you mean 'f'?
+T
+T error: cannot infer type for parameter x
+T  --> main.nomi:2:10
+T   |
+T 2 |     g(fn x, // c
+T   |          ^
+T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+T error: cannot infer type for parameter y
+T  --> main.nomi:3:9
+T   |
+T 3 |         y -> x)
+T   |         ^
+T   = help: annotate the parameter with its type, as in `fn y: T -> ...`; a later use of the lambda does not give it one
+T
+C TestPatternParenComments_AreRecordedForNothingElse@b528f253
+A check main.nomi
+E 1
+N 0
+H 73cde19d95b3c62f933ebb31cd99db286be38bb801c3731dcc7c99fac969dae4
+S -- main.nomi 82 --
+S fn f()
+S     case n
+S         1 or // c
+S             2 -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'n'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case n
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedForNothingElse@e54b2b60
+A check main.nomi
+E 1
+N 0
+H 0612a1ab01a723b6a8104993865c165b6d56456cd44f981d159b340fe41f6ac8
+S -- main.nomi 84 --
+S fn f()
+S     case o
+S         Some( // c
+S             n) -> n
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'o'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case o
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: return type mismatch: expected Unit, got Int
+T  --> main.nomi:1:4
+T   |
+T 1 | fn f()
+T   |    ^
+T
+C TestPatternParenComments_AreRecordedForNothingElse@ffe7d628
+A check main.nomi
+E 1
+N 0
+H 27b91643cbe27cd00cdd97cc7b44d72603bb9ffa8897a57ca8a93724bc5962b0
+S -- main.nomi 139 --
+S fn f()
+S     case o
+S         (Some((n))) -> n
+S         ((_)) -> 0
+S     end
+S     ((a), (b)) = p
+S     {x: (m)} = q
+S     g(fn (x), ((c, d)) -> x)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:6:7
+T   |
+T 6 |     ((a), (b)) = p
+T   |       ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:6:12
+T   |
+T 6 |     ((a), (b)) = p
+T   |            ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'm' is never read
+T  --> main.nomi:7:10
+T   |
+T 7 |     {x: (m)} = q
+T   |          ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: parameter 'c' is never read
+T  --> main.nomi:8:17
+T   |
+T 8 |     g(fn (x), ((c, d)) -> x)
+T   |                 ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:8:20
+T   |
+T 8 |     g(fn (x), ((c, d)) -> x)
+T   |                    ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: undefined variable 'o'
+T  --> main.nomi:2:10
+T   |
+T 2 |     case o
+T   |          ^
+T   = help: did you mean 'f'?
+T
+T error: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:2:5
+T   |
+T 2 |     case o
+T   |     ^^^^
+T
+T error: undefined variable 'p'
+T  --> main.nomi:6:18
+T   |
+T 6 |     ((a), (b)) = p
+T   |                  ^
+T   = help: did you mean 'f'?
+T
+T error: undefined variable 'q'
+T  --> main.nomi:7:16
+T   |
+T 7 |     {x: (m)} = q
+T   |                ^
+T
+T error: undefined variable 'g'
+T  --> main.nomi:8:5
+T   |
+T 8 |     g(fn (x), ((c, d)) -> x)
+T   |     ^
+T
+T error: cannot infer type for parameter x
+T  --> main.nomi:8:11
+T   |
+T 8 |     g(fn (x), ((c, d)) -> x)
+T   |           ^
+T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+T error: tuple parameter needs a type annotation
+T  --> main.nomi:8:16
+T   |
+T 8 |     g(fn (x), ((c, d)) -> x)
+T   |                ^
+T

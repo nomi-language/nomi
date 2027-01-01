@@ -1,0 +1,33 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRPatternIf_NestedPayloadScopes@c5218701
+A run main.nomi
+E 0
+N 0
+H a6ce5b718df6417b847a98102357e19d17e0c129365fe209de1f671444f88d68
+S -- main.nomi 271 --
+S import std::io
+S fn combine(a: Option<Int>, b: Option<Int>) -> Int
+S   if Some(n) = a then
+S     if Some(m) = b then n + m else n
+S   else
+S       0
+S   end
+S end
+S fn main()
+S   io.print(combine(Some(7), Some(3)))
+S   io.print(combine(Some(7), None))
+S   io.print(combine(None, Some(3)))
+S end
+S
+S
+T 10
+T 7
+T 0
+T

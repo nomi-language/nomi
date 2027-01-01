@@ -1,0 +1,225 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestDestructurePattern_AnOpaqueDistinctOutsideItsFileIsRejected@93860c08
+A check main.nomi
+E 1
+N 0
+H 9e9bc564a7c7eba2208cf3d790dcfbcb2499df6adaad169e44234d46402f8eca
+S -- main.nomi 81 --
+S import secret.{self, Token}
+S
+S fn peek(t: Token) -> Int
+S     Token(n) = t
+S     n
+S end
+S
+S -- secret.nomi 136 --
+S pub opaque type Token Int end
+S
+S pub fn make(v: Int) -> Token
+S     Token(v)
+S end
+S
+S pub fn reveal(t: Token) -> Int
+S     Token(n) = t
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'secret') is unused — remove it from the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import secret.{self, Token}
+T   |                ^^^^
+T
+T error: cannot destructure opaque type 'Token' outside `secret.nomi`
+T  --> main.nomi:4:5
+T   |
+T 4 |     Token(n) = t
+T   |     ^^^^^
+T
+C TestDestructurePattern_AnOpaqueDistinctOutsideItsFileIsRejected@acb53de5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S import secret.{self}
+S
+S fn main()
+S     dbg secret.reveal(secret.make(1))
+S end
+S
+S -- secret.nomi 136 --
+S pub opaque type Token Int end
+S
+S pub fn make(v: Int) -> Token
+S     Token(v)
+S end
+S
+S pub fn reveal(t: Token) -> Int
+S     Token(n) = t
+S     n
+S end
+S
+S
+T ok main.nomi
+T
+C TestDestructurePattern_AnOpaqueDistinctOutsideItsFileIsRejected@fb9dda7f
+A check main.nomi
+E 1
+N 0
+H b12fe2a5bb2b1ba4d20559247dcb027490cbe64bcb6696828e7d337ddb5ce1c2
+S -- main.nomi 99 --
+S import secret.{self, Token}
+S
+S fn peek(t: Token) -> Int
+S     case t
+S         Token(n) -> n
+S     end
+S end
+S
+S -- secret.nomi 136 --
+S pub opaque type Token Int end
+S
+S pub fn make(v: Int) -> Token
+S     Token(v)
+S end
+S
+S pub fn reveal(t: Token) -> Int
+S     Token(n) = t
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'secret') is unused — remove it from the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import secret.{self, Token}
+T   |                ^^^^
+T
+T error: cannot destructure opaque type 'Token' outside `secret.nomi`
+T  --> main.nomi:5:9
+T   |
+T 5 |         Token(n) -> n
+T   |         ^^^^^
+T
+C TestDestructurePattern_AnOpaqueStructOutsideItsFileIsRejected@3d680a5a
+A check main.nomi
+E 1
+N 0
+H 60af08b3d38266247f1e66f862a6638b065c4dab848f3173bb2c0eb7ed7cbe02
+S -- main.nomi 87 --
+S import secret.{self, Secret}
+S
+S fn peek(s: Secret) -> Int
+S     {value:} = s
+S     value
+S end
+S
+S -- secret.nomi 164 --
+S pub opaque struct Secret
+S     value: Int
+S end
+S
+S pub fn make(v: Int) -> Secret
+S     Secret{value: v}
+S end
+S
+S pub fn reveal(s: Secret) -> Int
+S     {value:} = s
+S     value
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'secret') is unused — remove it from the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import secret.{self, Secret}
+T   |                ^^^^
+T
+T error: cannot destructure opaque type 'Secret' outside `secret.nomi`
+T  --> main.nomi:4:5
+T   |
+T 4 |     {value:} = s
+T   |     ^
+T
+C TestDestructurePattern_AnOpaqueStructOutsideItsFileIsRejected@94ba298e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S import secret.{self}
+S
+S fn main()
+S     dbg secret.reveal(secret.make(1))
+S end
+S
+S -- secret.nomi 164 --
+S pub opaque struct Secret
+S     value: Int
+S end
+S
+S pub fn make(v: Int) -> Secret
+S     Secret{value: v}
+S end
+S
+S pub fn reveal(s: Secret) -> Int
+S     {value:} = s
+S     value
+S end
+S
+S
+T ok main.nomi
+T
+C TestDestructurePattern_AnOpaqueStructOutsideItsFileIsRejected@ed3266fc
+A check main.nomi
+E 1
+N 0
+H 60db8ddd8a760e286ad7dc78c1e3abe831ebdcc8f89b789d7b836834e9aa44ea
+S -- main.nomi 93 --
+S import secret.{self, Secret}
+S
+S fn peek(s: Secret) -> Int
+S     Secret{value:} = s
+S     value
+S end
+S
+S -- secret.nomi 164 --
+S pub opaque struct Secret
+S     value: Int
+S end
+S
+S pub fn make(v: Int) -> Secret
+S     Secret{value: v}
+S end
+S
+S pub fn reveal(s: Secret) -> Int
+S     {value:} = s
+S     value
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'self' (binding 'secret') is unused — remove it from the import
+T  --> main.nomi:1:16
+T   |
+T 1 | import secret.{self, Secret}
+T   |                ^^^^
+T
+T error: cannot destructure opaque type 'Secret' outside `secret.nomi`
+T  --> main.nomi:4:5
+T   |
+T 4 |     Secret{value:} = s
+T   |     ^^^^^^
+T

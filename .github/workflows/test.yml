@@ -59,19 +59,19 @@ jobs:
       - name: Add the target of the engine's modules
         run: rustup target add wasm32-wasip1
       - name: Every crate and its tests build
-        run: cargo build --locked --manifest-path rust/Cargo.toml --workspace --all-targets --keep-going
+        run: cargo build --locked --workspace --all-targets --keep-going
       - name: Format
         if: ${{ !cancelled() }}
         run: STEPS=format ./scripts/check-full.sh
       - name: Clippy
         if: ${{ !cancelled() }}
-        run: cargo clippy --locked --manifest-path rust/Cargo.toml --workspace --all-targets --keep-going -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
       - name: The tests of std
         if: ${{ !cancelled() }}
-        run: cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test std
+        run: cargo run --release -p nomi-cli -- test std
       - name: The test corpus
         if: ${{ !cancelled() }}
-        run: cargo run --release --manifest-path rust/Cargo.toml -p nomi-cli -- test tests
+        run: cargo run --release -p nomi-cli -- test tests
       - name: The packages under lib
         if: ${{ !cancelled() }}
         run: STEPS=lib ./scripts/check-full.sh
@@ -83,7 +83,7 @@ jobs:
         run: STEPS=repo ./scripts/check-full.sh
       - name: The install script and the release's names
         if: ${{ !cancelled() }}
-        run: cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
+        run: cargo test -p nomi-repo --test release
 
   windows:
     name: windows
@@ -96,7 +96,7 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - name: The tests of the workspace
-        run: cargo test --locked --manifest-path rust/Cargo.toml --workspace --no-fail-fast
+        run: cargo test --locked --workspace --no-fail-fast
 
   vscode:
     name: VS Code extension
@@ -131,17 +131,17 @@ jobs:
           CARGO_PROFILE_RELEASE_LTO: "off"
           NOMI_REQUIRE_TOUR_WASM: "1"
         run: |
-          cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture bundle::
+          cargo test --release -p nomi-cli --test expect -- --nocapture bundle::
       - name: The blocks of the pages
         if: ${{ !cancelled() }}
         env:
           CARGO_PROFILE_RELEASE_LTO: "off"
           NOMI_EXPECT: pages
-        run: cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
+        run: cargo test --release -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
       - name: The grammar's module and queries
         if: ${{ !cancelled() }}
         run: |
-          cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test repo grammar::
+          cargo test -p nomi-repo --test repo grammar::
       - name: Install the site's packages
         if: ${{ !cancelled() }}
         run: npm --prefix tour ci

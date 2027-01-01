@@ -1,0 +1,3648 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 49
+declared-cases 0
+failing 0
+C TestNumericSubtypes_AUserSubtypeGetsNothingNew@089ee1a5
+A check main.nomi
+E 1
+N 0
+H ed2b73f3347957fadb091a890c9f0b3a8a18a1ae8cdbb368bbb14dab5982593c
+S -- main.nomi 213 --
+S subtype Small NonNegativeInt
+S     when fn n -> n < 10
+S end
+S
+S fn small(s: Small) -> Small
+S     s
+S end
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn main()
+S     s: Small = 3
+S     v = s + s
+S     _ = small(v)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Small, got NonNegativeInt
+T   --> main.nomi:16:15
+T    |
+T 16 |     _ = small(v)
+T    |               ^
+T    = help: Small is a subtype of NonNegativeInt; check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
+T
+C TestNumericSubtypes_AUserSubtypeGetsNothingNew@41f50a66
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 286 --
+S subtype Small NonNegativeInt
+S     when fn n -> n < 10
+S end
+S
+S fn small(s: Small) -> Small
+S     s
+S end
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     s: Small = 3
+S     v = pick(True, s, 1)
+S     _ = nn(v)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_AUserSubtypeGetsNothingNew@665ccf75
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 275 --
+S subtype Small NonNegativeInt
+S     when fn n -> n < 10
+S end
+S
+S fn small(s: Small) -> Small
+S     s
+S end
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     s: Small = 3
+S     v = s + s
+S     _ = nn(v)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_AUserSubtypeGetsNothingNew@68e33215
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 291 --
+S subtype Small NonNegativeInt
+S     when fn n -> n < 10
+S end
+S
+S fn small(s: Small) -> Small
+S     s
+S end
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     s: Small = 3
+S     v = if True then 1 else s
+S     _ = nn(v)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_AUserSubtypeGetsNothingNew@7ad43680
+A check main.nomi
+E 1
+N 0
+H ed2b73f3347957fadb091a890c9f0b3a8a18a1ae8cdbb368bbb14dab5982593c
+S -- main.nomi 229 --
+S subtype Small NonNegativeInt
+S     when fn n -> n < 10
+S end
+S
+S fn small(s: Small) -> Small
+S     s
+S end
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn main()
+S     s: Small = 3
+S     v = if True then s else 1
+S     _ = small(v)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Small, got NonNegativeInt
+T   --> main.nomi:16:15
+T    |
+T 16 |     _ = small(v)
+T    |               ^
+T    = help: Small is a subtype of NonNegativeInt; check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@01454de6
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1115 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = -zd
+S     _ = nz_decimal(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@03c04af4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1117 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = pick(c, 0, n)
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@083f4055
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1111 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = [n, 0]
+S     _ = nns(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@14467b1e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1122 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = if c then n else 0
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@19ce36d0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1117 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = pick(c, n, 0)
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@1ee7d21a
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1135 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = count |> Option.with_default(0)
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@2b8d47df
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = p * p
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@2c739511
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = p + n
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@2f144c92
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = 1 + n
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@323ef566
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = n * n
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@403f83a0
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = n + 1
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@40b8beb1
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1125 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = du + du * 3
+S     _ = pos_duration(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@44f46c17
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1143 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = if c then n else if not c then 0 else 7
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@52b6f933
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1115 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = f + f
+S     _ = nn_float(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@561a8979
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1122 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = d * d + d
+S     _ = pos_decimal(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@58dee269
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1156 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = case c
+S         True -> 1
+S         False -> p
+S     end
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@5ccc2def
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = z * z
+S     _ = nz(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@600c7275
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = z * -2
+S     _ = nz(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@66456de1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1122 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = if c then 0 else n
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T ok main.nomi
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@701bc960
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = n + n
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@7c6b11a3
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1120 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = (n + 1) * p + n
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@8013a043
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1114 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = [0, n, 2]
+S     _ = nns(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@8158bf2d
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1106 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = -z
+S     _ = nz(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@83479184
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1131 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = if p > 1 then p - 1 else 1
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@976f263a
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = n + 0
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@aa2b2051
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1113 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = -zf
+S     _ = nz_float(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@bb177d0e
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = 1 + 2
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@bf647c55
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = p * z
+S     _ = nz(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@cc6068f1
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1123 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = pf + f + 0.5
+S     _ = pos_float(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@dd1f0fb9
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1128 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = List.length([1, 2]) + 1
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_KeptWhereTheyProvablyHold@f515fdfa
+A check main.nomi
+E 1
+N 0
+H e3613027da1115b6bc73dcade04c6fcc85d7cc43d95ae3cc3e94f26faa421fa3
+S -- main.nomi 1133 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = Option.with_default(count, 1)
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@4f4659a9
+A check main.nomi
+E 1
+N 0
+H 68af787b209ad70d1872184a611274e6f7125e6f1179c6d1e70652c85593ed72
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = z + z
+S     _ = nz(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonZeroInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nz(v)
+T    |            ^
+T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@64e7d561
+A check main.nomi
+E 1
+N 0
+H d7276a17fc37dd691452dd631e0e8cb4aed91a5a2254a16f1adf477393655bbc
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = 1 - 2
+S     _ = pos(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected PositiveInt, got Int
+T   --> main.nomi:60:13
+T    |
+T 60 |     _ = pos(v)
+T    |             ^
+T    = help: PositiveInt is a subtype of NonNegativeInt and NonZeroInt; check the value with `PositiveInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n > 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@6aaddddb
+A check main.nomi
+E 1
+N 0
+H 180c41721ee62eb057446dc1ab53f1ab6af0c2cb65c6556d0ef2062dd79e5061
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = n - 1
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nn(v)
+T    |            ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@74c4b1a2
+A check main.nomi
+E 1
+N 0
+H 3707ad20b4df34975dd053da8facc4874d4d86e3b21ece416616de13f3a59e8d
+S -- main.nomi 1118 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = pf * pf
+S     _ = pos_float(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected PositiveFloat, got Float
+T   --> main.nomi:60:19
+T    |
+T 60 |     _ = pos_float(v)
+T    |                   ^
+T    = help: PositiveFloat is a subtype of NonNegativeFloat and NonZeroFloat; check the value with `PositiveFloat.option_from(...)`, which is `Some` when it satisfies `fn x -> x > 0.0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@7f1173c6
+A check main.nomi
+E 1
+N 0
+H 180c41721ee62eb057446dc1ab53f1ab6af0c2cb65c6556d0ef2062dd79e5061
+S -- main.nomi 1110 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = n + -1
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nn(v)
+T    |            ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@86901067
+A check main.nomi
+E 1
+N 0
+H b86fbb08579be99a4008a28807a3baf9d61671bdc61e678ac54a293878564e5e
+S -- main.nomi 1123 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = if c then n else -1
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nn(v)
+T    |            ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@9373f708
+A check main.nomi
+E 1
+N 0
+H 68af787b209ad70d1872184a611274e6f7125e6f1179c6d1e70652c85593ed72
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = n * z
+S     _ = nz(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonZeroInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nz(v)
+T    |            ^
+T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@a271449b
+A check main.nomi
+E 1
+N 0
+H 180c41721ee62eb057446dc1ab53f1ab6af0c2cb65c6556d0ef2062dd79e5061
+S -- main.nomi 1123 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = Int.remainder(z, 2)
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nn(v)
+T    |            ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@a74752fe
+A check main.nomi
+E 1
+N 0
+H dcd266ee3e55e67551c424781b9b9a3d4665c590925fa17d4726a9121d3bfc51
+S -- main.nomi 1112 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = [n, -1]
+S     _ = nns(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected List<NonNegativeInt>, got List<Int>
+T   --> main.nomi:60:13
+T    |
+T 60 |     _ = nns(v)
+T    |             ^
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@af00a7f3
+A check main.nomi
+E 1
+N 0
+H dcd266ee3e55e67551c424781b9b9a3d4665c590925fa17d4726a9121d3bfc51
+S -- main.nomi 1127 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = List.concat([n], [-1])
+S     _ = nns(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected List<NonNegativeInt>, got List<Int>
+T   --> main.nomi:60:13
+T    |
+T 60 |     _ = nns(v)
+T    |             ^
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@bde5b62d
+A check main.nomi
+E 1
+N 0
+H 180c41721ee62eb057446dc1ab53f1ab6af0c2cb65c6556d0ef2062dd79e5061
+S -- main.nomi 1109 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = z / 1
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nn(v)
+T    |            ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@ddbe5f7d
+A check main.nomi
+E 1
+N 0
+H 180c41721ee62eb057446dc1ab53f1ab6af0c2cb65c6556d0ef2062dd79e5061
+S -- main.nomi 1134 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = Option.with_default(count, -1)
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nn(v)
+T    |            ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T
+C TestNumericSubtypes_TheBaseWhereNothingHolds@f97de75b
+A check main.nomi
+E 1
+N 0
+H 180c41721ee62eb057446dc1ab53f1ab6af0c2cb65c6556d0ef2062dd79e5061
+S -- main.nomi 1106 --
+S import std::duration.{Duration, PositiveDuration}
+S
+S fn nn(n: NonNegativeInt) -> NonNegativeInt
+S     n
+S end
+S
+S fn pos(n: PositiveInt) -> PositiveInt
+S     n
+S end
+S
+S fn nz(n: NonZeroInt) -> NonZeroInt
+S     n
+S end
+S
+S fn nns(xs: List<NonNegativeInt>) -> List<NonNegativeInt>
+S     xs
+S end
+S
+S fn pos_float(x: PositiveFloat) -> PositiveFloat
+S     x
+S end
+S
+S fn nn_float(x: NonNegativeFloat) -> NonNegativeFloat
+S     x
+S end
+S
+S fn nz_float(x: NonZeroFloat) -> NonZeroFloat
+S     x
+S end
+S
+S fn pos_decimal(d: PositiveDecimal) -> PositiveDecimal
+S     d
+S end
+S
+S fn nz_decimal(d: NonZeroDecimal) -> NonZeroDecimal
+S     d
+S end
+S
+S fn pos_duration(d: PositiveDuration) -> PositiveDuration
+S     d
+S end
+S
+S fn pick<T>(c: Bool, a: T, b: T) -> T
+S     if c then a else b
+S end
+S
+S fn main()
+S     c = True
+S     n: NonNegativeInt = 3
+S     z: NonZeroInt = -4
+S     p: PositiveInt = 5
+S     count: Option<NonNegativeInt> = Some(n)
+S     f: NonNegativeFloat = 1.5
+S     pf: PositiveFloat = 2.5
+S     zf: NonZeroFloat = -2.5
+S     d: PositiveDecimal = 2d
+S     zd: NonZeroDecimal = -2d
+S     du: PositiveDuration = Duration"1s"
+S     v = -n
+S     _ = nn(v)
+S     _ = (n, z, p, count, f, pf, zf, d, zd, du)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:48:5
+T    |
+T 48 |     c = True
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected NonNegativeInt, got Int
+T   --> main.nomi:60:12
+T    |
+T 60 |     _ = nn(v)
+T    |            ^
+T    = help: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not
+T

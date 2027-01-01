@@ -1,0 +1,320 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 24
+declared-cases 0
+failing 0
+C TestPlainCounterpart_HintsTheSubtypesFunction@052f2ac1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S fn f(v: NonEmptyVector<Int>) -> String
+S     Int.to_string(NonEmptyVector.last(v))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@0d0db383
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 136 --
+S fn f(names: NonEmptyList<String>) -> String
+S     Iter.mean_by(names, String.length) |> Option.with_default(0.0) |> Float.to_string()
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@4558582e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S fn f(v: NonEmptyVector<String>) -> String
+S     must Iter.max_by(v, String.length)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@4d3a91cc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 80 --
+S fn f(v: NonEmptyVector<Int>) -> String
+S     Int.to_string(must Iter.last(v))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@8fcef7cb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 75 --
+S fn f(names: NonEmptyList<String>) -> String
+S     must List.first(names)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@91d0f3cd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S fn f(r: BoundedRange<Int>) -> String
+S     Int.to_string(must Range.stop(r))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@984f4cf1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S fn f() -> String
+S     Int.to_string(NonEmptySet.min(NonEmptySet.of(3, Set[1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@9e12c099
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S fn f(s: NonEmptySet<String>) -> String
+S     must Iter.first(s)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@a085453e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 95 --
+S fn f(names: NonEmptyList<String>) -> String
+S     Iter.max(names) |> Option.with_default("")
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@a8e77150
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S fn f(r: BoundedRange<Int>) -> String
+S     Int.to_string(BoundedRange.stop(r))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@ab5a33cb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn f() -> String
+S     NonEmptyList.first(String.split("a b", " "))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@bc98f78b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S fn f(names: NonEmptyList<String>) -> String
+S     NonEmptyList.first(names)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@c4cac680
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S fn f(names: NonEmptyList<String>) -> String
+S     names |> NonEmptyList.first()
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@cb06bf7b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 90 --
+S fn f(v: NonEmptyVector<String>) -> String
+S     NonEmptyVector.max_by(v, String.length)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@d366b87e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 77 --
+S fn f(v: NonEmptyVector<String>) -> String
+S     (must Vector.pop(v)).first
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@df9fc8a9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn f(s: NonEmptySet<String>) -> String
+S     NonEmptySet.first(s)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@f173d643
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S fn f(names: NonEmptyList<String>) -> String
+S     names |> must List.first()
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@f338bb11
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S fn f() -> String
+S     must List.first(String.split("a b", " "))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@f9787f7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 78 --
+S fn f(v: NonEmptyVector<String>) -> String
+S     NonEmptyVector.pop(v).first
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_HintsTheSubtypesFunction@fe4d2b07
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 81 --
+S fn f() -> String
+S     Int.to_string(must Iter.min(NonEmptySet.of(3, Set[1])))
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_NoHintWithoutACounterpart@4c4f4c8a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 114 --
+S fn f(names: NonEmptyList<String>) -> String
+S     Iter.find(names, fn x -> x == "a") |> Option.with_default("")
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_NoHintWithoutACounterpart@5568fb7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn f(r: BoundedRange<Int>) -> String
+S     Iter.last(r) |> Option.with_default(0) |> Int.to_string()
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_NoHintWithoutACounterpart@c567e74f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 97 --
+S fn f(names: NonEmptyList<String>) -> String
+S     Iter.reduce(names, "", fn acc, n -> acc + n)
+S end
+S
+S
+T ok main.nomi
+T
+C TestPlainCounterpart_NoHintWithoutACounterpart@dc6abbcf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S fn f(xs: List<String>) -> String
+S     List.first(xs) |> Option.with_default("")
+S end
+S
+S
+T ok main.nomi
+T

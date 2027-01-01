@@ -1,0 +1,73 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestRelabel_ConvertsNoElement@85bce08e
+A run main.nomi
+E 0
+N 0
+H b0c7ebf2346bf471c5af22bd8310cc3571a85953410d28ac33ac2ba37b0f0328
+S -- main.nomi 803 --
+S struct Pt
+S     x: Int
+S end
+S
+S interface Named
+S     fn name(v: self) -> String
+S end
+S
+S impl Named for Pt
+S     fn name(_p: Pt) -> String
+S         "pt"
+S     end
+S end
+S
+S fn ints(xs: List<Int>) -> List<Display>
+S     xs
+S end
+S
+S fn pts(xs: List<Pt>) -> List<Named>
+S     xs
+S end
+S
+S fn funcs(fs: List<(Int) -> Int>) -> List<(Int) -> Display>
+S     fs
+S end
+S
+S fn nested(xs: List<List<Int>>) -> List<List<Display>>
+S     xs
+S end
+S
+S fn values(m: Map<String, Int>) -> Map<String, Display>
+S     m
+S end
+S
+S fn keep(x: Int) -> Display
+S     x
+S end
+S
+S fn mapped(xs: List<Int>) -> List<Display>
+S     Iter.map(xs, keep) |> Iter.to_list()
+S end
+S
+S fn main()
+S     dbg Iter.count(mapped([1]))
+S     dbg Iter.count(ints([1]))
+S     dbg Iter.count(pts([Pt{x: 1}]))
+S     dbg Iter.count(funcs([fn n -> n]))
+S     dbg Iter.count(nested([[1]]))
+S     dbg Map.size(values({"a" => 1}))
+S end
+S
+S
+T dbg line 44: Iter.count(mapped([1])) = 1
+T dbg line 45: Iter.count(ints([1])) = 1
+T dbg line 46: Iter.count(pts([Pt{x: 1}])) = 1
+T dbg line 47: Iter.count(funcs([fn n -> n])) = 1
+T dbg line 48: Iter.count(nested([[1]])) = 1
+T dbg line 49: Map.size(values({"a" => 1})) = 1
+T

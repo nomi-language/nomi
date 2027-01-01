@@ -1,0 +1,345 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C TestIRJSON_DecodedValueAndDebug@84da8822
+A run main.nomi
+E 0
+N 0
+H ce844a46f141ae65eb969830fd18d795b2ef674155abac71db213c227d693cff
+S -- main.nomi 231 --
+S import
+S   std::json.{Json}
+S end
+S
+S fn wrap(j: Json) -> Json
+S   Json.Obj{"items" => j}
+S end
+S
+S fn main()
+S   shape = case Json.decode("[1, {\"ok\": true}, null, 2.5]")
+S     Ok(j) -> wrap(j)
+S     Err(_) -> Json.Null
+S   end
+S   dbg shape
+S   Unit
+S end
+S
+S
+T dbg line 14: shape = {"items":[1,{"ok":true},null,2.5]}
+T
+C TestIRJSON_DerivedFieldsOfGenericInstances@f3b3b745
+A run main.nomi
+E 0
+N 0
+H c8875a7fb227b1762081d1f3d3e0ad8e0446e3005864f9f19b959e548a2de043
+S -- main.nomi 1514 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S enum Field<T>
+S   Missing
+S   Null
+S   Given T
+S end
+S
+S impl FromJson for Field<T> where T: FromJson
+S   fn from_json(json: Json) -> Result<Field<T>, Json.ShapeError>
+S     case json
+S       .Null -> Ok(Field.Null)
+S       _ -> T.from_json(json) |> Result.map(Field.Given)
+S     end
+S   end
+S end
+S
+S impl ToJson for Field<T> where T: ToJson
+S   fn to_json(value: Field<T>) -> Json
+S     case value
+S       .Missing -> Json.Null
+S       .Null -> Json.Null
+S       .Given(v) -> ToJson.to_json(v)
+S     end
+S   end
+S end
+S
+S derive Debug for Field
+S
+S struct Pair<T>
+S   left: T
+S   right: T
+S end
+S
+S impl FromJson for Pair<T> where T: FromJson
+S   fn from_json(json: Json) -> Result<Pair<T>, Json.ShapeError>
+S     case json
+S       .Arr([l, r]) -> Ok(Pair{left: try T.from_json(l), right: try T.from_json(r)})
+S       _ -> Err(Json.ShapeError{path: [], expected: "a pair", got: "other"})
+S     end
+S   end
+S end
+S
+S impl ToJson for Pair<T> where T: ToJson
+S   fn to_json(value: Pair<T>) -> Json
+S     Json.Arr([ToJson.to_json(value.left), ToJson.to_json(value.right)])
+S   end
+S end
+S
+S derive Debug for Pair
+S
+S struct Profile
+S   bio: Field<String>
+S   age: Field<Int>
+S   tags: List<Field<String>>
+S   span: Pair<Int>
+S   names: Pair<Field<String>>
+S end
+S
+S derive FromJson for Profile
+S derive ToJson for Profile
+S derive Debug for Profile
+S
+S fn main() -> Result<Unit, Json.Error>
+S   p: Profile = try Json.decode_as("{\"bio\": null, \"age\": 4, \"tags\": [\"x\", null], \"span\": [1, 2], \"names\": [\"l\", null]}")
+S   dbg p
+S   dbg Json.encode(ToJson.to_json(p))
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 66: p = Profile{bio: Null, age: Given(4), tags: [Given("x"), Null], span: Pair{left: 1, right: 2}, names: Pair{left: Given("l"), right: Null}}
+T dbg line 67: Json.encode(ToJson.to_json(p)) = "{\"bio\":null,\"age\":4,\"tags\":[\"x\",null],\"span\":[1,2],\"names\":[\"l\",null]}"
+T
+C TestIRJSON_DerivedFromJsonOnGenericTypes@fb2b2d1f
+A run main.nomi
+E 0
+N 0
+H 6da02e6d7c495300d85b0be3f312fdb2f74329ce7039da50c013627467bc78e7
+S -- main.nomi 622 --
+S import std::json.{FromJson, Json, ToJson}
+S
+S struct Pair<T>
+S   a: T
+S   b: T
+S end
+S
+S derive ToJson for Pair
+S derive FromJson for Pair
+S derive Debug for Pair
+S
+S enum Opt<T>
+S   Nothing
+S   Some T
+S end
+S
+S derive ToJson for Opt
+S derive FromJson for Opt<T>
+S derive Debug for Opt
+S
+S fn main() -> Result<Unit, Json.Error>
+S   p: Pair<Int> = try Json.decode_as("{\"a\": 1, \"b\": 2}")
+S   dbg p
+S   dbg Json.encode(ToJson.to_json(p))
+S   text = Json.encode(ToJson.to_json(Pair{a: Opt.Some("x"), b: Opt.Nothing}))
+S   dbg text
+S   back: Pair<Opt<String>> = try Json.decode_as(text)
+S   dbg back
+S   o = FromJson.from_json<Opt<Int>>(Json.Arr([]))
+S   dbg o
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 23: p = Pair{a: 1, b: 2}
+T dbg line 24: Json.encode(ToJson.to_json(p)) = "{\"a\":1,\"b\":2}"
+T dbg line 26: text = "{\"a\":{\"Some\":\"x\"},\"b\":\"Nothing\"}"
+T dbg line 28: back = Pair{a: Some("x"), b: Nothing}
+T dbg line 30: o = Err(Json.ShapeError{path: [], expected: "Opt", got: "array"})
+T
+C TestIRJSON_DerivedMissingFieldOfAModuleQualifiedStdType@3941bcc6
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 221 --
+S import
+S   std::io
+S   std::json.{FromJson, Json}
+S   std::uuid
+S end
+S
+S struct Ticket
+S   id: uuid.Uuid
+S end
+S
+S derive FromJson for Ticket
+S
+S fn main()
+S   io.print(Debug.inspect(Result.err?(FromJson.from_json<Ticket>(Json.Obj({})))))
+S end
+S
+S
+T True
+T
+C TestIRJSON_EncodeDecodeRoundTrips@f68ee4fc
+A run main.nomi
+E 0
+N 0
+H 9de5cc1dee49149db90a074d31d917b12a6c32353a45b80fec86a1c61b2b4f48
+S -- main.nomi 1081 --
+S import
+S   std::json.{FromJson, Json, ToJson}
+S end
+S
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Flag
+S   label: String
+S   ratio: Float
+S   on: Bool
+S end
+S
+S derive ToJson for Point
+S derive FromJson for Point
+S derive ToJson for Flag
+S derive FromJson for Flag
+S
+S fn point_of(text: String) -> String
+S   case Json.decode(text)
+S     Err(e) -> "decode error at ${e.line}:${e.col}: ${e.message}"
+S     Ok(shape) ->
+S       case Point.from_json(shape)
+S         Ok(p) -> "point ${p.x},${p.y}"
+S         Err(e) -> "shape error: expected ${e.expected}, got ${e.got}"
+S       end
+S   end
+S end
+S
+S fn main()
+S   p = Point{x: 3, y: -4}
+S   text = Json.encode(Point.to_json(p))
+S   dbg text
+S   dbg point_of(text)
+S   dbg point_of("{\"y\": 2, \"x\": 7}")
+S   dbg point_of("{\"x\": 1}")
+S   dbg point_of("{\"x\": 1,")
+S   flag = Flag{label: "a \"quoted\" label", ratio: 0.25, on: True}
+S   flag_text = Json.encode(ToJson.to_json(flag))
+S   dbg flag_text
+S   back = case Json.decode(flag_text)
+S     Ok(shape) ->
+S       case Flag.from_json(shape)
+S         Ok(decoded) -> decoded
+S         Err(_) -> flag
+S       end
+S     Err(_) -> flag
+S   end
+S   dbg back
+S   Unit
+S end
+S
+S
+T dbg line 35: text = "{\"x\":3,\"y\":-4}"
+T dbg line 36: point_of(text) = "point 3,-4"
+T dbg line 37: point_of("{\"y\": 2, \"x\": 7}") = "point 7,2"
+T dbg line 38: point_of("{\"x\": 1}") = "shape error: expected Int, got missing"
+T dbg line 39: point_of("{\"x\": 1,") = "decode error at 1:9: unexpected end of input: incomplete JSON value"
+T dbg line 42: flag_text = "{\"label\":\"a \\\"quoted\\\" label\",\"ratio\":0.25,\"on\":true}"
+T dbg line 51: back = Flag{label: "a \"quoted\" label", ratio: 0.25, on: True}
+T
+C TestIRJSON_NestedPayloadPatternRetains@ed2c33b7
+A run main.nomi
+E 0
+N 0
+H 56ca6d52749e18cad62c6959c6e3c30cd7f0747b0389c234176f87343441c93a
+S -- main.nomi 248 --
+S import
+S   std::io
+S   std::json.{Json}
+S end
+S
+S fn first(j: Json) -> Int
+S   case j
+S     Json.Arr([Json.Int(n), .._rest]) -> n
+S     _ -> 0
+S   end
+S end
+S
+S fn main()
+S   io.print(first(Json.Arr([Json.Int(7), Json.Null])))
+S   io.print(first(Json.Arr([Json.Null])))
+S end
+S
+S
+T 7
+T 0
+T
+C TestIRJSON_TourDeriveRoundTrip@6f724d64
+A run main.nomi
+E 0
+N 0
+H f88edf1a782c8bf35268abdbca965b1b78d1395ab20944e728b5f9f31d7806cd
+S -- main.nomi 505 --
+S import
+S   std::json.{FromJson, Json, ToJson}
+S   std::json.Json.Case.Camel
+S end
+S
+S struct User
+S   first_name: String
+S   age: Int
+S end
+S
+S derive ToJson for User with ToJson.Options{rename_all: Camel}
+S derive FromJson for User with FromJson.Options{rename_all: Camel}
+S
+S fn main() -> Result<Unit, Json.ShapeError>
+S   user = User{first_name: "Ada", age: 36}
+S   shape = User.to_json(user)
+S
+S   dbg Json.encode(shape)
+S
+S   user = try User.from_json(shape)
+S
+S   user
+S   |> ToJson.to_json()
+S   |> Json.encode()
+S   |> dbg
+S
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 18: Json.encode(shape) = "{\"firstName\":\"Ada\",\"age\":36}"
+T dbg line 25:
+T   user
+T   |> ToJson.to_json()
+T   |> Json.encode()
+T   = "{\"firstName\":\"Ada\",\"age\":36}"
+T
+C TestIRJSON_WrittenConstructors@d6fad061
+A run main.nomi
+E 0
+N 0
+H d8f9866c46d98cd1d12344692e437408d370993e825675459b6a743b07d2be67
+S -- main.nomi 179 --
+S import std::json.{Json}
+S
+S fn main()
+S   dbg Json.encode(Json.Int(7))
+S   j = Json.String("x")
+S   dbg Json.encode(j)
+S   dbg Json.encode(Json.Arr([Json.Int(1 + 2), Json.Null]))
+S   Unit
+S end
+S
+S
+T dbg line 4: Json.encode(Json.Int(7)) = "7"
+T dbg line 6: Json.encode(j) = "\"x\""
+T dbg line 7: Json.encode(Json.Arr([Json.Int(1 + 2), Json.Null])) = "[3,null]"
+T

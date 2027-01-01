@@ -1,0 +1,277 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRSpread_AtAnInterfaceElement@61431669
+A run entry.nomi
+E 0
+N 0
+H 230287c5589dbc11192845a0aaaeb32e406aebe81ec1ed2e313aac37cd75a5cc
+S -- entry.nomi 2080 --
+S import std::io
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct P
+S     n: Int
+S end
+S
+S struct Q
+S     s: String
+S end
+S
+S impl Named for P
+S     fn name(p: P) -> String
+S         "p${p.n}"
+S     end
+S end
+S
+S impl Named for Q
+S     fn name(q: Q) -> String
+S         "q${q.s}"
+S     end
+S end
+S
+S fn names(xs: Iter<Named>) -> String
+S     xs |> Iter.map(fn x -> Named.name(x)) |> String.join(",")
+S end
+S
+S fn show(xs: Iter<Display>) -> String
+S     xs |> Iter.map(fn x -> "${x}") |> String.join(",")
+S end
+S
+S fn sorted(xs: Iter<Display>) -> String
+S     xs |> Iter.map(fn x -> "${x}") |> Iter.sort() |> String.join(",")
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     a: List<Display> = [..xs, "a"]
+S     io.print(show(a))
+S     b: List<Display> = ["a", ..xs]
+S     io.print(show(b))
+S     c: List<Display> = [..xs, ..["a"]]
+S     io.print(show(c))
+S     d: List<Display> = ["a", ..xs, "b", ..xs]
+S     io.print(show(d))
+S     e: List<Display> = [..xs]
+S     io.print(show(e))
+S     vs = Vector[1, 2]
+S     f: Vector<Display> = [..xs, "a"]
+S     io.print(show(f))
+S     g: Vector<Display> = ["a", ..xs]
+S     io.print(show(g))
+S     h: Vector<Display> = ["a", ..xs, "b"]
+S     io.print(show(h))
+S     i: Vector<Display> = [..vs, 3]
+S     io.print(show(i))
+S     ss = Set[1, 2]
+S     j: Set<Display> = [..ss, 3]
+S     io.print(sorted(j))
+S     k: Set<Display> = [3, ..ss, ..xs]
+S     io.print(sorted(k))
+S     l: List<Display> = [..ss, "a"]
+S     io.print(sorted(l))
+S     m: List<Display> = ["a", ..Option.to_list(Some(1))]
+S     io.print(show(m))
+S     n: List<Display> = [..1..3, "a"]
+S     io.print(show(n))
+S     ps = [P{n: 1}]
+S     o: List<Named> = [..ps, Q{s: "x"}]
+S     io.print(names(o))
+S     p: List<Named> = [Q{s: "y"}, ..ps]
+S     io.print(names(p))
+S     q: Vector<Named> = [..Vector[P{n: 2}], Q{s: "z"}]
+S     io.print(names(q))
+S     io.print(show([..xs, "lit"]))
+S     io.print(show(["lit", ..xs]))
+S     io.print(show(Vector[..xs, "lit"]))
+S     plain = [..xs, 3]
+S     io.print(show(plain))
+S     plain2 = [0, ..xs]
+S     io.print(show(plain2))
+S     r: List<Display> = [..[], "a"]
+S     io.print(show(r))
+S     ms = {1 => "a"}
+S     t: Map<Int, String> = {..ms, 2 => "b"}
+S     io.print(sorted(t))
+S end
+S
+S
+T 1,2,a
+T a,1,2
+T 1,2,a
+T a,1,2,b,1,2
+T 1,2
+T 1,2,a
+T a,1,2
+T a,1,2,b
+T 1,2,3
+T 1,2,3
+T 1,2,3
+T 1,2,a
+T a,1
+T 1,2,a
+T p1,qx
+T qy,p1
+T p2,qz
+T 1,2,lit
+T lit,1,2
+T 1,2,lit
+T 1,2,3
+T 0,1,2
+T a
+T (1, a),(2, b)
+T
+C TestIRSpread_ItsOwnCollectionAtAnotherElement@d75014e5
+A run entry.nomi
+E 0
+N 0
+H ce49510124dc3efe643e12bf0b5bd2bd4d71b8bd2d18d1ab72399d40d2caaf0e
+S -- entry.nomi 1259 --
+S import std::io
+S
+S struct Circle
+S     r: Int
+S end
+S
+S struct Dot
+S     at: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     embeds Dot
+S end
+S
+S fn show(xs: Iter<Display>) -> String
+S     xs |> Iter.map(fn x -> "${x}") |> Iter.sort() |> String.join(",")
+S end
+S
+S fn kinds(xs: Iter<Shape>) -> String
+S     xs
+S     |> Iter.map(fn s ->
+S         case s
+S             .Circle{r:} -> "circle ${r}"
+S             .Dot{at:} -> "dot ${at}"
+S         end
+S     end)
+S     |> Iter.sort()
+S     |> String.join(",")
+S end
+S
+S fn main()
+S     xs = [1, 2]
+S     vs = Vector[1, 2]
+S     ss = Set[1, 2]
+S     a: Vector<Display> = [..vs, "a"]
+S     io.print(show(a))
+S     b: Vector<Display> = ["a", ..vs, ..xs]
+S     io.print(show(b))
+S     c: Set<Display> = [..ss, "a"]
+S     io.print(show(c))
+S     d: Vector<Display> = [..vs]
+S     io.print(show(d))
+S     e: Set<Display> = [..ss]
+S     io.print(show(e))
+S     f: List<Display> = [..xs]
+S     io.print(show(f))
+S     cs = Vector[Circle{r: 1}]
+S     cset = Set[Circle{r: 2}]
+S     g: Vector<Shape> = [..cs, Dot{at: 1}]
+S     io.print(kinds(g))
+S     h: Set<Shape> = [..cset, Dot{at: 2}]
+S     io.print(kinds(h))
+S     i: Vector<Shape> = [..cs]
+S     io.print(kinds(i))
+S     j: Set<Shape> = [..cset]
+S     io.print(kinds(j))
+S     nn: Vector<NonNegativeInt> = [1, 2]
+S     k: Vector<Int> = [..nn, -1]
+S     io.print(show(k))
+S end
+S
+S
+T 1,2,a
+T 1,1,2,2,a
+T 1,2,a
+T 1,2
+T 1,2
+T 1,2
+T circle 1,dot 1
+T circle 2,dot 2
+T circle 1
+T circle 2
+T -1,1,2
+T
+C TestIRSpread_OrderAndPersistence@824fabf1
+A run main.nomi
+E 0
+N 0
+H af70f0c33afaf374af34086112f5fc505c304c0ecd7bc64446539efca409971a
+S -- main.nomi 345 --
+S import std::io
+S struct P
+S   x: Int
+S   y: Int
+S   label: String
+S end
+S fn mark(label: String, n: Int) -> Int
+S   io.print(label)
+S   n
+S end
+S fn base() -> P
+S   io.print("base")
+S   P{x: 1, y: 2, label: "p"}
+S end
+S fn main()
+S   q = {..base(), y: mark("y", 20), x: mark("x", 10)}
+S   io.print(q.x + q.y)
+S   r = {..q, label: "r"}
+S   io.print(r.label)
+S   io.print(q.label)
+S end
+S
+S
+T base
+T y
+T x
+T 30
+T r
+T p
+T
+C TestIRSpread_TourStructUpdates@86b9b9fd
+A run main.nomi
+E 0
+N 0
+H 348203f0da7d36bed74be6f9022185d4c8db38c4c513e01d8db3672117c4c392
+S -- main.nomi 279 --
+S struct User
+S   name: String
+S   age: Int
+S end
+S
+S fn main()
+S   alice = User{name: "Alice", age: 30}
+S   older = {..alice, age: 31}
+S   dbg older
+S
+S   point = {x: 10, y: 20}
+S   dbg {..point, x: 9}
+S
+S   // Punning works after a spread: `age:` means `age: age`.
+S   age = 32
+S   dbg {..alice, age:}
+S end
+S
+S
+T dbg line 9: older = User{name: "Alice", age: 31}
+T dbg line 12: {..point, x: 9} = {x: 9, y: 20}
+T dbg line 16: {..alice, age:} = User{name: "Alice", age: 32}
+T

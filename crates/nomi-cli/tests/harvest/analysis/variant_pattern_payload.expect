@@ -1,0 +1,752 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C TestVariantPatternPayload_ABarePositionalVariantHasTheCode@b071f95e
+A check main.nomi
+E 1
+N 0
+H 6bfb2184e6248ff4713a06fa12edc3d90930543d53983d33da57daa634098ba8
+S -- main.nomi 65 --
+S fn main()
+S     r: Result<Int, String> = Ok(1)
+S     _ = r is Ok
+S end
+S
+S
+T --- stderr ---
+T error: variant Ok carries data; pattern needs an explicit payload (e.g. Ok(_) or Ok(name))
+T  --> main.nomi:3:14
+T   |
+T 3 |     _ = r is Ok
+T   |              ^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@26ab196d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 361 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case pay
+S         .Paid{..} -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@387f3906
+A check main.nomi
+E 1
+N 0
+H 0db9f13fc32dad56bb272c217a407875dda8abe9b12b9d2aecde8a50ec3c16e0
+S -- main.nomi 369 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case Some(pay)
+S         Some(.Paid) -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:27:14
+T    |
+T 27 |         Some(.Paid) -> 1
+T    |              ^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@51afc6ef
+A check main.nomi
+E 1
+N 0
+H a1ade4015a6ead19072ff08c9a9b0a80fa068cadd207d07d19d302a0d909204f
+S -- main.nomi 357 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S subtype Unpaid Pay
+S     when fn p -> not (p is .Paid)
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:24:28
+T    |
+T 24 |     when fn p -> not (p is .Paid)
+T    |                            ^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@610b5bf4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 388 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn first(pay: Pay) -> Int
+S     .Paid{..} = pay else return 0
+S     1
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = first(pay)
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@6e8eb507
+A check main.nomi
+E 1
+N 0
+H 521ddde294bda457b581a65192117a9c15bb8489dabab1ace2a1c34c349d3a29
+S -- main.nomi 319 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = pay is .Paid
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:26:16
+T    |
+T 26 |     _ = pay is .Paid
+T    |                ^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@79a6dad5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 361 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S subtype Unpaid Pay
+S     when fn p -> not (p is .Paid{..})
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@7c1f1b1d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 370 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case pay
+S         .Paid{..} or .Free -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@8201abbd
+A check main.nomi
+E 1
+N 0
+H c1680e672071e6e25edf3faa50d084904700316beeb7c600547a78ab2b22303f
+S -- main.nomi 360 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case pay
+S         Pay.Paid -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:27:9
+T    |
+T 27 |         Pay.Paid -> 1
+T    |         ^^^^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@947f76d7
+A check main.nomi
+E 1
+N 0
+H 10aac27f29929fdb59e9efe3bf1e8cf4f0e51fee544e981072036a4cd0029389
+S -- main.nomi 384 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn first(pay: Pay) -> Int
+S     .Paid = pay else return 0
+S     1
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = first(pay)
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:24:5
+T    |
+T 24 |     .Paid = pay else return 0
+T    |     ^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@9e3a517e
+A check main.nomi
+E 1
+N 0
+H d81cedeba01ff4f5b4935b116b88dfa7e853aacedf477e6dca5ba2a639c1df64
+S -- main.nomi 366 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case pay
+S         .Paid or .Free -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:27:9
+T    |
+T 27 |         .Paid or .Free -> 1
+T    |         ^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@b72d0484
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 348 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     if .Paid{..} = pay then
+S         _ = 1
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@b7415143
+A check main.nomi
+E 1
+N 0
+H 930e2b7633f1137481f8ad84715b376b93eae145fbe4e372ffc4ed9a57756def
+S -- main.nomi 344 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     if .Paid = pay then
+S         _ = 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:26:8
+T    |
+T 26 |     if .Paid = pay then
+T    |        ^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@d26c4698
+A check main.nomi
+E 1
+N 0
+H 19ede8b144e094e7d104b2f8433e131eb5010d63eb49a16a1408611e08cf5dfe
+S -- main.nomi 357 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case pay
+S         .Paid -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: variant Paid carries data; pattern needs an explicit payload (e.g. Paid{..} or Paid{total:, ..})
+T   --> main.nomi:27:9
+T    |
+T 27 |         .Paid -> 1
+T    |         ^^^^^
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@e2117cff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 323 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = pay is .Paid{..}
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@ecc0fdd6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 373 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case Some(pay)
+S         Some(.Paid{..}) -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithFieldsIsRejectedInEveryPosition@f52a0b00
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 364 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Paid{total: 3, at: 4}
+S     _ = pay
+S     _ = case pay
+S         Pay.Paid{..} -> 1
+S         _ -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestVariantPatternPayload_ABareVariantWithNoDataMatches@ab49934b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 519 --
+S struct User
+S     name: String
+S     age: Int
+S     email: String
+S end
+S
+S enum Pay
+S     Paid {total: Int, at: Int}
+S     Owed {amount: Int}
+S     Free
+S end
+S
+S struct Wide
+S     a: Int
+S     b: Int
+S     c: Int
+S     d: Int
+S     e: Int
+S     f: Int
+S     g: Int
+S end
+S
+S fn main()
+S     pay = Pay.Free
+S     a = case pay
+S         .Free     -> 0
+S         .Paid{..} -> 1
+S         Pay.Owed(o) -> o.amount
+S     end
+S     b = pay is .Free
+S     c = pay is Pay.Free
+S     d = case Some(pay)
+S         Some(.Free) -> 1
+S         _           -> 0
+S     end
+S     _ = (a, b, c, d)
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,77 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRDerivedCompare_StructOrdering@f9e7d29e
+A run main.nomi
+E 0
+N 0
+H 8c0cb647bc6723703c9919ea500edc0d20c4a0a832102391d6b3854a858be4b3
+S -- main.nomi 366 --
+S import std::io
+S struct User
+S   first_name: String
+S   age: Int
+S end
+S
+S derive Equatable for User
+S derive Comparable for User
+S
+S fn main()
+S   ann = User{first_name: "Ann", age: 41}
+S   cara = User{first_name: "Cara", age: 35}
+S   io.print(ann < cara)
+S   io.print(cara <= ann)
+S   io.print(User{first_name: "Ann", age: 50} > ann)
+S   io.print(ann >= User{first_name: "Ann", age: 41})
+S end
+S
+S
+T True
+T False
+T True
+T True
+T
+C TestIRDerivedCompare_TourSeverityOrdering@f8280561
+A run main.nomi
+E 0
+N 0
+H a13f73cc0db59201e1a1ea8d94eb09c1b105cd5dcf56627b6e3cdf1b3224c1c0
+S -- main.nomi 234 --
+S enum Severity
+S   Info
+S   Warning Int
+S   Error Int
+S end
+S
+S derive Comparable for Severity
+S
+S fn main()
+S   dbg Severity.Info < Severity.Warning(1)
+S   dbg Severity.Warning(9) < Severity.Error(1)
+S   dbg Severity.Warning(1) < Severity.Warning(2)
+S end
+S
+S
+T dbg line 10: Severity.Info < Severity.Warning(1) = True
+T dbg line 11: Severity.Warning(9) < Severity.Error(1) = True
+T dbg line 12: Severity.Warning(1) < Severity.Warning(2) = True
+T
+C TestIRStdIfaceCall_UserSpellingRuns@97a0cbd8
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 83 --
+S import std::io
+S fn main()
+S   io.print(Comparable.compare(1, 2) == Ordering.Less)
+S end
+S
+S
+T True
+T

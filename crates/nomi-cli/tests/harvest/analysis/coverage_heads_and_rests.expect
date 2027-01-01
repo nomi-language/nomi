@@ -1,0 +1,148 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestCoverage_AListRestPatternCoversItsElements@2a8c6a30
+A check main.nomi
+E 1
+N 0
+H 46bdee19bc5610eea68b2bbba72231757061e8429d54d2486722fb256a914c5e
+S -- main.nomi 89 --
+S
+S fn only_empty(xs: List<Int>) -> String
+S     case xs
+S         [..[]] -> "empty"
+S     end
+S end
+S
+T --- stderr ---
+T error: non-exhaustive case on List<Int>: missing [_, ..]
+T  --> main.nomi:3:5
+T   |
+T 3 |     case xs
+T   |     ^^^^^^^
+T   = help: add an arm for the missing value, or a `_` arm
+T
+C TestCoverage_AListRestPatternCoversItsElements@aeff9b0d
+A check main.nomi
+E 1
+N 0
+H ad1b354a0513b18ecd1130c954034860b5aca71af91f4ca6ad7215ec8ba5796a
+S -- main.nomi 64 --
+S
+S fn bind(xs: List<Int>) -> Int
+S     [a, ..[b]] = xs
+S     a + b
+S end
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type List<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:3:5
+T   |
+T 3 |     [a, ..[b]] = xs
+T   |     ^
+T
+C TestCoverage_AListRestPatternCoversItsElements@fc513cd6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 180 --
+S
+S fn lengths(xs: List<Int>) -> String
+S     case xs
+S         [..[]] -> "empty"
+S         [_, ..[_]] -> "two"
+S         [_, ..[_, _, ..]] -> "three or more"
+S         [_] -> "one"
+S     end
+S end
+S
+T ok main.nomi
+T
+C TestCoverage_AnAliasedHeadCoversItsVariant@23e5acbc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 189 --
+S import shapes
+S import shapes.Holder.{Of as O, Wrap as W, Empty}
+S
+S fn show(h: shapes.Holder<Int>) -> Int
+S     case h
+S         O{value:} -> value
+S         W(v) -> v
+S         Empty -> 0
+S     end
+S end
+S
+S -- shapes.nomi 252 --
+S pub enum Holder<T>
+S     Of {value: T}
+S     Wrap T
+S     Empty
+S end
+S
+S pub enum Pair<A, B>
+S     Both {left: A, right: B}
+S end
+S
+S pub fn holder_int(h: Holder<Int>) -> Int
+S     case h
+S         .Of{value:} -> value
+S         .Wrap(v) -> v
+S         .Empty -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C TestCoverage_AnAliasedHeadCoversItsVariant@5182917f
+A check main.nomi
+E 1
+N 0
+H dd58213c9101cb038d72eed4721996c90db30a01c7806f8e8dc0174a3b306fc3
+S -- main.nomi 134 --
+S import shapes
+S import shapes.Holder.{Of as O}
+S
+S fn show(h: shapes.Holder<Int>) -> Int
+S     case h
+S         O{value:} -> value
+S     end
+S end
+S
+S -- shapes.nomi 252 --
+S pub enum Holder<T>
+S     Of {value: T}
+S     Wrap T
+S     Empty
+S end
+S
+S pub enum Pair<A, B>
+S     Both {left: A, right: B}
+S end
+S
+S pub fn holder_int(h: Holder<Int>) -> Int
+S     case h
+S         .Of{value:} -> value
+S         .Wrap(v) -> v
+S         .Empty -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Holder: missing Wrap, Empty
+T  --> main.nomi:5:5
+T   |
+T 5 |     case h
+T   |     ^^^^^^
+T   = help: add an arm for each missing variant, or a `_` arm
+T

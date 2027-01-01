@@ -1,0 +1,604 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 22
+declared-cases 0
+failing 0
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@050843e7
+A check main.nomi
+E 1
+N 0
+H 61ce700c33cf36139c4d318e9c3e969c4620db932583af82c5b5b701da7ce10b
+S -- main.nomi 201 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.loop(fn n: Int -> n + 1)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1: missing 'from'
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Iter.loop(fn n: Int -> n + 1)
+T    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@0eff36bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 218 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = xs |> Iter.reduce(0, fn acc, x -> add(acc, x))
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@10dd86f6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 212 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.reduce(xs, 0, fn acc, x -> acc + x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@170773fa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 201 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.reduce(xs, add, from: 0)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@225fda9d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 216 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.reduce(xs, 0, fn acc = 5, x -> acc + x)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@3fc931b3
+A check main.nomi
+E 1
+N 0
+H adfbb47b2d1a6256f3b5faf2afd9bb10ec4b00f2819d3d2ee5428f1486796443
+S -- main.nomi 205 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.reduce(xs, fn a, b -> a + b)
+S end
+S
+S
+T --- stderr ---
+T error: expected 3 arguments, got 2: missing 'from'
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Iter.reduce(xs, fn a, b -> a + b)
+T    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@5fd0e0f3
+A check main.nomi
+E 1
+N 0
+H 39678e131124448e472771f0c3291720be4241d9e49e4a2b7178ba8ef3d0caa2
+S -- main.nomi 214 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.map_reduce(xs, fn n, x -> (n + 1, x))
+S end
+S
+S
+T --- stderr ---
+T error: expected 3 arguments, got 2: missing 'from'
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Iter.map_reduce(xs, fn n, x -> (n + 1, x))
+T    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@73ddb4d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 232 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.map_reduce(xs, (0, 0), fn (a, b), x -> ((a + x, b), x))
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@761ba1fa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 198 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   Iter.loop(fn ->
+S     break
+S end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@791e0ea4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 235 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.loop(0, fn n ->
+S     if n > 3 then break n
+S     n + 1
+S   end)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@7af4d815
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 190 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.loop(0, step)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@839ce719
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 204 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.reduce(xs, f: add, from: 0)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@89bd1c43
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 211 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.scan(xs, 0, add) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@9163df8e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.reduce(xs, 0, add)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@a01688cd
+A check main.nomi
+E 1
+N 0
+H f8862e2c42d6f9e2cb603f95506ab80c83dc394ed8c5fac38b81be30e05f5d4c
+S -- main.nomi 205 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.loop(1, fn ->
+S     break
+S end)
+S end
+S
+S
+T --- stderr ---
+T error: this lambda takes no parameters, but a (S) -> S takes 1 parameter
+T   --> main.nomi:14:20
+T    |
+T 14 |   _ = Iter.loop(1, fn ->
+T    |                    ^^^^^ (through line 16)
+T    = help: take the parameter and ignore it: `fn _ -> ...`
+T
+T error: a stateless `Iter.loop` takes no starting state
+T   --> main.nomi:14:17
+T    |
+T 14 |   _ = Iter.loop(1, fn ->
+T    |                 ^
+T    = help: remove the starting state, or give the callback a parameter for the state: `Iter.loop(<start>, fn state -> ...)`
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@a5a33688
+A check main.nomi
+E 1
+N 0
+H 6582a671487f0b852a2f56f28f7ae93189832de600673d31fc1e1dd09641145c
+S -- main.nomi 192 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.reduce(xs, add)
+S end
+S
+S
+T --- stderr ---
+T error: expected 3 arguments, got 2: missing 'from'
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Iter.reduce(xs, add)
+T    |       ^^^^^^^^^^^^^^^^^^^^
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@c664f636
+A check main.nomi
+E 1
+N 0
+H 827edb78acb57136a33032b1bb69e5be34cc6a8cdc75ca29c1d46ae5addae185
+S -- main.nomi 187 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.loop(step)
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1: missing 'from'
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Iter.loop(step)
+T    |       ^^^^^^^^^^^^^^^
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@d0d02a7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 196 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.loop(step, from: 0)
+S end
+S
+S
+T ok main.nomi
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@d6741a95
+A check main.nomi
+E 1
+N 0
+H 8f8b177ae11f6df6993d0c38c8d0940fb86fe5d60f6720505e124ff307275406
+S -- main.nomi 194 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = xs |> Iter.reduce(add)
+S end
+S
+S
+T --- stderr ---
+T error: missing argument for parameter 'from'
+T   --> main.nomi:14:13
+T    |
+T 14 |   _ = xs |> Iter.reduce(add)
+T    |             ^^^^^^^^^^^^^^^^
+T
+C TestIterCallback_AFoldTakesItsStartingValueAsAnArgument@d973220d
+A check main.nomi
+E 1
+N 0
+H c650bfe3bd417a8082e8b231926100174ca81cdd68e1c1f55cf14168da001327
+S -- main.nomi 208 --
+S fn add(a: Int, b: Int) -> Int
+S   a + b
+S end
+S
+S fn step(n: Int) -> Int
+S   if n > 3 then break n
+S   n + 1
+S end
+S
+S fn main()
+S   xs = [1, 2]
+S   _ = xs
+S   _ = Iter.loop(0, step)
+S   _ = Iter.scan(xs, add) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: expected 3 arguments, got 2: missing 'from'
+T   --> main.nomi:14:7
+T    |
+T 14 |   _ = Iter.scan(xs, add) |> Iter.to_list()
+T    |       ^^^^^^^^^^^^^^^^^^
+T
+C TestIterCallback_AStrayBreakInATestBodyIsReported@6152c05d
+A check main.nomi
+E 1
+N 0
+H 97a0d027ceaa3338a0c5000ea8ecb7420c7c13a8253ee29a1dabef10a7a827ed
+S -- main.nomi 62 --
+S test "stray"
+S   if True then
+S     break
+S   end
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: 'break' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)
+T  --> main.nomi:3:5
+T   |
+T 3 |     break
+T   |     ^^^^^
+T
+C TestIterCallback_ATestBodyIsACallSite@b437547c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 177 --
+S fn skip_odd(n: Int) -> Int
+S   if Int.remainder(n, 2) == 1 then
+S     continue
+S   end
+S   n
+S end
+S
+S test "evens"
+S   assert Iter.map([1, 2, 3, 4], skip_odd) |> Iter.to_list() == [2, 4]
+S end
+S
+S
+T ok main.nomi
+T

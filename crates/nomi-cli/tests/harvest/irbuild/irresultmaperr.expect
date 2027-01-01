@@ -1,0 +1,180 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestIROptionToResult_PrefixAndPipedTry@cdd9c7ff
+A run main.nomi
+E 0
+N 0
+H 399be269d3c8e48311c4ceaae5cb35955a7bac9b0ec1a8c211641589f78513e9
+S -- main.nomi 416 --
+S import std::io
+S enum Why
+S     Missing
+S     Empty
+S end
+S fn tenfold(m: Option<Int>) -> Result<Int, String>
+S  n =
+S   m
+S   |> try Option.to_result("missing")
+S
+S  Ok(n * 10)
+S end
+S fn why(m: Option<String>) -> Result<String, Why>
+S  Option.to_result(m, Why.Missing)
+S end
+S fn main()
+S  io.inspect(tenfold(Some(4)))
+S  io.inspect(tenfold(None))
+S  io.inspect(Option.to_result(Some("a"), 0))
+S  io.inspect(why(None))
+S  io.inspect(why(Some("b")))
+S end
+S
+S
+T Ok(40)
+T Err("missing")
+T Ok("a")
+T Err(Missing)
+T Ok("b")
+T
+C TestIRResultMapErr_CallbackEffectsAndCapture@07b5f0c4
+A run main.nomi
+E 0
+N 0
+H c3ee19de11f020276dd9d8e4eeb16ef8430eee13fabb71a04bd0e941734c65b5
+S -- main.nomi 321 --
+S import std::io
+S fn source(ok: Bool) -> Result<Int, String>
+S  io.print("source")
+S  if ok then Ok(7) else Err("bad")
+S end
+S fn main()
+S  suffix = "!"
+S  convert = fn s: String ->
+S      io.print("callback")
+S      s + suffix
+S  end
+S  io.inspect(Result.map_err(source(True), convert))
+S  io.inspect(Result.map_err(source(False), convert))
+S end
+S
+S
+T source
+T Ok(7)
+T source
+T callback
+T Err("bad!")
+T
+C TestIRResultMapErr_ConvertedTryLinks@22a2e83a
+A run main.nomi
+E 0
+N 0
+H f3f600bf043c5b5ff4f0d8da9bdf775414af48bd78157679b97750fae5b052e7
+S -- main.nomi 812 --
+S import std::io
+S enum ParseError
+S     NotANumber String
+S     OutOfRange Int
+S end
+S fn error_text(err: ParseError) -> String
+S  case err
+S   ParseError.NotANumber(s) -> "not a number: " + s
+S   ParseError.OutOfRange(n) -> "out of range: " + Int.to_string(n)
+S  end
+S end
+S fn parse_small(s: String) -> Result<Int, ParseError>
+S  case s
+S   "7" -> Ok(7)
+S   "999" -> Err(ParseError.OutOfRange(999))
+S   _ -> Err(ParseError.NotANumber(s))
+S  end
+S end
+S fn describe(s: String) -> Result<String, String>
+S  n = try Result.map_err(parse_small(s), fn err: ParseError -> error_text(err))
+S  Ok("parsed " + Int.to_string(n))
+S end
+S fn describe_twice(s: String) -> Result<String, String>
+S  first = try describe(s)
+S  Ok(first + " / " + first)
+S end
+S fn main()
+S  io.inspect(describe_twice("7"))
+S  io.inspect(describe_twice("abc"))
+S  io.inspect(describe_twice("999"))
+S end
+S
+S
+T Ok("parsed 7 / parsed 7")
+T Err("not a number: abc")
+T Err("out of range: 999")
+T
+C TestIRResultMapErr_ListPayload@324ad932
+A run main.nomi
+E 0
+N 0
+H c33210465ba45e62f2bd5fa2987de8426a4a9d303f92aea6848a9de15ae42127
+S -- main.nomi 281 --
+S import std::io
+S fn failed() -> Result<List<Int>, String>
+S     Err("bad")
+S end
+S fn succeeded() -> Result<List<Int>, String>
+S     Ok([1, 2])
+S end
+S fn main()
+S  io.inspect(Result.map_err(failed(), fn e: String -> e + "!"))
+S  io.inspect(Result.map_err(succeeded(), fn e: String -> e + "!"))
+S end
+S
+S
+T Err("bad!")
+T Ok([1, 2])
+T
+C TestIRResultMapErr_StructPayloadRuns@8fc2b5a6
+A run main.nomi
+E 0
+N 0
+H 513b8d55c58170b24cf0635f36abafeda342d752898fec98c7c24cd3fa9e19f3
+S -- main.nomi 229 --
+S import std::io
+S struct Problem
+S     tags: List<String>
+S end
+S fn convert(r: Result<Int, Problem>) -> Result<Int, String>
+S  Result.map_err(r, fn _p: Problem -> "bad")
+S end
+S fn main()
+S     io.inspect(convert(Err(Problem{tags: ["x"]})))
+S end
+S
+S
+T Err("bad")
+T
+C TestIRScalarText_ConcreteCalls@9bc3f1e0
+A run main.nomi
+E 0
+N 0
+H 3da70135cec03d81a9eafa15f19c31422fa20371044c9f7e38c241ab6719b461
+S -- main.nomi 207 --
+S import std::io
+S fn number() -> Int
+S     io.print("number")
+S     7
+S end
+S fn main()
+S  io.print(Int.to_string(number()) + Float.to_string(1.5))
+S  io.print(Bool.to_string(True))
+S  io.print(String.to_string("text"))
+S end
+S
+S
+T number
+T 71.5
+T True
+T text
+T

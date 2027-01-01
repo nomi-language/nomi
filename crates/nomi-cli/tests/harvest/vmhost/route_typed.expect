@@ -1,0 +1,752 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C TestRouteHandlers_AnswerAResultOfToResponse@b45e7332
+A run main.nomi
+E 0
+N 0
+H 3926b01093c1b5f85a83cdfb281174a878ad4e5e5cd68319046593cefa32599f
+S -- main.nomi 2348 --
+S import
+S     std::http.{Body, Method, Request, Response, Route, Router, Status, ToResponse}
+S     std::http::testing
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S struct Oops
+S     message: String
+S end
+S
+S impl ToResponse for Oops
+S     fn to_response(oops: Oops) -> Response
+S         Response.error(Status.bad_request, oops.message)
+S     end
+S end
+S
+S fn plain(_: Request) -> Response
+S     Response{body: Body.Text("plain")}
+S end
+S
+S fn fallible(request: Request) -> Result<Response, Oops>
+S     if request.url.path == "/b" then
+S         Ok(Response{body: Body.Text("ok")})
+S     else
+S         Err(Oops{message: "oops"})
+S     end
+S end
+S
+S fn std_error(request: Request) -> Result<Response, Response>
+S     if request.url.path == "/d" then
+S         Ok(Response{body: Body.Text("std ok")})
+S     else
+S         Err(Response.error(Status.not_found, "std err"))
+S     end
+S end
+S
+S fn show(_: Request, post: {id: Uuid}) -> Result<Response, Oops>
+S     if post.id == Uuid.nil() then
+S         Err(Oops{message: "nil post"})
+S     else
+S         Ok(Response{body: Body.Text("post ${post.id}")})
+S     end
+S end
+S
+S fn main()
+S     post: Route<{id: Uuid}> = "GET /posts/{id}"
+S     item: Route<{n: Int}> = "GET /items/{n}"
+S     router = must Router.new([
+S         Route.to(Route`GET /a`, plain),
+S         Route.to(Route`GET /b`, fallible),
+S         Route.to(Route`GET /c`, fallible),
+S         Route.to(Route`GET /d`, std_error),
+S         Route.to(Route`GET /e`, std_error),
+S         Route.to(Route`GET /f`, fn request -> if request.url.path == "/f" then Err(Oops{message: "lambda err"}) else Ok(Response{body: Body.Text("no")})),
+S         Route.to(Route`GET /g`, fn request -> if request.url.path == "/g" then Ok(Response{body: Body.Text("lambda ok")}) else Err(Response.error(Status.not_found, "no"))),
+S         Route.to_with(post, show),
+S         Route.to_with(item, fn _, p -> if p.n > 0 then Ok(Response{body: Body.Text("item ${p.n}")}) else Err(Oops{message: "bad item"})),
+S     ])
+S     line = fn target: String ->
+S         response = Router.serve(router, testing.request(Method.Get, target))
+S         io.print("${target} ${response.status} ${Response.text(response)}")
+S     end
+S     line("/a")
+S     line("/b")
+S     line("/c")
+S     line("/d")
+S     line("/e")
+S     line("/f")
+S     line("/g")
+S     line("/posts/0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a")
+S     line("/posts/00000000-0000-0000-0000-000000000000")
+S     line("/items/3")
+S     line("/items/0")
+S end
+S
+S
+T /a 200 OK Ok(plain)
+T /b 200 OK Ok(ok)
+T /c 400 Bad Request Ok(oops
+T )
+T /d 200 OK Ok(std ok)
+T /e 404 Not Found Ok(std err
+T )
+T /f 400 Bad Request Ok(lambda err
+T )
+T /g 200 OK Ok(lambda ok)
+T /posts/0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a 200 OK Ok(post 0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a)
+T /posts/00000000-0000-0000-0000-000000000000 400 Bad Request Ok(nil post
+T )
+T /items/3 200 OK Ok(item 3)
+T /items/0 400 Bad Request Ok(bad item
+T )
+T
+C TestRouteHandlers_OkOnlyLambdaServes@228f2b02
+A run main.nomi
+E 0
+N 0
+H 1e25c390fc1e37c5356d39ca4fe98d8e5af6fc8c9b2ccb08422b84ec89fc3b61
+S -- main.nomi 1155 --
+S import
+S     std::http.{Body, Method, Request, Response, Route, Router, Status}
+S     std::http::testing
+S     std::io
+S end
+S
+S fn page(params: {id: Int}) -> Response
+S     Response{body: Body.Text("edit ${params.id}")}
+S end
+S
+S // A named handler declares its result, so it names the error type itself.
+S fn named(_: Request) -> Result<Response, Infallible>
+S     Ok(Response{body: Body.Text("named")})
+S end
+S
+S fn main()
+S     admin_post_edit: Route<{id: Int}> = "POST /admin/posts/{id}/edit"
+S     router = must Router.new([
+S         Route.to_with(admin_post_edit, fn _request, params -> Ok(page(params))),
+S         Route.to("GET /home", fn _ -> Ok(Response{body: Body.Text("home")})),
+S         Route.to("GET /gone", fn _ -> Err(Response.error(Status.not_found, "gone"))),
+S         Route.to("GET /named", named),
+S     ])
+S     io.print(Response.text(Router.serve(router, testing.request(Method.Post, "/admin/posts/7/edit"))))
+S     io.print(Response.text(Router.serve(router, testing.request(Method.Get, "/home"))))
+S     io.print(Router.serve(router, testing.request(Method.Get, "/gone")).status)
+S     io.print(Response.text(Router.serve(router, testing.request(Method.Get, "/named"))))
+S end
+S
+S
+T Ok(edit 7)
+T Ok(home)
+T 404 Not Found
+T Ok(named)
+T
+C TestRouteLiteral_ArgumentRefusesAHandlerOfOtherFields@3534e1c8
+A run main.nomi
+E 1
+N 0
+H f0ffc8b40b5e299606787b30cafe349d2bae5691915c42f54eb69bab8a66238c
+S -- main.nomi 223 --
+S import std::http.{Body, Request, Response, Route}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id}")}
+S end
+S
+S fn main()
+S     _ = Route.to_with(Route"PATCH /todos/{name}", update)
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Route"PATCH /todos/{name}" is invalid: the pattern has `{name}`, but `{id: Int}` has no field `name`
+T  --> main.nomi:8:42
+T   |
+T 8 |     _ = Route.to_with(Route"PATCH /todos/{name}", update)
+T   |                                          ^
+T
+C TestRouteLiteral_ArgumentRefusesAHandlerOfOtherFields@9bdedff9
+A run main.nomi
+E 1
+N 0
+H e4bb82c0c0c85c2c8c9c86f4e6737767da240b72ab713a7da92a33a30d3220b6
+S -- main.nomi 218 --
+S import std::http.{Body, Request, Response, Route}
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("${item.id}")}
+S end
+S
+S fn main()
+S     _ = Route.to_with("PATCH /todos/{name}", update)
+S end
+S
+S
+T --- stderr ---
+T error: `Route` literal "PATCH /todos/{name}" is invalid: the pattern has `{name}`, but `{id: Int}` has no field `name`
+T  --> main.nomi:8:37
+T   |
+T 8 |     _ = Route.to_with("PATCH /todos/{name}", update)
+T   |                                     ^
+T
+C TestRouteLiteral_ArgumentTakesTheHandlersParameters@4926885d
+A run main.nomi
+E 0
+N 0
+H 6796e596cab5e0058d16058bd0fa7c463d99aa08418ae846ae71d1ac6589b689
+S -- main.nomi 1083 --
+S import
+S     std::http.{Body, Method, Request, Response, Route, Router}
+S     std::http::testing
+S     std::io
+S end
+S
+S fn update(_: Request, item: {id: Int}) -> Response
+S     Response{body: Body.Text("todo ${item.id + 1}")}
+S end
+S
+S fn main()
+S     router = must Router.new([
+S         Route.to_with("PATCH /todos/{id}", update),
+S         Route.to_with(Route"GET /todos/{id}", update),
+S         "PUT /todos/{id}" |> Route.to_with(update),
+S         Route.to_with("GET /names/{id}", fn _, p -> Response{body: Body.Text(p.id + "!")}),
+S         Route.to_with("GET /n/{id}", fn _: Request, p: {id: Int} -> Response{body: Body.Text("${p.id * 2}")}),
+S     ])
+S
+S     serve = fn method: Method, target: String -> Router.serve(router, testing.request(method, target))
+S     io.print(Response.text(serve(Method.Patch, "/todos/41")))
+S     io.print(Response.text(serve(Method.Get, "/todos/1")))
+S     io.print(Response.text(serve(Method.Put, "/todos/9")))
+S     io.print(serve(Method.Get, "/todos/x").status)
+S     io.print(Response.text(serve(Method.Get, "/names/x")))
+S     io.print(Response.text(serve(Method.Get, "/n/21")))
+S end
+S
+S
+T Ok(todo 42)
+T Ok(todo 2)
+T Ok(todo 10)
+T 404 Not Found
+T Ok(x!)
+T Ok(42)
+T
+C TestRouteLiteral_ArgumentTakesTheParametersThroughMiddleware@e65e7782
+A run main.nomi
+E 0
+N 0
+H 4d14bdcb1814e4895af4d7f3d5f74d7c8dbaea54a069eb4572d5ff30acbf81db
+S -- main.nomi 1428 --
+S import
+S     std::http.{Body, Method, Request, Response, Route, Router, ToResponse}
+S     std::http::testing
+S     std::io
+S end
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn wrap2<P>(handler: (Request, P, Int, Int) -> ToResponse) -> (Request, P, Int) -> Response
+S     fn request, params, n -> ToResponse.to_response(handler(request, params, n, 10))
+S end
+S
+S fn concrete(handler: (Request, {id: Int}, Int) -> Response) -> (Request, {id: Int}) -> Response
+S     fn request, params -> handler(request, params, 100)
+S end
+S
+S fn show(_: Request, params: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${params.id + n}")}
+S end
+S
+S fn show2(_: Request, params: {id: Int}, n: Int, m: Int) -> Response
+S     Response{body: Body.Text("${params.id + n + m}")}
+S end
+S
+S fn main()
+S     router = must Router.new([
+S         Route.to_with(Route`GET /a/{id}`, wrap(show)),
+S         Route.to_with("GET /b/{id}", wrap(wrap2(show2))),
+S         Route.to_with(Route`GET /c/{id}`, concrete(show)),
+S         "GET /d/{id}" |> Route.to_with(wrap(show)),
+S     ])
+S     get = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
+S     io.print(Response.text(get("/a/7")))
+S     io.print(Response.text(get("/b/7")))
+S     io.print(Response.text(get("/c/7")))
+S     io.print(Response.text(get("/d/7")))
+S     io.print(get("/a/x").status)
+S end
+S
+S
+T Ok(8)
+T Ok(18)
+T Ok(107)
+T Ok(8)
+T 404 Not Found
+T
+C TestRouteLiteral_ArgumentThroughMiddlewareRefusesOtherFields@be742f10
+A run main.nomi
+E 1
+N 0
+H 6ef21f3cd6ec4e4b3ae18ed0613187ec7f55ac3bcf2394e828e01a463ac7af9e
+S -- main.nomi 406 --
+S import std::http.{Body, Request, Response, Route, ToResponse}
+S
+S fn wrap<P>(handler: (Request, P, Int) -> ToResponse) -> (Request, P) -> Response
+S     fn request, params -> ToResponse.to_response(handler(request, params, 1))
+S end
+S
+S fn show(_: Request, item: {id: Int}, n: Int) -> Response
+S     Response{body: Body.Text("${item.id + n}")}
+S end
+S
+S fn main()
+S     _ = Route.to_with("GET /todos/{name}", wrap(show))
+S end
+S
+S
+T --- stderr ---
+T error: `Route` literal "GET /todos/{name}" is invalid: the pattern has `{name}`, but `{id: Int}` has no field `name`
+T   --> main.nomi:12:35
+T    |
+T 12 |     _ = Route.to_with("GET /todos/{name}", wrap(show))
+T    |                                   ^
+T
+C TestRouteLiteral_HeldAsDisplay@f4f6579c
+A run main.nomi
+E 0
+N 0
+H 9a09b185bc85bc4a99f567e2c66c817f947be062d0f2364d39f04fa4803d876d
+S -- main.nomi 341 --
+S import
+S     std::http.Route
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn show(d: Display) -> String
+S     "<${d}>"
+S end
+S
+S fn main()
+S     post: Route<{id: Uuid}> = "GET /posts/{id}"
+S     all: List<Display> = [Route`GET /{$}`, Route`GET /static/`, post, 3]
+S     io.print(all)
+S     one: Display = post
+S     io.print(one)
+S     io.print(show(Route`POST /x`))
+S end
+S
+S
+T [GET /{$}, GET /static/, GET /posts/{id}, 3]
+T GET /posts/{id}
+T <POST /x>
+T
+C TestRouteLiteral_ParametersMatchTheWildcards@0502724f
+A run main.nomi
+E 1
+N 0
+H 489ad16d03df6ad6bbc53e28d106072ef09fa6438c9ca65279e0f2d082abcf03
+S -- main.nomi 141 --
+S import
+S     std::http.Route
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn main()
+S     _ = Uuid.nil()
+S     r: Route<Int> = "GET /x"
+S     io.print(r)
+S end
+S
+S
+T --- stderr ---
+T error: `Route` literal "GET /x" is invalid: a route's parameters are `Unit` or an anonymous struct with a field per wildcard, not `Int`
+T  --> main.nomi:9:21
+T   |
+T 9 |     r: Route<Int> = "GET /x"
+T   |                     ^^^^^^^^
+T
+C TestRouteLiteral_ParametersMatchTheWildcards@14caa922
+A run main.nomi
+E 1
+N 0
+H e80ec734ded0ea2700404ef9175e423a2d95dbe8620445254a6a68c48e7f39ac
+S -- main.nomi 171 --
+S import
+S     std::http.Route
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn main()
+S     _ = Uuid.nil()
+S     r: Route<{id: Uuid, slug: String}> = "GET /posts/{id}"
+S     io.print(r)
+S end
+S
+S
+T --- stderr ---
+T error: `Route` literal "GET /posts/{id}" is invalid: `{id: Uuid, slug: String}` has a field `slug`, but the pattern has no `{slug}`
+T  --> main.nomi:9:42
+T   |
+T 9 |     r: Route<{id: Uuid, slug: String}> = "GET /posts/{id}"
+T   |                                          ^^^^^^^^^^^^^^^^^
+T
+C TestRouteLiteral_ParametersMatchTheWildcards@5c094d5d
+A run main.nomi
+E 1
+N 0
+H b5e6bf7cb306e008c6f1280f94ee08228990d7694cb9058e713af2ad191e3051
+S -- main.nomi 157 --
+S import
+S     std::http.Route
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn main()
+S     _ = Uuid.nil()
+S     r: Route<{id: Bool}> = "GET /flags/{id}"
+S     io.print(r)
+S end
+S
+S
+T --- stderr ---
+T error: a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse`
+T  --> main.nomi:9:28
+T   |
+T 9 |     r: Route<{id: Bool}> = "GET /flags/{id}"
+T   |                            ^^^^^^^^^^^^^^^^^
+T
+C TestRouteLiteral_ParametersMatchTheWildcards@9db895f8
+A run main.nomi
+E 1
+N 0
+H 99ce576e275d79d4096b6874f5a70cc57cfa15e54d3a9bd09d2b45a89935588b
+S -- main.nomi 163 --
+S import
+S     std::http.Route
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn main()
+S     _ = Uuid.nil()
+S     r: Route<{rest: Int}> = "GET /files/{rest...}"
+S     io.print(r)
+S end
+S
+S
+T --- stderr ---
+T error: `Route` literal "GET /files/{rest...}" is invalid: `{rest...}` matches the rest of the path, so its field is a `String`, not `Int`
+T  --> main.nomi:9:41
+T   |
+T 9 |     r: Route<{rest: Int}> = "GET /files/{rest...}"
+T   |                                         ^
+T
+C TestRouteLiteral_ParametersMatchTheWildcards@a9fbd88b
+A run main.nomi
+E 1
+N 0
+H 29dbee69b8bd9edaac12e87180a2f87f9406b65bb2b934f5bb5d22e692349537
+S -- main.nomi 151 --
+S import
+S     std::http.Route
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn main()
+S     _ = Uuid.nil()
+S     r: Route<Unit> = "GET /users/{id}"
+S     io.print(r)
+S end
+S
+S
+T --- stderr ---
+T error: `Route` literal "GET /users/{id}" is invalid: the pattern has `{id}`, and a `Route` has no parameters; a route with them goes to `Route.path_with` or `Route.to_with`
+T  --> main.nomi:9:34
+T   |
+T 9 |     r: Route<Unit> = "GET /users/{id}"
+T   |                                  ^
+T
+C TestRouteLiteral_ParametersMatchTheWildcards@f7ff8928
+A run main.nomi
+E 1
+N 0
+H 0351b6519c354b85cc6b03f8ceabd869acb79f0fc3c21d3295a137cf42adc8eb
+S -- main.nomi 162 --
+S import
+S     std::http.Route
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn main()
+S     _ = Uuid.nil()
+S     r: Route<{post_id: Uuid}> = "GET /posts/{id}"
+S     io.print(r)
+S end
+S
+S
+T --- stderr ---
+T error: `Route` literal "GET /posts/{id}" is invalid: the pattern has `{id}`, but `{post_id: Uuid}` has no field `id`
+T  --> main.nomi:9:45
+T   |
+T 9 |     r: Route<{post_id: Uuid}> = "GET /posts/{id}"
+T   |                                             ^
+T
+C TestRouteLiteral_TypedParameters@9767d33c
+A run main.nomi
+E 0
+N 0
+H b55be956dda8ea67e9efd8df6a80e9f9eea5d5b65a6fd5ef763977db0fd9a1b4
+S -- main.nomi 1274 --
+S import
+S     std::http.{Body, Method, Request, Response, Route, Router}
+S     std::http::testing
+S     std::io
+S     std::uuid.Uuid
+S end
+S
+S fn show(_: Request, post: {id: Uuid}) -> Response
+S     Response{body: Body.Text("post ${post.id}")}
+S end
+S
+S fn main()
+S     post: Route<{id: Uuid}> = "GET /posts/{id}"
+S     page: Route<{name: String, n: Int}> = "GET /pages/{name}/{n}"
+S     any = Route"GET /any/{x}"
+S
+S     router = must Router.new([
+S         Route.to("GET /", fn _ -> Response{body: Body.Text("home")}),
+S         Route.to_with(post, show),
+S         Route.to_with(page, fn _, p -> Response{body: Body.Text("${p.name} ${p.n + 1}")}),
+S         Route.to_with(any, fn _, p -> Response{body: Body.Text(p.x)}),
+S     ])
+S
+S     get = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
+S     io.print(Response.text(get("/")))
+S     io.print(Response.text(get("/posts/0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a")))
+S     io.print(get("/posts/latest").status)
+S     io.print(Response.text(get("/pages/a/41")))
+S     io.print(get("/pages/a/x").status)
+S     io.print(Response.text(get("/any/7")))
+S     io.print(Route.path_with(page, {name: "ann b/c?", n: 2}))
+S     io.print(Route.path_with(Route"GET /files/{rest...}", {rest: "a b/c"}))
+S     io.print(Route.path(Route"GET example.com/about/{$}"))
+S end
+S
+S
+T Ok(home)
+T Ok(post 0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a)
+T 404 Not Found
+T Ok(a 42)
+T 404 Not Found
+T Ok(7)
+T /pages/ann%20b%2Fc%3F/2
+T /files/a%20b/c
+T /about/
+T
+C TestRouteLiteral_WrongPickNamesTheOtherFunction@1658d92f
+A run main.nomi
+E 1
+N 0
+H c18e93b33ff7d5c2ab2714d62fb7bd9ae666396c23dc663f2169a3618050e4af
+S -- main.nomi 195 --
+S import std::http.{Response, Route}
+S
+S fn main()
+S     r = Route"GET /users/{id}"
+S     _ = Response{}
+S     _ = Route.to_with(Route"GET /a", fn _ -> Response{})
+S     _ = Route.path_with(r, {id: "7"})
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected (Request, Unit) -> ToResponse, got (Request) -> Response
+T  --> main.nomi:6:38
+T   |
+T 6 |     _ = Route.to_with(Route"GET /a", fn _ -> Response{})
+T   |                                      ^^^^^^^^^^^^^^^^^^
+T   = help: this route has no parameters; use `Route.to(route, fn request -> ...)`, whose handler takes only the request
+T
+C TestRouteLiteral_WrongPickNamesTheOtherFunction@459a0ecf
+A run main.nomi
+E 1
+N 0
+H aad945f16139e81f13d3b71dff59ffeca6b1c6b640a59747a319c34611ae8f8b
+S -- main.nomi 122 --
+S import std::http.{Response, Route}
+S
+S fn main()
+S     r = Route"GET /users/{id}"
+S     _ = Response{}
+S     _ = Route.path(r)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Route, got Route<{id: String}>
+T  --> main.nomi:6:20
+T   |
+T 6 |     _ = Route.path(r)
+T   |                    ^
+T   = help: this route has parameters, `{id: String}`; use `Route.path_with(route, params)` to fill them into the link
+T
+C TestRouteLiteral_WrongPickNamesTheOtherFunction@ffb23238
+A run main.nomi
+E 1
+N 0
+H e597b30e8802281b7aa59cd0f84843b0f1d6ab9fb439fcb0480e2ce991b77783
+S -- main.nomi 140 --
+S import std::http.{Response, Route}
+S
+S fn main()
+S     r = Route"GET /users/{id}"
+S     _ = Response{}
+S     _ = Route.to(r, fn _ -> Response{})
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Route, got Route<{id: String}>
+T  --> main.nomi:6:18
+T   |
+T 6 |     _ = Route.to(r, fn _ -> Response{})
+T   |                  ^
+T   = help: this route has parameters, `{id: String}`; use `Route.to_with(route, fn request, params -> ...)` to hand them to the handler
+T
+C TestRoutePathWith_DeclaredParameterTypes@8137dd8a
+A run main.nomi
+E 0
+N 0
+H 76c31aa7ae2bcef961ae6297f6943830006ae9e4dd494b4efbf03950122eb475
+S -- main.nomi 2828 --
+S import
+S     std::http.{Body, Method, Response, Route, Router}
+S     std::http::testing
+S     std::io
+S     std::parse.Parse
+S     std::uuid.{self, Uuid}
+S end
+S
+S type UserId Uuid end
+S
+S impl Parse<uuid.Error> for UserId
+S     fn parse(text: String) -> Result<UserId, uuid.Error>
+S         Uuid.parse(text) |> Result.map(UserId)
+S     end
+S end
+S
+S impl Display for UserId
+S     fn to_string(id: UserId) -> String
+S         UserId(u) = id
+S         "${u}"
+S     end
+S end
+S
+S type Page Int end
+S
+S impl Parse<String> for Page
+S     fn parse(text: String) -> Result<Page, String>
+S         Int.parse(text) |> Result.map(Page)
+S     end
+S end
+S
+S impl Display for Page
+S     fn to_string(p: Page) -> String
+S         Page(n) = p
+S         "${n}"
+S     end
+S end
+S
+S enum Tab
+S     Posts
+S     Likes
+S end
+S
+S impl Parse<String> for Tab
+S     fn parse(text: String) -> Result<Tab, String>
+S         case text
+S             "posts" -> Ok(Tab.Posts)
+S             "likes" -> Ok(Tab.Likes)
+S             _ -> Err("no tab ${text}")
+S         end
+S     end
+S end
+S
+S impl Display for Tab
+S     fn to_string(t: Tab) -> String
+S         case t
+S             Tab.Posts -> "posts"
+S             Tab.Likes -> "likes"
+S         end
+S     end
+S end
+S
+S struct Slug
+S     text: String
+S end
+S
+S impl Parse<String> for Slug
+S     fn parse(text: String) -> Result<Slug, String>
+S         Ok(Slug{text:})
+S     end
+S end
+S
+S impl Display for Slug
+S     fn to_string(s: Slug) -> String
+S         s.text
+S     end
+S end
+S
+S fn main()
+S     nil = Uuid.nil()
+S     io.print(Route.path_with(`GET /s/{x}` as Route<{x: String}>, {x: "a b"}))
+S     io.print(Route.path_with(`GET /i/{x}` as Route<{x: Int}>, {x: 7}))
+S     io.print(Route.path_with(`GET /u/{x}` as Route<{x: Uuid}>, {x: nil}))
+S     io.print(Route.path_with(`GET /d/{x}` as Route<{x: UserId}>, {x: UserId(nil)}))
+S     io.print(Route.path_with(`GET /p/{x}` as Route<{x: Page}>, {x: Page(3)}))
+S     io.print(Route.path_with(`GET /t/{x}` as Route<{x: Tab}>, {x: Tab.Likes}))
+S     io.print(Route.path_with(`GET /g/{x}` as Route<{x: Slug}>, {x: Slug{text: "hi there"}}))
+S     mixed = `GET /m/{user}/{tab}/{n}` as Route<{user: UserId, tab: Tab, n: Int}>
+S     io.print(Route.path_with(mixed, {user: UserId(nil), tab: Tab.Posts, n: 2}))
+S     router = must Router.new([
+S         Route.to_with(mixed, fn _, p -> Response{body: Body.Text("${p.user} ${p.tab} ${p.n}")}),
+S         Route.to_with(`GET /g/{x}` as Route<{x: Slug}>, fn _, p -> Response{body: Body.Text("${p.x}")}),
+S         Route.to_with(`GET /p/{x}` as Route<{x: Page}>, fn _, p -> Response{body: Body.Text("${p.x}")}),
+S     ])
+S     get = fn target: String -> Router.serve(router, testing.request(Method.Get, target))
+S     io.print(Response.text(get("/m/00000000-0000-0000-0000-000000000000/likes/5")))
+S     io.print(get("/m/00000000-0000-0000-0000-000000000000/other/5").status)
+S     io.print(Response.text(get("/g/hello")))
+S     io.print(Response.text(get("/p/9")))
+S     io.print(get("/p/x").status)
+S end
+S
+S
+T /s/a%20b
+T /i/7
+T /u/00000000-0000-0000-0000-000000000000
+T /d/00000000-0000-0000-0000-000000000000
+T /p/3
+T /t/likes
+T /g/hi%20there
+T /m/00000000-0000-0000-0000-000000000000/posts/2
+T Ok(00000000-0000-0000-0000-000000000000 likes 5)
+T 404 Not Found
+T Ok(hello)
+T Ok(9)
+T 404 Not Found
+T

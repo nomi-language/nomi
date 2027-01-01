@@ -1,0 +1,280 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 2
+failing 0
+C TestBareSiblingDefault_InATest@8321dc23
+A test --all --timeout 0 control_test.nomi
+E 0
+N 1
+H dfda79808a002db0e1b48a08556632a06112f38f161a8869c1674cf590102eaa
+S -- control_test.nomi 315 --
+S pub struct Sq
+S     s: Int
+S
+S     pub fn side(q: Sq) -> Int
+S         q.s
+S     end
+S
+S     pub fn area(q: Sq, extra: Int = side(q) * 2, tail: Int = 0) -> Int
+S         q.s * q.s + extra + tail
+S     end
+S end
+S
+S test "a default calls a sibling bare"
+S     assert Sq.area(Sq{s: 3}) == 15
+S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
+S end
+S
+S
+T ok control_test.nomi :: a default calls a sibling bare
+T test result: ok. 1 passed, 0 failed
+T
+C TestBareSiblingDefault_InATest@b4578e3d
+A test --all --timeout 0 control_test.nomi
+E 0
+N 1
+H dfda79808a002db0e1b48a08556632a06112f38f161a8869c1674cf590102eaa
+S -- control_test.nomi 483 --
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, extra: Int = side(value) * 2, tail: Int = 0) -> Int
+S         side(value) * side(value) + extra + tail
+S     end
+S end
+S
+S pub struct Sq
+S     s: Int
+S end
+S
+S impl Shape for Sq
+S     fn side(value: Sq) -> Int
+S         value.s
+S     end
+S end
+S
+S test "a default calls a sibling bare"
+S     assert Shape.area(Sq{s: 3}) == 15
+S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
+S     s: Shape = Sq{s: 3}
+S     assert Shape.area(s) == 15
+S end
+S
+S
+T ok control_test.nomi :: a default calls a sibling bare
+T test result: ok. 1 passed, 0 failed
+T
+C TestBareSiblingDefault_Interface@328f1fe5
+A run main.nomi
+E 0
+N 0
+H b3b4b6afb1f43536ddc856c446d4a230792010941f125844862bb7932bbea4cc
+S -- main.nomi 774 --
+S import std::io
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, extra: Int = side(value) * 2, tail: Int = 0) -> Int
+S         side(value) * side(value) + extra + tail
+S     end
+S end
+S
+S pub struct Sq
+S     s: Int
+S end
+S
+S impl Shape for Sq
+S     fn side(value: Sq) -> Int
+S         value.s
+S     end
+S end
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x)
+S end
+S
+S fn main()
+S     io.print("direct ${Sq.area(Sq{s: 3})}")
+S     io.print("qualified ${Shape.area(Sq{s: 3})}")
+S     io.print("named ${Shape.area(Sq{s: 3}, tail: 1)}")
+S     io.print("piped ${Sq{s: 3} |> Shape.area()}")
+S     f = fn x: Sq -> Shape.area(x)
+S     io.print("lambda ${f(Sq{s: 3})}")
+S     io.print("type parameter ${via(Sq{s: 3})}")
+S     s: Shape = Sq{s: 3}
+S     io.print("erased ${Shape.area(s)}")
+S end
+S
+S
+T direct 15
+T qualified 15
+T named 16
+T piped 15
+T lambda 15
+T type parameter 15
+T erased 15
+T
+C TestBareSiblingDefault_Interface@35cf5086
+A run main.nomi
+E 0
+N 0
+H b3b4b6afb1f43536ddc856c446d4a230792010941f125844862bb7932bbea4cc
+S -- main.nomi 502 --
+S import std::io
+S import shape.Shape
+S import sq.Sq
+S
+S fn via<T>(x: T) -> Int where T: Shape
+S     T.area(x)
+S end
+S
+S fn main()
+S     io.print("direct ${Sq.area(Sq{s: 3})}")
+S     io.print("qualified ${Shape.area(Sq{s: 3})}")
+S     io.print("named ${Shape.area(Sq{s: 3}, tail: 1)}")
+S     io.print("piped ${Sq{s: 3} |> Shape.area()}")
+S     f = fn x: Sq -> Shape.area(x)
+S     io.print("lambda ${f(Sq{s: 3})}")
+S     io.print("type parameter ${via(Sq{s: 3})}")
+S     s: Shape = Sq{s: 3}
+S     io.print("erased ${Shape.area(s)}")
+S end
+S
+S -- shape.nomi 196 --
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, extra: Int = side(value) * 2, tail: Int = 0) -> Int
+S         side(value) * side(value) + extra + tail
+S     end
+S end
+S
+S -- sq.nomi 126 --
+S import shape.Shape
+S
+S pub struct Sq
+S     s: Int
+S end
+S
+S impl Shape for Sq
+S     fn side(value: Sq) -> Int
+S         value.s
+S     end
+S end
+S
+S
+T direct 15
+T qualified 15
+T named 16
+T piped 15
+T lambda 15
+T type parameter 15
+T erased 15
+T
+C TestBareSiblingDefault_Interface@8d9e772a
+A run main.nomi
+E 0
+N 0
+H 811f028995732fa3f5dba276665c4cfa31dec59ede818029762e91900a8e47a7
+S -- lib.nomi 303 --
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, extra: Int = side(value) * 2, tail: Int = 0) -> Int
+S         side(value) * side(value) + extra + tail
+S     end
+S end
+S
+S pub struct Sq
+S     s: Int
+S end
+S
+S impl Shape for Sq
+S     fn side(value: Sq) -> Int
+S         value.s
+S     end
+S end
+S
+S -- main.nomi 136 --
+S import std::io
+S import lib
+S
+S fn main()
+S     io.print(lib.Shape.area(lib.Sq{s: 3}))
+S     io.print(lib.Shape.area(lib.Sq{s: 3}, tail: 1))
+S end
+S
+S
+T 15
+T 16
+T
+C TestBareSiblingDefault_TypeBody@31ec684c
+A run main.nomi
+E 0
+N 0
+H 811f028995732fa3f5dba276665c4cfa31dec59ede818029762e91900a8e47a7
+S -- main.nomi 125 --
+S import std::io
+S import sq
+S
+S fn main()
+S     io.print(sq.Sq.area(sq.Sq{s: 3}))
+S     io.print(sq.Sq.area(sq.Sq{s: 3}, tail: 1))
+S end
+S
+S -- sq.nomi 193 --
+S pub struct Sq
+S     s: Int
+S
+S     pub fn side(q: Sq) -> Int
+S         q.s
+S     end
+S
+S     pub fn area(q: Sq, extra: Int = side(q) * 2, tail: Int = 0) -> Int
+S         q.s * q.s + extra + tail
+S     end
+S end
+S
+S
+T 15
+T 16
+T
+C TestBareSiblingDefault_TypeBody@c56905a2
+A run main.nomi
+E 0
+N 0
+H 9938f0f08eafcd122dbc8cb69a9ea4e2351ba67eba6bc22afabd6b560cfba9a9
+S -- main.nomi 420 --
+S import std::io
+S
+S pub struct Sq
+S     s: Int
+S
+S     pub fn side(q: Sq) -> Int
+S         q.s
+S     end
+S
+S     pub fn area(q: Sq, extra: Int = side(q) * 2, tail: Int = 0) -> Int
+S         q.s * q.s + extra + tail
+S     end
+S end
+S
+S fn main()
+S     io.print("direct ${Sq.area(Sq{s: 3})}")
+S     io.print("named ${Sq.area(Sq{s: 3}, tail: 1)}")
+S     io.print("piped ${Sq{s: 3} |> Sq.area()}")
+S     f = Sq.area
+S     io.print("value ${f(Sq{s: 3})}")
+S end
+S
+S
+T direct 15
+T named 16
+T piped 15
+T value 15
+T

@@ -1,0 +1,306 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C TestIRStruct_TheVMKeysFieldsByTheDeclaredName@d929935a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 96 --
+S struct Point
+S   x: Int
+S   y: String
+S end
+S
+S fn f(a: Int, b: String) -> Point
+S   Point{x: a, y: b}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@0bc491fa
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 115 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn g(_p: Point) -> Int
+S   1
+S end
+S
+S fn f(n: Int) -> Int
+S   g(Point{x: n, y: 2})
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@115b1fd7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 134 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Outer
+S   p: Point
+S   back: Option<Outer> = None
+S end
+S
+S fn f(p: Point) -> Outer
+S   Outer{p:}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@4113e57e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 92 --
+S type Meters Int end
+S
+S struct Leg
+S   len: Meters
+S end
+S
+S fn f(m: Meters) -> Leg
+S   Leg{len: m}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@43e9fac3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 117 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Outer
+S   ps: List<Point>
+S end
+S
+S fn f(p: Point) -> Outer
+S   Outer{ps: [p]}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@5ba8879f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 141 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Outer
+S   p: Point
+S   runs: Map<String, Iter<Int>> = {}
+S end
+S
+S fn f(p: Point) -> Outer
+S   Outer{p:}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@76d599d3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn f(x: Int, y: Int) -> Point
+S   Point{x:, y:}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@77420310
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn f(p: Point) -> Point
+S   p
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@9b57240a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 146 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Outer
+S   p: Point
+S   runs: Map<String, {a: Iter<Int>}> = {}
+S end
+S
+S fn f(p: Point) -> Outer
+S   Outer{p:}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@aca29fe3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 145 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Outer
+S   p: Point
+S   hooks: Map<String, (Int) -> Int> = {}
+S end
+S
+S fn f(p: Point) -> Outer
+S   Outer{p:}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@af927d8f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S struct Outer
+S   p: Point
+S end
+S
+S fn f(p: Point) -> Outer
+S   Outer{p:}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@b1d7a529
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 86 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn f(n: Int) -> Point
+S   Point{x: n + 1, y: 2}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@cb44426c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 38 --
+S fn f(n: Int) -> {x: Int}
+S   {x: n}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@ea55dde4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S struct D
+S   x: Int
+S   y: Int = 9
+S end
+S
+S fn f(n: Int) -> D
+S   D{x: n}
+S end
+S
+S
+T ok main.nomi
+T
+C TestIRStruct_WhichShapesAreRetained@f7e7cdfd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S fn f(n: Int) -> Point
+S   Point{x: n, y: 2}
+S end
+S
+S
+T ok main.nomi
+T

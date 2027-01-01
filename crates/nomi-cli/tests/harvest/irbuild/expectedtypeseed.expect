@@ -1,0 +1,68 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestExpectedTypeSeed_RunsOnTheVM@43c0a564
+A run expected_type_seed.nomi
+E 0
+N 0
+H 6219c010bf6d2417cfc03c44759a6bc41388e847d74a2ed94c87ce6a6c722621
+S -- expected_type_seed.nomi 1027 --
+S //# A generic call whose arguments hold dot variants or empty literals, in
+S //# positions with a known expected type. The checker solves the call's type
+S //# parameters from that type before checking the arguments, and the IR builder
+S //# lowers each call at the instantiation it recorded.
+S
+S import std::io
+S
+S pub enum Direction
+S     North
+S     East
+S end
+S
+S pub enum Place
+S     Cave
+S     Hall
+S end
+S
+S struct Room
+S     exits: Map<Direction, Place>
+S end
+S
+S struct Index
+S     words: Map<String, List<Int>>
+S end
+S
+S fn piped() -> Map<Direction, Place>
+S     [(.North, .Cave)] |> Iter.to_map()
+S end
+S
+S fn arm(d: Direction) -> Map<Direction, Place>
+S     case d
+S         .North -> Iter.to_map([(.North, .Cave)])
+S         .East  -> Iter.to_map([])
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Room{exits: Iter.to_map([(.North, .Cave), (.East, .Hall)])})
+S     io.inspect(Index{words: Iter.to_map([])})
+S     empty: Map<String, List<Int>> = Iter.to_map([])
+S     io.inspect(empty)
+S     io.inspect(piped())
+S     io.inspect(arm(Direction.North))
+S     io.inspect(arm(Direction.East))
+S end
+S
+S
+T Room{exits: {North => Cave, East => Hall}}
+T Index{words: {}}
+T {}
+T {North => Cave}
+T {North => Cave}
+T {}
+T

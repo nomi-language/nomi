@@ -1,0 +1,103 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestIRDecimal_CompletePrograms@23dbb52f
+A run main.nomi
+E 0
+N 0
+H 54eba493fc41e535807aed2c72eeff16d43bf7fea4fc5dfe980880ff78c135cf
+S -- main.nomi 501 --
+S import std::io
+S fn sum(a: Decimal, b: Decimal) -> Decimal
+S     a + b
+S end
+S fn divide(a: Decimal, b: NonZeroDecimal) -> Decimal
+S     Decimal.divide_exact(a, b) |> Option.with_default(0d)
+S end
+S fn main()
+S   io.print(sum(0.1d, 0.2d) == 0.3d)
+S   io.print(1.50d == 1.5d)
+S   io.print(1.50d != 1.5d)
+S   io.inspect(sum(19.99d, 5.00d) + 2.50d + 0.99d)
+S   io.inspect(divide(1.0d, 8d))
+S   io.inspect(-1.50d)
+S   io.inspect(999999999999999999999999999999d + 1d)
+S   io.inspect(1.25d * 4d - 0.5d)
+S   io.print("amount ${1.50d}")
+S end
+S
+S
+T True
+T True
+T False
+T 28.48d
+T 0.125d
+T -1.50d
+T 1000000000000000000000000000000d
+T 4.50d
+T amount 1.50
+T
+C TestIRDecimal_Division@61f544b3
+A run main.nomi
+E 0
+N 0
+H c665eae2443ed58c53f4d2820670abfe058de9d0281b156f13ea6db0931a1a11
+S -- main.nomi 352 --
+S import std::io
+S fn quotient(a: Decimal, b: NonZeroDecimal) -> Decimal
+S     a / b
+S end
+S fn half<T, D>(x: T, two: D) -> T where T: Divide<D, T>
+S     x / two
+S end
+S fn main()
+S   io.inspect(quotient(10d, 3d))
+S   io.inspect(quotient(10.00d, 4d))
+S   io.inspect(Divide.divide(1d, 4d))
+S   io.inspect(Decimal.divide(6d, 3d))
+S   io.inspect(half(-7d, NonZeroDecimal(2d)))
+S end
+S
+S
+T 3.333333333333333333333333333333333d
+T 2.5d
+T 0.25d
+T 2d
+T -3.5d
+T
+C TestIRDecimal_EffectsAndBranchValues@0e02c73f
+A run main.nomi
+E 0
+N 0
+H be18facac8a46cbd6f7ac241e1d47dc5f40a61f59a40ebe4de74f16b2c4bbcd5
+S -- main.nomi 356 --
+S import std::io
+S fn mark(label: String, d: Decimal) -> Decimal
+S     io.print(label)
+S     d
+S end
+S fn choose(b: Bool) -> Decimal
+S     if b then 1.50d else 2.25d
+S end
+S fn main()
+S   answer = mark("left", choose(True)) + mark("right", choose(False))
+S   io.print(answer)
+S   io.print(mark("a", 1.5d) == mark("b", 1.50d))
+S   f = fn d: Decimal -> -d
+S   io.inspect(f(answer))
+S end
+S
+S
+T left
+T right
+T 3.75
+T a
+T b
+T True
+T -3.75d
+T

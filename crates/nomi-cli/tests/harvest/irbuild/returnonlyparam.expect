@@ -1,0 +1,102 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestReturnOnlyParam_RunsAtTheExpectedType@9883d13e
+A run main.nomi
+E 0
+N 0
+H 9c6cd5b528a0d404bcad8bff7109f55b18ed54cecde651eb36296a31df458316
+S -- main.nomi 595 --
+S import std::io
+S
+S enum Coin
+S     Heads
+S     Tails
+S end
+S
+S derive Variants for Coin
+S derive Display for Coin
+S
+S fn first<T>() -> Option<T> where T: Variants
+S     T.variants() |> List.first()
+S end
+S
+S fn all<T>() -> List<T> where T: Variants
+S     T.variants()
+S end
+S
+S fn show(m: Option<Coin>) -> String
+S     case m
+S         Some(c) -> "${c}"
+S         None -> "none"
+S     end
+S end
+S
+S fn pick() -> Option<Coin>
+S     first()
+S end
+S
+S fn main()
+S     c: Option<Coin> = first()
+S     io.inspect(c)
+S     io.print(show(first()))
+S     io.inspect(pick())
+S     xs: List<Coin> = all()
+S     io.inspect(xs)
+S     io.print(Iter.count(all<Coin>()))
+S end
+S
+S
+T Some(Heads)
+T Heads
+T Some(Heads)
+T [Heads, Tails]
+T 2
+T
+C TestReturnOnlyParam_SolvedThroughTryAndOperators@965c10eb
+A run main.nomi
+E 0
+N 0
+H 37c5a8e442d8b4d5e5b1b079368078d6a9a024113351b71651ceb6dc6ed61ead
+S -- main.nomi 480 --
+S import std::io
+S
+S interface FromInt
+S     fn from_int(n: Int) -> self
+S end
+S
+S impl FromInt for Int
+S     fn from_int(n: Int) -> Int
+S         n * 10
+S     end
+S end
+S
+S type Row
+S     fn get<T>(n: Int) -> Result<T, String> where T: FromInt
+S         Ok(T.from_int(n))
+S     end
+S end
+S
+S fn annotated() -> Result<Int, String>
+S     n: Int = try Row.get(3)
+S     Ok(n + 1)
+S end
+S
+S fn operand() -> Result<Int, String>
+S     Ok(1 + try Row.get(4))
+S end
+S
+S fn main()
+S     io.inspect(annotated())
+S     io.inspect(operand())
+S end
+S
+S
+T Ok(31)
+T Ok(41)
+T

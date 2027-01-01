@@ -1,0 +1,213 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestImplReceiver_GenericTypeWithoutItsParameters_Rejected@5da12f09
+A check main.nomi
+E 1
+N 0
+H 38688ca7d4a09e8c037ce8dc659593e8a5a53bc5cce1eb6c5392d3a18d609491
+S -- main.nomi 263 --
+S
+S interface Seq<T>
+S   fn each_while?(collection: self, yield: (T) -> Bool) -> Bool
+S end
+S
+S struct Pair<A, B>
+S   a: A
+S   b: B
+S end
+S
+S impl Seq
+S   fn f(x: Int) -> Int
+S       x
+S   end
+S end
+S
+S impl Display for Pair
+S   fn to_string(_p: Pair<Int, Int>) -> String
+S       "pair"
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `Seq` expects 1 type argument, got 0
+T   --> main.nomi:11:6
+T    |
+T 11 | impl Seq
+T    |      ^^^
+T    = help: an impl block of a generic type names its type parameters: write `impl Seq<T>`
+T
+T error: `Pair` expects 2 type arguments, got 0
+T   --> main.nomi:17:18
+T    |
+T 17 | impl Display for Pair
+T    |                  ^^^^
+T    = help: an impl block of a generic type names its type parameters: write `impl Display for Pair<A, B>`
+T
+C TestOwnerTypeParam_ImplFuncBlockParams@5a3043cf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 272 --
+S
+S struct Box<T>
+S   v: T
+S
+S   fn get(b: Box<T>) -> T
+S     b.v
+S   end
+S   fn try_all<U, E>(rs: List<Result<U, E>>) -> Int
+S     Iter.count(rs)
+S   end
+S   fn own<T>(x: T) -> T
+S     x
+S   end
+S end
+S
+S interface Size
+S   fn size() -> Int
+S end
+S
+S impl Size for Box<T>
+S   fn size() -> Int
+S     1
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C TestOwnerTypeParam_IterShapes_Accepted@27aa9dd7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 866 --
+S
+S pub interface Seq<T>
+S   fn each_while?(collection: self, yield: (T) -> Bool) -> Bool
+S end
+S
+S impl Seq<T>
+S   pub fn find<T>(source: List<T>, f: (T) -> Bool) -> Option<T>
+S     out: List<T> = Iter.filter(source, f) |> Iter.to_list()
+S     List.first(out)
+S   end
+S   pub fn from(start: Int) -> List<Int>
+S     [start, start + 1]
+S   end
+S   pub fn to_map<K, V>(pairs: List<(K, V)>) -> Map<K, V>
+S     Iter.to_map(pairs)
+S   end
+S   pub fn flatten<U>(source: List<List<U>>) -> List<U>
+S     Iter.flat_map(source, fn inner: List<U> -> inner) |> Iter.to_list()
+S   end
+S end
+S
+S struct Box<T>
+S   v: T
+S
+S   fn get(b: Box<T>) -> T
+S     v: T = b.v
+S     v
+S   end
+S   fn seven() -> Int
+S       7
+S   end
+S end
+S
+S fn main()
+S   _ = Seq.find([1, 2], fn x -> x > 1)
+S   _ = Seq.from(3)
+S   _ = Seq.to_map([("a", 1)])
+S   _ = Seq.flatten([[1], [2]])
+S   _ = Box.get(Box{v: 1})
+S   _ = Box.seven()
+S   _ = Iter.from(3)
+S   _ = Iter.repeat(1)
+S end
+S
+S
+T ok main.nomi
+T
+C TestOwnerTypeParam_UseInBodyOfFunctionThatDoesNotDetermineIt_Rejected@ce85d30b
+A check main.nomi
+E 1
+N 0
+H a1d56d8d28e26b6c82dca465fa1d13ae5b01daef80396e60e5e0b37afb6528b3
+S -- main.nomi 413 --
+S
+S struct Box<T>
+S   v: T
+S
+S   fn ann() -> Int
+S     xs: List<T> = []
+S     Iter.count(xs)
+S   end
+S   fn lam() -> Int
+S     f = fn x: T -> x
+S     Iter.count([f])
+S   end
+S   fn turbo() -> Int
+S     Iter.repeat<T>(todo) |> Iter.take(0) |> Iter.count()
+S   end
+S   fn qual() -> String
+S     T.to_string(todo)
+S   end
+S end
+S
+S pub interface Src<T>
+S   fn get(s: self) -> T
+S end
+S
+S impl Src<T>
+S   pub fn seven() -> Int
+S     _f = fn x: T -> x
+S     7
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: `T` is `Box`'s type parameter, and `ann`'s signature does not determine it
+T  --> main.nomi:6:14
+T   |
+T 6 |     xs: List<T> = []
+T   |              ^
+T   = help: use `T` in the signature of `ann`, or declare the function's own type parameter (`fn ann<T>(...)`)
+T
+T error: `T` is `Box`'s type parameter, and `lam`'s signature does not determine it
+T   --> main.nomi:10:15
+T    |
+T 10 |     f = fn x: T -> x
+T    |               ^
+T    = help: use `T` in the signature of `lam`, or declare the function's own type parameter (`fn lam<T>(...)`)
+T
+T error: `T` is `Box`'s type parameter, and `turbo`'s signature does not determine it
+T   --> main.nomi:14:17
+T    |
+T 14 |     Iter.repeat<T>(todo) |> Iter.take(0) |> Iter.count()
+T    |                 ^
+T    = help: use `T` in the signature of `turbo`, or declare the function's own type parameter (`fn turbo<T>(...)`)
+T
+T error: `T` is `Box`'s type parameter, and `qual`'s signature does not determine it
+T   --> main.nomi:17:5
+T    |
+T 17 |     T.to_string(todo)
+T    |     ^
+T    = help: use `T` in the signature of `qual`, or declare the function's own type parameter (`fn qual<T>(...)`)
+T
+T error: `T` is `Src`'s type parameter, and `seven`'s signature does not determine it
+T   --> main.nomi:27:16
+T    |
+T 27 |     _f = fn x: T -> x
+T    |                ^
+T    = help: use `T` in the signature of `seven`, or declare the function's own type parameter (`fn seven<T>(...)`)
+T

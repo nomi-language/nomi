@@ -1,0 +1,198 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 4
+failing 0
+C TestLoadMarked_ImportedTestFilesLoadOnFirstUse@11b208ed
+A test --all --timeout 0 main.nomi
+E 0
+N 1
+H c2d29b191215c0b48e29647abd138f0a777b5182a53473e6d5cdfd53c27f3a28
+S -- main.nomi 169 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S -- nomi.toml 132 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S effects_in_tests = ["std::fs"]
+S
+S [dependencies]
+S
+S -- shapes.nomi 91 --
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     assert area(2) == 4
+S end
+S
+S -- sizes.nomi 234 --
+S import std::fs
+S
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "double"
+S     assert double(2) == 4
+S end
+S
+S test "reads"
+S     text = case fs.read_text("notes.txt")
+S         Ok(t) -> t
+S         Err(_) -> ""
+S     end
+S     assert text == ""
+S end
+S
+S
+T ok main.nomi :: main
+T test result: ok. 1 passed, 0 failed
+T
+C TestLoadMarked_ImportedTestFilesLoadOnFirstUse@5e69f3c0
+A test --all --timeout 0 sizes.nomi
+E 0
+N 2
+H 938f5aa7fc233f3b98d1d9dc4d341ef4665a57ab3a2b152541661fd8cca80650
+S -- main.nomi 169 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S -- nomi.toml 132 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S effects_in_tests = ["std::fs"]
+S
+S [dependencies]
+S
+S -- shapes.nomi 91 --
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     assert area(2) == 4
+S end
+S
+S -- sizes.nomi 234 --
+S import std::fs
+S
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "double"
+S     assert double(2) == 4
+S end
+S
+S test "reads"
+S     text = case fs.read_text("notes.txt")
+S         Ok(t) -> t
+S         Err(_) -> ""
+S     end
+S     assert text == ""
+S end
+S
+S
+T ok sizes.nomi :: double
+T ok sizes.nomi :: reads
+T test result: ok. 2 passed, 0 failed
+T
+C TestLoadMarked_ImportedTestFilesLoadOnFirstUse@76d22855
+A test --all --timeout 0 shapes.nomi
+E 0
+N 1
+H ae35dc3d47bfcfa187fd43906fc298eb171e0c519f9b83d02bb0e6ab60dc7e81
+S -- main.nomi 169 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S -- nomi.toml 132 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S effects_in_tests = ["std::fs"]
+S
+S [dependencies]
+S
+S -- shapes.nomi 91 --
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     assert area(2) == 4
+S end
+S
+S -- sizes.nomi 234 --
+S import std::fs
+S
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "double"
+S     assert double(2) == 4
+S end
+S
+S test "reads"
+S     text = case fs.read_text("notes.txt")
+S         Ok(t) -> t
+S         Err(_) -> ""
+S     end
+S     assert text == ""
+S end
+S
+S
+T ok shapes.nomi :: area
+T test result: ok. 1 passed, 0 failed
+T

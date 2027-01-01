@@ -1,0 +1,116 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestThen_Errors@0aeb9686
+A check main.nomi
+E 1
+N 0
+H 0794bdfca905645c519adc0c750987f00461b1a316d9e6157d14cf742696ec5f
+S -- main.nomi 13 --
+S x = if then 1
+S
+T --- stderr ---
+T error: `then` is a pipe stage: write `value |> then fn v -> ...`
+T  --> main.nomi:1:8
+T   |
+T 1 | x = if then 1
+T   |        ^^^^
+T
+C TestThen_Errors@2dd6f477
+A check main.nomi
+E 1
+N 0
+H bfa944758792e8bc1b4cd0b41159f43a428a41538e2137876b3e127b0c43a432
+S -- main.nomi 13 --
+S x = 5 |> then
+S
+T --- stderr ---
+T error: `then` takes a lambda: write `then fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> then
+T   |          ^^^^
+T
+C TestThen_Errors@68c37711
+A check main.nomi
+E 1
+N 0
+H 8b35dfff34a6e2de7e4c05959a84986bc21648d80bb24a85d9f1019e7941bb10
+S -- main.nomi 18 --
+S x = then fn v -> v
+S
+T --- stderr ---
+T error: `then` is a pipe stage: write `value |> then fn v -> ...`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = then fn v -> v
+T   |     ^^^^
+T
+C TestThen_Errors@bd47aacf
+A check main.nomi
+E 1
+N 0
+H 1d1fc4388e9596946efc8ba57920e8da654862be59ac2fa99a4036902cad025c
+S -- main.nomi 15 --
+S x = 5 |> then f
+S
+T --- stderr ---
+T error: `then` takes a lambda: write `then fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> then f
+T   |          ^^^^
+T   = help: write `|> f()` for a function by name
+T
+C TestThen_FunctionByNameIsACall@c4d6c5f8
+A check main.nomi
+E 1
+N 0
+H 3692d8dae0d55f76862a6994d1ca56235eca79b6b3f7952f39bdbd1cc069bfa6
+S -- main.nomi 16 --
+S x = 5 |> then 42
+S
+T --- stderr ---
+T error: `then` takes a lambda: write `then fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> then 42
+T   |          ^^^^
+T
+C TestThen_FunctionByNameIsACall@ca001a58
+A check main.nomi
+E 1
+N 0
+H e9d2a6084b685d59941317c4d386dcd0549989bb377585533bdcba782d169e9a
+S -- main.nomi 22 --
+S x = 5 |> then io.print
+S
+T --- stderr ---
+T error: `then` takes a lambda: write `then fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> then io.print
+T   |          ^^^^
+T   = help: write `|> io.print()` for a function by name
+T
+C TestThen_FunctionByNameIsACall@fcb57b77
+A check main.nomi
+E 1
+N 0
+H 94118b661009669cfacc0ec0c27e014d15477dee6918ff84aa2c5c0dd640f6eb
+S -- main.nomi 21 --
+S x = 5 |> then Int.abs
+S
+T --- stderr ---
+T error: `then` takes a lambda: write `then fn v -> ...`
+T  --> main.nomi:1:10
+T   |
+T 1 | x = 5 |> then Int.abs
+T   |          ^^^^
+T   = help: write `|> Int.abs()` for a function by name
+T

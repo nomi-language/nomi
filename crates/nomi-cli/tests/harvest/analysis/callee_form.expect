@@ -1,0 +1,192 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestCalleeForm_ADeclaredTypeWithNoBlock@ab34aa7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 160 --
+S struct P
+S     x: Int
+S end
+S
+S fn moved(p: P) -> P
+S     Struct.update(p, {x: 2})
+S end
+S
+S fn shown() -> String
+S     type Token String end
+S     Debug.inspect(Token("x"))
+S end
+S
+S
+T ok main.nomi
+T
+C TestCalleeForm_AWrittenDebugOutranksTheSynthesizedOne@88497240
+A check main.nomi
+E 1
+N 0
+H cc8491488437e281d97aca5671d2c7290f5fe620e9e47159dd25a6ea6ae7f8b8
+S -- extra.nomi 145 --
+S import parts.Box
+S
+S impl Debug for Box
+S     fn inspect(x: Box) -> String
+S         "written"
+S     end
+S end
+S
+S pub fn boxed(w: Int) -> Box
+S     Box{w:}
+S end
+S
+S -- main.nomi 80 --
+S import extra.{self}
+S
+S fn shown() -> String
+S     Debug.inspect(extra.boxed(5))
+S end
+S
+S -- parts.nomi 30 --
+S pub struct Box
+S     w: Int
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> extra.nomi:4:16
+T   |
+T 4 |     fn inspect(x: Box) -> String
+T   |                ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C TestCalleeForm_RecordsHowAnInterfaceCallIsAnswered@fffe3b37
+A check main.nomi
+E 1
+N 0
+H eb1724e9000c8e05a989398fb351389722a0c544ef1c34a6a463d9d1cecef955
+S -- main.nomi 1611 --
+S import std::json.{Json, ToJson}
+S
+S struct Plain
+S     n: Int
+S end
+S
+S struct Own
+S     n: Int
+S end
+S
+S impl Equatable for Own
+S     fn equal?(a: Own, b: Own) -> Bool
+S         True
+S     end
+S end
+S
+S impl Hashable for Own
+S     fn hash(a: Own) -> Int
+S         1
+S     end
+S end
+S
+S fn tuple_hash(t: (Int, String)) -> Int
+S     Hashable.hash(t)
+S end
+S
+S fn tuple_equal(t: (Int, String)) -> List<Bool>
+S     [Equatable.equal?(t, t), t == t]
+S end
+S
+S fn tuple_compare(t: (Int, String)) -> Ordering
+S     Comparable.compare(t, t)
+S end
+S
+S fn tuple_debug(t: (Int, String)) -> String
+S     Debug.inspect(t)
+S end
+S
+S fn tuple_display(t: (Int, String)) -> String
+S     Display.to_string(t)
+S end
+S
+S fn record_hash(r: {a: Int, b: String}) -> Int
+S     Hashable.hash(r)
+S end
+S
+S fn record_json(r: {a: Int, b: String}) -> Json
+S     ToJson.to_json(r)
+S end
+S
+S fn record_equal(r: {a: Int, b: String}) -> List<Bool>
+S     [Equatable.equal?(r, r), r == r]
+S end
+S
+S fn list_equal?(xs: List<Int>) -> Bool
+S     Equatable.equal?(xs, xs)
+S end
+S
+S fn scalar_equal?(n: Int) -> Bool
+S     Equatable.equal?(n, n)
+S end
+S
+S fn own_equal(o: Own) -> List<Bool>
+S     [Equatable.equal?(o, o), o == o]
+S end
+S
+S fn own_hash(o: Own) -> Int
+S     Hashable.hash(o)
+S end
+S
+S fn plain_equal(p: Plain) -> List<Bool>
+S     [Equatable.equal?(p, p), p == p]
+S end
+S
+S fn plain_hash(p: Plain) -> Int
+S     Hashable.hash(p)
+S end
+S
+S fn held_show(a: Display) -> String
+S     Display.to_string(a)
+S end
+S
+S fn hashed<T>(x: T) -> Int where T: Hashable
+S     Hashable.hash(x)
+S end
+S
+S fn equal_at?<T>(a: T, b: T) -> Bool where T: Equatable
+S     Equatable.equal?(a, b)
+S end
+S
+S fn uses(p: Plain, o: Own) -> (List<Int>, Bool)
+S     ([hashed((1, "a")), hashed(p), hashed(o)], equal_at?(p, p))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'a' is never read
+T   --> main.nomi:12:15
+T    |
+T 12 |     fn equal?(a: Own, b: Own) -> Bool
+T    |               ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'b' is never read
+T   --> main.nomi:12:23
+T    |
+T 12 |     fn equal?(a: Own, b: Own) -> Bool
+T    |                       ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'a' is never read
+T   --> main.nomi:18:13
+T    |
+T 18 |     fn hash(a: Own) -> Int
+T    |             ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T

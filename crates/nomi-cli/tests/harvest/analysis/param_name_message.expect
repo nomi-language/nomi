@@ -1,0 +1,192 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestParamNameMessages_NameAPatternParameterAsWritten@0a8adffe
+A check main.nomi
+E 1
+N 0
+H dac525a318f330c42cb9fc46c1b64ff457b9104672c41ba73f75ae419dff3eb7
+S -- main.nomi 282 --
+S import std::uuid.Uuid
+S
+S fn post(request: Int, {id:}: {id: Uuid}) -> String
+S   "${request} ${id}"
+S end
+S
+S fn typed(n: Int, Int) -> Int
+S   n
+S end
+S
+S fn defaulted({id:}: {id: Int} = "x") -> Int
+S   id
+S end
+S
+S fn show<T>((x, y): (T, Int)) -> String
+S   "${x} ${y}"
+S end
+S
+S fn demo()
+S   _ = 1 |> post()
+S end
+S
+S
+T --- stderr ---
+T error: default value for parameter `{id:}: {id: Int}` is String, expected {id: Int}
+T   --> main.nomi:11:14
+T    |
+T 11 | fn defaulted({id:}: {id: Int} = "x") -> Int
+T    |              ^
+T
+T error: `x` is a `T`, and `show` does not require Display of `T`
+T   --> main.nomi:16:6
+T    |
+T 16 |   "${x} ${y}"
+T    |      ^
+T    = help: require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`
+T
+T error: missing argument 2, `{id:}: {id: Uuid}`
+T   --> main.nomi:20:12
+T    |
+T 20 |   _ = 1 |> post()
+T    |            ^^^^^^
+T
+C TestParamNameMessages_NameAPatternParameterAsWritten@c74d8650
+A check main.nomi
+E 1
+N 0
+H febe1920b989a1a6abf6624abcb50e178c27736e919eec7374f2b59e7940b2e1
+S -- main.nomi 283 --
+S import std::uuid.Uuid
+S
+S fn post(request: Int, {id:}: {id: Uuid}) -> String
+S   "${request} ${id}"
+S end
+S
+S fn typed(n: Int, Int) -> Int
+S   n
+S end
+S
+S fn defaulted({id:}: {id: Int} = "x") -> Int
+S   id
+S end
+S
+S fn show<T>((x, y): (T, Int)) -> String
+S   "${x} ${y}"
+S end
+S
+S fn demo()
+S   _ = 1 |> typed()
+S end
+S
+S
+T --- stderr ---
+T error: default value for parameter `{id:}: {id: Int}` is String, expected {id: Int}
+T   --> main.nomi:11:14
+T    |
+T 11 | fn defaulted({id:}: {id: Int} = "x") -> Int
+T    |              ^
+T
+T error: `x` is a `T`, and `show` does not require Display of `T`
+T   --> main.nomi:16:6
+T    |
+T 16 |   "${x} ${y}"
+T    |      ^
+T    = help: require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`
+T
+T error: missing argument 2, `Int`
+T   --> main.nomi:20:12
+T    |
+T 20 |   _ = 1 |> typed()
+T    |            ^^^^^^^
+T
+C TestParamNameMessages_NameAPatternParameterAsWritten@cf8ba8ee
+A check main.nomi
+E 1
+N 0
+H 83db82c79f8b16019f6dc88db64f501e80d2a708d5164744e0b32d5c07866a59
+S -- main.nomi 289 --
+S import std::uuid.Uuid
+S
+S fn post(request: Int, {id:}: {id: Uuid}) -> String
+S   "${request} ${id}"
+S end
+S
+S fn typed(n: Int, Int) -> Int
+S   n
+S end
+S
+S fn defaulted({id:}: {id: Int} = "x") -> Int
+S   id
+S end
+S
+S fn show<T>((x, y): (T, Int)) -> String
+S   "${x} ${y}"
+S end
+S
+S fn demo()
+S   _ = defaulted({id: 1})
+S end
+S
+S
+T --- stderr ---
+T error: default value for parameter `{id:}: {id: Int}` is String, expected {id: Int}
+T   --> main.nomi:11:14
+T    |
+T 11 | fn defaulted({id:}: {id: Int} = "x") -> Int
+T    |              ^
+T
+T error: `x` is a `T`, and `show` does not require Display of `T`
+T   --> main.nomi:16:6
+T    |
+T 16 |   "${x} ${y}"
+T    |      ^
+T    = help: require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`
+T
+C TestParamNameMessages_NameAPatternParameterAsWritten@f6737424
+A check main.nomi
+E 1
+N 0
+H 83db82c79f8b16019f6dc88db64f501e80d2a708d5164744e0b32d5c07866a59
+S -- main.nomi 283 --
+S import std::uuid.Uuid
+S
+S fn post(request: Int, {id:}: {id: Uuid}) -> String
+S   "${request} ${id}"
+S end
+S
+S fn typed(n: Int, Int) -> Int
+S   n
+S end
+S
+S fn defaulted({id:}: {id: Int} = "x") -> Int
+S   id
+S end
+S
+S fn show<T>((x, y): (T, Int)) -> String
+S   "${x} ${y}"
+S end
+S
+S fn demo()
+S   _ = show((1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: default value for parameter `{id:}: {id: Int}` is String, expected {id: Int}
+T   --> main.nomi:11:14
+T    |
+T 11 | fn defaulted({id:}: {id: Int} = "x") -> Int
+T    |              ^
+T
+T error: `x` is a `T`, and `show` does not require Display of `T`
+T   --> main.nomi:16:6
+T    |
+T 16 |   "${x} ${y}"
+T    |      ^
+T    = help: require it in the signature: `fn show<T>((x, y): (T, Int)) -> String where T: Display`
+T

@@ -1,0 +1,122 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestCoercions_AnAscriptionRecordsWhatTheAnnotationDoes@69f5b3e3
+A check main.nomi
+E 0
+N 0
+H 34adad7d4f96b986aa75407ad83a966e02915cf831c06311692e7bbae2c9ec8e
+S -- main.nomi 613 --
+S interface Show
+S     fn show(v: self) -> Int
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Show for P
+S     fn show(v: P) -> Int
+S         v.x
+S     end
+S end
+S
+S impl Show for List<Int>
+S     fn show(_v: List<Int>) -> Int
+S         1
+S     end
+S end
+S
+S struct Holder
+S     item: Show
+S end
+S
+S fn take(s: Show) -> Int
+S     Show.show(s)
+S end
+S
+S fn bounded<T>(v: T) -> Int where T: Show
+S     take(v)
+S end
+S
+S fn run() -> Int
+S     held: Show = P{x: 1}
+S     h = Holder{item: [2]}
+S     take(P{x: 3}) + take([4]) + Show.show(P{x: 5}) + bounded(P{x: 6}) + take(held) + take(h.item)
+S end
+S
+S fn ascribed() -> Int
+S     a: Show = [9]
+S     b = [9] as Show
+S     take(a) + take(b)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Show`
+T   --> main.nomi:29:12
+T    |
+T 29 | fn bounded<T>(v: T) -> Int where T: Show
+T    |            ^
+T    = help: a parameter of type Show takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C TestCoercions_RecordWhatEntersAnInterface@8390659c
+A check main.nomi
+E 0
+N 0
+H 34adad7d4f96b986aa75407ad83a966e02915cf831c06311692e7bbae2c9ec8e
+S -- main.nomi 527 --
+S interface Show
+S     fn show(v: self) -> Int
+S end
+S
+S struct P
+S     x: Int
+S end
+S
+S impl Show for P
+S     fn show(v: P) -> Int
+S         v.x
+S     end
+S end
+S
+S impl Show for List<Int>
+S     fn show(_v: List<Int>) -> Int
+S         1
+S     end
+S end
+S
+S struct Holder
+S     item: Show
+S end
+S
+S fn take(s: Show) -> Int
+S     Show.show(s)
+S end
+S
+S fn bounded<T>(v: T) -> Int where T: Show
+S     take(v)
+S end
+S
+S fn run() -> Int
+S     held: Show = P{x: 1}
+S     h = Holder{item: [2]}
+S     take(P{x: 3}) + take([4]) + Show.show(P{x: 5}) + bounded(P{x: 6}) + take(held) + take(h.item)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `v`, under one bound: write `v: Show`
+T   --> main.nomi:29:12
+T    |
+T 29 | fn bounded<T>(v: T) -> Int where T: Show
+T    |            ^
+T    = help: a parameter of type Show takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T

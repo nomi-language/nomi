@@ -1,0 +1,642 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 13
+declared-cases 0
+failing 0
+C TestResourceIdentity_ABareNamedStdReleaseSettlesAPath@9f77ab33
+A check main.nomi
+E 1
+N 0
+H 8190a96e69bfcc7989dc81162014915e03fa0e409f26ecddfcb2df16c63211bd
+S -- main.nomi 364 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S import std::sql.{self, Conn}
+S
+S fn option(connect: () -> Result<Conn, sql.Error>, want: Bool) -> Result<Option<Conn>, sql.Error>
+S     conn = try connect()
+S     defer on error sql.close_quietly(conn)
+S     if not want then
+S         sql.close_quietly(conn)
+S         return Ok(None)
+S     end
+S     Ok(Some(conn))
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'fs' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::fs
+T   |             ^^
+T
+T error: imported name 'Error' is unused — remove it from the import
+T  --> main.nomi:2:23
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                       ^^^^^
+T
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+C TestResourceIdentity_ACapitalizedFunctionIsNoConstructor@5376c4a9
+A check main.nomi
+E 1
+N 0
+H 4728c5be6e6f2e82f7f5cb683780f5001c6cdb680e89826a4040d7da09c56478
+S -- main.nomi 594 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S struct Lock
+S     name: String
+S
+S     fn Take(name: String) -> Result<Lock, String>
+S         Ok(Lock{name:})
+S     end
+S
+S     fn unlock(lock: Lock)
+S         _ = lock
+S     end
+S end
+S
+S impl Release for Lock
+S     fn release(lock: Lock)
+S         Lock.unlock(lock)
+S     end
+S end
+S
+S type Handle Int end
+S
+S impl Release for Handle
+S     fn release(_h: Handle)
+S         Unit
+S     end
+S end
+S
+S fn wrap(raw: Int) -> Int
+S     h = Handle(raw)
+S     Handle(n) = h
+S     n
+S end
+S
+S fn forgotten() -> Result<Unit, String>
+S     lock = try Lock.Take("a")
+S     _ = lock.name
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'fs' is unused — remove the import
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::fs
+T   |             ^^
+T
+T error: imported name 'Error' is unused — remove it from the import
+T  --> main.nomi:2:23
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                       ^^^^^
+T
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `lock` is never released; write `defer Lock.unlock(lock)` after it, or return it
+T   --> main.nomi:37:5
+T    |
+T 37 |     lock = try Lock.Take("a")
+T    |     ^^^^
+T
+C TestResourceIdentity_AProgramCloseIsNoCommit@78c38f0b
+A check main.nomi
+E 1
+N 0
+H d916bc5f1ed0c3f51987deecea9a947c8397d2f5fae99263ceee81f3f869d3dc
+S -- main.nomi 284 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn close(_w: Writer) -> Result<Unit, Error>
+S     Ok(Unit)
+S end
+S
+S fn save(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer Writer.discard(w)
+S     try close(w)
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `w` is discarded here: this path returns without `try Writer.close(w)`
+T   --> main.nomi:12:5
+T    |
+T 12 |     Ok(Unit)
+T    |     ^^
+T
+C TestResourceIdentity_AProgramCloseIsNoCommit@f3660a11
+A check main.nomi
+E 1
+N 0
+H fd35c1809daf558e3b190fb38009d00ec7060cba13e1e95b92fd8366b4de2ba0
+S -- main.nomi 258 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S import std::io.{Writer as Sink}
+S
+S fn save(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer Sink.discard(w)
+S     try Sink.close(w)
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+C TestResourceIdentity_AProgramCommitIsNoCommit@09029276
+A check main.nomi
+E 1
+N 0
+H 8ed94cb9a44688c416d2c838db5a584f4b5b0691dbb7a62cb0c72eaecd825cae
+S -- main.nomi 404 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn keep(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer Writer.discard(w)
+S     try Commit.commit(w)
+S     Ok(Unit)
+S end
+S
+S fn keep_too(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer Writer.discard(w)
+S     try Writer.commit(w)
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+C TestResourceIdentity_AProgramCommitIsNoCommit@b0b006eb
+A check main.nomi
+E 1
+N 0
+H d916bc5f1ed0c3f51987deecea9a947c8397d2f5fae99263ceee81f3f869d3dc
+S -- main.nomi 286 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn commit(_w: Writer) -> Result<Unit, Error>
+S     Ok(Unit)
+S end
+S
+S fn save(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer Writer.discard(w)
+S     try commit(w)
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `w` is discarded here: this path returns without `try Writer.close(w)`
+T   --> main.nomi:12:5
+T    |
+T 12 |     Ok(Unit)
+T    |     ^^
+T
+C TestResourceIdentity_AProgramDiscardIsNoUsualRelease@45048afd
+A check main.nomi
+E 1
+N 0
+H 8ed94cb9a44688c416d2c838db5a584f4b5b0691dbb7a62cb0c72eaecd825cae
+S -- main.nomi 253 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn discard(w: Writer)
+S     Writer.close_quietly(w)
+S end
+S
+S fn save(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer discard(w)
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+C TestResourceIdentity_AProgramErrVariantIsNoFailure@0ebcbc26
+A check main.nomi
+E 1
+N 0
+H 93ed668e3dc63d37aaafb59ff02d9508908556e5895b827c3e163352600ff844
+S -- main.nomi 286 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S enum Opened
+S     Got Reader
+S     Err String
+S end
+S
+S fn first(path: String, want: Bool) -> Opened
+S     Ok(r) = fs.open(path) else return Opened.Err("no file")
+S     if not want then return Opened.Err("unwanted")
+S     Opened.Got(r)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Error' is unused — remove it from the import
+T  --> main.nomi:2:23
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                       ^^^^^
+T
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `r` leaks here: this path returns without handing it on or releasing it; call `Reader.close_quietly(r)` before the return
+T   --> main.nomi:11:22
+T    |
+T 11 |     if not want then return Opened.Err("unwanted")
+T    |                      ^^^^^^
+T
+C TestResourceIdentity_AProgramReleaseIsNoDiscard@35389680
+A check main.nomi
+E 1
+N 0
+H 8ed94cb9a44688c416d2c838db5a584f4b5b0691dbb7a62cb0c72eaecd825cae
+S -- main.nomi 253 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn release(w: Writer)
+S     Writer.close_quietly(w)
+S end
+S
+S fn save(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer release(w)
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+C TestResourceIdentity_AProgramReleaseIsNoDiscard@f41b1d57
+A check main.nomi
+E 1
+N 0
+H 90faa0253336e5230991281c4df0fd8bd33b5a3b27e7f42176de8493d5ca5e88
+S -- main.nomi 206 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S fn save(path: String) -> Result<Unit, Error>
+S     w = try fs.create(path, mode: .ReplaceAtomically)
+S     defer Release.release(w)
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Reader' is unused — remove it from the import
+T  --> main.nomi:2:30
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                              ^^^^^^
+T
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T
+T error: `w` is discarded here: this path returns without `try Writer.close(w)`
+T  --> main.nomi:7:5
+T   |
+T 7 |     Ok(Unit)
+T   |     ^^
+T
+C TestResourceIdentity_ARecheckReadsTheEditedCommit@2c257964
+A check main.nomi
+E 1
+N 0
+H 2d782b7697c469c5dac97f65c5cc87514c08417638905d1a7d2d76155f5bcea2
+S -- draft.nomi 541 --
+S pub struct Draft
+S     text: String
+S
+S     pub fn open(text: String) -> Result<Draft, String>
+S         Ok(Draft{text:})
+S     end
+S
+S     pub fn discard(_d: Draft)
+S         Unit
+S     end
+S
+S     pub fn publish(_d: Draft) -> Result<Unit, String>
+S         Ok(Unit)
+S     end
+S
+S     pub fn publish_quietly(_d: Draft) -> Result<Unit, String>
+S         Ok(Unit)
+S     end
+S end
+S
+S impl Release for Draft
+S     fn release(d: Draft)
+S         Draft.discard(d)
+S     end
+S end
+S
+S impl Commit for Draft
+S     fn commit(d: Draft) -> Result<Unit, String>
+S         Draft.publish(d)
+S     end
+S end
+S
+S -- main.nomi 388 --
+S import draft.{Draft}
+S
+S fn publish(_d: Draft) -> Result<Unit, String>
+S     Ok(Unit)
+S end
+S
+S fn kept() -> Result<Unit, String>
+S     d = try Draft.open("a")
+S     defer Draft.discard(d)
+S     try Draft.publish(d)
+S     Ok(Unit)
+S end
+S
+S fn lost() -> Result<Unit, String>
+S     d = try Draft.open("b")
+S     defer Draft.discard(d)
+S     try publish(d)
+S     Ok(Unit)
+S end
+S
+S fn main()
+S     _ = kept()
+S     _ = lost()
+S end
+S
+S
+T --- stderr ---
+T error: `d` is discarded here: this path returns without `try Draft.publish(d)`
+T   --> main.nomi:18:5
+T    |
+T 18 |     Ok(Unit)
+T    |     ^^
+T
+C TestResourceIdentity_ARecheckReadsTheEditedCommit@78e39fbe
+A check main.nomi
+E 1
+N 0
+H 4d86ba1dbf5754b590a2619b5a05d0d390453feb6fc49c1a983985d2ab14a06c
+S -- draft.nomi 549 --
+S pub struct Draft
+S     text: String
+S
+S     pub fn open(text: String) -> Result<Draft, String>
+S         Ok(Draft{text:})
+S     end
+S
+S     pub fn discard(_d: Draft)
+S         Unit
+S     end
+S
+S     pub fn publish(_d: Draft) -> Result<Unit, String>
+S         Ok(Unit)
+S     end
+S
+S     pub fn publish_quietly(_d: Draft) -> Result<Unit, String>
+S         Ok(Unit)
+S     end
+S end
+S
+S impl Release for Draft
+S     fn release(d: Draft)
+S         Draft.discard(d)
+S     end
+S end
+S
+S impl Commit for Draft
+S     fn commit(d: Draft) -> Result<Unit, String>
+S         Draft.publish_quietly(d)
+S     end
+S end
+S
+S -- main.nomi 388 --
+S import draft.{Draft}
+S
+S fn publish(_d: Draft) -> Result<Unit, String>
+S     Ok(Unit)
+S end
+S
+S fn kept() -> Result<Unit, String>
+S     d = try Draft.open("a")
+S     defer Draft.discard(d)
+S     try Draft.publish(d)
+S     Ok(Unit)
+S end
+S
+S fn lost() -> Result<Unit, String>
+S     d = try Draft.open("b")
+S     defer Draft.discard(d)
+S     try publish(d)
+S     Ok(Unit)
+S end
+S
+S fn main()
+S     _ = kept()
+S     _ = lost()
+S end
+S
+S
+T --- stderr ---
+T error: `d` is discarded here: this path returns without `try Draft.publish_quietly(d)`
+T   --> main.nomi:11:5
+T    |
+T 11 |     Ok(Unit)
+T    |     ^^
+T
+T error: `d` is discarded here: this path returns without `try Draft.publish_quietly(d)`
+T   --> main.nomi:18:5
+T    |
+T 18 |     Ok(Unit)
+T    |     ^^
+T
+C TestResourceIdentity_StdErrUnderAnotherNameFails@0108b5d3
+A check main.nomi
+E 1
+N 0
+H 9d89bb55260edf4eecc51958d8923f51c9d47ef815d7ba89d4579af089b34a31
+S -- main.nomi 320 --
+S import std::fs
+S import std::io.{self, Error, Reader, Writer}
+S
+S import std::results.Result.{Err as Fail}
+S
+S fn first(path: String, want: Bool) -> Result<Reader, String>
+S     Ok(r) = fs.open(path) else return Fail("no file")
+S     defer on error Reader.close_quietly(r)
+S     if not want then return Fail("unwanted")
+S     Ok(r)
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Error' is unused — remove it from the import
+T  --> main.nomi:2:23
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                       ^^^^^
+T
+T error: imported name 'Writer' is unused — remove it from the import
+T  --> main.nomi:2:38
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                                      ^^^^^^
+T
+T error: imported name 'self' (binding 'io') is unused — remove it from the import
+T  --> main.nomi:2:17
+T   |
+T 2 | import std::io.{self, Error, Reader, Writer}
+T   |                 ^^^^
+T

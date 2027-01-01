@@ -1,0 +1,294 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C TestIRList_CompletePrograms@348a95c1
+A run main.nomi
+E 0
+N 0
+H c9d426fbcc6af6794424eff23a39ae8ef75445032bf454e221714c0baf5c654a
+S -- main.nomi 199 --
+S fn nested() -> List<List<Int>>
+S     [[], [1]]
+S end
+S fn choose(n: Int) -> List<Int>
+S     case n
+S         0 -> []
+S         _ -> [n]
+S     end
+S end
+S fn main()
+S  dbg nested()
+S  dbg choose(0)
+S  dbg choose(2)
+S  Unit
+S end
+S
+T dbg line 11: nested() = [[], [1]]
+T dbg line 12: choose(0) = []
+T dbg line 13: choose(2) = [2]
+T
+C TestIRList_CompletePrograms@5cac8f7b
+A run main.nomi
+E 0
+N 0
+H a010fdbfaa84a6e1dbf21254dca3f22d7647a419a97a5145b49b32d1dc1d0d02
+S -- main.nomi 124 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn main()
+S  xs = [
+S   mark(1),
+S   mark(2),
+S  ]
+S  dbg xs
+S  Unit
+S end
+S
+T 1
+T 2
+T dbg line 11: xs = [1, 2]
+T
+C TestIRList_CompletePrograms@6a957ddc
+A run main.nomi
+E 0
+N 0
+H b514fd836f37cb0bde3362debe5aca20b8b4578b56b5bf76f27705347a10d406
+S -- main.nomi 140 --
+S fn main()
+S  base = [1, 2]
+S  prepend = fn x: Int -> [x, ..base]
+S  dbg prepend(0)
+S  dbg [[1, 2], [3]]
+S  dbg [True, False]
+S  dbg [1.5, 2.5]
+S  Unit
+S end
+S
+T dbg line 4: prepend(0) = [0, 1, 2]
+T dbg line 5: [[1, 2], [3]] = [[1, 2], [3]]
+T dbg line 6: [True, False] = [True, False]
+T dbg line 7: [1.5, 2.5] = [1.5, 2.5]
+T
+C TestIRList_CompletePrograms@6c6ea684
+A run main.nomi
+E 0
+N 0
+H 766eb737381d7f7a71a970d2dee70bc6030e9156eb13d0bfbf7924c5425e0bab
+S -- main.nomi 285 --
+S import std::io
+S fn accept(xs: List<Int>) -> List<Int>
+S     xs
+S end
+S fn main()
+S  empty = fn ->
+S      io.print("empty")
+S      [] as List<Int>
+S  end
+S  dbg accept(empty())
+S  defaulted = fn xs: List<Int> = [] -> xs
+S  dbg defaulted()
+S  dbg defaulted([])
+S  dbg [1, ..empty()]
+S  dbg [empty(), [2]]
+S  Unit
+S end
+S
+T empty
+T dbg line 10: accept(empty()) = []
+T dbg line 12: defaulted() = []
+T dbg line 13: defaulted([]) = []
+T empty
+T dbg line 14: [1, ..empty()] = [1]
+T empty
+T dbg line 15: [empty(), [2]] = [[], [2]]
+T
+C TestIRList_CompletePrograms@81611c5e
+A run main.nomi
+E 0
+N 0
+H 2c700ceb554c0abd854e4cad7f14d10ba46b9ff14ce469b83ff203282a45d452
+S -- main.nomi 309 --
+S fn empty() -> List<Int>
+S     []
+S end
+S fn accept(xs: List<Int> = []) -> List<Int>
+S     xs
+S end
+S fn choose(n: Int) -> List<Int>
+S     if n == 0 then [] else [n]
+S end
+S fn main()
+S  xs = empty()
+S  dbg xs
+S  dbg empty()
+S  dbg accept()
+S  dbg accept(xs)
+S  dbg [1, ..[]]
+S  dbg [empty(), [1]]
+S  dbg [[2], empty()]
+S  dbg choose(0)
+S  Unit
+S end
+S
+T dbg line 12: xs = []
+T dbg line 13: empty() = []
+T dbg line 14: accept() = []
+T dbg line 15: accept(xs) = []
+T dbg line 16: [1, ..[]] = [1]
+T dbg line 17: [empty(), [1]] = [[], [1]]
+T dbg line 18: [[2], empty()] = [[2], []]
+T dbg line 19: choose(0) = []
+T
+C TestIRList_CompletePrograms@997cc3bb
+A run main.nomi
+E 0
+N 0
+H f6fe1801c1bcbcadee5f60472c15fd22dab7b9eb92766b9fe405e8665a6bc24c
+S -- main.nomi 213 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn tail() -> List<Int>
+S     io.print(3)
+S     [3, 4]
+S end
+S fn main()
+S  xs = [mark(1), mark(2), ..tail()]
+S  dbg xs
+S  ys = [mark(5), mark(6)]
+S  dbg ys
+S  Unit
+S end
+S
+T 1
+T 2
+T 3
+T dbg line 12: xs = [1, 2, 3, 4]
+T 5
+T 6
+T dbg line 14: ys = [5, 6]
+T
+C TestIRList_CompletePrograms@9c36ac18
+A run main.nomi
+E 0
+N 0
+H 8d4cab746f11e04330d45e3460f1c8b4c9a9b6b7c191a6849ac50348b242dc71
+S -- main.nomi 269 --
+S import std::io
+S fn pair(xs: List<Int>, n: Int) -> List<Int>
+S     [n, ..xs]
+S end
+S fn mark() -> Int
+S     io.print("mark")
+S     2
+S end
+S fn main()
+S  empty = fn ->
+S      io.print("empty")
+S      [] as List<Int>
+S  end
+S  dbg pair(empty(), mark())
+S  dbg pair(n: mark(), xs: empty())
+S  Unit
+S end
+S
+T empty
+T mark
+T dbg line 14: pair(empty(), mark()) = [2]
+T mark
+T empty
+T dbg line 15: pair(n: mark(), xs: empty()) = [2]
+T
+C TestIRList_CompletePrograms@a8910665
+A run main.nomi
+E 0
+N 0
+H 5329dc17f20530e163ae6c1942b45d7c817f3a0c2d1725107c694bec24d40335
+S -- main.nomi 49 --
+S fn main()
+S  xs = ["a\nb\t\"\\z"]
+S  dbg xs
+S  Unit
+S end
+S
+T dbg line 3: xs = ["a\nb\t\"\\z"]
+T
+C TestIRList_CompletePrograms@d903efbc
+A run main.nomi
+E 0
+N 0
+H 0e8ea810409c7ca2159bd3494bd1d4836d60212667f81268d9b175db3e968112
+S -- main.nomi 126 --
+S import std::io
+S fn main()
+S  empty = fn ->
+S      io.print("empty")
+S      [] as List<Int>
+S  end
+S  dbg [..empty(), ..empty()]
+S  Unit
+S end
+S
+T empty
+T empty
+T dbg line 7: [..empty(), ..empty()] = []
+T
+C TestIRList_CompletePrograms@ea633e00
+A run main.nomi
+E 0
+N 0
+H 0351cc35739ce41c0a5043a844f0f18cd1692b8ac312bf207683fb082dc8bc60
+S -- main.nomi 120 --
+S fn values() -> List<Int>
+S     [1, 2]
+S end
+S fn main()
+S  xs = values()
+S  dbg xs
+S  whole = [0, ..xs]
+S  dbg whole
+S  dbg xs
+S  Unit
+S end
+S
+T dbg line 6: xs = [1, 2]
+T dbg line 8: whole = [0, 1, 2]
+T dbg line 9: xs = [1, 2]
+T
+C TestIRList_CompletePrograms@f59db444
+A run main.nomi
+E 0
+N 0
+H f275914a204ab4ed96e342da4262ffce51284472e93fd4b346ef8459d5797868
+S -- main.nomi 245 --
+S fn choose(n: Int) -> List<Int>
+S     case n
+S         0 -> [1]
+S         _ -> [2]
+S     end
+S end
+S fn main()
+S  defaulted = fn xs = [3, 4] -> xs
+S  dbg defaulted()
+S  dbg defaulted([5])
+S  selected = if True then [6] else [7]
+S  dbg selected
+S  dbg choose(0)
+S  Unit
+S end
+S
+T dbg line 9: defaulted() = [3, 4]
+T dbg line 10: defaulted([5]) = [5]
+T dbg line 12: selected = [6]
+T dbg line 13: choose(0) = [1]
+T

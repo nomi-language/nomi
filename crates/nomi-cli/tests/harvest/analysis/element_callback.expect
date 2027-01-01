@@ -1,0 +1,207 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestElementCallback_AnUnprovenRangeIsRejected@39ddaf34
+A check main.nomi
+E 1
+N 0
+H c4a6974110e58cfef17eb4f78b45f2ab4809b94f9064ed92597b0197145075cf
+S -- main.nomi 143 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(xs: List<Int>) -> List<String>
+S     Iter.map(xs, verse) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected (Int) -> U, got (PositiveInt) -> String
+T  --> main.nomi:6:18
+T   |
+T 6 |     Iter.map(xs, verse) |> Iter.to_list()
+T   |                  ^^^^^
+T
+C TestElementCallback_AnUnprovenRangeIsRejected@5aa3122e
+A check main.nomi
+E 1
+N 0
+H d13f9de887fcd36a08c4255abb63549c09a78d728ced0847a37b94138a469d80
+S -- main.nomi 149 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(xs: List<Int>) -> List<String>
+S     [0, 1] |> Iter.map(verse) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:5:8
+T   |
+T 5 | fn run(xs: List<Int>) -> List<String>
+T   |        ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 2: expected (Int) -> U, got (PositiveInt) -> String
+T  --> main.nomi:6:24
+T   |
+T 6 |     [0, 1] |> Iter.map(verse) |> Iter.to_list()
+T   |                        ^^^^^
+T
+C TestElementCallback_AnUnprovenRangeIsRejected@8d0b31c8
+A check main.nomi
+E 1
+N 0
+H 7aa4f700921498037ab7df295caa6768f1d07ad79f8363b845ed65732db5ec58
+S -- main.nomi 147 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(xs: List<Int>) -> List<String>
+S     Iter.map([0, 1], verse) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'xs' is never read
+T  --> main.nomi:5:8
+T   |
+T 5 | fn run(xs: List<Int>) -> List<String>
+T   |        ^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 2: expected (Int) -> String, got (PositiveInt) -> String
+T  --> main.nomi:6:22
+T   |
+T 6 |     Iter.map([0, 1], verse) |> Iter.to_list()
+T   |                      ^^^^^
+T
+C TestElementCallback_EveryFormTakesWhatTheRangeProves@68212d5d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 152 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(n: Int) -> List<String>
+S     1..=n |> Iter.map(fn d -> verse(d)) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestElementCallback_EveryFormTakesWhatTheRangeProves@7d67bbc3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 141 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(n: Int) -> List<String>
+S     1..=n |> Iter.map(verse) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestElementCallback_EveryFormTakesWhatTheRangeProves@7e16975f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 165 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(n: Int) -> List<String>
+S     1..=n |> Iter.map(fn d: PositiveInt -> verse(d)) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestElementCallback_EveryFormTakesWhatTheRangeProves@9df8d42e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 139 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(n: Int) -> List<String>
+S     Iter.map(1..=n, verse) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestElementCallback_EveryFormTakesWhatTheRangeProves@af5ac3ba
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 144 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(n: Int) -> List<String>
+S     1..=n |> Iter.map(f: verse) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestElementCallback_EveryFormTakesWhatTheRangeProves@af7bc1ca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 150 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(n: Int) -> List<String>
+S     Iter.map(1..=n, fn d -> verse(d)) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C TestElementCallback_EveryFormTakesWhatTheRangeProves@f908398c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 163 --
+S fn verse(day: PositiveInt) -> String
+S     "day ${day}"
+S end
+S
+S fn run(n: Int) -> List<String>
+S     Iter.map(1..=n, fn d: PositiveInt -> verse(d)) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,61 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestIRUserSourceKnownCount_Runs@da7938d4
+A run entry.nomi
+E 0
+N 0
+H 2cfc2f12d4782c9a0b388280a6dc8f73ed34adad876bb2d13278ae933c23276e
+S -- entry.nomi 724 --
+S import std::io
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S impl Iter for Pair
+S     fn each_while?(p: Pair, yield: (Int) -> Bool) -> Bool
+S         if yield(p.a) then yield(p.b) else False
+S     end
+S
+S     fn known_count(_p: Pair) -> Option<Int>
+S         io.print("counted")
+S         Some(7)
+S     end
+S end
+S
+S fn total(xs: Iter<Int>) -> Int
+S     Iter.count(xs)
+S end
+S
+S fn known(xs: Iter<Int>) -> Option<Int>
+S     Iter.known_count(xs)
+S end
+S
+S fn main()
+S     p = Pair{a: 1, b: 2}
+S     io.inspect(total(p))
+S     io.inspect(known(p))
+S     io.inspect(Iter.known_count(p))
+S     io.inspect(p |> Iter.map(fn x -> x + 1) |> Iter.to_list())
+S     io.inspect(p |> Iter.map(fn x -> x + 1) |> Iter.known_count())
+S     io.inspect(Iter.zip([5, 6], p) |> Iter.to_list())
+S end
+S
+S
+T counted
+T 7
+T counted
+T Some(7)
+T counted
+T Some(7)
+T [2, 3]
+T None
+T [(5, 1), (6, 2)]
+T

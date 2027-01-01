@@ -1,0 +1,147 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C TestLitLambdaParams_AnElementTypesTheOthers@c152ea50
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 729 --
+S
+S struct Day
+S     n: Int
+S end
+S struct Date
+S     n: Int
+S end
+S
+S fn name_of(d: Day) -> String
+S   "${d.n}"
+S end
+S
+S fn tuples() -> List<(String, (Day) -> String)>
+S   [
+S     ("a", fn d -> name_of(d)),
+S     ("b", fn d: Day -> "${d.n + 1}"),
+S     ("c", fn d -> name_of(d)),
+S   ]
+S end
+S
+S fn records() -> List<String>
+S   rs = [{f: fn a, b: String -> "${a.n}${b}"}, {f: fn _a: Day, b -> b}]
+S   _ = rs
+S   []
+S end
+S
+S fn maps() -> Map<String, (Day) -> Int>
+S   {"a" => fn d -> d.n, "b" => fn d: Day -> d.n + 1}
+S end
+S
+S fn vectors() -> Int
+S   v = Vector[fn d -> d.n, fn _d: Day -> 0]
+S   _ = v
+S   0
+S end
+S
+S fn nested() -> Int
+S   ls = [[fn d: Day -> d.n], [fn d -> d.n * 2]]
+S   _ = ls
+S   0
+S end
+S
+S fn named_first() -> Int
+S   ns = [("a", name_of), ("b", fn d -> "${d.n}")]
+S   _ = ns
+S   0
+S end
+S
+S
+T ok main.nomi
+T
+C TestLitLambdaParams_DisagreeingAnnotations@16204021
+A check main.nomi
+E 1
+N 0
+H b441dd434c2658b0ab22abde373164e58d73ce65ddc851a7a5775f253bbed61f
+S -- main.nomi 221 --
+S
+S struct Day
+S     n: Int
+S end
+S struct Date
+S     n: Int
+S end
+S
+S fn name_of(d: Day) -> String
+S   "${d.n}"
+S end
+S
+S fn main()
+S   xs = [("a", fn d: Day -> name_of(d)), ("b", fn d: Date -> "${d.n}"), ("c", fn d -> name_of(d))]
+S   _ = xs
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected (String, (Day) -> String), got (String, (Date) -> String)
+T   --> main.nomi:14:41
+T    |
+T 14 |   xs = [("a", fn d: Day -> name_of(d)), ("b", fn d: Date -> "${d.n}"), ("c", fn d -> name_of(d))]
+T    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C TestLitLambdaParams_NothingTypesIt@ac9ca172
+A check main.nomi
+E 1
+N 0
+H 88c21d6a3d619b105ae2d1f62ca885e289f37cbbcc816568301c50a728ee4f2f
+S -- main.nomi 255 --
+S
+S struct Day
+S     n: Int
+S end
+S struct Date
+S     n: Int
+S end
+S
+S fn name_of(d: Day) -> String
+S   "${d.n}"
+S end
+S
+S fn none()
+S   xs = [("a", fn d -> "${d}"), ("b", fn e -> "${e}")]
+S   _ = xs
+S end
+S
+S fn named_after()
+S   ys = [("a", fn d -> "${d}"), ("b", name_of)]
+S   _ = ys
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer type for parameter d
+T   --> main.nomi:14:18
+T    |
+T 14 |   xs = [("a", fn d -> "${d}"), ("b", fn e -> "${e}")]
+T    |                  ^
+T    = help: annotate the parameter with its type, as in `fn d: T -> ...`, in this element or another one: the parameter at the same place in every element takes it
+T
+T error: cannot infer type for parameter e
+T   --> main.nomi:14:41
+T    |
+T 14 |   xs = [("a", fn d -> "${d}"), ("b", fn e -> "${e}")]
+T    |                                         ^
+T    = help: annotate the parameter with its type, as in `fn e: T -> ...`, in this element or another one: the parameter at the same place in every element takes it
+T
+T error: cannot infer type for parameter d
+T   --> main.nomi:19:18
+T    |
+T 19 |   ys = [("a", fn d -> "${d}"), ("b", name_of)]
+T    |                  ^
+T    = help: annotate the parameter with its type, as in `fn d: T -> ...`, in this element or another one: the parameter at the same place in every element takes it
+T

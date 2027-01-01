@@ -1,0 +1,346 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRCollectionsEnterAConjunctionIter_Runs@50d2b854
+A run entry.nomi
+E 0
+N 0
+H a35371568f63d459dd4bafedca2d6c7c7aa7aafb9c359c5800450b9198510dcd
+S -- entry.nomi 565 --
+S import std::io
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S interface Aged
+S     fn age(value: self) -> Int
+S end
+S
+S struct P
+S     n: Int
+S end
+S
+S impl Named for P
+S     fn name(p: P) -> String
+S         "p${p.n}"
+S     end
+S end
+S
+S impl Aged for P
+S     fn age(p: P) -> Int
+S         p.n
+S     end
+S end
+S
+S fn both(xs: Iter<Named and Aged>) -> String
+S     xs |> Iter.map(fn x -> "${Named.name(x)}=${Aged.age(x)}") |> Iter.sort() |> String.join(",")
+S end
+S
+S fn main()
+S     io.print(both([P{n: 1}]))
+S     io.print(both(Vector[P{n: 2}]))
+S     ps: Set<P> = [P{n: 3}]
+S     io.print(both(ps))
+S end
+S
+S
+T p1=1
+T p2=2
+T p3=3
+T
+C TestIRIterRelabelsIntoAnInterfaceIter_Runs@2e626bb6
+A run entry.nomi
+E 0
+N 0
+H 0ab5e8a8cd3aa61d724e046ac1f34eef53ed134880daa887693aa2700fdd7dba
+S -- entry.nomi 307 --
+S import std::io
+S
+S fn nums() -> Iter<Int>
+S     [1, 2] |> Iter.map(fn x -> x * 3)
+S end
+S
+S fn show(xs: Iter<Display>) -> List<String>
+S     xs |> Iter.map(Display.to_string) |> Iter.to_list()
+S end
+S
+S fn main()
+S     s: Iter<Display> = Iter.repeat(1) |> Iter.take(2)
+S     io.inspect(show(s))
+S     io.inspect(show(nums()))
+S end
+S
+S
+T ["1", "1"]
+T ["3", "6"]
+T
+C TestIRSetEntersAnInterfaceIter_Runs@00777b65
+A run entry.nomi
+E 0
+N 0
+H 19928578c7fd10378b6b395b0d60df38835e542de3528bf957ebaf86598f2a96
+S -- entry.nomi 1345 --
+S import std::io
+S
+S interface Named
+S     fn name(value: self) -> String
+S end
+S
+S struct P
+S     n: Int
+S end
+S
+S impl Named for P
+S     fn name(p: P) -> String
+S         "p${p.n}"
+S     end
+S end
+S
+S struct Holder
+S     xs: Iter<Display>
+S end
+S
+S fn show(xs: Iter<Display>) -> String
+S     xs |> Iter.map(fn x -> "${x}") |> Iter.sort() |> String.join(",")
+S end
+S
+S fn names(xs: Iter<Named>) -> String
+S     xs |> Iter.map(fn x -> Named.name(x)) |> Iter.sort() |> String.join(",")
+S end
+S
+S fn two(a: Int, xs: Iter<Display> = []) -> String
+S     "${a}:${show(xs)}"
+S end
+S
+S fn make() -> Set<Int>
+S     Set[7, 8]
+S end
+S
+S fn call(f: () -> Iter<Display>) -> String
+S     show(f())
+S end
+S
+S fn main()
+S     s: Set<Int> = [1, 2]
+S     io.print(show(s))
+S     b: Set<Bool> = [True]
+S     io.print(show(b))
+S     ps: Set<P> = [P{n: 1}, P{n: 2}]
+S     io.print(names(ps))
+S     io.print(two(xs: s, a: 1))
+S     k = Holder{xs: s}
+S     io.print(show(k.xs))
+S     io.print(call(make))
+S     f: (Int) -> Iter<Display> = fn _n -> s
+S     io.print(show(f(1)))
+S     a: List<Set<Int>> = [s, Set[3]]
+S     bb: List<Iter<Display>> = a
+S     io.print(bb |> Iter.map(show) |> String.join("|"))
+S     io.print(show(Vector[1, 2]))
+S     io.print(show([1, 2]))
+S     io.print(show(1..3))
+S     io.print(show({1 => 2}))
+S     io.print(show(String.graphemes("ab")))
+S     io.print(show(Set["a", "b"]))
+S     io.print(names(Vector[P{n: 3}]))
+S     io.print(names([P{n: 4}]))
+S end
+S
+S
+T 1,2
+T True
+T p1,p2
+T 1:1,2
+T 1,2
+T 7,8
+T 1,2
+T 1,2|3
+T 1,2
+T 1,2
+T 1,2
+T (1, 2)
+T a,b
+T a,b
+T p3
+T p4
+T
+C TestIRViewBelowTheTopOfAType_Runs@4ea1b21d
+A run entry.nomi
+E 0
+N 0
+H 8df37663e9604241d7df06fcd20d9e9228bbe99cc171f2dbde5f085029d25899
+S -- entry.nomi 2253 --
+S import std::io
+S
+S fn show(xs: Iter<Display>) -> String
+S     xs |> Iter.map(fn x -> "${x}") |> Iter.sort() |> String.join(",")
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Countdown
+S     from: Int
+S end
+S
+S impl Iter<Int> for Countdown
+S     fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+S         Iter.each_while?(1..c.from, yield)
+S     end
+S end
+S
+S fn open(b: Box<Iter<Display>>) -> String
+S     show(b.v)
+S end
+S
+S fn first(p: (Iter<Display>, Int)) -> String
+S     (xs, n) = p
+S     "${n}:${show(xs)}"
+S end
+S
+S fn option(m: Option<Iter<Display>>) -> String
+S     case m
+S         Some(xs) -> show(xs)
+S         None     -> "none"
+S     end
+S end
+S
+S fn each(m: Map<String, Iter<Display>>) -> String
+S     m |> Iter.map(fn (k, v) -> "${k}=${show(v)}") |> Iter.sort() |> String.join(";")
+S end
+S
+S fn r(c: Bool) -> Result<Int, Iter<Display>>
+S     e: Result<Int, Vector<Int>> = if c then Err(Vector[1, 2]) else Ok(5)
+S     n = try e
+S     s: Result<Int, Set<Int>> = Err(Set[9])
+S     m = try s
+S     Ok(n + m)
+S end
+S
+S fn rs() -> Result<Int, Iter<Display>>
+S     e: Result<Int, Iter<String>> = Err(String.graphemes("ab"))
+S     n = try e
+S     Ok(n)
+S end
+S
+S fn rr() -> Result<Int, Iter<Display>>
+S     e: Result<Int, Range<Int>> = Err(1..3)
+S     n = try e
+S     Ok(n)
+S end
+S
+S fn rc() -> Result<Int, Iter<Display>>
+S     e: Result<Int, Countdown> = Err(Countdown{from: 2})
+S     n = try e
+S     Ok(n)
+S end
+S
+S fn report(x: Result<Int, Iter<Display>>) -> String
+S     case x
+S         Ok(n)  -> "ok ${n}"
+S         Err(e) -> "err ${show(e)}"
+S     end
+S end
+S
+S fn main()
+S     b = Box{v: Vector[1, 2]}
+S     io.print(open(b))
+S     bs = Box{v: Set[3, 4]}
+S     io.print(open(bs))
+S     bl = Box{v: [5, 6]}
+S     io.print(open(bl))
+S     bstr = Box{v: String.graphemes("ab")}
+S     io.print(open(bstr))
+S     br = Box{v: 1..3}
+S     io.print(open(br))
+S     bc = Box{v: Countdown{from: 3}}
+S     io.print(open(bc))
+S     bb: Box<Iter<Display>> = b
+S     io.print(open(bb))
+S     t = (Vector[1], 2)
+S     io.print(first(t))
+S     ts = (Set[1], 2)
+S     io.print(first(ts))
+S     mv = Some(Vector[8])
+S     io.print(option(mv))
+S     ms = Some(Set[8, 9])
+S     io.print(option(ms))
+S     mm = {"a" => Vector[1], "b" => Vector[2, 3]}
+S     io.print(each(mm))
+S     io.print(report(r(True)))
+S     io.print(report(r(False)))
+S     io.print(report(rs()))
+S     io.print(report(rr()))
+S     io.print(report(rc()))
+S end
+S
+S
+T 1,2
+T 3,4
+T 5,6
+T a,b
+T 1,2
+T 1,2
+T 1,2
+T 2:1
+T 2:1
+T 8
+T 8,9
+T a=1;b=2,3
+T err 1,2
+T err 9
+T err a,b
+T err 1,2
+T err 1
+T
+C TestIRViewEntersAnInterfaceIter_Runs@d68952e0
+A run entry.nomi
+E 0
+N 0
+H 88691e2e8cc8134f69ff17bec1b16633f23f755521e3ca3167243bf617ad6dd8
+S -- entry.nomi 669 --
+S import std::io
+S
+S struct Countdown
+S     from: Int
+S end
+S
+S impl Iter for Countdown
+S     fn each_while?(c: Countdown, yield: (Int) -> Bool) -> Bool
+S         if c.from == 0 then
+S             True
+S         else if yield(c.from) then
+S             each_while?(Countdown{from: c.from - 1}, yield)
+S         else
+S             False
+S         end
+S     end
+S end
+S
+S fn show(xs: Iter<Display>) -> List<String>
+S     xs |> Iter.map(Display.to_string) |> Iter.to_list()
+S end
+S
+S fn main()
+S     io.inspect(show(1..3))
+S     xs: Iter<Display> = 1..=2
+S     io.inspect(Iter.count(xs))
+S     io.inspect(show(String.graphemes("ab")))
+S     io.inspect(show(Bytes.from_list([])))
+S     io.inspect(show(Countdown{from: 2}))
+S end
+S
+S
+T ["1", "2"]
+T 2
+T ["a", "b"]
+T []
+T ["2", "1"]
+T

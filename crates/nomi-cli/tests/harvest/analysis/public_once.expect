@@ -1,0 +1,148 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C TestCheck_PublicOnceExposesAConjunctionsInterfaces@638cebdf
+A check main.nomi
+E 1
+N 0
+H 22b590b0361de07502b8569e5b88797844de8b2f4bdc27826ae08b2112283c6b
+S -- main.nomi 703 --
+S
+S interface Hidden
+S     fn hid(s: self) -> Int
+S end
+S interface Named
+S     fn name(s: self) -> String
+S end
+S pub interface Shown
+S     fn show(s: self) -> Int
+S end
+S struct Thing
+S     n: Int
+S end
+S struct Box<T>
+S     v: T
+S end
+S impl Hidden for Thing
+S     fn hid(t: Thing) -> Int
+S         t.n
+S     end
+S end
+S impl Named for Thing
+S     fn name(_t: Thing) -> String
+S         "thing"
+S     end
+S end
+S impl Shown for Thing
+S     fn show(t: Thing) -> Int
+S         t.n
+S     end
+S end
+S fn one() -> Hidden
+S     Thing{n: 1}
+S end
+S fn both() -> Hidden and Named
+S     Thing{n: 1}
+S end
+S fn open() -> Hidden and Shown
+S     Thing{n: 1}
+S end
+S pub once single = one()
+S pub once pair = both()
+S pub once pairs = [both()]
+S pub once half = open()
+S pub once boxed = Box{v: one()}
+S
+S
+T --- stderr ---
+T error: public once binding exposes internal type Hidden
+T   --> main.nomi:41:10
+T    |
+T 41 | pub once single = one()
+T    |          ^^^^^^
+T
+T error: public once binding exposes internal type Hidden
+T   --> main.nomi:42:10
+T    |
+T 42 | pub once pair = both()
+T    |          ^^^^
+T
+T error: public once binding exposes internal type Named
+T   --> main.nomi:42:10
+T    |
+T 42 | pub once pair = both()
+T    |          ^^^^
+T
+T error: public once binding exposes internal type Hidden
+T   --> main.nomi:43:10
+T    |
+T 43 | pub once pairs = [both()]
+T    |          ^^^^^
+T
+T error: public once binding exposes internal type Named
+T   --> main.nomi:43:10
+T    |
+T 43 | pub once pairs = [both()]
+T    |          ^^^^^
+T
+T error: public once binding exposes internal type Hidden
+T   --> main.nomi:44:10
+T    |
+T 44 | pub once half = open()
+T    |          ^^^^
+T
+T error: public once binding exposes internal type Hidden
+T   --> main.nomi:45:10
+T    |
+T 45 | pub once boxed = Box{v: one()}
+T    |          ^^^^^
+T
+T error: public once binding exposes internal type Box
+T   --> main.nomi:45:10
+T    |
+T 45 | pub once boxed = Box{v: one()}
+T    |          ^^^^^
+T
+C TestCheck_PublicOnceInferredTypeVisibility@a9df16e5
+A check main.nomi
+E 1
+N 0
+H 1fcab93ba1460ae67c2a13a462ef2be51c68bce98bc1c67812a3a1987a7c60ab
+S -- main.nomi 249 --
+S
+S struct Hidden
+S     x: Int
+S end
+S pub struct Shown
+S     x: Int
+S end
+S pub once hidden = [Hidden{x: 1}]
+S pub once shown = Shown{x: 1}
+S once private_hidden = Hidden{x: 2}
+S pub once boxes = begin
+S     struct Box
+S         inner: Int
+S     end
+S
+S     [Box{inner: 1}]
+S end
+S
+S
+T --- stderr ---
+T error: public once binding exposes internal type Hidden
+T  --> main.nomi:8:10
+T   |
+T 8 | pub once hidden = [Hidden{x: 1}]
+T   |          ^^^^^^
+T
+T error: public once binding exposes private type Box, which is declared inside a body
+T   --> main.nomi:11:10
+T    |
+T 11 | pub once boxes = begin
+T    |          ^^^^^
+T

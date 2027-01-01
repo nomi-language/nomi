@@ -1,0 +1,165 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C TestFieldRead_OffAnUnwrapOrATry@e703d8d1
+A run entry.nomi
+E 0
+N 0
+H a7f37ad6aac8a4c4ffade48cd23001fa27d6ad1177764fb75a46849a9aaae851
+S -- entry.nomi 362 --
+S import std::io
+S
+S struct P
+S     x: Int
+S end
+S
+S fn get(n: Int) -> Option<P>
+S     Some(P{x: n})
+S end
+S
+S fn found(n: Int) -> Result<Int, String>
+S     Ok(n + 1)
+S end
+S
+S fn twice(n: Int) -> Option<Int>
+S     Some((try get(n)).x * 2)
+S end
+S
+S fn main()
+S     io.print(Int.to_string((must get(3)).x))
+S     io.print(Int.to_string(must twice(4)))
+S     io.print(Int.to_string(must found(1)))
+S end
+S
+S
+T 3
+T 8
+T 2
+T
+C TestFieldRead_TheCheckerWallsOffThreeBackstops@6cf92023
+A check main.nomi
+E 1
+N 0
+H e2696ad237e4a491269a0a577c63a54744f7452cb993de1dd20af7eaba9150b4
+S -- main.nomi 43 --
+S fn read(d: Display) -> String
+S   d.name
+S end
+S
+S
+T --- stderr ---
+T error: interface 'Display' has no field 'name'
+T  --> main.nomi:2:5
+T   |
+T 2 |   d.name
+T   |     ^^^^
+T   = help: an interface declares functions only; declare `fn name(value: self) -> ...` in 'Display' and call `Display.name(value)`
+T
+C TestFieldRead_TheCheckerWallsOffThreeBackstops@7710980e
+A check main.nomi
+E 1
+N 0
+H 753da016b03b9a72cb23aa4b1d79901fb94782fb0695847c672fa7a81b41b603
+S -- main.nomi 72 --
+S struct C
+S   r: Float
+S end
+S
+S type W C end
+S
+S fn read(w: W) -> Float
+S   w.r
+S end
+S
+S
+T --- stderr ---
+T error: 'W' has no field 'r'
+T  --> main.nomi:8:5
+T   |
+T 8 |   w.r
+T   |     ^
+T
+C TestFieldRead_TheCheckerWallsOffThreeBackstops@99d5953f
+A check main.nomi
+E 1
+N 0
+H 3f3074bf0a78f72335748da33215e10a59c6a985170771f75b66747884acd627
+S -- main.nomi 57 --
+S fn read<T>(x: T) -> String where T: Display
+S   x.name
+S end
+S
+S
+T --- stderr ---
+T error: type parameter `T` has no field 'name'
+T  --> main.nomi:2:5
+T   |
+T 2 |   x.name
+T   |     ^^^^
+T   = help: a type parameter has no fields; declare `fn name(value: self) -> ...` in its bound and call `T.name(value)`
+T
+C TestFieldRead_TheCheckerWallsOffThreeBackstops@a70e257a
+A check main.nomi
+E 1
+N 0
+H 1a657da04f9f2b2e0cc551ac7a71ea370a3eff1af9cff2327148a375a8c99e09
+S -- main.nomi 47 --
+S type M Int end
+S
+S fn read(m: M) -> Int
+S   m.n
+S end
+S
+S
+T --- stderr ---
+T error: 'M' has no field 'n'
+T  --> main.nomi:4:5
+T   |
+T 4 |   m.n
+T   |     ^
+T
+C TestFieldRead_TheCheckerWallsOffThreeBackstops@a7e6ad8e
+A check main.nomi
+E 1
+N 0
+H fe9806c60e343e5eef3b94ca4025e9bce0e75379375bc00e677d598379f0cdcd
+S -- main.nomi 33 --
+S fn read(n: Int) -> Int
+S   n.x
+S end
+S
+S
+T --- stderr ---
+T error: Int has no field 'x'
+T  --> main.nomi:2:5
+T   |
+T 2 |   n.x
+T   |     ^
+T
+C TestFieldRead_TheCheckerWallsOffThreeBackstops@e462d790
+A check main.nomi
+E 1
+N 0
+H 6ed973d5173f5935296ec6f74e6639697cc6c67b3afa3273fd8205a308699d9b
+S -- main.nomi 51 --
+S enum E
+S   V Int
+S end
+S
+S fn read(e: E) -> Int
+S   e.V
+S end
+S
+S
+T --- stderr ---
+T error: enum 'E' has no field 'V' (match on its variants instead)
+T  --> main.nomi:6:5
+T   |
+T 6 |   e.V
+T   |     ^
+T

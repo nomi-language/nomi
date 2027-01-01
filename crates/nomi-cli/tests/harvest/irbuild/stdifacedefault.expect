@@ -1,0 +1,182 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C TestStdIfaceDefault_FrontEndAccepts@e6d94297
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 272 --
+S pub struct Day
+S     n: Int
+S end
+S
+S impl Discrete for Day
+S     fn next(d: Day) -> Option<Day>
+S         if d.n < 7 then Some(Day{n: d.n + 1}) else None
+S     end
+S end
+S
+S fn main()
+S     _ = Day.steps_between(Day{n: 1}, Day{n: 3})
+S     _ = Discrete.steps_between(Day{n: 1}, Day{n: 3})
+S end
+S
+S
+T
+C TestStdIfaceDefault_LinksThroughObjects@7ea36288
+A run main.nomi
+E 0
+N 0
+H af5d8a21858f42808c9bcc17012b77bcc2fd6ab3b071dbd4a05f13f410470541
+S -- main.nomi 241 --
+S import std::io
+S
+S pub struct Day
+S     n: Int
+S end
+S
+S impl Discrete for Day
+S     fn next(d: Day) -> Option<Day>
+S         if d.n < 7 then Some(Day{n: d.n + 1}) else None
+S     end
+S end
+S
+S fn main()
+S     io.print(Day.steps_between(Day{n: 1}, Day{n: 3}))
+S end
+S
+S
+T None
+T
+C TestStdIfaceDefault_OpenOverrideWins@2d94bbc9
+A run main.nomi
+E 0
+N 0
+H 19a64e42dc3f368c1db0a62e714143fa0db41c2503ae53e44db17a8b316a9115
+S -- main.nomi 520 --
+S import std::io
+S
+S struct Step
+S     n: Int
+S end
+S
+S impl Discrete for Step
+S     fn next(s: Step) -> Option<Step>
+S         Some(Step{n: s.n + 1})
+S     end
+S
+S     fn steps_between(start: Step, stop: Step) -> Option<Int>
+S         Some(stop.n - start.n)
+S     end
+S end
+S
+S fn steps<T>(a: T, b: T) -> Option<Int> where T: Discrete
+S     Discrete.steps_between(a, b)
+S end
+S
+S fn main()
+S     io.print(Step.steps_between(Step{n: 1}, Step{n: 4}))
+S     io.print(Discrete.steps_between(Step{n: 1}, Step{n: 4}))
+S     io.print(steps(Step{n: 2}, Step{n: 9}))
+S end
+S
+S
+T Some(3)
+T Some(3)
+T Some(7)
+T
+C TestStdIfaceDefault_ProgramImplementorInherits@15f2bab4
+A run main.nomi
+E 0
+N 0
+H 8fd452b9d7d2f043465b7cf4234c08d07428e5cbc228e7968a26d819a3f32719
+S -- days.nomi 156 --
+S pub struct Day
+S     n: Int
+S end
+S
+S impl Discrete for Day
+S     fn next(d: Day) -> Option<Day>
+S         if d.n < 7 then Some(Day{n: d.n + 1}) else None
+S     end
+S end
+S
+S -- main.nomi 159 --
+S import std::io
+S import days.Day
+S
+S fn main()
+S     io.print(Day.steps_between(Day{n: 1}, Day{n: 3}))
+S     io.print(Discrete.steps_between(Day{n: 1}, Day{n: 3}))
+S end
+S
+S
+T None
+T None
+T
+C TestStdIfaceDefault_ProgramImplementorInherits@c23d4b97
+A run main.nomi
+E 0
+N 0
+H b8fc376815682fe66345383b5ee220d53005c027864b9e9d7c136d963a365a15
+S -- main.nomi 437 --
+S import std::io
+S
+S pub struct Day
+S     n: Int
+S end
+S
+S impl Discrete for Day
+S     fn next(d: Day) -> Option<Day>
+S         if d.n < 7 then Some(Day{n: d.n + 1}) else None
+S     end
+S end
+S
+S fn steps<T>(a: T, b: T) -> Option<Int> where T: Discrete
+S     Discrete.steps_between(a, b)
+S end
+S
+S fn main()
+S     io.print(Day.steps_between(Day{n: 1}, Day{n: 3}))
+S     io.print(Discrete.steps_between(Day{n: 1}, Day{n: 3}))
+S     io.print(steps(Day{n: 2}, Day{n: 5}))
+S end
+S
+S
+T None
+T None
+T None
+T
+C TestStdIfaceDefault_UnretainedBodyFillsADefaultThatIsNoLiteral@46f80c70
+A run main.nomi
+E 0
+N 0
+H 486df7b358b37e77a73568f7107fa95587f9ac8fd0ff3afab11931f285942ba6
+S -- main.nomi 451 --
+S import std::io
+S
+S fn main()
+S     io.print(Decimal.format(1234.50d, Locale"en"))
+S     io.print(Decimal.format(0.125d, Locale"en", mode: .Down))
+S     io.print(Decimal.format(12.5d, Locale"fr", grouping: False))
+S     io.print(Decimal.format(0.125d, Locale"en", fraction: 0..=2))
+S     io.print(Decimal.format(12d, Locale"fr", 2..=2))
+S     io.print(Decimal.format(1234.5d, Locale"en", grouping: False))
+S     io.print(Decimal.format_percent(0.125d, Locale"en"))
+S end
+S
+S
+T 1,234.50
+T 0.125
+T 12,5
+T 0.12
+T 12,00
+T 1234.5
+T 12.5%
+T

@@ -1,0 +1,741 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C TestOptionFrom_Accepted@08788a0a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 950 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S fn f() -> Option<Weekday>
+S     load(2)
+S end
+S
+S
+T ok main.nomi
+T
+C TestOptionFrom_Accepted@0e612481
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 950 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S fn f() -> Option<Percent>
+S     load(7)
+S end
+S
+S
+T ok main.nomi
+T
+C TestOptionFrom_Accepted@2c13089d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1018 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S fn f(c: Celsius) -> (Option<Kelvin>, Option<Kelvin>)
+S     (Kelvin.option_from(c), Kelvin.option_from(3.0))
+S end
+S
+S
+T ok main.nomi
+T
+C TestOptionFrom_Accepted@3b2f2c84
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1117 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn take<T>(xs: List<Int>) -> Option<T> where T: OptionFrom<List<Int>>
+S     T.option_from(xs)
+S end
+S
+S fn f() -> Option<Short<Int>>
+S     take([1])
+S end
+S
+S
+T ok main.nomi
+T
+C TestOptionFrom_Accepted@68d0442f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 949 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S fn f() -> Option<UserId>
+S     load(7)
+S end
+S
+S
+T ok main.nomi
+T
+C TestOptionFrom_Accepted@9766c413
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1011 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S once value = 5
+S
+S type Under Int
+S     when fn n -> n < value
+S end
+S
+S fn f() -> Option<Under>
+S     load(3)
+S end
+S
+S
+T ok main.nomi
+T
+C TestOptionFrom_Rejected@1a308cab
+A check main.nomi
+E 1
+N 0
+H b6f3ce44f2f2af01ff09275b466c3049df6011746f534c793f2f63220057c1d0
+S -- main.nomi 1076 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S type Ord2 Ordering end
+S
+S fn take<T>(o: Ordering) -> Option<T> where T: OptionFrom<Ordering>
+S     T.option_from(o)
+S end
+S
+S fn f() -> Option<Ord2>
+S     take(Ordering.Less)
+S end
+S
+S
+T --- stderr ---
+T error: Ord2 does not implement OptionFrom<Ordering> (required by `where T: OptionFrom<Ordering>`)
+T   --> main.nomi:63:5
+T    |
+T 63 |     take(Ordering.Less)
+T    |     ^^^^
+T    = help: write an `impl OptionFrom<Ordering> for Ord2` block with `fn option_from(value: Ordering) -> Option<Ord2>`
+T
+C TestOptionFrom_Rejected@3d7fa83e
+A check main.nomi
+E 1
+N 0
+H 17bdb270f71798fb7c8550018b526cb9a7a0345fbea5bd0d3d70c6f7043b879d
+S -- main.nomi 995 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S type Ord2 Ordering end
+S
+S fn f() -> Option<Ord2>
+S     Ord2.option_from(Ordering.Less)
+S end
+S
+S
+T --- stderr ---
+T error: type 'Ord2' has no member 'option_from'
+T   --> main.nomi:59:10
+T    |
+T 59 |     Ord2.option_from(Ordering.Less)
+T    |          ^^^^^^^^^^^
+T
+C TestOptionFrom_Rejected@af370975
+A check main.nomi
+E 1
+N 0
+H bddc16b2198b7d22b674c447b24a63f46d948758ac4104cca6b966ecbb990b6c
+S -- main.nomi 1017 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S impl OptionFrom<Int> for Percent
+S     fn option_from(_value: Int) -> Option<Percent>
+S         None
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: duplicate impl: `OptionFrom<Int>` is implemented for `Percent` twice in this module; a type implements an interface once at each set of type arguments
+T   --> main.nomi:56:1
+T    |
+T 56 | impl OptionFrom<Int> for Percent
+T    | ^^^^
+T    = note: the other impl is here: main.nomi:19:6
+T
+T error: `OptionFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `OptionFrom<Int>` automatically — remove this `impl OptionFrom<Int> for Percent`
+T   --> main.nomi:56:1
+T    |
+T 56 | impl OptionFrom<Int> for Percent
+T    | ^^^^
+T
+C TestOptionFrom_Rejected@da671a96
+A check main.nomi
+E 1
+N 0
+H 9530c24a1002a00adc97b3bc045cbb1d47a26d97a2a56ce86c87176b41d3854a
+S -- main.nomi 948 --
+S fn email?(s: String) -> Bool
+S     String.contains?(s, "@")
+S end
+S
+S type Email String
+S     when email?
+S end
+S
+S type UserId PositiveInt end
+S
+S subtype Digit Int
+S     when fn n -> n >= 0 and n <= 9
+S end
+S
+S subtype Strict NonNegativeInt and NonZeroInt end
+S
+S type Plain Int end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Celsius Float
+S     when fn c -> c >= -273.15
+S end
+S
+S type Kelvin Float
+S     when fn k -> k >= 0.0
+S end
+S
+S impl OptionFrom<Celsius> for Kelvin
+S     fn option_from(Celsius(c)) -> Option<Kelvin>
+S         Kelvin.option_from(c + 273.15)
+S     end
+S end
+S
+S enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+S     T.option_from(n)
+S end
+S
+S fn f() -> Option<Plain>
+S     load(7)
+S end
+S
+S
+T --- stderr ---
+T error: Plain does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)
+T   --> main.nomi:57:5
+T    |
+T 57 |     load(7)
+T    |     ^^^^
+T    = help: write an `impl OptionFrom<Int> for Plain` block with `fn option_from(value: Int) -> Option<Plain>`
+T

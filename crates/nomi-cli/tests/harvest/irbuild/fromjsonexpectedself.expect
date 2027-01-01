@@ -1,0 +1,59 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C TestReturnSelf_FromJsonAtTheAnnotatedType@d143f1fe
+A run fromjson_expected_self.nomi
+E 0
+N 0
+H 3be05879b38922c2e4bd4cf79601f60f54de7c2802faf6e561add7dc03a353a4
+S -- fromjson_expected_self.nomi 1013 --
+S import
+S     std::io
+S     std::json.{FromJson, Json}
+S end
+S
+S struct Note
+S     id:   Int
+S     text: String
+S end
+S
+S derive FromJson for Note
+S
+S fn parse(source: String) -> Result<Json, Json.ShapeError>
+S     Json.decode(source)
+S     |> Result.map_err(fn _ -> Json.ShapeError{path: [], expected: "json", got: "invalid"})
+S end
+S
+S // `FromJson.from_json` declares self only in its result, so the binding's
+S // annotation is what names the implementation. Each function's own return type
+S // names a different type, which must not be the one chosen.
+S fn count(source: String) -> Result<Int, Json.ShapeError>
+S     parsed = try parse(source)
+S     ids: List<Int> = try FromJson.from_json(parsed)
+S     Ok(Iter.count(ids))
+S end
+S
+S fn title(source: String) -> Result<String, Json.ShapeError>
+S     parsed = try parse(source)
+S     note: Note = try FromJson.from_json(parsed)
+S     Ok(note.text)
+S end
+S
+S fn main()
+S     io.print(count("[1, 2, 3]"))
+S     io.print(count("[1, true]"))
+S     io.print(title("{\"id\": 1, \"text\": \"a\"}"))
+S     io.print(title("[1]"))
+S end
+S
+S
+T Ok(3)
+T Err([1]: expected Int, got bool)
+T Ok(a)
+T Err(expected Note, got array)
+T

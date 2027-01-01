@@ -1,0 +1,150 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C TestIRDotVariant_BareAndPositionalValues@0d99e912
+A run main.nomi
+E 0
+N 0
+H 8eb4b44d3f50538fa3b6ea96a2f0ffb97ce01a9bf6d52a8402c7dfb7e0d8c8be
+S -- main.nomi 526 --
+S import std::io
+S enum Direction
+S     North
+S     South
+S end
+S enum Signal
+S     Value Int
+S     Idle
+S end
+S fn direction() -> Direction
+S     .North
+S end
+S fn payload() -> Int
+S     io.print("payload")
+S     7
+S end
+S fn describe(d: Direction) -> String
+S   case d
+S     .North -> "up"
+S     .South -> "down"
+S   end
+S end
+S fn value(s: Signal) -> Int
+S   case s
+S     .Value(n) -> n
+S     .Idle -> 0
+S   end
+S end
+S fn main()
+S   io.print(describe(direction()))
+S   io.print(describe(.South))
+S   io.print(value(.Value(payload())))
+S   idle: Signal = .Idle
+S   io.print(value(idle))
+S end
+S
+S
+T up
+T down
+T payload
+T 7
+T 0
+T
+C TestIRDotVariant_ImportedDeclarationIdentity@f72f7cdb
+A run main.nomi
+E 0
+N 0
+H 5a5c7d84c8802718c1b4349f31652411c704d49e71f4b4b7be81e4371dba70a7
+S -- main.nomi 253 --
+S import
+S     std::io shapes
+S end
+S fn choose() -> shapes.Direction
+S     .North
+S end
+S fn describe(d: shapes.Direction) -> String
+S   case d
+S     .North -> "up"
+S     .South -> "down"
+S   end
+S end
+S fn main()
+S   io.print(describe(choose()))
+S   io.print(describe(.South))
+S end
+S
+S -- shapes.nomi 42 --
+S pub enum Direction
+S     North
+S     South
+S end
+S
+T up
+T down
+T
+C TestIRDotVariant_StdEnumFromTheCallee@bdfeef5a
+A run main.nomi
+E 0
+N 0
+H 07cf4df7c96cf499f07dc7ec431b567708178f19b2d42d1e6eb891aed03ded83
+S -- main.nomi 715 --
+S import
+S   std::io
+S   std::json.Json
+S end
+S enum Direction
+S     Ascending
+S     Descending
+S end
+S derive Display for Direction
+S fn mine(d: Direction) -> Direction
+S     d
+S end
+S fn main()
+S   xs = [3, 1, 2]
+S   xs |> Iter.sort(.Descending) |> io.print()
+S   Iter.sort(xs, .Ascending) |> io.print()
+S   Iter.sort_by(xs, .Descending, fn n -> n) |> io.print()
+S   xs |> Iter.sort_with(fn a, b -> if a < b then .Greater else if a > b then .Less else .Equal) |> io.print()
+S   Decimal.round(Int.to_decimal(5), 1, .HalfEven) |> io.print()
+S   String.normalize("e\u{301}", .NFC) |> String.length() |> io.print()
+S   Json.encode(.Arr([.Int(1), .Null])) |> io.print()
+S   os: List<Ordering> = [.Less, .Greater]
+S   io.print(os)
+S   io.print(mine(.Descending))
+S end
+S
+S
+T [3, 2, 1]
+T [1, 2, 3]
+T [3, 2, 1]
+T [3, 2, 1]
+T 5.0
+T 1
+T [1,null]
+T [Less, Greater]
+T Descending
+T
+C TestIRDotVariant_StdStructVariantFromTheField@9ab49dfb
+A run main.nomi
+E 0
+N 0
+H 7160f4ce5daa23d85182e2d9599099aba80b7fb019a240133fc243bdb49b7664
+S -- main.nomi 160 --
+S import
+S   std::http.ClientOptions
+S   std::io
+S end
+S fn main()
+S   options = ClientOptions{redirects: .Follow{max: 2}}
+S   io.print(Debug.inspect(options.redirects))
+S end
+S
+S
+T Follow{max: 2}
+T

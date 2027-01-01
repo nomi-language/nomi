@@ -1,0 +1,149 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <test>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C TestIRRange_Containment@022c0f72
+A run main.nomi
+E 0
+N 0
+H b84b69d36ba34877b3b0a96431965e6b947707379bcf99dcf753205e34d018e5
+S -- main.nomi 421 --
+S import std::io
+S fn interval() -> Range<Int>
+S     1..=5
+S end
+S fn main()
+S   io.print(Range.contains?("a".."m", "h"))
+S   io.print(Range.contains?(0.0..=1.0, 1.0))
+S   io.print(Range.contains?(1..5, 5))
+S   io.print(Range.contains?(interval(), 5))
+S   io.print(Range.contains?(5..1, 3))
+S   io.print(Range.bounded?(interval()))
+S   r = interval()
+S   inside = fn n: Int -> Range.contains?(r, n)
+S   io.print(inside(0))
+S   io.print(inside(3))
+S end
+S
+S
+T True
+T True
+T False
+T True
+T False
+T True
+T False
+T True
+T
+C TestIRRange_EvaluationOrder@3a80a694
+A run main.nomi
+E 0
+N 0
+H de4a16b29f98e199e7e63e5f79e61aeeb4cb13bfaecf8aa9c48d1c1a33b83b9d
+S -- main.nomi 290 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     n
+S end
+S fn mark_range(r: Range<Int>) -> Range<Int>
+S     io.print("range")
+S     r
+S end
+S fn main()
+S   io.print(Range.contains?(mark_range(mark(1)..=mark(5)), mark(3)))
+S   r = mark(2)..mark(8)
+S   r |> Range.contains?(mark(8)) |> io.print()
+S end
+S
+S
+T 1
+T 5
+T range
+T 3
+T True
+T 2
+T 8
+T 8
+T False
+T
+C TestIRRange_InAStructWithAFunctionMapFieldRuns@5828d0c8
+A run main.nomi
+E 0
+N 0
+H 9f9db627bea2b15452af58d36f8d5abd8106db1a3249ca8d8ff9b1d347eef826
+S -- main.nomi 221 --
+S import std::io
+S struct Point
+S     x: Int
+S end
+S struct Outer
+S   p: List<Point>
+S   hooks: Map<String, (Int) -> Int> = {}
+S end
+S fn main()
+S     r = 1..5
+S     io.inspect(Outer{p: [Point{x: if Range.contains?(r, 3) then 1 else 0}]})
+S end
+S
+S
+T Outer{p: [Point{x: 1}], hooks: {}}
+T
+C TestIRRange_NaNOrdering@d74b2245
+A run main.nomi
+E 0
+N 0
+H 69b5c6a675999f4a1adb3cddac5e156e49d1db9c56f2ed439282c05c03fbbebd
+S -- main.nomi 267 --
+S import std::io
+S fn main()
+S   nan = 0.0 / 0.0
+S   io.print(Range.contains?(nan..=nan, nan))
+S   io.print(Range.contains?(0.0..=nan, nan))
+S   io.print(Range.contains?(0.0..nan, nan))
+S   io.print(Range.contains?(nan..=1.0, 0.0))
+S   io.print(Range.contains?(-0.0..=0.0, 0.0))
+S end
+S
+S
+T False
+T False
+T False
+T False
+T True
+T
+C TestIRRange_OrderingDependencies@c9e1e7ec
+A run main.nomi
+E 0
+N 0
+H e8f533e310170a31a7e5e5fe125447fbe0253de205966ae295713c98c6ac531c
+S -- main.nomi 337 --
+S import
+S   std::io
+S   std::comparable.Ordering.{Less as Low}
+S end
+S fn lower() -> Ordering
+S     Low
+S end
+S fn rank(o: Ordering) -> Int
+S   case o
+S     Ordering.Less -> -1
+S     Ordering.Equal -> 0
+S     Ordering.Greater -> 1
+S   end
+S end
+S fn main()
+S   io.print(rank(lower()))
+S   io.print(rank(Int.compare(2, 2)))
+S   io.print(rank(String.compare("z", "a")))
+S end
+S
+S
+T -1
+T 0
+T 1
+T
