@@ -1,0 +1,24 @@
+import
+    std::io
+    std::net.Error
+    std::udp.{self, Socket}
+end
+
+fn done(r: Result<Unit, Error>) -> String
+    case r
+        Ok(_)  -> "ok"
+        Err(e) -> "${e}"
+    end
+end
+
+fn main()
+    receiver = must udp.bind("0.0.0.0:0")
+
+    io.print(
+        "interface ${done(Socket.set_multicast_interface(receiver, Some("IFACE")))} ${done(Socket.set_multicast_interface(receiver, None))}"
+    )
+
+    io.print(
+        "no interface ${Socket.set_multicast_interface(receiver, Some("no-such-interface")) |> Result.err?()}"
+    )
+end

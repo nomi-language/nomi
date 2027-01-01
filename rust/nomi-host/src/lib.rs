@@ -106,7 +106,8 @@
 //! read or a write that cannot go on parks its task until `poller` says that
 //! the socket is ready, and so does all that is built on one: TLS, HTTP and
 //! WebSockets. What only waits by blocking (a name to look up, a connection to
-//! open) runs on a thread of its own.
+//! open) runs on a thread of its own. Windows has Unix sockets for streams and
+//! none for datagrams, and `poller/windows.rs` is what holds one there.
 //!
 //! `http1` reads and writes the messages of HTTP/1.1, from octets to octets;
 //! `wire` has those a program reads and writes itself. `inbox` is what a
@@ -298,7 +299,7 @@ pub use streams::{standard_input_came, Buffer, Got, Reader};
 pub use system::{arch, os, words};
 pub use terminal::{
     columns, input_is_ready, is_colored, is_terminal, raw_mode, restore as restore_terminal,
-    suspend, Held,
+    standard_input, suspend, Held,
 };
 pub use wasm::keep_modules_in;
 pub use width::width as display_width;

@@ -1,8 +1,6 @@
 //! A process that a test talks to while it runs.
 
 use std::io::{BufRead, BufReader, Read, Write};
-#[cfg(unix)]
-use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child as Process, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{channel, Receiver};
@@ -11,10 +9,31 @@ use std::time::{Duration, Instant};
 
 use nomi_project::files::real;
 #[cfg(unix)]
-use rustix::process::{kill_process, Pid, Signal};
+pub use rustix::process::Signal;
+
+use crate::interrupt::{interrupt, start};
 
 /// How long a test waits for what is to come.
 pub const LONGEST: Duration = Duration::from_secs(60);
+
+/// The status of what Ctrl-C ended that does not handle it: a shell's for it on
+/// Unix, and `STATUS_CONTROL_C_EXIT` on Windows.
+pub const CTRL_C_STATUS: i32 = if cfg!(windows) {
+    0xC000_013A_u32.cast_signed()
+} else {
+    130
+};
+
+/// The one signal that a console of Windows has for a process that a test
+/// started ([`interrupt`]).
+#[cfg(windows)]
+#[derive(Clone, Copy)]
+pub struct Signal;
+
+#[cfg(windows)]
+impl Signal {
+    pub const INT: Signal = Signal;
+}
 
 /// How long between two looks at what no event tells of.
 const LOOK: Duration = Duration::from_millis(5);
@@ -92,7 +111,7 @@ impl Child {
 
     /// Starts `command`, whose output is on a pipe.
     pub fn of(mut command: Command) -> Child {
-        let mut process = command.spawn().unwrap();
+        let mut process = start(&mut command).unwrap();
         let from = BufReader::new(process.stdout.take().unwrap());
         let (tell, lines) = channel();
         std::thread::spawn(move || {
@@ -173,26 +192,42 @@ impl Child {
     }
 }
 
-/// What only the modules of a Unix system do.
-#[cfg(unix)]
 impl Child {
+    #[cfg(unix)]
     pub fn send(&self, signal: Signal) {
-        let id = Pid::from_child(&self.process);
-        kill_process(id, signal).unwrap();
+        use rustix::process::{kill_process, Pid};
+        match signal {
+            Signal::INT => interrupt(&self.process).unwrap(),
+            _ => kill_process(Pid::from_child(&self.process), signal).unwrap(),
+        }
+    }
+
+    #[cfg(windows)]
+    pub fn send(&self, _: Signal) {
+        interrupt(&self.process).unwrap();
     }
 
     /// Closes the pipe of its output, once a line comes that nothing takes.
+    #[cfg(unix)]
     pub fn closes_output(&mut self) {
         self.lines = channel().1;
     }
 
     /// Requires `signal` to end it as it ends what does not handle it.
+    #[cfg(unix)]
     #[track_caller]
     pub fn dies_of(self, signal: Signal) {
+        use std::os::unix::process::ExitStatusExt;
         let (status, rest, errors) = self.ended();
         let by = (status.signal(), &*errors);
         assert_eq!(by, (Some(signal.as_raw()), ""), "{status}");
         assert_eq!(rest, [""; 0]);
+    }
+
+    #[cfg(windows)]
+    #[track_caller]
+    pub fn dies_of(self, _: Signal) {
+        self.exits(CTRL_C_STATUS);
     }
 }
 

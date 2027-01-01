@@ -13,24 +13,20 @@
 //! for the mode of a terminal or for the end of a process, and fails when that
 //! has not come in [`child::LONGEST`].
 //!
-//! `limits` and `input` run on every system, but for the test of `input` that has
-//! a shell close the standard input. The others are of a Unix system. `signals`
-//! could hold Windows to the same: a program that is started there in a process
-//! group of its own (`CREATE_NEW_PROCESS_GROUP`) can be sent Ctrl-Break, which is
-//! its SIGINT. That takes `GenerateConsoleCtrlEvent`, which needs `unsafe` or a
-//! crate for it.
+//! What Windows does not have is marked where it is. Its console can send a
+//! program one signal, Ctrl-Break, which is SIGINT there ([`interrupt`]), so a
+//! test of another, or of `std::signals`, is of Unix alone. So are `sockets`,
+//! and the test of `input` that has a shell close the standard input.
 
 mod child;
-#[cfg(unix)]
 #[path = "../engine/mod.rs"]
 mod engine;
 mod input;
+#[path = "../interrupt/mod.rs"]
+mod interrupt;
 mod limits;
-#[cfg(unix)]
 mod pty;
-#[cfg(unix)]
 mod signals;
 #[cfg(unix)]
 mod sockets;
-#[cfg(unix)]
 mod terminal;

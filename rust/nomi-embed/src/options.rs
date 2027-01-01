@@ -173,7 +173,7 @@ impl Options {
     /// Has the program read this process's standard input.
     pub fn standard_input(self) -> Options {
         Options {
-            input: Box::new(std::io::stdin()),
+            input: nomi_vm::standard_input(),
             standard: true,
             ..self
         }

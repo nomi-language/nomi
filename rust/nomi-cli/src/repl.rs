@@ -10,7 +10,7 @@ use std::io::{empty, stdin, IsTerminal};
 
 use nomi_compile::command::{say, Ended};
 use nomi_compile::repl::{lines, run, Session, BANNER};
-use nomi_host::{columns, raw_mode, suspend, Held};
+use nomi_host::{columns, raw_mode, standard_input, suspend, Held};
 use nomi_vm::{write_standard, Standard};
 
 use crate::system::home;
@@ -48,7 +48,7 @@ pub fn repl(args: &[String]) -> Ended {
             write_standard(Standard::Output, prompt.as_bytes());
             return lines(stdin().lock())(goes_on);
         }
-        match editor.read(prompt, &mut stdin().lock(), &mut terminal) {
+        match editor.read(prompt, &mut standard_input(), &mut terminal) {
             Line::Entered(line) => Some(line),
             Line::End | Line::Interrupted => None,
         }

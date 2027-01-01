@@ -1,0 +1,9 @@
+import
+    std::io
+    std::udp
+end
+
+fn main()
+    io.print("bind ${udp.bind_unix("DIR/a.sock") |> Result.map(fn _ -> "bound")}")
+    io.print("dial ${udp.dial_unix("DIR/a.sock") |> Result.map(fn _ -> "dialed")}")
+end

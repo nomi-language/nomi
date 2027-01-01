@@ -1,9 +1,8 @@
 import
     std::duration.Duration
-    std::fs
     std::instant.Instant
-    std::io.{self, Reader, Writer}
-    std::net.{self, Connection, Error}
+    std::io
+    std::net.Error
     std::tasks.Task
     std::timer
     std::udp.{self, Address, Socket}
@@ -19,11 +18,6 @@ end
 
 fn answer(socket: Socket, data: Bytes, from: Address) -> Unit
     _ = Socket.send_to(socket, data, from)
-end
-
-fn echo(conn: Connection) -> Unit
-    line = must Reader.read_line(Connection.reader(conn)) |> Option.with_default("")
-    _ = Writer.write_text(Connection.writer(conn), "echo ${line}\n")
 end
 
 fn done(r: Result<Unit, Error>) -> String
@@ -111,31 +105,4 @@ fn main()
     io.print("after stop ${text(Socket.receive(idle))}")
     Socket.close(idle)
     io.print("closed ${Socket.receive(idle) |> Result.map(fn _ -> "got")}")
-
-    path = "DIR/s.sock"
-    listener = must net.listen_unix(path)
-    _ = Task.spawn(App.work, fn -> net.serve(listener, echo, App.work))
-    conn = must net.dial_unix(path)
-
-    io.print(
-        "unix buffers ${done(Connection.set_read_buffer(conn, 8_192))} ${done(Socket.set_ttl(must udp.bind_unix("DIR/g.sock"), 3))}"
-    )
-
-    io.print(
-        "unix buffer sizes ${Connection.read_buffer(conn) |> Result.map(fn n -> n > 0)} ${Connection.write_buffer(conn) |> Result.map(fn n -> n > 0)}"
-    )
-
-    _ = Writer.write_text(Connection.writer(conn), "ping\n")
-
-    io.print(
-        "unix ${must Reader.read_line(Connection.reader(conn)) |> Option.with_default("-")} ${Connection.remote_address(conn) == path} ${net.Listener.address(listener) == path}"
-    )
-
-    Connection.close(conn)
-    net.Listener.close(listener)
-    io.print("unix file ${fs.exists(path)}")
-
-    io.print(
-        "unix refused ${net.dial_unix(path) |> Result.map(fn _ -> "connected") |> Result.err?()}"
-    )
 end

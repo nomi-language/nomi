@@ -3,10 +3,17 @@
 //!
 //! The terminal is the process's, so the modes it was found in are kept in one
 //! place, the last first. The engine puts the first back when its program
-//! begins to shut down ([`restore`]). The mode and the size are those of a
-//! Unix system.
+//! begins to shut down ([`restore`]). `machine` is what the system does of it:
+//! `termios` on Unix, a console on Windows, and nothing in WebAssembly.
 
-use std::io::IsTerminal;
+#[cfg(windows)]
+#[path = "terminal/windows.rs"]
+mod machine;
+#[cfg(any(windows, test))]
+#[path = "terminal/windows_rules.rs"]
+mod windows_rules;
+
+use std::io::{IsTerminal, Read};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -34,8 +41,14 @@ pub fn is_terminal(stream: i64) -> bool {
 #[derive(Clone, Copy)]
 enum Mode {
     /// It gives each byte as it comes and shows none.
-    #[cfg_attr(not(unix), allow(dead_code))] // No terminal is put in it there.
-    Raw { signals: bool, output: bool },
+    #[cfg_attr(target_family = "wasm", allow(dead_code))] // None is put in it there.
+    Raw {
+        signals: bool,
+        /// It makes what is written lines, which a console of Windows does in
+        /// every mode.
+        #[cfg_attr(windows, allow(dead_code))]
+        output: bool,
+    },
     /// It gives lines and does not show them.
     Hidden,
 }
@@ -112,6 +125,12 @@ pub fn columns() -> usize {
     [1, 2].into_iter().map(of).find(|&x| x > 0).unwrap_or(0)
 }
 
+/// This process's standard input, for a program or a command that may have the
+/// terminal give each key.
+pub fn standard_input() -> Box<dyn Read + Send> {
+    Box::new(machine::input())
+}
+
 /// Stops this process as Ctrl-Z does, until its shell has it go on.
 pub fn suspend() {
     machine::suspend();
@@ -127,6 +146,8 @@ impl Drop for Held {
 mod machine {
     use std::io::{stdin, Error};
     use std::time::Duration;
+
+    pub(super) use std::io::stdin as input;
 
     use nomi_rt::Halt;
     use rustix::event::{poll, PollFd, PollFlags, Timespec};
@@ -199,6 +220,11 @@ mod machine {
         Ok(size.map_or((0, 0), |size| (size.ws_col, size.ws_row)))
     }
 
+    /// A terminal does what sequences say.
+    pub(super) fn takes_sequences(_: i64) -> bool {
+        true
+    }
+
     pub(super) fn suspend() {
         let _ = kill_process(getpid(), Signal::TSTP);
     }
@@ -217,10 +243,12 @@ mod machine {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(target_family = "wasm")]
 mod machine {
     use std::io::Error;
     use std::time::Duration;
+
+    pub(super) use std::io::stdin as input;
 
     use nomi_rt::Halt;
 
@@ -242,6 +270,10 @@ mod machine {
         Err(Halt::unsupported(what))
     }
 
+    pub(super) fn takes_sequences(_: i64) -> bool {
+        true
+    }
+
     pub(super) fn suspend() {}
 
     /// A read waits as long as it takes.
@@ -259,11 +291,18 @@ pub fn input_is_ready(within: Duration) -> bool {
 /// Whether what this process writes to `on` is colored: as its environment says,
 /// and else when that is a terminal.
 pub fn is_colored(on: Standard) -> bool {
-    let is_shown = is_terminal(match on {
+    let stream = match on {
         Standard::Output => 1,
         Standard::Error => 2,
-    });
-    color().ok().flatten().unwrap_or(is_shown)
+    };
+    let shows = shows_color(stream, is_terminal(stream));
+    color().ok().flatten().unwrap_or(shows)
+}
+
+/// Whether a stream shows color, which a terminal does when it takes sequences.
+/// A console of Windows is told to, and is left so, as its shell expects.
+fn shows_color(stream: i64, is_terminal: bool) -> bool {
+    is_terminal && machine::takes_sequences(stream)
 }
 
 /// Whether the environment wants color, unless it does not say.
@@ -401,9 +440,13 @@ pub(crate) fn acting(name: &str) -> Option<Acting> {
             Ok(Reply::Value((cells(columns), cells(rows)).answer()))
         },
         "terminal/host.supports_color?" => |cx, a| {
-            let color = match cx.terminal(argument(a, 0)?) {
+            let stream = argument(a, 0)?;
+            let color = match cx.terminal(stream) {
                 None => false,
-                Some(terminal) => color()?.unwrap_or(terminal),
+                Some(terminal) => {
+                    let shows = shows_color(stream, terminal);
+                    color()?.unwrap_or(shows)
+                }
             };
             Ok(Reply::Value(color.answer()))
         },

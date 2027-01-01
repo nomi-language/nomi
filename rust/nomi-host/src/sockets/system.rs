@@ -12,6 +12,7 @@ use socket2::{SockAddr, SockRef, Socket, TcpKeepalive, Type};
 
 use super::{Before, Probes};
 use crate::connection::Wire;
+use crate::poller::{listener, stream, UnixListener, UnixStream};
 
 /// Why there are none here, on a system that has none.
 pub(super) fn none_here() -> Option<&'static str> {
@@ -94,15 +95,11 @@ pub(super) fn reach(
     connected(&to.into(), from.as_ref(), before, left).map(TcpStream::from)
 }
 
-#[cfg(unix)]
-pub(super) fn reach_unix(
-    to: &str,
-    from: Option<&str>,
-    before: Before,
-) -> Called<std::os::unix::net::UnixStream> {
+pub(super) fn reach_unix(to: &str, from: Option<&str>, before: Before) -> Called<UnixStream> {
     let at = |path| during("connect", SockAddr::unix(path));
-    let from = from.map(at).transpose()?;
-    connected(&at(to)?, from.as_ref(), before, None).map(Into::into)
+    let own = from.map(at).transpose()?;
+    let socket = connected(&at(to)?, own.as_ref(), before, None)?;
+    during("connect", stream(socket, [from, Some(to)]))
 }
 
 /// A socket that is bound, and listens when it is one for streams.
@@ -119,10 +116,10 @@ pub(super) fn listen(at: SocketAddr, before: Before) -> Called<TcpListener> {
     bound(&at.into(), Type::STREAM, before.listening()).map(TcpListener::from)
 }
 
-#[cfg(unix)]
-pub(super) fn listen_unix(at: &str, before: Before) -> Called<std::os::unix::net::UnixListener> {
-    let at = during("bind", SockAddr::unix(at))?;
-    bound(&at, Type::STREAM, before.listening()).map(Into::into)
+pub(super) fn listen_unix(path: &str, before: Before) -> Called<UnixListener> {
+    let at = during("bind", SockAddr::unix(path))?;
+    let socket = bound(&at, Type::STREAM, before.listening())?;
+    during("bind", listener(socket, path))
 }
 
 pub(super) fn datagrams(at: SocketAddr, before: Before) -> Called<UdpSocket> {
@@ -153,7 +150,6 @@ fn socket_of(wire: &Wire) -> Option<SockRef<'_>> {
         Wire::Pipe(_) | Wire::Tls(_) => return None,
         Wire::Tcp(socket) => SockRef::from(socket),
         Wire::Udp(socket) => SockRef::from(socket),
-        #[cfg(unix)]
         Wire::Unix(socket) => SockRef::from(socket),
         #[cfg(unix)]
         Wire::Datagrams(socket) => SockRef::from(socket),

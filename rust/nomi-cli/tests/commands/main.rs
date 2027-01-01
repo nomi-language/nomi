@@ -25,7 +25,7 @@
 //! `<repository>/`.
 //!
 //! ` ~ ` after a command comes before a step taken while it runs. `put` is one,
-//! `stop` sends it SIGINT, and any other is text that is waited for, on either
+//! `stop` sends it SIGINT ([`interrupt`]), and any other is text that is waited for, on either
 //! stream, after the text waited for before it.
 //!
 //! `\e` in an answer is an escape, which starts a color and ends one.
@@ -44,6 +44,8 @@
 
 #[path = "../engine/mod.rs"]
 mod engine;
+#[path = "../interrupt/mod.rs"]
+mod interrupt;
 #[allow(dead_code)]
 #[path = "../../../nomi-text/tests/json/mod.rs"]
 mod json;
@@ -68,6 +70,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
 use engine::engine;
+use interrupt::{interrupt, start};
 use nomi_cache::disk::{replace, set_modified, Mode, SHARED};
 use nomi_project::files::real;
 use sources::{Answer, Input};
@@ -327,14 +330,12 @@ fn on(system: &str, name: &str, text: &str) -> String {
 }
 
 /// What a line has that is run on Unix alone.
-const OF_UNIX: [&str; 9] = [
+const OF_UNIX: [&str; 8] = [
     // A script of its shell in the place of an editor's program.
     "PATH=./tools",
     "PATH=./failing",
     // A link, which not every user of Windows can make.
     "link ",
-    // A signal.
-    " ~ stop",
     // An error names it on Unix alone.
     "HOME= ",
     // The program has the name of a directory, and would end with `.exe`.
@@ -700,7 +701,7 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
         for name in set.filter(|x| x.to_string_lossy().starts_with("NOMI_")) {
             command.env_remove(name);
         }
-        let mut child = command
+        command
             .args(&words[args..])
             .current_dir(&dir)
             .env("NOMI_PACKAGE_CACHE", &cache)
@@ -715,8 +716,8 @@ fn said(nomi: &Path, line: &str, i: usize) -> std::io::Result<String> {
             .envs(env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
+            .stderr(Stdio::piped());
+        let mut child = start(&mut command)?;
         // A command that reads no input may be over before this.
         if let Some(mut to) = child.stdin.take() {
             let _ = to.write_all(input.replace("\\n", "\n").as_bytes());
@@ -810,13 +811,7 @@ fn step(step: &str, printed: &[Printed; 2], child: &Child, dir: &Path) -> std::i
     let words: Vec<&str> = step.split_whitespace().collect();
     match words[..] {
         ["put", from, to] => std::fs::copy(dir.join(from), dir.join(to)).map(|_| ()),
-        ["stop"] => {
-            let id = child.id().to_string();
-            Command::new("kill")
-                .args(["-INT", &id])
-                .status()
-                .map(|_| ())
-        }
+        ["stop"] => interrupt(child),
         _ => {
             let began = Instant::now();
             while !printed.iter().any(|x| x.has(step)) {

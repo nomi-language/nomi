@@ -39,9 +39,9 @@ use crate::asked::Asked;
 use crate::connection::{answer, conn, deadline, parts, wall_clock};
 use crate::connection::{Address, Conn, Line, Way, Wire};
 use crate::http::split_address;
-use crate::poller::{enter, watched, TcpListener, TcpStream, UdpSocket};
 #[cfg(unix)]
-use crate::poller::{UnixDatagram, UnixListener, UnixStream};
+use crate::poller::UnixDatagram;
+use crate::poller::{enter, watched, TcpListener, TcpStream, UdpSocket, UnixListener};
 use crate::streams::locked;
 use crate::system::words;
 use crate::tls::{Shaking, TlsConfig};
@@ -363,11 +363,6 @@ fn resolve_traced(
 /// A socket that is open, and the file that goes when it closes.
 type Opened = (Wire, Option<PathBuf>);
 
-#[cfg(unix)]
-fn stream(socket: std::os::unix::net::UnixStream) -> std::io::Result<Wire> {
-    watched(socket, UnixStream::from_std).map(Wire::Unix)
-}
-
 fn tcp(socket: TcpStream, probes: Probes) -> std::io::Result<Wire> {
     // What is written is sent at once.
     socket.set_nodelay(true)?;
@@ -405,20 +400,15 @@ pub(crate) fn dial(network: &str, address: &str, how: &Dialing) -> Result<Wire, 
         address,
         network,
     };
-    #[cfg(unix)]
     if network == "unix" {
         let from = Some(&*how.from).filter(|from| !from.is_empty());
         how.trace.event(&["ConnectStart", network, address]);
         let reached = system::reach_unix(address, from, how.before)
-            .and_then(|socket| stream(socket).map_err(|error| ("connect", error)))
+            .map(Wire::Unix)
             .map_err(|(call, error)| doing.failed(address, call, &error));
         let why = reached.as_ref().err().map_or("", |refusal| &refusal.text);
         how.trace.event(&["ConnectDone", network, address, why]);
         return reached;
-    }
-    if network != "tcp" {
-        let why = format!("{} has no Unix sockets", std::env::consts::OS);
-        return Err(doing.unresolved(vec!["Unsupported".into(), "dial".into(), why]));
     }
     let start = Instant::now();
     let mut last = None;
@@ -482,6 +472,10 @@ fn dial_datagrams(network: &str, address: &str) -> Result<Opened, Parts> {
         });
         return connected.map_err(|error| doing.failed(address, "connect", &error).parts);
     }
+    #[cfg(windows)]
+    if network == "unixgram" {
+        return Err(lacks("dial", NO_UNIX_DATAGRAMS));
+    }
     let mut last = unknown(address, "no such host");
     for at in resolve(network, address, For::There)? {
         let any: IpAddr = match at {
@@ -519,6 +513,10 @@ fn bind_datagrams(network: &str, address: &str, before: Before) -> Result<Opened
         });
         return bound.map_err(|(call, error)| doing.failed(address, call, &error).parts);
     }
+    #[cfg(windows)]
+    if network == "unixgram" {
+        return Err(lacks("bind", NO_UNIX_DATAGRAMS));
+    }
     let at = resolve(network, address, For::Here)?[0];
     let before = Before {
         // One at an address of IPv6 is of IPv6 alone, and one at any address
@@ -535,7 +533,6 @@ fn bind_datagrams(network: &str, address: &str, before: Before) -> Result<Opened
 
 enum Socket {
     Tcp(TcpListener),
-    #[cfg(unix)]
     Unix(UnixListener),
 }
 
@@ -590,17 +587,10 @@ impl Door {
             network,
         };
         let over = |socket, address, file| Door::over(socket, address, file, probes);
-        #[cfg(unix)]
         if network == "unix" {
-            let opened = system::listen_unix(address, before).and_then(|socket| {
-                let done = watched(socket, UnixListener::from_std);
-                let socket = done.map_err(|error| ("bind", error))?;
+            let opened = system::listen_unix(address, before).map(|socket| {
                 let file = Some(PathBuf::from(address));
-                Ok(over(
-                    Socket::Unix(socket),
-                    Address::Unix(address.into()),
-                    file,
-                ))
+                over(Socket::Unix(socket), Address::Unix(address.into()), file)
             });
             return opened.map_err(|(call, error)| doing.failed(address, call, &error));
         }
@@ -636,7 +626,6 @@ impl Door {
             Some(Socket::Tcp(socket)) => socket
                 .poll_accept(&mut cx)
                 .map_ok(|(socket, _)| tcp(socket, self.probes)),
-            #[cfg(unix)]
             Some(Socket::Unix(socket)) => socket
                 .poll_accept(&mut cx)
                 .map_ok(|(socket, _)| Ok(Wire::Unix(socket))),
@@ -822,15 +811,20 @@ fn receive_from(wire: &Wire, into: &mut [u8]) -> std::io::Result<(usize, Address
     }
 }
 
+/// Whether a datagram was longer than the room for it, which Windows says
+/// without who sent it. Elsewhere the room is filled.
+fn is_cut(error: &Error) -> bool {
+    const WSAEMSGSIZE: i32 = 10040;
+    cfg!(windows) && error.raw_os_error() == Some(WSAEMSGSIZE)
+}
+
 fn has_datagrams(line: &Line) -> bool {
     line.on(|wire| {
-        Ok(match wire {
-            Wire::Pipe(_) | Wire::Tcp(_) => false,
-            Wire::Tls(_) => false,
-            #[cfg(unix)]
-            Wire::Unix(_) => false,
-            _ => true,
-        })
+        let is_stream = matches!(
+            wire,
+            Wire::Pipe(_) | Wire::Tcp(_) | Wire::Tls(_) | Wire::Unix(_)
+        );
+        Ok(!is_stream)
     })
     // One that is closed says so itself.
     .unwrap_or(true)
@@ -874,6 +868,9 @@ fn receive(cx: &mut dyn Context, line: Shared<Line>, max: i64) -> Result<Reply, 
                 Ok((count, from)) => {
                     let data = Bytes::from(&octets[..count]);
                     (data, true, address_parts(&from)).answer()
+                }
+                Err(error) if is_cut(&error) => {
+                    failed(vec!["Truncated".into(), String::new(), max.to_string()])
                 }
                 Err(error) => match error.kind() {
                     ErrorKind::WouldBlock | ErrorKind::Interrupted => {
@@ -1012,6 +1009,9 @@ fn socket_address(line: &Line) -> String {
 fn lacks(operation: &str, why: impl Into<String>) -> Parts {
     vec!["Unsupported".into(), operation.into(), why.into()]
 }
+
+#[cfg(windows)]
+const NO_UNIX_DATAGRAMS: &str = "Windows has no Unix datagram sockets";
 
 const NO_SOCKET: &str = "the connection is not a socket";
 
@@ -1509,7 +1509,8 @@ mod tests {
         let args = [&args[..], &[false.answer(), false.answer()]].concat();
         let datagrams = cx.must("http/host.udp_bind", &args);
         let (one, _other) = std::os::unix::net::UnixStream::pair().unwrap();
-        let stream = held((stream(one).unwrap(), None));
+        let one = watched(one, crate::poller::UnixStream::from_std).unwrap();
+        let stream = held((Wire::Unix(one), None));
         for socket in [datagrams, stream.answer()] {
             for name in ["read_buffer", "write_buffer"] {
                 let at = [socket.clone(), name.answer()];

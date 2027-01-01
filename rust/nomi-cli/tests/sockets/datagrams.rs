@@ -1,18 +1,12 @@
 //! Datagrams, and streams over Unix sockets.
 
-#[cfg(unix)]
-use crate::support::{says, short_dir};
+use crate::support::{prints, says, short_dir};
 
 /// An echo of `udp.serve`, a socket that is connected, each option of a socket,
-/// a receive that is stopped, and the file of a Unix socket.
-#[cfg(unix)]
+/// and a receive that is stopped.
 #[test]
-fn datagrams_and_a_unix_stream_cross() {
-    let program = include_str!("programs/datagrams.nomi");
-    let got = says(
-        "datagrams.nomi",
-        &program.replace("DIR", &short_dir("datagrams")),
-    );
+fn datagrams_cross() {
+    let got = says("datagrams.nomi", include_str!("programs/datagrams.nomi"));
     for line in [
         "udp echo ping True",
         "dialed connected True",
@@ -25,11 +19,6 @@ fn datagrams_and_a_unix_stream_cross() {
         "buffer sizes Ok(True) Ok(True)",
         "after stop after",
         "closed Err(the connection is closed)",
-        "unix buffers ok set_ttl: a Unix socket has no ttl option",
-        "unix buffer sizes Ok(True) Ok(True)",
-        "unix echo ping True True",
-        "unix file Ok(False)",
-        "unix refused True",
     ] {
         assert!(got.lines().any(|x| x == line), "{line}\n{got}");
     }
@@ -49,6 +38,17 @@ fn datagrams_and_a_unix_stream_cross() {
     );
 }
 
+/// A connection over a Unix socket, its buffers, and the file that goes with its
+/// listener.
+#[test]
+fn a_unix_stream_crosses() {
+    let program = include_str!("programs/unix_stream.nomi");
+    let want = "unix buffers ok\nunix buffer sizes Ok(True) Ok(True)\n\
+                unix echo ping True True\nunix file Ok(False)\nunix refused True\n";
+    let program = program.replace("DIR", &short_dir("stream"));
+    prints("unix_stream.nomi", &program, want);
+}
+
 /// A socket with no path of its own sends as systemd's notify socket is sent to,
 /// and the file of each goes when it closes.
 #[cfg(unix)]
@@ -63,33 +63,48 @@ fn two_unix_sockets_send_datagrams() {
         lines[1].starts_with("in use Err(") && lines[1].ends_with(" is already in use)"),
         "{got}"
     );
-    assert_eq!(lines[2..], ["notify READY=1 True", "wrong family True"]);
+    let ttl = "ttl Err(set_ttl: a Unix socket has no ttl option)";
+    assert_eq!(
+        lines[2..],
+        ["notify READY=1 True", "wrong family True", ttl]
+    );
     assert_eq!(std::fs::read_dir(dir).unwrap().count(), 0);
+}
+
+#[cfg(windows)]
+#[test]
+fn a_unix_socket_takes_no_datagrams_on_windows() {
+    let why = "Windows has no Unix datagram sockets";
+    let program = include_str!("programs/no_unix_datagrams.nomi");
+    let program = program.replace("DIR", &short_dir("datagrams"));
+    let want = format!("bind Err(bind: {why})\ndial Err(dial: {why})\n");
+    prints("no_unix_datagrams.nomi", &program, &want);
 }
 
 /// A machine with no route for a group cannot join one, and then this checks the
 /// rest.
-#[cfg(unix)]
 #[test]
 fn a_datagram_to_a_group_comes_back() {
+    let got = says("multicast.nomi", include_str!("programs/multicast.nomi"));
+    let mut lines: Vec<&str> = got.lines().collect();
+    let refused = "not a group invalid address 10.0.0.1: not a multicast address";
+    assert_eq!(lines.pop(), Some(refused));
+    match lines[0].starts_with("multicast ok Ok(") {
+        true => assert_eq!(lines, ["multicast ok Ok(hello group)", "left ok"]),
+        false => println!("no route for a group here: {got}"),
+    }
+}
+
+/// No safe call on Windows lists the network interfaces by their names.
+#[cfg(unix)]
+#[test]
+fn a_group_is_sent_to_on_an_interface_by_its_name() {
     let own = if cfg!(target_os = "macos") {
         "lo0"
     } else {
         "lo"
     };
-    let program = include_str!("programs/multicast.nomi").replace("IFACE", own);
-    let got = says("multicast.nomi", &program);
-    let mut lines: Vec<&str> = got.lines().collect();
-    if lines[0].starts_with("no group:") || !lines[0].starts_with("multicast ok Ok(") {
-        println!("no route for a group here: {got}");
-    } else {
-        assert_eq!(lines[..2], ["multicast ok Ok(hello group)", "left ok"]);
-    }
-    lines.retain(|line| {
-        !line.starts_with("multicast")
-            && !line.starts_with("left")
-            && !line.starts_with("no group:")
-    });
-    let group = "not a group invalid address 10.0.0.1: not a multicast address";
-    assert_eq!(lines, [group, "interface ok ok", "no interface True"]);
+    let program = include_str!("programs/multicast_interface.nomi").replace("IFACE", own);
+    let want = "interface ok ok\nno interface True\n";
+    prints("multicast_interface.nomi", &program, want);
 }

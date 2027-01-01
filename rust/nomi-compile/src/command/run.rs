@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use nomi_check::diagnostic::Diagnostic;
-use nomi_host::is_colored;
+use nomi_host::{is_colored, standard_input};
 use nomi_project::files::slashed;
 use nomi_syntax::highlight;
 use nomi_vm::{
@@ -93,7 +93,7 @@ fn watched(path: &str, args: &[String]) -> Ended {
 /// Runs the program that `path` names, with the arguments `args`.
 pub fn program(path: &str, args: &[String]) -> Ended {
     let host = Host {
-        input: Box::new(std::io::stdin()),
+        input: standard_input(),
         args: args.to_vec(),
         output: Some(Box::new(write_standard)),
         standard: true,

@@ -453,7 +453,6 @@ fn a_request_names_nomi_or_nothing() {
 
 /// A server of a Unix socket, whose file goes with it, and a client whose every
 /// request goes there.
-#[cfg(unix)]
 #[test]
 fn a_server_and_a_client_speak_over_a_unix_socket() {
     let dir = crate::support::short_dir("http");
