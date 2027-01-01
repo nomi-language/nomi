@@ -339,7 +339,7 @@ impl End {
 }
 
 /// A function of the program's that is called, and the app fields that the
-/// function value it was called by kept.
+/// function value it was called by kept, unless the call has those anyway.
 pub(crate) struct Function {
     pub(crate) func: FuncId,
     pub(crate) kept: Option<Shared<Value>>,

@@ -690,6 +690,50 @@ mod tests {
         assert_eq!(outcome(&b.program()).1, shown);
     }
 
+    /// A function value that kept the app fields its caller has reads and
+    /// replaces them as any call does, and one that kept others has those.
+    #[test]
+    fn a_function_value_has_the_app_fields_it_kept() {
+        let mut b = Build::new();
+        let [shows, replaces] = ["shows", "replaces"].map(|n| b.symbol(n));
+        b.func(shows, 0, false, |f| {
+            let name = f.app_field("$name");
+            f.intrinsic("io.print", &[name]);
+            f.unit();
+        });
+        b.func(replaces, 0, false, |f| {
+            let name = f.text("callee");
+            f.replace("$name", name);
+            f.call(shows, &[]);
+            f.unit();
+        });
+        let [app, boot, main] = ["m.App", "boot", "main"].map(|n| b.symbol(n));
+        b.func(boot, 1, false, |f| {
+            let name = f.text("app");
+            let app = f.structure(app, &["name"], &[name]);
+            let ok = f.ok(app);
+            f.ret(ok);
+        });
+        b.boot(boot);
+        b.func(main, 0, false, |f| {
+            let (before, changes) = (f.keeping(shows), f.keeping(replaces));
+            f.indirect(before, &[]);
+            f.indirect(changes, &[]);
+            f.call(shows, &[]);
+            let name = f.text("caller");
+            f.replace("$name", name);
+            let after = f.keeping(shows);
+            f.defer(1, false, shows, &[]);
+            for shows in [before, after, before] {
+                f.indirect(shows, &[]);
+            }
+            f.indirect(changes, &[]);
+            f.unit();
+        });
+        let shown = "app\ncallee\napp\napp\ncaller\napp\ncallee\ncaller\n";
+        assert_eq!(outcome(&b.program()).1, shown);
+    }
+
     #[test]
     fn a_replaced_app_field_lasts_until_the_saved_ones_are_restored() {
         let program = booted(false, |f| {

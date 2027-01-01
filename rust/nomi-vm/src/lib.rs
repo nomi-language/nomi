@@ -46,8 +46,9 @@
 //! the app fields it keeps when it keeps them. App fields (`scope.rs`) are the
 //! fields of the struct the program's boot answered. A call has its caller's,
 //! or the ones the function value it calls kept. Those of the calls in progress
-//! stand beside the frames, and a call that has its caller's adds none: it
-//! makes its own the first time it replaces a field.
+//! stand beside the frames, and a call that has its caller's adds none, as one
+//! of a function value that kept the same: it makes its own the first time it
+//! replaces a field.
 //!
 //! # Which impl answers for a value
 //!
