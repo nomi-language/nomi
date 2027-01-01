@@ -11220,7 +11220,7 @@ end
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a read of standard input); and the end of a block that ran a deferred call, once its last one has run. Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a `once` another task is computing, a read of standard input); and the end of a block that ran a deferred call, once its last one has run. Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait. A task canceled while it waits for a `once` leaves the one that computes it to finish, and the value is there for later reads.
 
 A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
