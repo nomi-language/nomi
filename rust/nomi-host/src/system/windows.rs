@@ -7,11 +7,17 @@ use std::process::{Command, Stdio};
 
 use nomi_rt::Halt;
 use winapi_util::sysinfo::{get_computer_name, ComputerNameKind};
+use winsafe::co::ERROR;
 
 use super::{account, variable, words, Place, Told};
 
 /// `CREATE_NO_WINDOW`, for a program of the console that nobody is to see.
 const NO_WINDOW: u32 = 0x0800_0000;
+
+/// An error of `winsafe` as the standard library has it.
+pub(crate) fn os_error(error: ERROR) -> Error {
+    Error::from_raw_os_error(error.raw() as i32)
+}
 
 pub(super) fn hostname() -> Place {
     match get_computer_name(ComputerNameKind::PhysicalDnsHostname) {

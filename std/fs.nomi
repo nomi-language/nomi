@@ -1595,7 +1595,7 @@ end
 /// this program's user may write, in bytes: `available` is at most `free`,
 /// which is at most `total`. Memory reports a size of 1 GiB, less what its
 /// files hold, and refuses nothing for space. It is `Unsupported` in a
-/// wasip1 module, since WASI has no call that asks, and on Windows.
+/// wasip1 module, since WASI has no call that asks.
 ///
 /// ```nomi
 /// room = (try fs.disk_usage(".")).available

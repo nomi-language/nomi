@@ -1,5 +1,5 @@
-//! What an operation is on Windows, through the standard library but that
-//! `file_guard` locks a part of a file.
+//! What an operation is on Windows, through the standard library but for two:
+//! `file_guard` locks a part of a file, and `winsafe` says how full a disk is.
 //!
 //! Windows has no call on a name in an open directory that the standard
 //! library knows. So a directory that names are found in is held
@@ -26,12 +26,14 @@ use file_guard::{FileGuard, Lock as Mode};
 use nomi_num::Int;
 use nomi_rt::Shared;
 use winapi_util::file;
+use winsafe::GetDiskFreeSpaceEx;
 
 use super::windows_codes::{self as codes, Above, Act, Look};
-use super::{windows_paths as paths, How, Named};
-use crate::files::beneath::{Fault, Stop};
+use super::{windows_paths as paths, Disk, How, Named, OPEN};
+use crate::files::beneath::{Fault, Slash, Stop};
 use crate::files::{Info, Kind, Lock};
 use crate::io_error::{Did, IoError};
+use crate::system::os_error;
 
 pub(in crate::files) use super::windows_paths::{after, clean, is_rooted, join};
 
@@ -475,6 +477,18 @@ impl<'a> Place<'a> {
         Ok(link_target(&path).map_err(|error| why(&path, Act::Reach, error))?)
     }
 
+    /// A directory on the disk that holds what is here, which is no link that
+    /// the operating system may not follow.
+    fn directory(&self) -> Io<PathBuf> {
+        if let Some(dir) = self.dir {
+            // Another disk that is mounted at a name is a link there.
+            return Ok(dir.path.clone());
+        }
+        let path = fs::canonicalize(self.path())?;
+        let dir = path.ancestors().find(|above| above.is_dir());
+        Ok(dir.unwrap_or(&path).to_owned())
+    }
+
     /// Makes `to` another name of the file here.
     pub(in crate::files) fn link_at(&self, to: &Place) -> Result<(), Stop> {
         let to = to.path();
@@ -569,12 +583,28 @@ pub(super) fn owner_name(_: u32, _: bool) -> Option<String> {
     None
 }
 
-/// The standard library has no call for it.
-pub(super) fn usage(_: &str, _: &File) -> Did<[u64; 3]> {
-    Err(IoError::Unsupported {
-        operation: "fs.disk_usage".into(),
-        target: TARGET.into(),
-    })
+/// The octets of the disk that a path is on, those free, and those free to this
+/// user. A user with a quota has that for the size of the disk, and is told of
+/// no more that is free.
+pub(super) fn usage(disk: &Disk, path: &str) -> Did<[u64; 3]> {
+    let said = disk.at(&disk.native(path)?, Slash::Directory, |place| {
+        // What cannot be read is not asked about, as on Unix, and a link that
+        // is not to be followed is met.
+        place.open(How::Read)?;
+        // Windows takes a share, and the root of a disk, with a `\` after it.
+        let dir = place.directory()?.join("");
+        let dir = dir.to_str().ok_or(Errno::INVAL)?;
+        let (mut available, mut total, mut free) = (0, 0, 0);
+        GetDiskFreeSpaceEx(
+            Some(dir),
+            Some(&mut available),
+            Some(&mut total),
+            Some(&mut free),
+        )
+        .map_err(|error| Fault::Step("statfs", os_error(error)))?;
+        Ok([total, free.min(total), available])
+    });
+    said.map_err(|fault| disk.failure(OPEN, path, &fault))
 }
 
 /// A lock of an open file, which it lets go of when it is dropped.
@@ -985,6 +1015,38 @@ mod tests {
         assert!(one.lock(Lock::Shared, 0, 1).unwrap());
         assert_eq!(other.read_at(0, 3).unwrap(), b"One");
         assert!(is_busy(one.write_at(0, 0, b"o").err()));
+    }
+
+    /// .NET asks Windows for the size of a drive too.
+    #[test]
+    fn a_disk_has_the_size_that_powershell_prints() {
+        let tree = Tree::new("usage");
+        let disk = &tree.1;
+        disk.symlink("to", "a").unwrap();
+        let drive = tree.0.to_str().unwrap()[..3].to_owned();
+        let asks = format!("[IO.DriveInfo]::new('{drive}').TotalSize");
+        let said = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", &asks])
+            .output();
+        let said = String::from_utf8(said.unwrap().stdout).unwrap();
+        let dir = disk.within("d").unwrap();
+        for (path, usage) in [
+            (".", disk.disk_usage(".")),
+            ("a", disk.disk_usage("a")),
+            ("to", disk.disk_usage("to")),
+            (&*drive, disk.disk_usage(&drive)),
+            (". of d", dir.disk_usage(".")),
+            ("in of d", dir.disk_usage("in")),
+        ] {
+            let [total, free, available] = usage.unwrap();
+            assert_eq!(total.to_string(), said.trim(), "{path}");
+            assert!(
+                total >= free && free >= available && available > 0,
+                "{path}"
+            );
+        }
+        let missing = disk.disk_usage("none").err().unwrap();
+        assert!(missing.is(At::NotFound), "{missing:?}");
     }
 
     #[test]

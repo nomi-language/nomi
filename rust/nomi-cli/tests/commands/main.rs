@@ -327,7 +327,7 @@ fn on(system: &str, name: &str, text: &str) -> String {
 }
 
 /// What a line has that is run on Unix alone.
-const OF_UNIX: [&str; 10] = [
+const OF_UNIX: [&str; 9] = [
     // A script of its shell in the place of an editor's program.
     "PATH=./tools",
     "PATH=./failing",
@@ -343,9 +343,6 @@ const OF_UNIX: [&str; 10] = [
     "build --offline needing",
     // It is the machine's own target.
     "--target windows/amd64",
-    // `fs.disk_usage`, and `fs.lock` on a part of a file (docs/feature-status.md,
-    // "Platforms").
-    "test tests/02-testing",
 ];
 
 /// Whether `system` can run the line `name`.

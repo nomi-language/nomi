@@ -73,8 +73,7 @@
 //! way are held open so that none can be moved or replaced until the operation
 //! is over. The directory of a `Dir` is held so until the program closes it.
 //! A lock is the operating system's on each. That of Windows keeps out what
-//! others read and write as well as their locks, and is let go of whole. What
-//! the disk of Windows lacks is how full it is.
+//! others read and write as well as their locks, and is let go of whole.
 //!
 //! A stream is read and written by one operation at a time, and another waits
 //! for its turn. Nothing of a stream goes on when nobody reads it.

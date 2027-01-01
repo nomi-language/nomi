@@ -218,6 +218,8 @@ fn account(said: &[u8], named: Option<String>) -> Told<Vec<String>> {
 }
 
 #[cfg(windows)]
+pub(crate) use windows::os_error;
+#[cfg(windows)]
 use windows::{hostname, user};
 
 /// [`fact`] says that a module in WebAssembly has neither.

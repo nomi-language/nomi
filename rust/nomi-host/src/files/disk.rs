@@ -606,7 +606,7 @@ impl Backend for Disk {
     }
 
     fn disk_usage(&self, path: &str) -> Did<[u64; 3]> {
-        system::usage(path, &self.opened(path)?)
+        system::usage(self, path)
     }
 
     fn owner_name(&self, id: u32, group: bool) -> Did<Option<String>> {
