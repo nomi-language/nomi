@@ -365,10 +365,11 @@ runs programs that use sockets against a peer in the test, a raw socket where th
 property is of the octets: requests and answers, WebSockets, TLS, datagrams, and
 the order in which a program's scope ends. The tests of both wait for a line, for
 octets or for the end of the process, and never for a guessed time.
-On Windows a test stops a program with Ctrl-Break and has a pseudoconsole for a
-terminal. What needs another signal, `std::signals` or a socket that a program is
-started with is left out there, and so is the test of color: a pseudoconsole
-writes sequences of its own in place of the program's.
+On Windows a terminal is a pseudoconsole, and a test stops a program with
+Ctrl-Break, at a terminal too. Ctrl-C can be off for a process, and is then off
+for what it starts, as on a CI runner. What needs another signal, `std::signals`
+or a socket that a program is started with is left out there, and so is the test
+of color: a pseudoconsole writes sequences of its own in place of the program's.
 
 ```sh
 cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test live

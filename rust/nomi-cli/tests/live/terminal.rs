@@ -203,7 +203,8 @@ fn a_task_that_is_stopped_puts_the_mode_back() {
     pty.exits(0);
 }
 
-/// A console of Windows has no signal to send but the Ctrl-C of the next test.
+/// A console of Windows has no signal to send but that of the key in the next
+/// test.
 #[cfg(unix)]
 #[test]
 fn a_signal_puts_the_mode_back() {
@@ -220,7 +221,7 @@ fn ctrl_c_in_a_raw_mode_that_keeps_signals_puts_the_mode_back() {
     let mut pty = runs("ctrl-c", &INTERRUPTED.replace("KEEP", "True"));
     pty.shows("raw");
     assert!(is_raw(&pty).signals);
-    pty.types("\x03");
+    pty.interrupts();
     pty.exits(130);
 }
 
@@ -346,6 +347,6 @@ fn ctrl_c_ends_a_session_that_computes() {
     pty.types("spin(0)\r");
     pty.shows("spinning");
     pty.is_as_it_was();
-    pty.types("\x03");
+    pty.interrupts();
     pty.exits(CTRL_C_STATUS);
 }
