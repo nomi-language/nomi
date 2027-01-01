@@ -923,7 +923,7 @@ fn changed(op: IterOp, over: IterDomain, held: bool) -> (usize, Option<i64>) {
     };
     let after = places(&items);
     let same = after.iter().zip(&before).filter(|(a, b)| a == b);
-    let first = |items: Value| match Elements::of(&items)?.next()?.as_record()?.fields() {
+    let first = |items: Value| match Elements::of(items).ok()?.next()?.as_record()?.fields() {
         [Value::Int(n)] => n.as_i64(),
         _ => None,
     };
