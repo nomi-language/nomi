@@ -26,6 +26,7 @@ use nomi_effects::{
     refused, Declared, Diagnostic, From, Place, Reach, Spot, Syntax, Undetermined, Walked,
 };
 use nomi_image::Image;
+use nomi_project::files::slashed;
 use nomi_project::{Project, Settings};
 use nomi_syntax::ast::{
     Call, Dbg, FieldAccess, FuncDef, Head, ImplBlock, KeywordDecl, Node, NodeKind, OnceBinding,
@@ -468,7 +469,7 @@ pub fn report(x: &Diagnostic) -> Report {
 /// [`report`], where `text` reads a file.
 fn report_in(x: &Diagnostic, text: &dyn Fn(&Path) -> String) -> Report {
     let pos = |at: &Spot| Pos::new(at.line as u32, at.col as u32);
-    let path = |at: &Spot| at.path.display().to_string();
+    let path = |at: &Spot| slashed(&at.path);
     let mut out = Report::new(
         &path(&x.at),
         &text(&x.at.path),
@@ -498,7 +499,7 @@ pub fn fix_of(x: &nomi_effects::Fix) -> Fix {
             text: x.text.clone(),
         }],
         rename: false,
-        path: Some(x.path.display().to_string()),
+        path: Some(slashed(&x.path)),
     }
 }
 

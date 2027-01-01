@@ -19,6 +19,7 @@ use nomi_cache::hex;
 use nomi_crypto::sha256;
 use nomi_effects::CaseCode;
 use nomi_image::TestCase;
+use nomi_project::files::slashed;
 
 use super::kept::UNREADABLE;
 
@@ -100,8 +101,8 @@ impl Passes {
     /// The passes of `file`, whose tests may each take `limit` and whose
     /// program carries `locales`. None when nothing is to be kept.
     pub fn of(file: &Path, which: Which, limit: Option<Duration>, locales: &str) -> Option<Passes> {
-        let key = format!("{HEAD}\n{}\n{}", build()?, file.display());
-        let record = Record::of(KIND, key.as_bytes(), format!("{} (passes)", file.display()))?;
+        let key = format!("{HEAD}\n{}\n{}", build()?, slashed(file));
+        let record = Record::of(KIND, key.as_bytes(), format!("{} (passes)", slashed(file)))?;
         let was = { record.read() }.and_then(|x| read(&x).ok_or(UNREADABLE.to_string()));
         record.log(&match &was {
             Ok(_) => "found".to_string(),

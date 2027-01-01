@@ -19,6 +19,7 @@ use nomi_check::diagnostic::Diagnostic;
 use nomi_check::render::Report as Said;
 use nomi_effects::Cases as Walks;
 use nomi_host::{is_colored, FileSystem};
+use nomi_project::files::slashed;
 use nomi_regex::Regex;
 use nomi_report::{Blocked, Case, Counts, LoadFailure, Reporter};
 use nomi_text::quote::quote;
@@ -419,10 +420,7 @@ impl ToRun {
         let std = files::module_at(file);
         let (loaded, cwd) = match &std {
             Some(module) => (read_std(module), None),
-            None => (
-                read(file)?,
-                Some(test_directory(file).display().to_string()),
-            ),
+            None => (read(file)?, Some(slashed(&test_directory(file)))),
         };
         let sources = &loaded.sources;
         let tree = sources.entry.map(|x| &sources[x].tree[..]);
@@ -755,7 +753,7 @@ fn run_whole(file: &Path) -> Result<Vec<Case>, Unmade> {
         return Ok(Vec::new());
     }
     let (image, missing) = checked.image(&|x| shown(x), For::Tests(&|_| true))?;
-    let cwd = Some(test_directory(file).display().to_string());
+    let cwd = Some(slashed(&test_directory(file)));
     let unit = unit(shown(file), cwd, program(image)?, &Stopper::default());
     let mut plan = Plan::default();
     plan.block(missing, &shown(file));

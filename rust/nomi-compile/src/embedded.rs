@@ -68,6 +68,8 @@ mod tests {
             assert_eq!(why, format!("{source} changed after the program was compiled ({how}). An embedded file's contents are the ones the program was compiled with: run the program again"));
         }
         let why = read_as(None).unwrap_err();
-        assert_eq!(why, format!("open {source}: no such file or directory; it was removed or moved after the program was compiled. Run the program again"));
+        // 2 is a file that is not there, on every system.
+        let gone = words(&std::io::Error::from_raw_os_error(2));
+        assert_eq!(why, format!("open {source}: {gone}; it was removed or moved after the program was compiled. Run the program again"));
     }
 }

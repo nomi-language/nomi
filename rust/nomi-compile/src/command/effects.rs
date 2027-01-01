@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use nomi_effects::report::{of_members, Args, Host, Said};
 use nomi_effects::{dependency, Diagnostic};
+use nomi_project::files::slashed;
 use nomi_project::Settings;
 use nomi_vm::write_standard;
 
@@ -110,7 +111,7 @@ fn reached(path: &Path) -> Result<Result<Reach, u8>, String> {
 fn programs(path: &Path) -> Result<Vec<PathBuf>, String> {
     let of = files::checks(path).map_err(|why| why.lines())?;
     match of.programs.is_empty() {
-        true => Err(format!("no Nomi files found in {}", path.display())),
+        true => Err(format!("no Nomi files found in {}", slashed(path))),
         false => Ok(of.programs),
     }
 }
@@ -123,7 +124,7 @@ fn add(
     to: &mut Reach,
 ) -> Result<(), Unmade> {
     if files::module_at(file).is_some() {
-        let file = file.display();
+        let file = slashed(file);
         let why = format!("{file} is a std module, which no nomi.toml holds");
         return Err(Unmade::Other(why));
     }

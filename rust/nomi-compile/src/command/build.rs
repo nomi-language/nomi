@@ -9,6 +9,7 @@ use nomi_check::arena::FileId;
 use nomi_check::rules::leftovers::{leftovers, Leftover};
 use nomi_effects::{class_uses, unsupported, Class};
 use nomi_host::is_colored;
+use nomi_project::files::slashed;
 use nomi_text::quote::quote;
 use nomi_vm::{attached_trailer, compiled_head};
 
@@ -170,7 +171,7 @@ pub fn build(args: &[String]) -> Ended {
         return web::build(&entry, folder.as_deref(), &out, &allowed);
     }
     if out.is_dir() {
-        let out = out.display();
+        let out = slashed(&out);
         return Err(format!("nomi build: {out} is a directory, so the program cannot be written there; name the file to write with -o"));
     }
     let mut is_reactor = false;
@@ -280,7 +281,7 @@ fn image_of_loaded(loaded: Loaded, entry: &Path, by: Caller) -> Result<(Compiled
     // It names no directory of the machine it was built on.
     let root = loaded.root.clone();
     let name = |path: &Path| match path.strip_prefix(&root) {
-        Ok(below) => below.display().to_string(),
+        Ok(below) => slashed(below),
         Err(_) => {
             let name = path.file_name().unwrap_or_default();
             name.to_string_lossy().into_owned()

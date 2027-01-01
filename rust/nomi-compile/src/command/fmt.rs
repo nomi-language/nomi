@@ -3,6 +3,7 @@
 use std::io::Read;
 use std::path::Path;
 
+use nomi_project::files::slashed;
 use nomi_syntax::diagnostic::Failure;
 use nomi_text::diff::unified;
 use nomi_text::quote::quote;
@@ -125,7 +126,7 @@ fn standard_input() -> Ended {
 
 /// Formats `file`, and answers whether that changes it.
 fn one(file: &Path, mode: Option<Mode>) -> Result<bool, String> {
-    let name = file.display().to_string();
+    let name = slashed(file);
     let of_system = |what: &str, why: &std::io::Error| {
         let why = nomi_host::words(why);
         format!("{name}: {what} {name}: {why}")

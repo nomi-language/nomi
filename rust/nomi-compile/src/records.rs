@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use nomi_host::{is_colored, Standard};
+use nomi_project::files::slashed;
 use nomi_regex::Regex;
 use nomi_report::{case_label, Case, CaseCount, Counts, LoadFailure, Reporter};
 use nomi_syntax::highlight;
@@ -66,7 +67,7 @@ pub fn of_tested(file: &Path, label: &str, place: Option<&Place>, of: &Tested) -
     };
     let line = record(vec![
         ("type", "test".into()),
-        ("file", file.display().to_string().into()),
+        ("file", slashed(file).into()),
         ("line", number(place.map_or(0, |x| x.line as usize))),
         ("end_line", number(place.map_or(0, |x| x.last as usize))),
         ("name", case_label(label, &case.name).into()),
@@ -95,7 +96,7 @@ pub fn of_file(file: &Path, label: &str, message: &str, failure: LoadFailure) ->
     let (report, counts) = reported(|x| x.fail(label, failure));
     let line = record(vec![
         ("type", "file".into()),
-        ("file", file.display().to_string().into()),
+        ("file", slashed(file).into()),
         ("name", label.into()),
         ("status", "failed".into()),
         ("message", without_color(message.as_bytes()).into()),
