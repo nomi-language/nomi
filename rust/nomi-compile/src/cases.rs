@@ -90,8 +90,6 @@ pub struct Case<'a> {
     pub setups: Vec<&'a Node>,
     pub row: Option<Row<'a>>,
     pub context: Option<&'a Node>,
-    /// It is in the comment of a declaration.
-    pub in_comment: bool,
     virtual_clock: bool,
     /// The innermost group's `boot`, and the place of what it is given among
     /// the startups.
@@ -147,7 +145,6 @@ pub fn of<'a>(tree: &'a [Node]) -> (Vec<Case<'a>>, Vec<Case<'a>>) {
                 setups: Vec::new(),
                 row: None,
                 context: None,
-                in_comment: false,
                 virtual_clock: false,
                 boot: None,
             };
@@ -209,7 +206,6 @@ fn add<'a>(tests: &'a [Syntax<AttachedTest>], own: &str, of: &str, out: &mut Vec
             setups: Vec::new(),
             row: None,
             context: None,
-            in_comment: true,
             virtual_clock: false,
             boot: None,
         });

@@ -1102,14 +1102,76 @@ fn in_assert() -> Result<Unit, AssertionFailure>
     Ok(Unit)
 end
 
+interface Walk
+    fn start(x: self) -> Int
+
+    open fn nested(x: self) -> Int
+        from = Walk.start(x)
+        fn down(n: Int) -> Int
+            if n == 0 then 7 else down(n - 1)
+        end
+
+        down(from)
+    end
+
+    open fn own(x: self, n: Int) -> Int
+        if n == 0 then 7 else Walk.own(x, n - 1)
+    end
+end
+
+impl Walk for Int
+    fn start(x: Int) -> Int
+        x
+    end
+end
+
+fn in_parameter(
+    n: Int = deep(fn from ->
+        fn down(n: Int) -> Int
+            if n == 0 then 7 else down(n - 1)
+        end
+
+        down(from)
+    end),
+) -> Int
+    n
+end
+
+struct Held
+    n: Int = deep(fn from ->
+        fn down(n: Int) -> Int
+            if n == 0 then 7 else down(n - 1)
+        end
+
+        down(from)
+    end)
+end
+
 fn main()
     io.print("block ${in_block()}")
     io.print("break ${in_break()}")
     io.print("slot ${in_slot()}")
     io.print("condition ${in_condition()}")
     io.print("assert ${Result.ok?(in_assert())}")
+    io.print("interface ${Walk.nested(200_000)} ${Walk.own(1, 200_000)}")
+    io.print("parameter ${in_parameter()}")
+    io.print("field ${Held{}.n}")
 end
 "#;
-    let want = "block 7\nbreak 7\nslot 7\ncondition 7\nassert True\n";
+    let want = "block 7\nbreak 7\nslot 7\ncondition 7\nassert True\ninterface 7 7\n\
+                parameter 7\nfield 7\n";
     assert_eq!(ran(text), want);
+
+    let report = report(
+        "//! fn down(n: Int) -> Int
+//!     if n == 0 then 7 else down(n - 1)
+//! end
+//!
+//! assert down(200_000) == 7
+fn documented() -> Int
+    7
+end
+",
+    );
+    assert!(report.contains("1 passed, 0 failed"), "{report}");
 }
