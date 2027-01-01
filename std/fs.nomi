@@ -1260,8 +1260,8 @@ pub fn sync_dir(dir: String) -> Result<Unit, Error>
     Dir.sync_dir(Dir{files: host.here()}, dir)
 end
 
-/// Copies the file at `from` to `to`, replacing a file at `to`. A symlink
-/// at `from` is read through.
+/// Copies the file at `from` to `to`, replacing a file there and following
+/// symlinks. Two paths to one file are `InvalidPath`, and the file is kept.
 ///
 /// ```nomi
 /// try fs.copy("config.toml", "config.toml.bak")

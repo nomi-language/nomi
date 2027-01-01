@@ -1036,6 +1036,12 @@ impl Backend for View {
         Ok(state.info(&node))
     }
 
+    fn is_same_file(&self, a: &str, b: &str) -> bool {
+        let mut state = self.memory.state();
+        let [a, b] = [a, b].map(|path| self.find(&mut state, STAT, path, true).ok());
+        a.zip(b).is_some_and(|(a, b)| Shared::ptr_eq(&a, &b))
+    }
+
     fn symlink(&self, path: &str, target: &str) -> Did<()> {
         let (mut state, _) = self.begin("create_symlink", Act::Create, path)?;
         let at = self.vacant(&mut state, SYMLINK, path, Missing::Refused)?;
