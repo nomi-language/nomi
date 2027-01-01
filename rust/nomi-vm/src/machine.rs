@@ -7,7 +7,7 @@ use nomi_rt::{Body, Fault, Halt, Handle, Shared, Step, Value, Values, OPTION, RE
 use crate::assertion::{self, Verdict};
 use crate::debug::{self, Debug, Thread};
 use crate::frame::{
-    Activation, Caller, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack, Temps,
+    Activation, Caller, Deferred, End, Entry, Frame, Function, Paused, Ready, Stack,
 };
 use crate::link::{Calling, Code, Deferring, Exit, Link, Target, Test};
 use crate::make::wrong_kind;
@@ -465,7 +465,7 @@ impl<'a> Machine<'a> {
     /// are. A call that nothing follows ends that function.
     #[inline(always)]
     fn call(&mut self, calling: &Calling, code: &Code, from: Caller) -> Result<Made<'a>, Halt> {
-        let (called, base) = self.read(calling, &code.constants, from.base)?;
+        let (called, base) = self.read(calling, code, from.base)?;
         let function = match called {
             Called::Func(func) => Function::of(func),
             Called::Value(f) => match self.reach(&f, base)? {
@@ -497,19 +497,19 @@ impl<'a> Machine<'a> {
         self.came(came)
     }
 
-    /// Reads a call's operands onto the cells, those that are constants of
-    /// the innermost function's too, and settles what the call reaches. The
-    /// innermost function's cells start at `own`. Answers where the call's do.
+    /// Reads a call's operands onto the cells and settles what the call
+    /// reaches. `code` is the innermost function's, whose cells start at `own`.
+    /// Answers where the call's do.
     #[inline(always)]
     fn read(
         &mut self,
         calling: &Calling,
-        constants: &[Value],
+        code: &Code,
         own: usize,
     ) -> Result<(Called, usize), Halt> {
         let program = self.cx.program;
         let call = &calling.call;
-        let base = self.stack.pass(own, constants, &call.args)?;
+        let base = self.stack.pass(own, code, &call.args)?;
         let called = match &calling.target {
             Target::Direct(func) => Called::Func(*func),
             Target::Dispatched => {
@@ -517,7 +517,7 @@ impl<'a> Machine<'a> {
             }
             Target::Indirect => {
                 let cells = self.stack.cells(own);
-                match (Temps { cells, constants }).take(call.func)? {
+                match code.temps(cells).take(call.func)? {
                     Value::Function(f) => Called::Value(f),
                     other => return Err(wrong_kind(&other, "function")),
                 }
@@ -529,17 +529,16 @@ impl<'a> Machine<'a> {
 
     /// Registers a deferred call, whose operands are read here.
     fn defer(&mut self, defer: &Deferring, code: &Code) -> Result<(), Halt> {
-        let constants = &code.constants;
         let call = &defer.calling.call;
         let call = match &defer.calling.target {
             Target::Native(native) => {
                 let (_, cells, _) = self.stack.running().ok_or_else(nothing)?;
-                let args = Temps { cells, constants }.all(&call.args)?;
+                let args = code.temps(cells).all(&call.args)?;
                 Ready::Native(native.clone(), call.pos, args)
             }
             _ => {
                 let own = self.stack.nomi().ok_or_else(nothing)?.as_caller().base;
-                let (called, base) = self.read(&defer.calling, constants, own)?;
+                let (called, base) = self.read(&defer.calling, code, own)?;
                 let args = self.stack.take_arguments(base);
                 // It has the app fields in force here.
                 let callee = Callee {
@@ -933,8 +932,7 @@ impl<'a> Machine<'a> {
                 Some(code) => code,
                 None => program.code(func)?,
             };
-            let constants = &code.constants;
-            let mut temps = Temps { cells, constants };
+            let mut temps = code.temps(cells);
             let block_of = |block: u32| {
                 let steps = code.blocks.get(block as usize);
                 steps.ok_or_else(|| Halt::malformed(format!("no block b{block}")))

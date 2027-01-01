@@ -46,7 +46,8 @@ const SPARE: Temp = Temp::NONE;
 fn cell(operand: Temp) -> Option<u32> {
     match Operand::of(operand) {
         Operand::Cell(at) | Operand::Last(at) => Some(at as u32),
-        Operand::Constant(_) => None,
+        // No call of the function itself has a field (`fields.rs`).
+        Operand::Constant(_) | Operand::Field(_) => None,
     }
 }
 
@@ -108,6 +109,7 @@ mod tests {
                 Operand::Constant(_) => "c".to_owned(),
                 Operand::Cell(at) => at.to_string(),
                 Operand::Last(at) => format!("{at}!"),
+                Operand::Field(at) => format!("field {at}"),
             };
             format!("{}<{from}", m.to)
         });

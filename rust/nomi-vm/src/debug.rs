@@ -445,7 +445,7 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
 fn cell(operand: Temp) -> Option<usize> {
     match Operand::of(operand) {
         Operand::Cell(at) | Operand::Last(at) => Some(at),
-        Operand::Constant(_) => None,
+        Operand::Constant(_) | Operand::Field(_) => None,
     }
 }
 

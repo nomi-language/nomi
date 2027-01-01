@@ -304,6 +304,8 @@ pub(crate) fn read<'a>(
     let at = match Operand::of(read.operand) {
         Operand::Constant(at) => return code.constants.get(at),
         Operand::Cell(at) | Operand::Last(at) => at,
+        // A function that is debugged has none.
+        Operand::Field(_) => return None,
     };
     let cell = |at: usize| cells.get(at)?.as_ref();
     let kept = read.kept.and_then(cell);

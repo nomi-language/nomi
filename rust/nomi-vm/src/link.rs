@@ -3,8 +3,9 @@
 //! Linking settles what does not change between two runs of an instruction:
 //! the function a call reaches, a constant's value, how a construction builds
 //! its record, and where each operand stands. An operand is still a [`Temp`]
-//! in linked code, and says one of three things ([`Operand`]): a constant of
-//! the function's, a cell of its frame, or a cell that nothing reads after.
+//! in linked code, and says one of four things ([`Operand`]): a constant of
+//! the function's, a cell of its frame, a cell that nothing reads after, or a
+//! field of a record (`fields.rs`).
 //!
 //! An instruction that only gives a value another name is not stepped. What
 //! reads the name reads the constant or the cell it names (`fold.rs`). Then
@@ -40,6 +41,7 @@ use crate::arith::Quick;
 use crate::compare;
 use crate::debug;
 use crate::ends;
+use crate::fields;
 use crate::fold::Folding;
 use crate::frame::Temps;
 use crate::function;
@@ -64,6 +66,8 @@ pub(crate) struct Code {
     /// writes over what is there, and a big Int's digits are freed then.
     pub(crate) owns: Vec<u32>,
     pub(crate) constants: Vec<Value>,
+    /// The fields that its operands read where they stand.
+    pub(crate) fields: Vec<Projection>,
     pub(crate) blocks: Vec<Steps>,
     /// It is a boot, whose deferred calls run when the program is over.
     pub(crate) boot: bool,
@@ -158,6 +162,9 @@ pub(crate) enum Operand {
     Cell(usize),
     /// A cell that nothing reads after this.
     Last(usize),
+    /// A field of a record that another operand names, by its place among
+    /// [`Code::fields`].
+    Field(usize),
 }
 
 const CONSTANT: u32 = 1 << 31;
@@ -170,15 +177,20 @@ impl Operand {
     #[inline(always)]
     pub(crate) fn of(temp: Temp) -> Operand {
         let at = (temp.0 & !(CONSTANT | LAST)) as usize;
-        match temp.0 {
-            n if n & CONSTANT != 0 => Operand::Constant(at),
-            n if n & LAST != 0 => Operand::Last(at),
-            _ => Operand::Cell(at),
+        match (temp.0 & CONSTANT != 0, temp.0 & LAST != 0) {
+            (false, false) => Operand::Cell(at),
+            (false, true) => Operand::Last(at),
+            (true, false) => Operand::Constant(at),
+            (true, true) => Operand::Field(at),
         }
     }
 
     pub(crate) fn constant(at: usize) -> Temp {
         Temp(at as u32 | CONSTANT)
+    }
+
+    pub(crate) fn field(at: usize) -> Temp {
+        Temp(at as u32 | CONSTANT | LAST)
     }
 
     /// The last read of the cell that `temp` names.
@@ -338,6 +350,7 @@ impl Code {
             let needed = live::mark(program, &mut code.blocks, code.cells, false);
             code.reads_unwritten = needed.into_iter().any(|cell| cell > code.params);
             code.blocks.iter_mut().for_each(Steps::ask_at_the_end);
+            fields::settle(&mut code, id);
             ends::settle(&mut code);
             code.settle_loops(id);
         } else {
@@ -616,6 +629,19 @@ impl Link {
     pub(crate) fn takes_part_of(&self) -> Option<Temp> {
         match self {
             Link::Proj(reading, true) => Some(reading.proj.subj),
+            _ => None,
+        }
+    }
+
+    /// The record that it reads a field of and leaves as it is, when the
+    /// record's static type settles which field that is.
+    pub(crate) fn reads_field_of(&self) -> Option<Temp> {
+        match self {
+            Link::Proj(reading, false) if reading.is_settled() => {
+                let subject = reading.proj.subj;
+                let stays = !matches!(Operand::of(subject), Operand::Last(_));
+                stays.then_some(subject)
+            }
             _ => None,
         }
     }
