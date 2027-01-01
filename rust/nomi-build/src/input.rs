@@ -673,6 +673,12 @@ pub trait Checker {
     /// where the interface's own parameters stand for `args`.
     fn reached(&self, method: FnId, args: &[(Str, Ty)], ty: Ty) -> Result<Reached>;
 
+    /// The function that `method`, an interface's, is for each type that the
+    /// program has an impl for, where the interface's own parameters stand for
+    /// `args`. A type parameter that they do not say is held as its bounds. An
+    /// impl that follows from a type's shape has none.
+    fn implementors(&self, method: FnId, args: &[(Str, Ty)]) -> Result<Vec<(Ty, Instance)>>;
+
     /// The interface's function that one of this name in the impl is for.
     fn implements(&self, id: ImplId, name: &str) -> Result<Option<FnId>>;
 

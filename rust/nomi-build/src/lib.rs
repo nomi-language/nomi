@@ -118,14 +118,18 @@
 //! parameters is reached at the types of the call, so lowering such a call
 //! reaches the function of each implementor at those types.
 //!
-//! [`program::image_with`] also lowers public generic functions with their type
-//! parameters held as interfaces, for the walk that says what effects each has
-//! at every type. There a call may have no value that chooses the function:
-//! `T.make()`, or what shows or orders a value whose type is the parameter. It
-//! names the interface's method and no argument (a `key_at` of -1), and the
-//! walk takes every row of that method as reached. No machine runs such a call.
-//! One with no rows to take is a gap: of an interface at the type parameter
-//! (`Holds<V>`), or of a default that std's interface has for every type.
+//! [`program::image_with`] also lowers functions with their type parameters
+//! held as interfaces, for the walk that says what effects each has at every
+//! type. A caller from outside may have a value of any type, so there a call of
+//! an interface's method reaches the function of each impl of the program
+//! ([`input::Checker::implementors`]), and not only of those whose values the
+//! program holds as the interface. A call may have no value that chooses the
+//! function: `T.make()`, or what shows or orders a value whose type is the
+//! parameter. It names the interface's method and no argument (a `key_at` of
+//! -1), and the walk takes every row of that method as reached. No machine runs
+//! such a call. One with no rows to take is a gap: of an interface at the type
+//! parameter (`Holds<V>`), or of a default that std's interface has for every
+//! type.
 //!
 //! Some functions of std are an instruction, or a function of the host's,
 //! when they are called. `lower/routes.rs` is the one list of them.

@@ -95,7 +95,7 @@ impl Reach {
         add(&mut self.problems, program.list_problems(&[]));
         add(&mut self.undetermined, program.undetermined(undetermined));
         for walk in walks {
-            self.trees.add(program, &walk);
+            self.trees.add(program, &walk, undetermined);
             self.walks.push((walk.is_tests, walk.calls));
         }
     }

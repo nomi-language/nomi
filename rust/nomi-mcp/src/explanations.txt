@@ -172,12 +172,13 @@ effects-not-determined
     it, so `nomi check` reads its body with each type parameter held as its
     bounds: a call through a bound counts every implementation the program
     has, and a generic function it calls at its type parameters is read the
-    same way. This function's body does not lower that way, and the help
-    names the reason. A call that gives the function types is still checked
-    at those types; what it does at other types is not known, so the list
-    cannot hold it. Fix it by giving the function a parameter of interface
-    type in place of the type parameter, or by dropping its `pub` when no
-    other package needs it. Args are the function's name and `effects.self`.
+    same way, as is an implementation with type parameters. This function's
+    body does not lower that way, or that of an implementation it may run
+    does not, and the help names which and the reason. What it does is then
+    not known for every caller, so the list cannot hold it. Fix it by giving
+    the function that the help names a parameter of interface type in place
+    of the type parameter, or by dropping the `pub` of this one when no other
+    package needs it. Args are the function's name and `effects.self`.
 
 embed-missing
     An `embed` pattern names a folder or path that does not exist yet, such

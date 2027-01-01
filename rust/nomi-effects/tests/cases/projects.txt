@@ -7763,3 +7763,235 @@ pub fn total() -> String
         Err(_) -> "none"
     end
 end
+=== GenericInterfaceFunctions CountEachImplementation
+--- runs.nomi
+import std::io
+
+pub interface Runner
+    fn within<T>(r: self, value: T) -> T
+end
+
+pub opaque struct Quiet
+    n: Int
+end
+
+opaque struct Loud
+    n: Int
+end
+
+opaque struct Box<T>
+    value: T
+end
+
+impl Runner for Quiet
+    fn within<T>(_r: Quiet, value: T) -> T
+        value
+    end
+end
+
+impl Runner for Loud
+    fn within<U>(_r: Loud, value: U) -> U
+        io.print("loud")
+        value
+    end
+end
+
+impl Runner for Box<T>
+    fn within<U>(_r: Box<T>, value: U) -> U
+        io.print("box")
+        value
+    end
+end
+
+pub fn inferred(r: Runner) -> Int
+    Runner.within(r, 1)
+end
+
+pub fn written(r: Runner) -> String
+    Runner.within<Runner, String>(r, "a")
+end
+
+pub fn generic<T>(r: Runner, value: T) -> T
+    Runner.within(r, value)
+end
+
+pub fn bounded<R>(rs: List<R>) -> List<Int>
+where R: Runner
+    Iter.map(rs, fn r -> Runner.within(r, 1)) |> Iter.to_list()
+end
+--- nomi.toml
+[package]
+name = "runs"
+
+[effects.self]
+effects = []
+=== GenericInterfaceFunctions CountADefault
+--- runs.nomi
+import std::io
+
+pub interface Runner
+    fn within<T>(_r: self, value: T) -> T
+        io.print("default")
+        value
+    end
+end
+
+opaque struct Loud
+    n: Int
+end
+
+impl Runner for Loud end
+
+pub fn inferred(r: Runner) -> Int
+    Runner.within(r, 1)
+end
+--- nomi.toml
+[package]
+name = "runs"
+
+[effects.self]
+effects = []
+=== GenericInterfaceFunctions CountWhatIsForTheArguments
+--- runs.nomi
+import std::io
+
+pub interface Convert<A>
+    fn convert<T>(by: self, from: A, value: T) -> T
+end
+
+opaque struct Text
+    n: Int
+end
+
+opaque struct Any<X>
+    value: X
+end
+
+impl Convert<String> for Text
+    fn convert<T>(_by: Text, _from: String, value: T) -> T
+        io.print("text")
+        value
+    end
+end
+
+impl Convert<X> for Any<X>
+    fn convert<T>(_by: Any<X>, _from: X, value: T) -> T
+        value
+    end
+end
+
+pub fn of_int(by: Convert<Int>) -> Int
+    Convert.convert(by, 1, 2)
+end
+
+pub fn of_text(by: Convert<String>) -> Int
+    Convert.convert(by, "a", 2)
+end
+--- nomi.toml
+[package]
+name = "runs"
+
+[effects.self]
+effects = []
+=== GenericInterfaceFunctions WithNoEffectHaveNone
+--- runs.nomi
+pub interface Runner
+    fn within<T>(r: self, value: T) -> T
+end
+
+pub opaque struct Quiet
+    n: Int
+
+    pub fn new() -> Quiet
+        Quiet{n: 1}
+    end
+end
+
+impl Runner for Quiet
+    fn within<U>(_r: Quiet, value: U) -> U
+        value
+    end
+end
+
+pub fn inferred(r: Runner) -> Int
+    Runner.within(r, 1)
+end
+
+pub fn bounded<R>(rs: List<R>) -> List<Int>
+where R: Runner
+    Iter.map(rs, fn r -> Runner.within(r, 1)) |> Iter.to_list()
+end
+--- nomi.toml
+[package]
+name = "runs"
+
+[effects.self]
+effects = []
+=== GenericInterfaceFunctions OfAValueThatIsMadeCount
+--- runs.nomi
+import std::io
+
+pub interface Runner
+    fn within<T>(r: self, value: T) -> T
+end
+
+opaque struct Loud
+    n: Int
+end
+
+impl Runner for Loud
+    fn within<U>(_r: Loud, value: U) -> U
+        io.print("loud")
+        value
+    end
+end
+
+pub fn loud() -> Runner
+    Loud{n: 1}
+end
+--- nomi.toml
+[package]
+name = "runs"
+
+[effects.self]
+effects = []
+=== GenericInterfaceFunctions ThatCannotBeReadAreUndetermined
+--- runs.nomi
+import std::io
+
+pub interface Holds<V>
+    fn holds?(box: self, value: V) -> Bool
+end
+
+pub interface Runner
+    fn within<T>(r: self, value: T) -> T
+end
+
+opaque struct Box<H, V>
+    held: H
+    value: V
+end
+
+impl Runner for Box<H, V>
+where H: Holds<V>
+    fn within<U>(r: Box<H, V>, value: U) -> U
+        if Holds.holds?(r.held, r.value) then
+            io.print("held")
+        end
+        value
+    end
+end
+
+pub fn inferred(r: Runner) -> Int
+    Runner.within(r, 1)
+end
+
+pub fn other() -> Int
+    1
+end
+--- nomi.toml
+[package]
+name = "runs"
+
+[effects.self]
+effects = []

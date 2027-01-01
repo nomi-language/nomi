@@ -12,6 +12,7 @@ use crate::lists::{refusal, List, Refusal};
 use crate::names::{effect_list, joined};
 use crate::program::{Program, Walked};
 use crate::reach::is_free;
+use crate::refusal::Undetermined;
 
 /// The functions that lead to an effect, and where the walks start. A function
 /// is in it once for each walk, however many lead to it, and functions can
@@ -27,6 +28,8 @@ struct Root {
     edge: Edge,
     file: String,
     is_tests: bool,
+    /// Whether the body of all that it can run is read.
+    is_known: bool,
     node: usize,
 }
 
@@ -86,7 +89,7 @@ struct Maker<'t, 'w, 'i> {
 }
 
 impl Trees {
-    pub fn add(&mut self, program: &Program, walk: &Walked) {
+    pub fn add(&mut self, program: &Program, walk: &Walked, undetermined: &[Undetermined]) {
         let mut calls: HashMap<FuncId, Vec<Call>> = HashMap::new();
         let mut holders = Vec::new();
         for x in &walk.calls {
@@ -119,11 +122,13 @@ impl Trees {
         for (func, edge) in walk.from.walk.starts() {
             let node = maker.node(program, func);
             let from = &walk.from.walk;
+            let at = from.declared(func);
             maker.trees.roots.push(Root {
                 name: from.name(func).to_string(),
                 edge,
-                file: program.home(&from.declared(func).file).file,
+                file: program.home(&at.file).file,
                 is_tests: walk.is_tests,
+                is_known: walk.is_tests || undetermined.iter().all(|x| x.at != at),
                 node,
             });
         }
@@ -354,7 +359,10 @@ impl<'t> Lines<'t> {
             self.lines.push((label, String::new()));
             self.below(node, "");
         } else {
-            let line = format!("{label}: has no effects");
+            let line = match root.is_known {
+                true => format!("{label}: has no effects"),
+                false => format!("{label}: its effects are not known"),
+            };
             self.lines.push((line, String::new()));
         }
         let width = |x: &str| x.chars().count();

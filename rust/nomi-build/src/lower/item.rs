@@ -82,6 +82,14 @@ impl Instance {
     }
 }
 
+/// `target`, an interface's function, for a `ty` that is held as the interface.
+fn held_by(target: &Instance, ty: Ty) -> Instance {
+    let mut of = target.clone();
+    let holder = of.args.iter_mut().filter(|(n, _)| &**n == "self");
+    holder.for_each(|x| x.1 = ty);
+    of
+}
+
 impl Builder<'_> {
     /// The name and the linkage name of `item`, and its impl's row.
     fn named(&mut self, item: &Item) -> (String, String, Option<[String; 3]>) {
@@ -269,17 +277,60 @@ impl Builder<'_> {
         }
     }
 
+    /// Reaches what the calls so far ask for once more, for an effect walk
+    /// ([`Builder::open`]).
+    pub(crate) fn ask_again(&mut self) -> Result<()> {
+        let asked = self.asked.clone();
+        asked.iter().try_for_each(|x| self.answer_for_each(x))
+    }
+
     /// Notes that a call asks for the interface's function at these types, or
     /// for the default of a parameter, by the type of a value it is given.
-    pub(super) fn ask(&mut self, interface: TypeId, target: &Instance, slot: Option<usize>) {
+    pub(super) fn ask(
+        &mut self,
+        interface: TypeId,
+        target: &Instance,
+        slot: Option<usize>,
+    ) -> Result<()> {
         let asked = (interface, target.clone(), slot);
         if self.asked.contains(&asked) {
-            return;
+            return Ok(());
         }
         for (ty, held) in self.held.clone() {
             self.answer_for(&asked, ty, held);
         }
+        if self.open {
+            self.answer_for_each(&asked)?;
+        }
         self.asked.push(asked);
+        Ok(())
+    }
+
+    /// Reaches what `asked` is for each type that the program has an impl for:
+    /// what calls it from outside may have a value of any.
+    fn answer_for_each(&mut self, asked: &(TypeId, Instance, Option<usize>)) -> Result<()> {
+        let (_, target, slot) = asked;
+        for (ty, found) in self.checker.implementors(target.func, &target.args)? {
+            match *slot {
+                Some(slot) => self.default_for(target, slot, ty, Some(found)),
+                None => {
+                    self.callee(found);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Reaches the default of the parameter `slot` of `target`, an
+    /// interface's function, for a `ty`, which has `found` for it: that one's
+    /// own, or the interface's when it has none.
+    fn default_for(&mut self, target: &Instance, slot: usize, ty: Ty, found: Option<Instance>) {
+        let own = found.filter(|x| {
+            let params = &self.tables.func(x.func).params;
+            params.get(slot).is_some_and(|p| p.default)
+        });
+        let of = own.unwrap_or_else(|| held_by(target, ty));
+        self.symbol(Item::Default(of, slot));
     }
 
     /// Reaches what `asked` is for a `ty` held as `interface`.
@@ -289,21 +340,13 @@ impl Builder<'_> {
         if !of || self.dynamic(ty) {
             return;
         }
-        let mut of = target.clone();
-        let holder = of.args.iter_mut().filter(|(n, _)| &**n == "self");
-        holder.for_each(|x| x.1 = ty);
         let reached = self.checker.reached(target.func, &target.args, ty);
         if let Some(slot) = *slot {
-            // The impl's own default, or the interface's when it has none.
-            let own = match reached {
-                Ok(Reached::Fn(found)) => {
-                    let params = &self.tables.func(found.func).params;
-                    params.get(slot).is_some_and(|p| p.default).then_some(found)
-                }
+            let found = match reached {
+                Ok(Reached::Fn(found)) => Some(found),
                 _ => None,
             };
-            self.symbol(Item::Default(own.unwrap_or(of), slot));
-            return;
+            return self.default_for(target, slot, ty, found);
         }
         let generic = !self.tables.func(target.func).type_params.is_empty();
         match reached {
@@ -313,7 +356,7 @@ impl Builder<'_> {
                 self.callee(found);
             }
             Ok(_) if !generic => {
-                self.held_function_of(of, ty, interface);
+                self.held_function_of(held_by(target, ty), ty, interface);
             }
             _ => {}
         }

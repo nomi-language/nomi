@@ -102,6 +102,8 @@ struct Lowered {
     gaps: Vec<(Item, Missing)>,
     literals: Vec<Literal>,
     own: Own,
+    /// Why what the program does not call so could not be asked for.
+    unasked: Option<Gap>,
 }
 
 impl Lowered {
@@ -159,10 +161,15 @@ fn lowered(
             }
             now = next;
             b.open = now == For::Walk;
+            let mut items = items.to_vec();
             if b.open {
                 out.own = out.so_far(b);
             }
-            work.extend(items.iter().filter(|x| seen.insert((*x).clone())).cloned());
+            if b.open && !items.is_empty() {
+                out.unasked = b.ask_again().err();
+                items.extend(b.take_reached());
+            }
+            work.extend(items.into_iter().filter(|x| seen.insert(x.clone())));
             continue;
         };
         at += 1;
@@ -280,7 +287,11 @@ fn whole(checker: &dyn Checker, last: &Last, open: &[Instance]) -> Result<Made> 
         gaps,
         literals,
         own: program,
+        unasked,
     } = lowered(&mut b, work, &last, &rules, &open);
+    if let Some(why) = unasked {
+        return Err(why);
+    }
     let own = modules.named(&mut b, &entry);
     let (mut boots, mut hosts) = (Vec::new(), Vec::new());
     let mut tests = false;
