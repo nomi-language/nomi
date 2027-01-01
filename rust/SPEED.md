@@ -22,19 +22,19 @@ the least of each is compared.
 | Permute | 28% | 15% | dropping a `Value` 5, `Plan::run` 4, native calls 3, `Search::run` 3, `Arc::make_mut` 3, `Temps::all` 3, `Pipeline::close` 2 |
 | Queens | 36% | 12% | dropping a `Value` 7, `release::add` 4, `Machine::enter` 3, `Search::run` 3, `parts::matches` 2 |
 | Towers | 48% | 12% | `Temps::all` 7, dropping a `Value` 6, `Arc::make_mut` 4, `Plan::run` 4, native calls 3, `Search::run` 3 |
-| n-body | 33% | 16% | `parts::project` 13, freeing the values of a record 9, `Plan::run` 4, dropping a `Value` 3, `follow` 2, `Drive::resume` 1 |
+| n-body | 33% | 14% | `parts::project` 14, `Plan::run` 4, freeing the values of a record 4, dropping a `Value` 3, `Machine::enter` 2, `Arc::make_mut` 2, copying a `Value` 2 |
 | spectral-norm | 37% | 7% | `Machine::enter` 6, `Pipeline::go` 5, dropping a `Value` 4, `settle` 4, `Drive::go` 3, `follow` 3 |
-| k-nucleotide | 10% | 26% | `Pipeline::go` 7, dropping a `Value` 5, copying a `Value` 3, freeing the values of a record 3, `Machine::enter` 2, `Drive::go` 2, `Drive::resume` 2 |
+| k-nucleotide | 10% | 23% | `Pipeline::go` 7, dropping a `Value` 5, copying a `Value` 3, `Find::step` 3, `Machine::enter` 3, `Drive::go` 2, `Drive::resume` 2, freeing the values of a record 2 |
 | pidigits | 2% | 5% | `scalar_mul` 36, adding 24, moving memory 19, subtracting 8, shifting 4 |
 | fannkuch-redux | 44% | 19% | dropping a `Value` 7, `Plan::run` 5, `owns_more` 5, `release::add` 3, `parts::matches` 3 |
 | reverse-complement | 17% | 14% | `Pipeline::go` 9, `parts::matches` 8, comparing texts 7, `Machine::enter` 5, writing 4, `follow` 3 |
 | NBody | 31% | 14% | `Plan::run` 6, dropping a `Value` 4, `Temps::field` 4, copying a `Value` 4, `release::add` 3 |
-| Richards | 47% | 8% | `parts::project` 11, freeing the values of a record 9, `Plan::run` 5, dropping a `Value` 5, copying a `Value` 3, `Search::run` 3, `parts::matches` 2 |
+| Richards | 47% | 9% | `parts::project` 12, dropping a `Value` 5, `Plan::run` 4, freeing the values of a record 4, `Search::run` 3, copying a `Value` 3, `parts::matches` 2 |
 | Storage | 15% | 18% | `Pipeline::go` 6, `Machine::enter` 4, `Plan::run` 4, dropping a `Value` 4, `release::add` 4 |
 | Bounce | 33% | 17% | dropping a `Record` 6, `Plan::run` 5, dropping a `Value` 3, `Temps::field` 3 |
 | Json | 43% | 12% | `Plan::run` 7, dropping a `Value` 5, `Temps::field` 3, `parts::matches` 3 |
 | CD | 55% | 9% | copying a `Value` 5, `Temps::field` 5, dropping a `Value` 4, `parts::matches` 4 |
-| binary-trees | 62% | 14% | `parts::project` 6, freeing the values of a record 5, `Plan::run` 4, `parts::matches` 3, `Vec::push` of a frame 2 |
+| binary-trees | 61% | 14% | `parts::project` 7, `Plan::run` 5, freeing the values of a record 5, `parts::matches` 3, dropping a `Value` 2 |
 | mandelbrot | 87% | 2% | `Machine::enter` 2, comparing floats 1 |
 
 "malloc and free" counts the clearing of memory and the clock that the
@@ -47,11 +47,14 @@ What they have in common:
   two.
 - Reading a field is a step of its own. In n-body a third of the steps are
   field reads (3.8 of 11.6 million), nearly all of them of a Float that the
-  next arithmetic step takes.
-- A call and its return are over a fifth of binary-trees, which at size 16
-  makes 45 million calls. Each has a frame of about 80 bytes, a count on the
-  app fields' record, and a look at the cells that can hold something to
-  free, which is 5% alone.
+  next arithmetic step takes. In binary-trees and Richards these steps are a
+  fifth of the time, with the freeing of a record at its last read.
+- A call and its return are over a quarter of binary-trees, which at size 16
+  makes 45 million calls, and near a quarter of Richards. A tenth of
+  binary-trees is the step loop's own: the function's block, the steps it may
+  still take, the answer it waited for. Finding the innermost frame is 5%, and
+  writing the new frame, which is 56 bytes, and moving the arguments to their
+  cells are 3% each.
 - Each element that a lambda is called with goes through `Drive`, `follow`,
   `enter` and `settle`. In spectral-norm that is 42% of the samples, with
   what they call, and 8% make the tuple `(j, uj)` that the lambda takes
@@ -90,6 +93,8 @@ Each was measured on the programs it was meant for.
   Mandelbrot, and no less time.
 - `Temps::field` compiled into the step loop: as many instructions, and 4%
   more time over six programs.
+- Ending a call's frame with `Vec::truncate` in place of `Vec::pop`: two
+  functions are called in place of one, and a return takes more instructions.
 - `mimalloc` as the allocator of `nomi-engine`: 11% less time over eight
   programs, and a peak of memory in binary-trees that is over the quarter more
   that was allowed. The table is below.

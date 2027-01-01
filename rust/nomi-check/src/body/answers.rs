@@ -8,7 +8,7 @@ use crate::table::HashMap;
 /// that is checked again with more known starts from there.
 pub(super) struct Answers<K, V> {
     now: HashMap<K, V>,
-    /// Each key that was set, with what it held then.
+    /// Each key that was set or taken, with what it held then.
     log: Vec<(K, Option<V>)>,
 }
 
@@ -35,6 +35,13 @@ impl<K: Copy + Eq + Hash, V> Answers<K, V> {
         self.log.push((key, before));
     }
 
+    /// Removes what `key` has.
+    pub fn take(&mut self, key: K) {
+        if let Some(before) = self.now.remove(&key) {
+            self.log.push((key, Some(before)));
+        }
+    }
+
     pub fn mark(&self) -> Mark {
         Mark(self.log.len())
     }
@@ -48,7 +55,7 @@ impl<K: Copy + Eq + Hash, V> Answers<K, V> {
         }
     }
 
-    /// The keys set after `mark`, in order.
+    /// The keys set or taken after `mark`, in order.
     pub fn since(&self, mark: Mark) -> Vec<K> {
         self.log[mark.0..].iter().map(|x| x.0).collect()
     }

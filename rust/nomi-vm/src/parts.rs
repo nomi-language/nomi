@@ -139,7 +139,10 @@ pub(crate) fn project(
             let field = temps.field(subject, at, takes)?;
             field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
         }
-        Part::Made(value) => Ok(value),
+        Part::Made(value) => {
+            temps.end(subject);
+            Ok(value)
+        }
     }
 }
 

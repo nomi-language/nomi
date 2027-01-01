@@ -4,13 +4,14 @@ use nomi_image::*;
 use nomi_rt::{Halt, Shared, Value, OPTION};
 
 use crate::drive::Drive;
-use crate::frame::Ready;
+use crate::frame::{Ready, Stack};
 use crate::intrinsics::BLOCK_END;
 use crate::link::{Code, Link, Operand};
+use crate::machine::Stopped;
 use crate::output::Output;
 use crate::program::Program;
 use crate::schedule::{Clock, MainLine, Stop};
-use crate::task::Own;
+use crate::task::{Due, Own, Run, Task, Who};
 use crate::world::{locked, Host, World};
 
 /// What a program printed, which is text.
@@ -318,6 +319,35 @@ impl Calls {
     /// What was printed to standard output since the last time.
     pub(crate) fn printed(&self) -> String {
         utf8(std::mem::take(&mut locked(&self.kept).stdout))
+    }
+}
+
+/// Runs `func` a step at a time, and shows `look` the run between them, and
+/// once more when it is over.
+pub(crate) fn stepped(
+    program: &Shared<Program>,
+    func: FuncId,
+    args: Vec<Value>,
+    mut look: impl FnMut(&mut Run),
+) -> Result<Value, Halt> {
+    let world = World::new(program.clone(), 0, Clock::Virtual.into(), Host::default());
+    let mut run = Run {
+        era: 0,
+        task: Shared::new(Task::new(0, Who::Main, Shared::default())),
+        member_of: None,
+        stack: Stack::default(),
+        own: Own::default(),
+        due: Due::Start(Ready::Nomi(func.into(), args)),
+        turn: 0,
+    };
+    loop {
+        let stopped = run.slice(&world, 1).0;
+        look(&mut run);
+        match stopped {
+            Stopped::Ended(answer) => return answer,
+            Stopped::Quota(due) => run.due = due,
+            Stopped::Parked(_) | Stopped::Halted(_) => panic!("it waits"),
+        }
     }
 }
 

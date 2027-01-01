@@ -633,6 +633,63 @@ mod tests {
         assert_eq!(outcome(&b.program()).1, "replaced\napp\nreplaced\napp\n");
     }
 
+    /// A call has its caller's app fields until it replaces one. The caller's
+    /// stay as they were however the call ends.
+    #[test]
+    fn a_replaced_app_field_is_not_the_callers() {
+        let mut b = Build::new();
+        let names = ["m.App", "boot", "show", "main", "returns", "hands_on"];
+        let [app, boot, show, main, returns, hands_on] = names.map(|n| b.symbol(n));
+        let [fails, calls] = ["fails", "calls"].map(|n| b.symbol(n));
+        b.func(boot, 1, false, |f| {
+            let name = f.text("app");
+            let app = f.structure(app, &["name"], &[name]);
+            let ok = f.ok(app);
+            f.ret(ok);
+        });
+        b.boot(boot);
+        b.func(show, 0, false, |f| {
+            let name = f.app_field("$name");
+            f.intrinsic("io.print", &[name]);
+            f.unit();
+        });
+        let replace = |f: &mut Body<'_>, text: &str| {
+            let name = f.text(text);
+            f.replace("$name", name);
+        };
+        b.func(returns, 0, false, |f| {
+            replace(f, "returns");
+            f.call(show, &[]);
+            f.unit();
+        });
+        b.func(hands_on, 0, false, |f| {
+            replace(f, "hands on");
+            f.tail(show, &[]);
+        });
+        b.func(fails, 0, false, |f| {
+            f.defer(1, false, show, &[]);
+            replace(f, "fails");
+            let no = f.option(None);
+            f.attempt(no, "no");
+            f.unit();
+        });
+        b.func(calls, 0, false, |f| {
+            replace(f, "calls");
+            for callee in [returns, hands_on, fails] {
+                f.call(callee, &[]);
+                f.call(show, &[]);
+            }
+            f.unit();
+        });
+        b.func(main, 0, false, |f| {
+            f.call(calls, &[]);
+            f.call(show, &[]);
+            f.unit();
+        });
+        let shown = "returns\ncalls\nhands on\ncalls\ncalls\ncalls\napp\n";
+        assert_eq!(outcome(&b.program()).1, shown);
+    }
+
     #[test]
     fn a_replaced_app_field_lasts_until_the_saved_ones_are_restored() {
         let program = booted(false, |f| {

@@ -147,7 +147,9 @@ impl<'a> Checker<'_, 'a> {
         }
     }
 
-    fn lambda_body(&mut self, at: Pos, body: &'a Syntax<Block>, ret: Ty, want: Ty) -> Ty {
+    /// The type of a lambda's body. One with an error is of no type that is
+    /// known, and the lambda is still a function.
+    fn lambda_body(&mut self, at: Pos, body: &'a Syntax<Block>, ret: Ty, want: Ty) -> TypeId {
         let expected = self.body.expected.take();
         let no_value = ret.is_some_and(|x| self.is_unit(x));
         let ty = self.in_function(at, ret, |c| {
@@ -158,7 +160,7 @@ impl<'a> Checker<'_, 'a> {
             }
         });
         self.body.expected = expected;
-        ty
+        ty.unwrap_or_else(|| self.program().types.unknown())
     }
 
     /// What the last expression of a lambda is asked for: what the lambda is
@@ -200,20 +202,9 @@ impl<'a> Checker<'_, 'a> {
                 }
                 params.push(ty.unwrap_or_else(|| c.hole()));
             }
-            let problems = c.program().diagnostics.len();
             let ret = c.lambda_body(head.pos, &x.body, None, None);
-            let ret = c.result_or_unit(ret, problems)?;
             (!unknown).then(|| c.lambda_type(x, &params, ret))
         })
-    }
-
-    /// The type of a lambda's body, which is nothing's when it has none and
-    /// no error was found in it since there were `problems` of them.
-    fn result_or_unit(&mut self, ty: Ty, problems: usize) -> Ty {
-        if ty.is_some() || self.program().diagnostics.len() > problems {
-            return ty;
-        }
-        Some(self.unit())
     }
 
     fn lambda_type(&mut self, x: &Lambda, params: &[TypeId], ret: TypeId) -> TypeId {
@@ -359,12 +350,10 @@ impl<'a> Checker<'_, 'a> {
             let ret = c.program().types.substitute(want.ret, &from, &to);
             let break_ty = c.body.break_ty.replace(ret);
             let tail = c.tail_want(Some(ret), &x.body.kind);
-            let problems = c.program().diagnostics.len();
             let outer = std::mem::replace(&mut c.body.no_state, no_state);
-            let ty = c.lambda_body(head.pos, &x.body, Some(ret), tail);
+            let mut ty = c.lambda_body(head.pos, &x.body, Some(ret), tail);
             c.body.break_ty = break_ty;
             c.body.no_state = outer;
-            let mut ty = c.result_or_unit(ty, problems)?;
             if let (true, Some(last)) = (no_state, x.body.kind.stmts.last()) {
                 let last = match &last.kind {
                     NodeKind::ExprStmt(x) => &x.expr,

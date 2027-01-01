@@ -330,7 +330,7 @@ C TestConcurrentScope_BareSpawnIsNotPrelude_Errors@015f2c4a
 A check main.nomi
 E 1
 N 0
-H befa2ca6b570ea852da9e3561b8e7e346d033d39f10b984def46c289a6043297
+H ffdad363901d11614d05f76b688028177c4b7509822c8171993afe99affe0995
 S -- main.nomi 82 --
 S fn demo() -> Int
 S   concurrent scope
@@ -345,13 +345,6 @@ T  --> main.nomi:3:9
 T   |
 T 3 |     t = spawn(scope, fn -> 42)
 T   |         ^^^^^
-T
-T error: return type mismatch: expected Int, got Unit
-T  --> main.nomi:1:4
-T   |
-T 1 | fn demo() -> Int
-T   |    ^^^^
-T   = note: the return type is declared here: main.nomi:1:14
 T
 C TestConcurrentScope_LocalSpawnFunctionIsNotTaskSpawn_OK@e05031cd
 A check main.nomi

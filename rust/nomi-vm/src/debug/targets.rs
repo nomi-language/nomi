@@ -316,7 +316,7 @@ impl Entering {
     ) -> Option<String> {
         let seen = stack.seen();
         let calls = seen.iter().filter_map(|seen| match seen {
-            Seen::Nomi(at, _) => Some(*at),
+            Seen::Nomi(at, ..) => Some(*at),
             _ => None,
         });
         let calls: Vec<&Activation> = calls.collect();

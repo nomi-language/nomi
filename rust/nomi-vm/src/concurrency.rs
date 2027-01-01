@@ -13,7 +13,7 @@ use crate::frame::Ready;
 use crate::function;
 use crate::native::{Answer, Cx, Native, Next};
 use crate::queue::queue;
-use crate::scope::{Callee, Scope, Within};
+use crate::scope::{Callee, Scope};
 use crate::served::ConcurrentScope;
 use crate::task::{Ended, Event, Request, Source, Starts, Task, Wait, What};
 
@@ -431,7 +431,8 @@ impl Serving {
     fn call(&self, function: &Value, shielded: bool) -> Result<Next, Halt> {
         let callee = Callee {
             runs: function::runs(function)?,
-            within: Within::Scope(self.within.clone().shielded_when(shielded)),
+            scope: Some(self.within.clone()),
+            shielded,
         };
         Ok(Step::Call(callee, Vec::new()))
     }

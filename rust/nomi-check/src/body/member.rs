@@ -21,6 +21,7 @@ use super::names::Found;
 use super::pattern::FieldType;
 use super::solve::Opening;
 use super::syntax::{is_old, names_in, starts_at};
+use super::waits::{Member, Wait};
 use super::{Checker, Frame, Ty};
 
 /// What a name written as an expression turned out to be.
@@ -207,7 +208,7 @@ impl<'a> Checker<'_, 'a> {
             }
             NodeKind::FieldAccess(x) => {
                 self.restates(node, x);
-                self.field_access((node.head.id, Some(node)), &x.object, &x.field, callee)
+                self.field_access(node.head.id, Some(node), (&x.object, &x.field), callee)
             }
             _ => Reference::default(),
         }
@@ -1006,9 +1007,9 @@ impl<'a> Checker<'_, 'a> {
     /// The name `field` after `object`, which `at` is.
     pub(super) fn field_access(
         &mut self,
-        (at, whole): (NodeId, Option<&Node>),
-        object: &'a Node,
-        field: &'a Syntax<Ident>,
+        at: NodeId,
+        whole: Option<&'a Node>,
+        (object, field): (&'a Node, &'a Syntax<Ident>),
         callee: bool,
     ) -> Reference {
         if let NodeKind::SelfExpr(_) = &object.kind {
@@ -1047,10 +1048,27 @@ impl<'a> Checker<'_, 'a> {
             },
             Owner::Type(decl) => self.type_member((at, pos), object, decl, text, callee),
             Owner::Param(param) => self.param_member(pos, param, text),
-            Owner::Value(ty) => Reference {
-                ty: ty.and_then(|ty| self.value_member((at, pos), object, ty, text)),
-                ..Reference::default()
-            },
+            Owner::Value(ty) => {
+                let ty = ty.and_then(|of| match whole.filter(|_| self.is_var(of)) {
+                    Some(node) => {
+                        let gives = self.hole();
+                        let member = Member {
+                            node,
+                            object,
+                            field,
+                            of,
+                            gives,
+                        };
+                        self.body.waits.set(at, Wait::Member(member));
+                        Some(gives)
+                    }
+                    None => self.value_member((at, pos), object, of, text),
+                });
+                Reference {
+                    ty,
+                    ..Reference::default()
+                }
+            }
         };
         found.owner = Some(owner);
         found
@@ -1317,8 +1335,8 @@ impl<'a> Checker<'_, 'a> {
         Reference::default()
     }
 
-    /// A field of a value.
-    fn value_member(
+    /// A field of a value, whose type `ty` is known.
+    pub(super) fn value_member(
         &mut self,
         (at, pos): (NodeId, Pos),
         object: &'a Node,
@@ -1381,7 +1399,7 @@ impl<'a> Checker<'_, 'a> {
             self.used_field(pos, field);
             return Some(field.ty);
         }
-        if !matches!(self.kind(base), TypeKind::Var(_)) && !self.is_refused(base) {
+        if !self.is_refused(base) {
             let ty = self.resolved(base);
             let is_record = matches!(self.kind(ty), TypeKind::Record(_));
             let is_struct = matches!(self.shape_of(ty), Some(Shape::Struct { .. }));

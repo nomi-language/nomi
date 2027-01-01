@@ -216,6 +216,10 @@ impl<'a> Checker<'_, 'a> {
         let Some(ty) = ty.filter(|&x| self.open(x)) else {
             return;
         };
+        self.assume(Some(ty));
+        if !self.open(ty) {
+            return;
+        }
         if is_discard(self.text(name)) || self.has_error_in(value.head.span) {
             return;
         }
@@ -397,8 +401,7 @@ impl<'a> Checker<'_, 'a> {
                     c.body.values.set(name.head.id, ty);
                 }
             }
-            let ty = c.block(body, None);
-            ty.or_else(|| Some(c.unit()))
+            c.block(body, None)
         })
     }
 

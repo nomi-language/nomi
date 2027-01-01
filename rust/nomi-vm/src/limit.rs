@@ -30,7 +30,7 @@ pub(crate) struct Called {
 /// The calls of a stack, the innermost first.
 pub(crate) fn called(program: &Program, stack: &Stack) -> Vec<Called> {
     let calls = stack.seen().into_iter().filter_map(|seen| match seen {
-        Seen::Nomi(at, _) => Some(Called {
+        Seen::Nomi(at, ..) => Some(Called {
             name: shown_name(program, at.func),
             pos: site(program, at),
             entry_line: at.entered.map(|(_, line)| line),
