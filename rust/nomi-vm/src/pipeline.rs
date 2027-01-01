@@ -399,6 +399,7 @@ impl Pipeline {
     }
 
     /// Goes on with the answer of what it called.
+    #[inline(always)]
     pub(crate) fn answer(&mut self, cx: &mut Cx<'_>, answer: Value) -> Result<Out, Halt> {
         if let Some(turn) = self.resting.take() {
             return self.go(cx, turn);

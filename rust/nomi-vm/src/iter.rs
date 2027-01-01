@@ -253,6 +253,7 @@ impl Drive {
     }
 
     /// Goes on with what the terminal came to after its function.
+    #[inline(always)]
     fn taken(&mut self, cx: &mut Cx<'_>, took: Took) -> Result<Next, Halt> {
         let out = self.took(cx, took)?;
         self.go(cx, out)
