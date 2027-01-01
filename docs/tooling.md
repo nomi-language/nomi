@@ -2515,6 +2515,7 @@ $ claude mcp add nomi -- nomi mcp
 Other clients take the same command in their MCP settings, as a `stdio`
 server whose command is `nomi` and whose argument is `mcp`. A relative
 path in a tool's arguments is read from the client's working directory.
+Each call answers for the files as they are on the disk at that moment.
 
 | Tool | Arguments | Returns |
 |---|---|---|
@@ -2531,8 +2532,10 @@ path in a tool's arguments is read from the client's working directory.
 A position is a 1-based line and a 1-based byte column. A `search_std`
 query with `->` is a signature, such as `String, String -> List<String>`:
 its parameters match in any order, and a single capital letter stands for
-any type, so `List<T> -> Option<T>` finds `List.first`. Any other query
-matches names and doc comments.
+any type, so `List<T> -> Option<T>` finds `List.first`. A function that
+answers a subtype is found for its base too, and not the other way:
+`Int -> PositiveInt` finds no function that answers an `Int`. Any other
+query matches names and doc comments.
 
 ### Debugging
 

@@ -46,7 +46,6 @@ match each item above.
 - **The disk and the sandbox of `std::fs::testing` differ.** `fs.create_dir(path, parents: True)` of a file is `NotADirectory` on the disk and `AlreadyExists` in the sandbox. `fs.rename` to a directory is always `AlreadyExists` on the disk; in the sandbox a file's is `IsADirectory`, and an empty directory is replaced. The sandbox also takes a path through a file (`b.txt/../new`) and then lists `new` twice.
 - **WebAssembly modules.** A trap in an import that a module's start function calls becomes an `Err` of `wasm.instantiate`. A memory of 4 GiB says that its size is 0.
 - **Compiling from a program.** `compiler.run` is an `Err` for a program that ends with status 0 through `Err(Exit{code: 0, ...})`, and its output is lost.
-- **`nomi mcp`.** `type_at`, `definition` and `references` read an old text of a file that changed on disk, until a tool names that file. `search_std` does not find `option_from` of a subtype by its types, and answers a search for a subtype with functions that return its base.
 
 ## Gaps in shipped features
 

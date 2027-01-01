@@ -86,9 +86,9 @@ pub(super) enum Next {
 
 /// When a file was written and its size, or None when it is not there.
 type Stamp = Option<(Option<SystemTime>, u64)>;
-type Stamps = BTreeMap<PathBuf, Stamp>;
+pub type Stamps = BTreeMap<PathBuf, Stamp>;
 
-fn stamps(files: Vec<PathBuf>) -> Stamps {
+pub fn stamps(files: Vec<PathBuf>) -> Stamps {
     let stamp = |file: &Path| {
         let found = file.metadata().ok()?;
         Some((found.modified().ok(), found.len()))

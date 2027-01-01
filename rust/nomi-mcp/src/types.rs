@@ -229,12 +229,13 @@ impl Search {
             let mut takes = fit.of.takes.iter().zip(&*used);
             let is_whole = takes.all(|x| *x.1 || x.0.has_default);
             let mut fit = fit;
-            return (is_whole && fit.result(&self.answers, &fit.of.answers)).then(|| fit.score());
+            let answers = &fit.of.answers;
+            return (is_whole && fit.fits(&self.answers, answers, Way::Out)).then(|| fit.score());
         };
         let mut best = None;
         for place in 0..used.len() {
             let mut fit = fit.clone();
-            if used[place] || !fit.takes(ty, &fit.of.takes[place].ty) {
+            if used[place] || !fit.fits(ty, &fit.of.takes[place].ty, Way::In) {
                 continue;
             }
             used[place] = true;
@@ -247,6 +248,16 @@ impl Search {
         }
         best
     }
+}
+
+/// Which way a value goes between the query's type and the function's. Only the
+/// type that it has may be a subtype of the other.
+#[derive(Clone, Copy, PartialEq)]
+enum Way {
+    /// To a parameter of the function.
+    In,
+    /// From the function, as its result.
+    Out,
 }
 
 /// How the types of a query fit a function's, so far.
@@ -281,8 +292,9 @@ impl Fit<'_> {
         is_done
     }
 
-    /// Whether a value of the query's type `asked` may be passed for `own`.
-    fn takes(&mut self, asked: &Type, own: &Type) -> bool {
+    /// Whether the query's type `asked` stands for the function's `own`, for a
+    /// value that goes this `way`.
+    fn fits(&mut self, asked: &Type, own: &Type, way: Way) -> bool {
         if own.is_variable() {
             return self.binds(asked, own);
         }
@@ -291,15 +303,26 @@ impl Fit<'_> {
         }
         if asked.name == own.name && asked.args.len() == own.args.len() {
             let mut args = asked.args.iter().zip(&own.args);
-            return args.all(|x| self.takes(x.0, x.1));
+            return args.all(|x| self.fits(x.0, x.1, way));
         }
-        if self.through_impl(asked, own, |fit, up| fit.takes(up, own)) {
+        // What answers an interface is found for a type that has it too, such as
+        // an `Iter` for a list.
+        if self.through_impl(asked, own, |fit, up| fit.fits(up, own, way)) {
             return true;
         }
-        let parents = self.steps.parents(asked);
-        let is_done = parents
-            .iter()
-            .any(|parent| self.or_undo(|fit| fit.takes(parent, own)));
+        let parents = match way {
+            Way::In => self.steps.parents(asked),
+            Way::Out if self.through_impl(own, asked, |fit, up| fit.fits(asked, up, way)) => {
+                return true;
+            }
+            Way::Out => self.steps.parents(own),
+        };
+        let is_done = parents.iter().any(|parent| {
+            self.or_undo(|fit| match way {
+                Way::In => fit.fits(parent, own, way),
+                Way::Out => fit.fits(asked, parent, way),
+            })
+        });
         self.is_stepped |= is_done;
         is_done
     }
@@ -324,25 +347,6 @@ impl Fit<'_> {
         }
         self.types.insert(variable.name.clone(), asked.clone());
         true
-    }
-
-    /// Whether the function's result `own` is what the query's `asked` says.
-    fn result(&mut self, asked: &Type, own: &Type) -> bool {
-        if self.or_undo(|fit| fit.takes(asked, own)) {
-            return true;
-        }
-        if asked.is_variable() || own.is_variable() || asked.name == own.name {
-            return false;
-        }
-        if self.through_impl(own, asked, |fit, up| fit.takes(asked, up)) {
-            return true;
-        }
-        let parents = self.steps.parents(own);
-        let is_done = parents
-            .iter()
-            .any(|parent| self.or_undo(|fit| fit.result(asked, parent)));
-        self.is_stepped |= is_done;
-        is_done
     }
 
     /// Whether `of` implements the interface `to`, by an impl whose interface
@@ -434,8 +438,11 @@ mod tests {
             ("List<A> -> Iter<A>", &["Iter<T>"], "List<T>", Some(2)),
             ("Port -> Int", &["Int"], "Int", Some(2)),
             ("Int -> Int", &["Int"], "Port", Some(2)),
-            // The base type's answer is found too, though an Int is no Port.
-            ("Int -> Port", &["Int"], "Int", Some(2)),
+            // An Int is no Port.
+            ("Int -> Port", &["Int"], "Int", None),
+            ("Int -> List<Port>", &["Int"], "List<Int>", None),
+            ("Int -> List<Int>", &["Int"], "List<Port>", Some(2)),
+            ("Int -> Port", &["Int"], "Port", Some(0)),
             ("Int -> Int", &["Int", "Bool?"], "Int", Some(0)),
             ("Int -> Int", &["Int", "Bool"], "Int", None),
             ("A, B -> A", &["T", "T"], "T", None),
