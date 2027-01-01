@@ -124,8 +124,9 @@
 //!
 //! `tls` is TLS over any of these connections, which makes a connection that
 //! the rest uses like the others. rustls speaks it, `nomi_crypto::x509` reads
-//! and checks the certificates, and the program's own functions run between
-//! two records of a handshake. A module in WebAssembly has none.
+//! and checks the certificates, and the program's own functions run between two
+//! records of a handshake. macOS and iOS are asked whether they trust a server.
+//! A module in WebAssembly has no TLS.
 //!
 //! `http2` is HTTP/2, for `client` and `server` alike, over TLS where the two
 //! ends agree on it and without where a program asks for that. The `h2` crate

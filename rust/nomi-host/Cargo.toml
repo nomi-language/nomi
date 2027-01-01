@@ -75,10 +75,11 @@ socket2 = { version = "0.6", features = ["all"], optional = true }
 # What says when a socket is ready (`poller`), and a WebSocket when to ping.
 tokio = { version = "1", default-features = false, features = ["net", "rt", "time"], optional = true }
 
-# What this machine trusts. macOS answers whether it trusts a certificate, which
-# Go asks it too. Elsewhere it is a list of roots.
-[target.'cfg(target_os = "macos")'.dependencies]
+# What this machine trusts. macOS and iOS answer whether they trust a
+# certificate, which Go asks them too. `macos-12` has the chain that macOS found,
+# which iOS has without it. Elsewhere it is a list of roots.
+[target.'cfg(target_vendor = "apple")'.dependencies]
 security-framework = { version = "3.7", default-features = false, features = ["macos-12"], optional = true }
 
-[target.'cfg(not(any(target_family = "wasm", target_os = "macos")))'.dependencies]
+[target.'cfg(not(any(target_family = "wasm", target_vendor = "apple")))'.dependencies]
 rustls-native-certs = { version = "0.8", optional = true }

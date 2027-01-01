@@ -180,9 +180,9 @@ here does not cover.
 - `tokio` says when a socket is ready, `socket2` makes a socket and sets its
   options, and `h2` speaks HTTP/2.
 - `rustls`, with `ring`'s ciphers, speaks TLS. What a machine trusts comes from
-  `security-framework` on macOS and `rustls-native-certs` elsewhere.
-- A build that is to reach no network turns off the feature `net`, which has the
-  crates of the two lines above. `nomi-host` and each crate between it and
+  `security-framework` on macOS and iOS, and `rustls-native-certs` elsewhere.
+- A build that is to reach no network turns off the feature `net`, which the
+  crates of the two points above are for. `nomi-host` and each crate between it and
   `nomi-embed` has it on by default.
 - `wasmtime`, which compiles with Cranelift, runs the modules of `std::wasm`. Its
   cache keeps their machine code on the disk, compressed by `zstd`, which is C
