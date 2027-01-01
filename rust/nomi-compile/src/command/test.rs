@@ -299,7 +299,7 @@ fn once(options: &Options, stopper: &Stopper) -> Ended {
             true => report.summary(),
             false => write_standard(
                 Standard::Output,
-                format!("no test files found in {path}\n").as_bytes(),
+                format!("no test files found in {}\n", slashed(Path::new(path))).as_bytes(),
             ),
         }
         return Ok(0);

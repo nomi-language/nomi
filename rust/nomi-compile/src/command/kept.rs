@@ -186,8 +186,9 @@ fn read(record: &[u8]) -> Result<(Found, String), String> {
             return Err(UNREADABLE.to_string());
         };
         let of = Question::ALL.into_iter().find(|x| x.text() == of);
-        if of.ok_or(UNREADABLE)?.answer(Path::new(path)) != sum {
-            return Err(format!("{path} changed"));
+        let path = Path::new(path);
+        if of.ok_or(UNREADABLE)?.answer(path) != sum {
+            return Err(format!("{} changed", slashed(path)));
         }
     }
     Ok((found, asked.to_string()))
