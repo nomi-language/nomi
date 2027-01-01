@@ -1,4 +1,4 @@
-//! The parser of tags (x/text's internal/language, parse.go).
+//! The parser of tags (x/text's internal/language).
 //!
 //! It rewrites the text it reads: a subtag is replaced, removed or put in order
 //! in place, and later steps read what earlier ones left. The port keeps each

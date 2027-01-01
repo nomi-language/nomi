@@ -81,8 +81,8 @@ pixel limit allows.
 
 `fit` and `fill` scale with stb_image_resize2's Catmull-Rom filter,
 weighting colors by their alpha. On a 4000 by 3000 photo its downscales
-to 800 by 600 and 267 by 200 are within 54 dB PSNR of Go's
-golang.org/x/image Catmull-Rom, no channel more than 4 levels apart.
+to 800 by 600 and 267 by 200 are within 54 dB PSNR of
+golang.org/x/image's Catmull-Rom, no channel more than 4 levels apart.
 
 ## How it runs
 
@@ -100,9 +100,8 @@ the package:
 
 The stb commits are the full 40 hexadecimal digits in `build.sh`; the
 libwebp and zlib sums are of their release archives. Of libwebp the
-engine holds the decoder, and of zlib the deflate, which compresses PNGs
-as small as Go's encoder does, where stb_image_write's own deflate writes
-them about half as large again.
+engine holds the decoder, and of zlib the deflate, which compresses
+PNGs: stb_image_write's own deflate writes them about half as large again.
 
 The module imports nothing, not even WASI. Each call runs in a fresh
 instance through `wasm.run`, which acts on nothing, so the package's

@@ -1,5 +1,5 @@
 //! Likely subtags: the script and region a tag leaves out (x/text's
-//! internal/language, match.go).
+//! internal/language).
 
 use crate::tables::*;
 use crate::tag::{Canon, Tag};

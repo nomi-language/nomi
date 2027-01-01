@@ -253,7 +253,7 @@ pub(crate) async fn run_main(line: &mut MainLine) -> Result<Ending, Stop> {
                 line.answer_of(task).await?;
             }
             world.abandon_tasks();
-            // Nothing is said of how `main` ended (rust/go-defects.md).
+            // Nothing is said of how `main` ended.
             ending = None;
         }
     }

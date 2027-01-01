@@ -82,7 +82,8 @@ pub(crate) fn reached(
     out + "\nhelp: " + HINT
 }
 
-/// A duration as Go writes it: `200ms`, `1.5s`, `1m0s`.
+/// A duration as text, in its largest unit up to seconds and then with minutes
+/// and hours: `200ms`, `1.5s`, `1m0s`.
 fn spelled(time: Duration) -> String {
     let nanos = time.as_nanos();
     let part = |unit: u128, name: &str| {
@@ -118,7 +119,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_limit_is_written_as_go_writes_a_duration() {
+    fn a_limit_is_written_with_its_units() {
         for (nanos, want) in [
             (0, "0s"),
             (7, "7ns"),

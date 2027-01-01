@@ -1,21 +1,6 @@
-// std/dynamic across the boundary: every one of the thirteen operations the
-// `pub host type Dynamic` row armed, on BOTH answers where there are two.
-//
-// WHY THIS FIXTURE IS ABOUT WIRING AND NOT ABOUT SEMANTICS. The rules behind
-// these calls live in rt/dynamicops.go, and the absolute pins in
-// rt/dynamicops_test.go cover them. What this fixture CAN
-// catch, and what nothing else can, is a mis-WIRED registry row: `as_int` bound
-// to rt.DynamicAsFloat, or `field` and `index` transposed, or an argument order
-// reversed. Each of those prints a wrong value against the recorded golden.
-//
-// The only source of a Dynamic in pure Nomi is `Json.to_dynamic`, which is the
-// bridge row, so every value below is built through it — meaning a broken bridge
-// fails every case rather than one.
-//
-// BOTH ARMS OF EVERY FALLIBLE OPERATION. An extractor that returned Err
-// unconditionally would pass a fixture that only checked the Err path, and one
-// that never failed would pass a fixture that only checked Ok. The Err rows also
-// print `expected`/`got`, which is where the vocabulary is observable.
+// The operations of std/dynamic, each with both of its answers where it has two.
+// Every value comes from `Json.to_dynamic`. An `Err` prints what was expected and
+// what was there.
 import
     std::dynamic.{self, Dynamic}
     std::io
@@ -228,19 +213,7 @@ fn main() -> Unit
     end
 
     // --- the two CONTAINER results ------------------------------------------
-    // These were the two rows least expected to project, so the fixture reads
-    // their CONTENTS rather than only their success: a container whose elements
-    // were dropped or reordered still answers Ok.
-    //
-    // `it: Dynamic` below is ANNOTATED on purpose. An origin-identified
-    // `stdHostSpecs` row is deliberately absent from the INFERRED channel
-    // (stdhost.go's stdHostKindOfPrimitive): a solved type arrives with no scope to
-    // consult and a `*PrimitiveType` carries only a NAME, so the only available
-    // test would be a string match, and that would let a user's own FFI
-    // `pub host type Dynamic` adopt rt's representation, which would be
-    // a wrong ANSWER rather than a coverage gap. Dropping the
-    // annotation refuses `unrepresentable inferred type (it: Dynamic)`, which is
-    // that rule working.
+    // What the containers hold is read, and not only that the call succeeds.
     case Dynamic.field(root, "tags")
         Ok(d) ->
             case Dynamic.as_list(d)
