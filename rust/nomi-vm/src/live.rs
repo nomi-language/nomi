@@ -35,7 +35,8 @@
 //! image format has such edges and the compiler makes none.
 //!
 //! A step that only looks at an operand leaves it in the cell, marked or not,
-//! and there it stays until the cell is written again or the call ends.
+//! and there it stays until the cell is written again or the call ends
+//! (`ends.rs`).
 
 use std::collections::HashMap;
 
@@ -48,20 +49,20 @@ use crate::program::Program;
 
 /// A set of cells, and of fields of the records in them.
 #[derive(Clone, PartialEq, Eq)]
-struct Places(Vec<u64>);
+pub(crate) struct Places(Vec<u64>);
 
 impl Places {
-    fn none(places: usize) -> Places {
+    pub(crate) fn none(places: usize) -> Places {
         Places(vec![0; places.div_ceil(64)])
     }
 
-    fn has(&self, place: usize) -> bool {
+    pub(crate) fn has(&self, place: usize) -> bool {
         let word = self.0.get(place / 64).copied().unwrap_or_default();
         word & (1 << (place % 64)) != 0
     }
 
     /// Adds a place. Answers whether it is new.
-    fn add(&mut self, place: usize) -> bool {
+    pub(crate) fn add(&mut self, place: usize) -> bool {
         let Some(word) = self.0.get_mut(place / 64) else {
             return false;
         };
@@ -71,16 +72,28 @@ impl Places {
         new
     }
 
-    fn remove(&mut self, place: usize) {
+    pub(crate) fn remove(&mut self, place: usize) {
         if let Some(word) = self.0.get_mut(place / 64) {
             *word &= !(1 << (place % 64));
         }
     }
 
-    fn add_all(&mut self, others: &Places) {
+    /// Adds others. Answers whether any of them is new.
+    pub(crate) fn add_all(&mut self, others: &Places) -> bool {
+        let mut new = false;
         for (word, other) in self.0.iter_mut().zip(&others.0) {
+            new |= other & !*word != 0;
             *word |= other;
         }
+        new
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..self.0.len() * 64).filter(|&place| self.has(place))
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.0.fill(0);
     }
 }
 
@@ -247,7 +260,7 @@ impl Reads<'_> {
         self.read(&mut block.exit, exit, &[]);
         for step in block.steps.iter_mut().rev() {
             if step.link.ends_the_run() {
-                self.needed.0.fill(0);
+                self.needed.clear();
             }
             if let Some(written) = cell(step.dst) {
                 self.needed.remove(written);

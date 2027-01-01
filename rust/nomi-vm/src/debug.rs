@@ -365,7 +365,7 @@ pub(crate) fn keep(program: &Program, func: &Func, code: &mut Code, seen: Vec<Te
     let mut kept: HashMap<usize, Option<usize>> = HashMap::new();
     let new_cell = |code: &mut Code| {
         code.cells += 1;
-        code.frees.others.push(code.cells as u32 - 1);
+        code.owns.push(code.cells as u32 - 1);
         code.cells - 1
     };
     let named = func.vars.iter().map(|var| var.temp);

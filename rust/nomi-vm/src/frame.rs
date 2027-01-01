@@ -10,7 +10,7 @@
 use nomi_image::{FuncId, Pos, Temp};
 use nomi_rt::{Halt, List, Record, Shape, Shared, Value, Values, Vector};
 
-use crate::again::Move;
+use crate::again::Again;
 use crate::assertion::{Trace, Verdict};
 use crate::intrinsics::Intrinsic;
 use crate::link::{Code, Operand};
@@ -65,7 +65,7 @@ struct Segment {
     /// How many of the cells are in use. Those after them hold nothing that
     /// has to be freed but an Int's digits, so a frame starts without a write
     /// to its cells and ends with a look at those that can hold more
-    /// ([`crate::link::Frees`]).
+    /// (`ends.rs`).
     used: usize,
 }
 
@@ -95,6 +95,12 @@ fn clear_at(cells: &mut [Option<Value>], at: &[u32]) {
             clear(std::slice::from_mut(cell));
         }
     }
+}
+
+/// Whether the cells hold nothing that a frame must free when it ends.
+fn is_left(cells: &[Option<Value>]) -> bool {
+    let rests = |value: &Value| value.is_plain() || matches!(value, Value::Int(_));
+    cells.iter().flatten().all(rests)
 }
 
 /// A walk that gave an element and waits to hear whether to go on. Its own
@@ -545,9 +551,15 @@ impl Stack {
     }
 
     /// Puts the cells of a call of `code`, which start at `base`, in the place
-    /// of the innermost frame's, which runs `own`.
+    /// of the innermost frame's, and frees what that one's hold: at most
+    /// `frees` of them hold anything, when it is known.
     #[inline(always)]
-    pub(crate) fn vacate(&mut self, base: usize, own: &Code, code: &Code) -> Result<(), Halt> {
+    pub(crate) fn vacate(
+        &mut self,
+        base: usize,
+        frees: Option<&[u32]>,
+        code: &Code,
+    ) -> Result<(), Halt> {
         let Some(Frame::Nomi(at)) = self.top.frames.last() else {
             return Err(Halt::malformed("a call that nothing makes"));
         };
@@ -555,8 +567,11 @@ impl Stack {
         let Segment { cells, used, .. } = &mut self.top;
         let cells = &mut cells[start..*used];
         let moved = base - start;
-        clear_at(cells, &own.frees.params);
-        clear_at(cells, &own.frees.others);
+        match frees {
+            Some(frees) => clear_at(cells, frees),
+            None => clear(&mut cells[..moved]),
+        }
+        debug_assert!(is_left(&cells[..moved]));
         for at in moved + 1..cells.len() {
             cells.swap(at - moved, at);
         }
@@ -564,12 +579,13 @@ impl Stack {
         self.top.start(start, code)
     }
 
-    /// Ends the innermost frame, which runs `code`, as [`Stack::pop`] does.
+    /// Ends the innermost frame as [`Stack::pop`] does, where only these of
+    /// its cells can hold something to free.
     #[inline(always)]
-    pub(crate) fn leave(&mut self, code: &Code) {
+    pub(crate) fn leave(&mut self, frees: &[u32]) {
         if let Some((at, cells)) = self.running() {
-            clear_at(cells, &code.frees.params);
-            clear_at(cells, &code.frees.others);
+            clear_at(cells, frees);
+            debug_assert!(is_left(cells));
             self.top.used = at.base;
             self.top.frames.pop();
         }
@@ -706,14 +722,14 @@ impl Temps<'_> {
     /// Gives the parameters the values that the function calls itself with,
     /// and frees what its other cells hold.
     #[inline(always)]
-    pub(crate) fn again(&mut self, moves: &[Move], frees: &[u32]) -> Result<(), Halt> {
-        for m in moves {
+    pub(crate) fn again(&mut self, again: &Again) -> Result<(), Halt> {
+        for m in &again.moves {
             let value = self.take(m.from)?;
             if let Some(cell) = self.cells.get_mut(m.to as usize) {
                 put(cell, value);
             }
         }
-        clear_at(self.cells, frees);
+        clear_at(self.cells, &again.frees);
         Ok(())
     }
 

@@ -438,7 +438,7 @@ impl<'a> Machine<'a> {
             if at.defers() {
                 return self.end(End::Tail(function, base));
             }
-            self.replace(function, base)?;
+            self.replace(function, base, Some(&calling.frees))?;
             return Ok(Came::On);
         }
         let (depth, scope) = (at.depth, at.caller());
@@ -698,33 +698,24 @@ impl<'a> Machine<'a> {
     }
 
     /// Takes the innermost call off the stack.
-    #[inline(always)]
     fn finish(&mut self, end: End) -> Progress {
         let value = match end {
-            End::Return(value) => return self.give_back(value),
+            End::Return(value) => value,
             End::Failed(halt) => {
                 self.stack.pop();
                 passes(&mut self.cx, &halt);
                 return Err(halt);
             }
             End::Tail(function, base) => {
-                return self.replace(function, base).map(|()| Came::On);
+                let replaced = self.replace(function, base, None);
+                return replaced.map(|()| Came::On);
             }
             End::Verdict(verdict) => {
                 self.cx.own.verdict = Some(verdict);
                 Value::Unit
             }
         };
-        self.give_back(value)
-    }
-
-    /// Takes the innermost call off the stack and gives the one below it the
-    /// answer.
-    #[inline(always)]
-    fn give_back(&mut self, value: Value) -> Progress {
-        let at = self.stack.nomi().ok_or_else(nothing)?;
-        let code = self.cx.program.code(at.func)?;
-        self.stack.leave(code);
+        self.stack.pop();
         self.given(Given::Answer(value))
     }
 
@@ -740,13 +731,19 @@ impl<'a> Machine<'a> {
         self.begin(deferred.call)
     }
 
-    /// Runs a call in the place of the frame that makes it.
+    /// Runs a call in the place of the frame that makes it, of whose cells
+    /// at most `frees` hold something to free, when it is known.
     #[inline(always)]
-    fn replace(&mut self, function: Function, base: usize) -> Result<(), Halt> {
+    fn replace(
+        &mut self,
+        function: Function,
+        base: usize,
+        frees: Option<&[u32]>,
+    ) -> Result<(), Halt> {
         self.safe_point()?;
         let program = self.cx.program;
         let at = self.stack.nomi().ok_or_else(nothing)?;
-        let (own, code) = (program.code(at.func)?, program.code(function.func)?);
+        let code = program.code(function.func)?;
         let entered = if !code.outside {
             None
         } else if program.image[at.func].pos.stdlib {
@@ -759,7 +756,7 @@ impl<'a> Machine<'a> {
             }
         };
         at.become_call(function, entered, code.boot);
-        self.stack.vacate(base, own, code)
+        self.stack.vacate(base, frees, code)
     }
 
     /// Takes a halt out through the calls in progress, up to one that goes
@@ -940,12 +937,17 @@ impl<'a> Machine<'a> {
                                 false => *no,
                             }
                         }
-                        Exit::Return(value, ctl) => {
+                        Exit::Return(value, ctl, frees) => {
                             let value = match value {
                                 Some(value) => temps.take(*value)?,
                                 None => Value::Unit,
                             };
-                            goes_on!(self.end(End::Return(control::answer(*ctl, value)?)));
+                            let value = control::answer(*ctl, value)?;
+                            if at.defers() {
+                                goes_on!(self.end(End::Return(value)));
+                            }
+                            self.stack.leave(frees);
+                            goes_on!(self.given(Given::Answer(value)));
                         }
                         Exit::Missing => return Err(Halt::malformed("a block with no end")),
                     };
@@ -979,11 +981,11 @@ impl<'a> Machine<'a> {
                             now!(native(cx, calling.call.pos, args))
                         }
                         _ => {
-                            if let (Some(moves), true) = (&calling.again, at.is_plain()) {
+                            if let (Some(again), true) = (&calling.again, at.is_plain()) {
                                 if cx.own.token.is_canceled() && !at.shielded() {
                                     return Err(Halt::Canceled);
                                 }
-                                temps.again(moves, &code.frees.others)?;
+                                temps.again(again)?;
                                 block = block_of(0)?;
                                 steps = block.steps.iter();
                                 at.block = 0;
@@ -1357,10 +1359,8 @@ mod tests {
 
     use super::*;
 
-    use crate::schedule::{Clock, Stop};
-    use crate::task::{Own, Task};
+    use crate::schedule::Stop;
     use crate::testing::{Build, Calls};
-    use crate::world::Host;
 
     const STEPS: u64 = 20_000_000;
 
@@ -1372,28 +1372,10 @@ mod tests {
     /// Runs `func` a step at a time. Answers its value, and how many frames
     /// the stack held at most.
     fn stepped(program: &Shared<Program>, func: FuncId) -> (String, usize) {
-        let world = World::new(program.clone(), 0, Clock::Virtual.into(), Host::default());
-        let mut run = Run {
-            era: 0,
-            task: Shared::new(Task::new(0, Who::Main, Shared::default())),
-            member_of: None,
-            stack: Stack::default(),
-            own: Own::default(),
-            due: Due::Start(Ready::Nomi(func.into(), Vec::new())),
-            turn: 0,
-        };
         let mut deepest = 0;
-        loop {
-            match run.slice(&world, 1).0 {
-                Stopped::Ended(Ok(value)) => return (format!("{value:?}"), deepest),
-                Stopped::Quota(due) => {
-                    run.due = due;
-                    deepest = deepest.max(run.stack.len());
-                }
-                Stopped::Ended(Err(halt)) => panic!("{halt:?}"),
-                Stopped::Parked(_) | Stopped::Halted(_) => panic!("it waits"),
-            }
-        }
+        let look = |run: &mut Run| deepest = deepest.max(run.stack.len());
+        let value = crate::testing::stepped(program, func, Vec::new(), look);
+        (format!("{:?}", value.unwrap()), deepest)
     }
 
     fn fault(program: &Shared<Program>, func: FuncId) -> String {
