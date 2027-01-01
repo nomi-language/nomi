@@ -12,6 +12,7 @@ use nomi_check::render::{Place, Report};
 use nomi_check::rules::leftovers::{leftovers, Leftover};
 use nomi_check::rules::onces::Cyclic;
 use nomi_check::rules::unused::Unused;
+use nomi_project::files::slashed;
 use nomi_syntax::diagnostic::ParseError;
 use nomi_syntax::lexer::lex;
 use nomi_syntax::token::{Pos, TokenKind};
@@ -369,7 +370,7 @@ pub fn of_compiler_panic(why: &Panic) -> Value {
 pub fn of_lowering(view: &View, file: FileId, reports: &[Report]) -> Findings {
     let lines = Lines::new(view.text(file));
     let range = |x: &Place| lines.range(x.pos, end_of(x.pos, x.end));
-    let own = view.path(file).unwrap_or_default().display().to_string();
+    let own = slashed(&view.path(file).unwrap_or_default());
     let mut out = Findings::default();
     for x in reports {
         let severity = number(x.severity);

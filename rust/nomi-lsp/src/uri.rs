@@ -3,27 +3,26 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
+use nomi_project::files::slashed;
+use nomi_text::path::has_drive;
+
 const SCHEME: &str = "file://";
 
 /// The file that `uri` names, or None for a URI of another scheme.
 pub fn path(uri: &str) -> Option<PathBuf> {
-    let rest = uri.strip_prefix(SCHEME)?;
-    let path = unescaped(rest);
-    Some(
-        match cfg!(windows) {
-            true => windows_path(&path),
-            false => path,
-        }
-        .into(),
-    )
+    let path = unescaped(uri.strip_prefix(SCHEME)?);
+    Some(match cfg!(windows) {
+        true => windows_path(&path).into(),
+        false => path.into(),
+    })
 }
 
 /// The URI of the file at `path`, a path from the root of its file system.
 pub fn of(path: &Path) -> String {
-    let path = path.to_string_lossy();
+    let path = slashed(path);
     let path = match cfg!(windows) {
-        true => format!("/{}", path.replace('\\', "/")),
-        false => path.into_owned(),
+        true => after_scheme(&path),
+        false => path,
     };
     let mut out = String::from(SCHEME);
     for byte in path.bytes() {
@@ -61,11 +60,38 @@ fn unescaped(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// `/c:/x` as `C:\x`.
-fn windows_path(path: &str) -> String {
-    let path = path.strip_prefix('/').unwrap_or(path);
-    let (drive, rest) = path.split_at_checked(1).unwrap_or(("", path));
-    format!("{}{}", drive.to_uppercase(), rest.replace('/', "\\"))
+/// `path` with its drive as a capital, when it starts with one: an editor
+/// writes the same file with either.
+fn with_drive(path: &str) -> Option<String> {
+    has_drive(path).then(|| path[..1].to_ascii_uppercase() + &path[1..])
+}
+
+/// What is after the scheme for `path`, a path of Windows with `/` between its
+/// names: `/C:/x` for `c:/x`, and `host/share/x` for `//host/share/x`.
+fn after_scheme(path: &str) -> String {
+    match (with_drive(path), path.strip_prefix("//")) {
+        (Some(path), _) => format!("/{path}"),
+        (None, Some(on_host)) => on_host.to_string(),
+        (None, None) => path.to_string(),
+    }
+}
+
+/// The path of Windows that `rest`, what is after the scheme, names: the
+/// inverse of [`after_scheme`].
+fn windows_path(rest: &str) -> String {
+    let rest = rest.replace('\\', "/");
+    let rest = rest
+        .strip_prefix("localhost/")
+        .map_or(rest.clone(), |x| format!("/{x}"));
+    let path = match (
+        with_drive(rest.strip_prefix('/').unwrap_or(&rest)),
+        rest.starts_with('/'),
+    ) {
+        (Some(path), _) => path,
+        (None, true) => rest,
+        (None, false) => format!("//{rest}"),
+    };
+    path.replace('/', "\\")
 }
 
 #[cfg(test)]
@@ -90,7 +116,27 @@ mod tests {
     }
 
     #[test]
-    fn a_drive() {
-        assert_eq!(windows_path("/c:/Users/a.nomi"), "C:\\Users\\a.nomi");
+    fn a_path_of_windows() {
+        for (rest, name) in [
+            ("/C:/Users/a.nomi", r"C:\Users\a.nomi"),
+            ("/C:/", r"C:\"),
+            ("host/share/a.nomi", r"\\host\share\a.nomi"),
+            ("/a/b.nomi", r"\a\b.nomi"),
+        ] {
+            assert_eq!(windows_path(rest), name);
+            assert_eq!(after_scheme(&nomi_text::path::slashed(name)), rest);
+        }
+        // What editors send besides.
+        for rest in [
+            "/c:/a.nomi",
+            "c:/a.nomi",
+            r"C:\a.nomi",
+            "localhost/c:/a.nomi",
+        ] {
+            assert_eq!(windows_path(rest), r"C:\a.nomi");
+        }
+        assert_eq!(after_scheme("c:/a.nomi"), "/C:/a.nomi");
+        let whole = nomi_text::path::slashed(r"\\?\C:\a.nomi");
+        assert_eq!(after_scheme(&whole), "/C:/a.nomi");
     }
 }

@@ -1,5 +1,6 @@
 //! A completion, and the documentation of an item.
 
+use nomi_project::files::slashed;
 use serde_json::{json, Map, Value};
 
 use crate::{Client, Failed, Names};
@@ -67,6 +68,6 @@ impl Names {
 
     fn documented(&self, item: &Value) -> Option<String> {
         let text = item["documentation"]["value"].as_str()?;
-        Some(text.replace(&format!("{}/", self.root.display()), ""))
+        Some(text.replace(&format!("{}/", slashed(&self.root)), ""))
     }
 }

@@ -21,6 +21,7 @@ use nomi_lsp::diagnostics::Shown;
 use nomi_lsp::index;
 use nomi_lsp::library::Library;
 use nomi_lsp::view::{Unchecked, View};
+use nomi_project::files::real;
 use nomi_project::Settings;
 use serde_json::Value;
 
@@ -74,7 +75,7 @@ fn said(view: &View, path: &Path, said: Option<&[Value]>) -> Vec<Value> {
 /// Each edit: where the program starts, the file, and its text then.
 fn edits(library: &Arc<Library>) -> Vec<(PathBuf, PathBuf, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let root = root.canonicalize().expect("the repository is there");
+    let root = real(&root).expect("the repository is there");
     let dirs = ["lib", "tests", "benchmarks"].map(|x| root.join(x));
     let mut out = Vec::new();
     for entry in dirs.iter().flat_map(|x| index::files(x)) {
