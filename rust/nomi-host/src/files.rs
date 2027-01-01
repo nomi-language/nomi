@@ -323,7 +323,7 @@ impl OpenFile {
     }
 
     /// Up to `max` octets, or `None` at the end. No file has a place past
-    /// i64.
+    /// i64, and Linux refuses a read that asks for octets there.
     fn read(&mut self, at: &Int, max: &Int) -> Did<Option<Bytes>> {
         let Some(at) = at.as_i64().and_then(|at| u64::try_from(at).ok()) else {
             return Ok(None);
@@ -335,12 +335,18 @@ impl OpenFile {
                 most = most.min(usize::try_from(size.saturating_sub(at)).unwrap_or(usize::MAX));
             }
         }
+        let before_the_last = i64::MAX.unsigned_abs().saturating_sub(at);
+        let most = most.min(usize::try_from(before_the_last).unwrap_or(usize::MAX));
         let read = self.file.read_at(at, most)?;
         Ok((!read.is_empty()).then(|| Bytes::from(&read[..])))
     }
 
+    /// A write that ends past i64 is one of a file that is too large, which
+    /// Linux has another code for.
     fn write(&mut self, now: i64, at: &Int, octets: &[u8]) -> Did<()> {
         let at = self.place("write", at, "EFBIG")?;
+        let end = &Int::from(at) + &Int::from(octets.len() as u64);
+        self.known("write", &end, "EFBIG")?;
         self.file.write_at(now, at.unsigned_abs(), octets)
     }
 
@@ -843,4 +849,89 @@ fn moment(at: Option<&Int>) -> Option<i64> {
         return Some(0);
     }
     Some(at.low64() as i64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file of one octet that refuses what Linux refuses: a read or a write
+    /// whose end is past i64.
+    struct Short;
+
+    impl Short {
+        fn checked(&self, operation: &'static str, at: u64, count: usize) -> Did<()> {
+            match at + count as u64 > i64::MAX.unsigned_abs() {
+                true => Err(IoError::other(operation, "far", "EINVAL")),
+                false => Ok(()),
+            }
+        }
+    }
+
+    impl Opened for Short {
+        fn read_at(&mut self, at: u64, max: usize) -> Did<Vec<u8>> {
+            self.checked("read", at, max)?;
+            Ok(vec![b'x'; max.min(usize::from(at == 0))])
+        }
+
+        fn write_at(&mut self, _: i64, at: u64, octets: &[u8]) -> Did<()> {
+            self.checked("write", at, octets.len())
+        }
+
+        fn truncate(&mut self, _: i64, _: u64) -> Did<()> {
+            Ok(())
+        }
+
+        fn size(&mut self) -> Did<u64> {
+            Ok(1)
+        }
+
+        fn sync(&mut self, _: bool) -> Did<()> {
+            Ok(())
+        }
+
+        fn lock(&mut self, _: Lock, _: i64, _: i64) -> Did<bool> {
+            Ok(true)
+        }
+
+        fn close(&mut self) -> Did<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_read_at_the_last_place_is_at_the_end_and_a_write_there_is_too_large() {
+        let mut file = OpenFile {
+            name: "far".into(),
+            file: Box::new(Short),
+            writable: true,
+            at: 0,
+        };
+        let last = i64::MAX;
+        for (at, max, want) in [
+            (0, 1, Some(1)),
+            (0, last, Some(1)),
+            (1, last, None),
+            (last - 1, 1, None),
+            (last - 1, 2, None),
+            (last - 10, 100_000, None),
+            (last, 1, None),
+            (last, last, None),
+        ] {
+            let read = file.read(&at.into(), &max.into());
+            let read = read.unwrap_or_else(|error| panic!("{at}, {max}: {error:?}"));
+            assert_eq!(read.map(|octets| octets.len()), want, "{at}, {max}");
+        }
+        for (at, count, fits) in [
+            (last, 0, true),
+            (last - 1, 1, true),
+            (last - 1, 2, false),
+            (last, 1, false),
+        ] {
+            let wrote = file.write(0, &at.into(), &vec![b'x'; count]);
+            let too_large = matches!(&wrote, Err(IoError::Other { operation: "write", code, .. })
+                if &**code == "EFBIG");
+            assert_eq!((wrote.is_ok(), too_large), (fits, !fits), "{at}, {count}");
+        }
+    }
 }
