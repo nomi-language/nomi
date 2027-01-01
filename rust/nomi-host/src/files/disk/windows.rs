@@ -271,11 +271,6 @@ impl<'a> Place<'a> {
         }
     }
 
-    /// Whether both have the same name.
-    pub(in crate::files) fn is_named_as(&self, other: &Place) -> bool {
-        self.name == other.name
-    }
-
     fn path(&self) -> PathBuf {
         let name = String::from_utf8_lossy(self.name);
         match self.dir {
@@ -394,7 +389,7 @@ impl<'a> Place<'a> {
                 fs::canonicalize(&path).map_err(|error| why(&path, Act::Reach, error))?
             }
         };
-        let entered = self.hold(path)?.ok_or_else(Fault::no_directory)?;
+        let entered = self.hold(path)?.ok_or(Errno::NOTDIR)?;
         // What is above it may have been moved before it was held.
         if self.dir.is_none() && fs::canonicalize(&entered.path)? != entered.path {
             return Err(Errno::NOENT.into());
@@ -701,12 +696,6 @@ pub(in crate::files) fn temp_dir() -> Vec<u8> {
 
 pub(in crate::files) fn current_dir() -> Io<Vec<u8>> {
     Ok(shown(std::env::current_dir()?.into_os_string()))
-}
-
-/// Makes a directory of the whole disk with those above it, but for the ones
-/// that are there.
-pub(super) fn make_dirs(path: &str) -> Io<()> {
-    fs::create_dir_all(path).map_err(|error| why(Path::new(path), Act::Make, error))
 }
 
 /// The directory for temporary files is this user's alone already.

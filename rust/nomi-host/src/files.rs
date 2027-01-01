@@ -289,6 +289,18 @@ const LINK: Word = ["link", "linkat"];
 const CHOWN: Word = ["chown", "chownat"];
 const LCHOWN: Word = ["lchown", "lchownat"];
 
+/// What is left of an absolute path after the directory it is confined to, as it
+/// is written, or `None` when it does not start with that directory.
+fn inside(path: &str, is_root: impl Fn(&str) -> bool) -> Option<&str> {
+    let slashes = path.match_indices('/').map(|(at, _)| at + 1);
+    let mut ends = slashes.chain([path.len()]);
+    let end = ends.find(|&end| is_root(&path[..end]))?;
+    match path[end..].trim_start_matches('/') {
+        "" => Some("."),
+        inside => Some(inside),
+    }
+}
+
 /// The error of a path that leaves the directory it is confined to.
 fn escapes(path: &str) -> IoError {
     IoError::InvalidPath {
@@ -311,6 +323,20 @@ fn parent_of(path: &str) -> Option<&str> {
         0 => Some("/"),
         slash => Some(&path[..slash]),
     }
+}
+
+/// A path without the slashes at its end, but for the one that is all of it.
+fn unslashed(path: &str) -> &str {
+    match path.trim_end_matches('/') {
+        "" => path,
+        name => name,
+    }
+}
+
+/// Whether the last name of a path is `.` or `..`. No operation removes or moves
+/// a directory by such a name.
+fn is_dot(path: &str) -> bool {
+    matches!(unslashed(path).rsplit('/').next(), Some("." | ".."))
 }
 
 /// std's `File`: a file, and the place its next read or write is at.
