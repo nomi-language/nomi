@@ -162,6 +162,29 @@ fn looked(path: &Path, follows: bool) -> Io<Stat> {
     }
 }
 
+/// The directory that a path's last name is in.
+fn directory_of(path: &Path) -> &Path {
+    let above = path.parent().filter(|above| !above.as_os_str().is_empty());
+    above.unwrap_or(Path::new("."))
+}
+
+/// Whether `to` is another name of the file `from`, which `info` is of, and not
+/// the same one in other letters.
+fn are_two_names(info: &Stat, from: &Path, to: &Path) -> bool {
+    let id = |path: &Path, follows| looked(path, follows).ok()?.id;
+    let name = |path: &Path| {
+        path.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    };
+    let is_one_name = || {
+        let is_same = after(&name(from), &name(to)) == Some("");
+        is_same && id(directory_of(from), true) == id(directory_of(to), true)
+    };
+    info.id.is_some() && info.id == id(to, false) && !is_one_name()
+}
+
 fn described(path: &Path, info: &Metadata, known: Option<&file::Information>) -> Stat {
     let kind = kind_of(info.file_type());
     let permissions = match info.permissions().readonly() {
@@ -435,17 +458,20 @@ impl<'a> Place<'a> {
             return Err(Errno::INVAL.into());
         }
         let [from, to] = [self.path(), to.path()];
-        if looked(&from, false)?.kind == Kind::Directory {
+        let info = looked(&from, false)?;
+        if info.kind == Kind::Directory {
             if fs::symlink_metadata(&to).is_ok_and(|info| !info.is_dir()) {
                 return Err(Errno::NOTDIR.into());
             }
-            let above = to.parent().filter(|above| !above.as_os_str().is_empty());
-            let above = above.unwrap_or(Path::new("."));
+            let above = directory_of(&to);
             let source = fs::canonicalize(&from)?;
             let is_inside = |above: PathBuf| above.starts_with(&source);
             if above.is_dir() && fs::canonicalize(above).is_ok_and(is_inside) {
                 return Err(Errno::INVAL.into());
             }
+        } else if are_two_names(&info, &from, &to) {
+            // Unix leaves both, and `MoveFileExW` does not say that it does.
+            return Ok(());
         }
         let renamed = though_read_only(&to, || fs::rename(&from, &to));
         Ok(renamed.map_err(|error| why(&to, Act::Reach, error))?)

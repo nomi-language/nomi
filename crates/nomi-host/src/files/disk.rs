@@ -143,10 +143,21 @@ impl Disk {
     }
 
     /// A slash after the name asks for nothing that is not asked for already, so
-    /// whatever is there is in the way.
+    /// whatever is there is in the way. A `.` or a `..` names a directory that is
+    /// there or none. Windows takes one off before it looks, and would make the
+    /// directory of the name before it.
     fn make_dir(&self, native: &str) -> Result<(), Fault> {
-        let made = |place: &Place| Ok(place.make_dir()?);
-        self.at(unslashed(native), Slash::Directory, made)
+        let native = unslashed(native);
+        if is_dot(native) {
+            let is_there = is_dir(&self.stat(native, true)?);
+            return Err(if is_there {
+                Errno::EXIST
+            } else {
+                Errno::NOTDIR
+            }
+            .into());
+        }
+        self.at(native, Slash::Directory, |place| Ok(place.make_dir()?))
     }
 
     /// Makes a directory and those above it, but for the ones that are there. A
@@ -724,6 +735,43 @@ mod tests {
         ] {
             let failure = disk.making(OPEN, path, &Errno::ISDIR.into());
             assert!(failure.is(want), "{path}: {failure:?}");
+        }
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// On the whole disk and under a `Dir`, where a file `a` and a directory `d`
+    /// are.
+    #[test]
+    fn a_dot_after_a_name_makes_no_directory_of_it() {
+        let dir = std::env::temp_dir().join(format!("nomi-dot-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("d")).unwrap();
+        fs::write(dir.join("a"), "").unwrap();
+        let whole: Shared<dyn Backend> = Shared::new(Disk::whole(dir.to_str()));
+        let under = whole.within(".").unwrap();
+        for disk in [whole, under] {
+            for (path, parents, want) in [
+                ("a/", false, Some(At::AlreadyExists)),
+                ("a/", true, Some(At::AlreadyExists)),
+                ("a/.", false, Some(At::NotADirectory)),
+                ("a/.", true, Some(At::NotADirectory)),
+                ("a/./", false, Some(At::NotADirectory)),
+                ("a/./", true, Some(At::NotADirectory)),
+                ("d/.", false, Some(At::AlreadyExists)),
+                ("d/.", true, None),
+                ("new/.", false, Some(At::NotFound)),
+                ("new/./", false, Some(At::NotFound)),
+                ("new/.", true, None),
+            ] {
+                let made = disk.create_dir(path, parents);
+                let is_so = match (&made, &want) {
+                    (Err(error), Some(want)) => error.is(*want),
+                    (Ok(()), None) => true,
+                    _ => false,
+                };
+                assert!(is_so, "{path}, {parents}: {made:?}");
+            }
+            fs::remove_dir(dir.join("new")).unwrap();
         }
         fs::remove_dir_all(&dir).unwrap();
     }

@@ -188,7 +188,8 @@ pub fn unread(octets: &[u8]) {
 }
 
 /// Has a read of this process's standard input ask for more after its end. At a
-/// terminal Ctrl-D ends it for the program that runs and for no other.
+/// terminal Ctrl-D, or Ctrl-Z on Windows, ends it for the program that runs and for
+/// no other.
 pub fn reopen() {
     locked(&KNOWN).is_over = false;
 }
