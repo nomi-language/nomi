@@ -1,0 +1,56 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C capturedlambdaplan_001@3fac6a6c
+A run entry.nomi
+E 0
+N 0
+H b3448e636f53fcaf56047cbd58a693c18a063dd945152a0a06e57e829253eb58
+S -- entry.nomi 668 --
+S import std::io
+S
+S fn noisy(n: Int) -> Int
+S     io.print("default ${n}")
+S     n
+S end
+S
+S fn main()
+S     base = 10
+S     f = fn x: Int, y: Int = noisy(base) + x -> x + y
+S     g = fn -> f(1)
+S     io.print(g())
+S     io.print(g())
+S     h = fn -> f(y: 1, x: 5)
+S     io.print(h())
+S     m = fn x: Int, y: Int = 100 -> x - y
+S     p = fn -> fn x: Int -> m(2, x)
+S     q = p()
+S     io.print(q(3))
+S     deep = fn ->
+S         inner = fn -> f(4)
+S         inner()
+S     end
+S     io.print(deep())
+S     k = fn a: Int, b: Int = 7 -> a * b
+S     named = fn n: Int -> k(b: n, a: 2)
+S     io.inspect([1, 2] |> Iter.map(named) |> Iter.to_list())
+S     io.inspect([1, 2] |> Iter.map(fn n: Int -> k(n)) |> Iter.to_list())
+S end
+S
+S
+T default 10
+T 12
+T default 10
+T 12
+T 6
+T -1
+T default 10
+T 18
+T [2, 4]
+T [7, 14]
+T

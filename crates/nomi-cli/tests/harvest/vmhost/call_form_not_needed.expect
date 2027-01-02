@@ -1,0 +1,275 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C call_form_not_needed_001@4c4e9113
+A run main.nomi
+E 1
+N 0
+H ad202daf98ce3e48d3acb5f24ebd76303d383bfc320f92adcad7d29ff78751c7
+S -- main.nomi 500 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Percent
+S end
+S
+S fn total(a: Amount) -> Int
+S     case a
+S         .Percent(n) -> n
+S     end
+S end
+S
+S fn main()
+S     f = Few[1, 2]
+S     f |> Few() |> dbg
+S end
+S
+S
+T --- stderr ---
+T error: Few() is not needed: `f` is already a Few
+T   --> main.nomi:35:5
+T    |
+T 35 |     f |> Few() |> dbg
+T    |     ^
+T    = help: remove `|> Few()` and use `f` as it is
+T
+C call_form_not_needed_002@7f265d6e
+A run main.nomi
+E 1
+N 0
+H 2bd4724848b4f45abaf5cbca1753bc8fd2ae1b3c64f185cf5ce61f62c4610f8c
+S -- main.nomi 493 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Percent
+S end
+S
+S fn total(a: Amount) -> Int
+S     case a
+S         .Percent(n) -> n
+S     end
+S end
+S
+S fn main()
+S     f = Few[1, 2]
+S     dbg Few(f)
+S end
+S
+S
+T --- stderr ---
+T error: Few(...) is not needed: `f` is already a Few
+T   --> main.nomi:35:13
+T    |
+T 35 |     dbg Few(f)
+T    |             ^
+T    = help: remove `Few(...)` and use `f` as it is
+T
+C call_form_not_needed_003@98b75021
+A run main.nomi
+E 1
+N 0
+H 1b7ff19fd3c0d179023546002d075d50fe8b554642c149f0388bac2d4515bf5b
+S -- main.nomi 507 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Percent
+S end
+S
+S fn total(a: Amount) -> Int
+S     case a
+S         .Percent(n) -> n
+S     end
+S end
+S
+S fn main()
+S     pc = Percent(5)
+S     dbg Amount.Percent(pc)
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Percent constructs a Percent with Amount.Percent(<Int>); this argument is already a Percent — use it where an Amount is expected and it widens
+T   --> main.nomi:35:24
+T    |
+T 35 |     dbg Amount.Percent(pc)
+T    |                        ^^
+T
+C call_form_not_needed_004@c8cad7c7
+A run main.nomi
+E 0
+N 0
+H 065b7b4f6ebf75f740ebb215a48535be0443cadc99cf96e3dccfb0f3df7abeb7
+S -- main.nomi 665 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Percent
+S end
+S
+S fn total(a: Amount) -> Int
+S     case a
+S         .Percent(n) -> n
+S     end
+S end
+S
+S fn main()
+S     f = Few[1, 2]
+S     dbg f
+S     p: Port = 80
+S     dbg Port(p)
+S     p |> Port() |> dbg
+S     pair: Pair = [1, 2]
+S     dbg Pair(pair)
+S     pc = Percent(5)
+S     dbg total(pc)
+S     s = Span{low: 1, high: 2}
+S     dbg s
+S end
+S
+S
+T dbg line 35: f = Few([1, 2])
+T dbg line 37: Port(p) = 80
+T dbg line 38: p |> Port() = 80
+T dbg line 40: Pair(pair) = [1, 2]
+T dbg line 42: total(pc) = 5
+T dbg line 44: s = Span{low: 1, high: 2}
+T
+C call_form_not_needed_005@fada21e5
+A run main.nomi
+E 1
+N 0
+H f14dda6bcb7ad13b449e4a8503ef1930c396e34a92b22107e38aa52846b51d66
+S -- main.nomi 506 --
+S type Few List<Int>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Percent Int
+S     when fn n -> n <= 100
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S subtype Pair List<Int>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Percent
+S end
+S
+S fn total(a: Amount) -> Int
+S     case a
+S         .Percent(n) -> n
+S     end
+S end
+S
+S fn main()
+S     s = Span{low: 1, high: 2}
+S     dbg Span(s)
+S end
+S
+S
+T --- stderr ---
+T error: Span(...) is not needed: `s` is already a Span
+T   --> main.nomi:35:14
+T    |
+T 35 |     dbg Span(s)
+T    |              ^
+T    = help: remove `Span(...)` and use `s` as it is
+T

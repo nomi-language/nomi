@@ -1,0 +1,64 @@
+// A struct in a list in a struct, written in the report of a failed assertion.
+//
+// `Bag.items` is a `List<Point>`, so the row of a Bag under `values:` has the
+// text of its Points in it. Each of them is written as it would be in a row of
+// its own.
+//
+// Most assertions here fail on purpose. A `values:` row is written only then, so
+// a file whose cases all passed would say nothing about how a row reads. Each
+// one compares a value that is bound to a name, which has a row of its own in
+// the report.
+//
+// `failure.expect` has the report and the exit status, which is not zero. The
+// line of each assertion is in the report, so a line that is added or taken
+// away above one moves the record.
+//
+struct Point
+    x: Int
+end
+
+struct Bag
+    items: List<Point>
+    label: String
+end
+
+struct Depot
+    bags: List<Bag>
+end
+
+test "a List of a user struct renders in a failure row"
+    b = Bag{
+        items: [Point{x: 1}, Point{x: 2}],
+        label: "left",
+    }
+
+    assert b.label == "right"
+    assert Iter.count(b.items) == 9
+end
+
+test "the operand itself is the struct carrying the list"
+    b = Bag{
+        items: [Point{x: 7}],
+        label: "solo",
+    }
+
+    other = Bag{items: [], label: "empty"}
+    assert b == other
+end
+
+// Two lists deep: `Depot.bags` is a `List<Bag>` and each `Bag.items` is a
+// `List<Point>`, so a Point is written below two lists and the struct between
+// them.
+test "nesting a list inside a list inside a struct"
+    d = Depot{
+        bags: [
+            Bag{
+                items: [Point{x: 3}],
+                label: "one",
+            },
+        ],
+    }
+
+    empty = Depot{bags: []}
+    assert d == empty
+end

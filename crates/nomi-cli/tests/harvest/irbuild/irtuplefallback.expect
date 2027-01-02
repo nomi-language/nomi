@@ -1,0 +1,101 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C irtuplefallback_001@9151abe3
+A run main.nomi
+E 0
+N 0
+H b4c2d9b5e354b00d5f5840deec4dd744f79b8851f8ea1d97c3be47e932953ac5
+S -- main.nomi 204 --
+S import std::io
+S fn main()
+S   choose = fn p: (Int, Int) ->
+S     case p
+S       (0, _) -> 10
+S       (
+S         x,
+S         y
+S       ) ->
+S         io.print(x)
+S         x + y
+S     end
+S   end
+S   io.print(choose((2, 3)))
+S end
+S
+T 2
+T 5
+T
+C irtuplefallback_002@a03b6eb7
+A run main.nomi
+E 0
+N 0
+H 4a1547d4d4d247f66eb1df3b9a673357715e8e64761f48b32fa592ae764d2383
+S -- main.nomi 181 --
+S import std::io
+S fn choose(p: (Int, String)) -> Int
+S   case p
+S     (1, "yes") -> 10
+S     (_, _) -> 20
+S   end
+S end
+S fn main()
+S   io.print(choose((1, "yes")))
+S   io.print(choose((1, "no")))
+S end
+S
+T 10
+T 20
+T
+C irtuplefallback_003@df3f6fb5
+A run main.nomi
+E 0
+N 0
+H a0909e88d2aaa0ddf514e62281c4a756f68bb6154bd35471c5a131a7b9f9a06f
+S -- main.nomi 272 --
+S import std::io
+S fn main()
+S   n = 100
+S   choose = fn p: (Int, Int) ->
+S     case p
+S       (0, _) -> fn x: Int -> x
+S       (_, n) -> fn x: Int -> n + x
+S     end
+S   end
+S   first = choose((0, 7))
+S   other = choose((1, 9))
+S   io.print(first(10))
+S     io.print(other(10))
+S     io.print(n)
+S end
+S
+T 10
+T 19
+T 100
+T
+C irtuplefallback_004@e07eb6f3
+A run main.nomi
+E 0
+N 0
+H deb1a6326f4f28d4c77c33c3ec1dec2ea1c0c870b318eac8115c777c335ce039
+S -- main.nomi 166 --
+S import std::io
+S fn sum(p: (Int, Int)) -> Int
+S   case p
+S     (0, y) -> y + 100
+S     (x, y) -> x + y
+S   end
+S end
+S fn main()
+S   io.print(sum((0, 2)))
+S   io.print(sum((3, 4)))
+S end
+S
+T 102
+T 7
+T

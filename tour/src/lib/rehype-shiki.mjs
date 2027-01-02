@@ -265,7 +265,7 @@ function chipped(preClass, chip, children) {
 
 // recordedOutput answers the text of the hidden `<!-- expect ... -->` block
 // that follows a fence (the lines between the `<!-- expect` line and the
-// `-->` line, as rust/nomi-cli/tests/expect reads them), or null when there is
+// `-->` line, as crates/nomi-cli/tests/expect reads them), or null when there is
 // none.
 // The comment reaches the tree as a comment node, or as a raw node when the
 // pipeline keeps the Markdown's HTML unparsed.
@@ -312,7 +312,7 @@ function holdAnswer(parent, index) {
 }
 
 // A block that draws records its first frame after its output, under a
-// line that reads FRAME_HEADING, which rust/nomi-cli/tests/expect writes: the
+// line that reads FRAME_HEADING, which crates/nomi-cli/tests/expect writes: the
 // section is the last such line and
 // the lines after it. A program still running at the recording screen's
 // last tick, an animation, a goal lesson's goal that moves among them,

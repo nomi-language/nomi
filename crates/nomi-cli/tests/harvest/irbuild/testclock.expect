@@ -1,0 +1,30 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 1
+failing 1
+C testclock_001@03dd12df
+A test --all --timeout 0 m.nomi
+E 1
+N 1
+H 715c886d40d37bfacf77dc560147df5bafbbbeea67536f8c7f622bd036d01377
+S -- m.nomi 61 --
+S group "g"
+S   clock 1
+S   test "a"
+S       assert 1 == 1
+S   end
+S end
+S
+S
+T FAIL m.nomi
+T error: clock needs the Clock type in scope — add `std/testing.Clock` to your imports
+T  --> m.nomi:2:3
+T   |
+T 2 |   clock 1
+T   |   ^^^^^
+T test result: FAILED. 0 passed, 1 failed
+T

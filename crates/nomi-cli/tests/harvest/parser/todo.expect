@@ -1,0 +1,38 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C todo_001@7703a53e
+A check main.nomi
+E 1
+N 0
+H 8b0ce4062b9924e99d46713af6962bee484a519868572f8eac8a1e039ff7114a
+S -- main.nomi 16 --
+S todo "step ${n}"
+S
+T --- stderr ---
+T error: a `todo` reason is a plain string literal: it cannot interpolate or carry a tag
+T  --> main.nomi:1:6
+T   |
+T 1 | todo "step ${n}"
+T   |      ^^^^^
+T
+C todo_002@9a452e95
+A check main.nomi
+E 1
+N 0
+H c5f7e301c2e8e3e2c3bb938d53651f82956f07109eeb053fe7afd4cfd53f2af4
+S -- main.nomi 18 --
+S todo Sql"select 1"
+S
+T --- stderr ---
+T error: a `todo` reason is a plain string literal: it cannot interpolate or carry a tag
+T  --> main.nomi:1:9
+T   |
+T 1 | todo Sql"select 1"
+T   |         ^^^^^^^^^^
+T

@@ -1,0 +1,400 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 12
+failing 2
+C marked_held_tests_001@245f4cc0
+A run main.nomi
+E 0
+N 0
+H 2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a
+S -- main.nomi 214 --
+S import
+S     std::io
+S     shapes
+S end
+S
+S pub struct App
+S     size: Int
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{size: 3})
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(App.size)))
+S end
+S
+S -- shapes.nomi 233 --
+S import main
+S
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     assert area(2) == 4
+S end
+S
+S group "booted"
+S     boot main.boot(Startup.new())
+S
+S     test "the app's size"
+S         assert area(main.App.size) == 9
+S     end
+S end
+S
+S
+T 9
+T
+C marked_held_tests_002@87fa6554
+A test --all --timeout 0 shapes.nomi
+E 0
+N 2
+H 471e97beeb201d9aeebc5a9a2da9fcd49f50c87a1adc7dd305527d4eac235caf
+S -- main.nomi 214 --
+S import
+S     std::io
+S     shapes
+S end
+S
+S pub struct App
+S     size: Int
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{size: 3})
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(App.size)))
+S end
+S
+S -- shapes.nomi 233 --
+S import main
+S
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     assert area(2) == 4
+S end
+S
+S group "booted"
+S     boot main.boot(Startup.new())
+S
+S     test "the app's size"
+S         assert area(main.App.size) == 9
+S     end
+S end
+S
+S
+T ok shapes.nomi :: area
+T ok shapes.nomi :: booted / the app's size
+T test result: ok. 2 passed, 0 failed
+T
+C marked_held_tests_003@1e1df43e
+A test --all --timeout 0 shapes.nomi
+E 1
+N 4
+H b0a76f5e9a974a45f3637c1b5b6d6bed72ba33830881291ef65585626c050041
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok shapes.nomi :: area //! test line 3
+T ok shapes.nomi :: area
+T   measuring
+T FAIL shapes.nomi :: wrong
+T   line 14: assertion failed
+T     assert area(2) == 5
+T     values:
+T       area(2)
+T         = 4
+T ok shapes.nomi :: sides / squares
+T test result: FAILED. 3 passed, 1 failed
+T
+C marked_held_tests_004@51b21476
+A test --all --timeout 0 sizes.nomi
+E 0
+N 1
+H bcc614732fedf1a66557479854edc90ce29ba1e4a65fea518d97e37ab5514cf1
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok sizes.nomi :: same
+T test result: ok. 1 passed, 0 failed
+T
+C marked_held_tests_005@a66cf188
+A test --all --timeout 0 sizes.nomi
+E 0
+N 1
+H bcc614732fedf1a66557479854edc90ce29ba1e4a65fea518d97e37ab5514cf1
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- nomi.toml 63 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok sizes.nomi :: same
+T test result: ok. 1 passed, 0 failed
+T
+C marked_held_tests_006@ddb169f5
+A test --all --timeout 0 shapes.nomi
+E 1
+N 4
+H b0a76f5e9a974a45f3637c1b5b6d6bed72ba33830881291ef65585626c050041
+S -- loose.nomi 39 --
+S test "loose"
+S     assert 1 + 1 == 2
+S end
+S
+S -- main.nomi 218 --
+S import
+S     std::io
+S     shapes
+S     sizes
+S end
+S
+S fn main()
+S     io.print(Int.to_string(shapes.area(3) + sizes.double(1)))
+S end
+S
+S test "main"
+S     assert shapes.area(1) == 1
+S end
+S
+S test "same"
+S     assert sizes.double(0) == 0
+S end
+S
+S -- nomi.toml 63 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S
+S -- shapes.nomi 337 --
+S import std::io
+S
+S //! assert area(3) == 9
+S pub fn area(side: Int) -> Int
+S     side * side
+S end
+S
+S test "area"
+S     io.print("measuring")
+S     assert area(2) == 4
+S end
+S
+S test "wrong"
+S     assert area(2) == 5
+S end
+S
+S group "sides"
+S     setup [1, 2, 3]
+S
+S     test "squares", sides
+S         assert Iter.to_list(Iter.map(sides, area)) == [1, 4, 9]
+S     end
+S end
+S
+S -- sizes.nomi 86 --
+S pub fn double(n: Int) -> Int
+S     n * 2
+S end
+S
+S test "same"
+S     assert double(2) == 4
+S end
+S
+S
+T ok shapes.nomi :: area //! test line 3
+T ok shapes.nomi :: area
+T   measuring
+T FAIL shapes.nomi :: wrong
+T   line 14: assertion failed
+T     assert area(2) == 5
+T     values:
+T       area(2)
+T         = 4
+T ok shapes.nomi :: sides / squares
+T test result: FAILED. 3 passed, 1 failed
+T

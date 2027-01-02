@@ -1,0 +1,417 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C generic_func_ref_001@20a2c6a4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 158 --
+S
+S interface Show
+S     fn show(value: self) -> String
+S end
+S
+S fn shows<T>(xs: List<T>) -> List<String> where T: Show
+S     Iter.map(xs, T.show) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C generic_func_ref_002@0bdfd85f
+A check main.nomi
+E 1
+N 0
+H acac018b661059c12ed86e2adcefecd82aa4c03ce2b094fc7112caf22843780a
+S -- main.nomi 343 --
+S
+S interface Has<T>
+S     fn count_of(value: self, x: T) -> Int
+S end
+S
+S struct Ring
+S     r: Int
+S end
+S
+S impl Has<Int> for Ring
+S     fn count_of(g: Ring, x: Int) -> Int
+S         g.r + x
+S     end
+S end
+S
+S impl Has<String> for Ring
+S     fn count_of(g: Ring, x: String) -> Int
+S         g.r + String.length(x)
+S     end
+S end
+S
+S fn main()
+S     f = Has.count_of
+S     _ = f
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer type parameter self, T of generic function 'Has.count_of' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = Has.count_of`) or pass it where a function type is expected
+T   --> main.nomi:23:12
+T    |
+T 23 |     f = Has.count_of
+T    |            ^
+T
+C generic_func_ref_003@7b6372f3
+A check main.nomi
+E 1
+N 0
+H 33c0e1ac58526e2ebb7345dd87307865e66c2dbb88db307858ac1c915a7e3edc
+S -- main.nomi 184 --
+S import std::io
+S struct Opaque
+S   n: Int
+S end
+S fn show<T>(x: T) -> String where T: Display
+S   Display.to_string(x)
+S end
+S fn main()
+S   [Opaque{n: 1}] |> Iter.map(show) |> Iter.each(io.print)
+S end
+S
+T --- stderr ---
+T error: Opaque does not implement Display (required by `where T: Display`)
+T  --> main.nomi:9:30
+T   |
+T 9 |   [Opaque{n: 1}] |> Iter.map(show) |> Iter.each(io.print)
+T   |                              ^^^^
+T   = help: add `derive Display` to `Opaque` or write an `impl Display for Opaque` block with `fn to_string(value: Opaque) -> String`
+T
+C generic_func_ref_004@17e4aac7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 162 --
+S import std::io
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S fn same<U>(xs: List<U>) -> List<U>
+S   xs |> Iter.map(ident) |> Iter.to_list()
+S end
+S fn main()
+S   io.print(same([1]))
+S end
+S
+T ok main.nomi
+T
+C generic_func_ref_005@93283c48
+A check main.nomi
+E 0
+N 0
+H f76e8d05ae66ab13dfb0435d56434be19a3b40b4e9651a31ffa0bad540379eff
+S -- main.nomi 149 --
+S import std::io
+S fn show<T>(x: T) -> String where T: Display
+S   Display.to_string(x)
+S end
+S fn main()
+S   [1, 2] |> Iter.map(show) |> Iter.each(io.print)
+S end
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `x`, under one bound: write `x: Display`
+T  --> main.nomi:2:9
+T   |
+T 2 | fn show<T>(x: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C generic_func_ref_006@a9fd602a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 102 --
+S import std::io
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S fn main()
+S   f: (Int) -> Int = ident
+S   io.print(f(1))
+S end
+S
+T ok main.nomi
+T
+C generic_func_ref_007@c82ce5a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S import std::io
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S fn main()
+S   [1, 2] |> Iter.map(ident) |> Iter.each(io.print)
+S end
+S
+T ok main.nomi
+T
+C generic_func_ref_008@cc44ef0c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S import std::io
+S fn main()
+S   ["x", "y"] |> Iter.each(io.print)
+S end
+S
+T ok main.nomi
+T
+C generic_func_ref_009@ef71646a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 139 --
+S import std::io
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S   f(x)
+S end
+S fn main()
+S   io.print(apply(ident, 7))
+S end
+S
+T ok main.nomi
+T
+C generic_func_ref_010@cae8e4c5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 88 --
+S
+S fn f() -> List<String>
+S     [1, 2] |> Iter.map(Display.to_string) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C generic_func_ref_011@73bbe623
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 452 --
+S
+S interface Has<T>
+S     fn count_of(value: self, x: T) -> Int
+S end
+S
+S struct Ring
+S     r: Int
+S end
+S
+S impl Has<Int> for Ring
+S     fn count_of(g: Ring, x: Int) -> Int
+S         g.r + x
+S     end
+S end
+S
+S impl Has<String> for Ring
+S     fn count_of(g: Ring, x: String) -> Int
+S         g.r + String.length(x)
+S     end
+S end
+S
+S fn apply(f: (Ring, String) -> Int) -> Int
+S     f(Ring{r: 1}, "ab")
+S end
+S
+S fn demo() -> Int
+S     c: (Ring, Int) -> Int = Has.count_of
+S     c(Ring{r: 1}, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C generic_func_ref_012@8313229e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 414 --
+S
+S interface Has<T>
+S     fn count_of(value: self, x: T) -> Int
+S end
+S
+S struct Ring
+S     r: Int
+S end
+S
+S impl Has<Int> for Ring
+S     fn count_of(g: Ring, x: Int) -> Int
+S         g.r + x
+S     end
+S end
+S
+S impl Has<String> for Ring
+S     fn count_of(g: Ring, x: String) -> Int
+S         g.r + String.length(x)
+S     end
+S end
+S
+S fn apply(f: (Ring, String) -> Int) -> Int
+S     f(Ring{r: 1}, "ab")
+S end
+S
+S fn demo() -> Int
+S     apply(Has.count_of)
+S end
+S
+S
+T ok main.nomi
+T
+C generic_func_ref_013@97826a36
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 458 --
+S
+S interface Has<T>
+S     fn count_of(value: self, x: T) -> Int
+S end
+S
+S struct Ring
+S     r: Int
+S end
+S
+S impl Has<Int> for Ring
+S     fn count_of(g: Ring, x: Int) -> Int
+S         g.r + x
+S     end
+S end
+S
+S impl Has<String> for Ring
+S     fn count_of(g: Ring, x: String) -> Int
+S         g.r + String.length(x)
+S     end
+S end
+S
+S fn apply(f: (Ring, String) -> Int) -> Int
+S     f(Ring{r: 1}, "ab")
+S end
+S
+S fn demo() -> Int
+S     d: (Ring, String) -> Int = Has.count_of
+S     d(Ring{r: 1}, "ab")
+S end
+S
+S
+T ok main.nomi
+T
+C generic_func_ref_014@29d26145
+A check main.nomi
+E 1
+N 0
+H 5f8d133971e113a31ce3c8b32993c6f3113b0c34517acf7ffc4e5b4f9bf9fa10
+S -- main.nomi 95 --
+S fn make<T>() -> List<T>
+S   []
+S end
+S fn run<B>(f: () -> B) -> B
+S   f()
+S end
+S fn main()
+S   run(make)
+S end
+S
+T --- stderr ---
+T error: cannot infer type parameter T of generic function 'make' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = make`) or pass it where a function type is expected
+T  --> main.nomi:8:7
+T   |
+T 8 |   run(make)
+T   |       ^^^^
+T
+C generic_func_ref_015@e108f541
+A check main.nomi
+E 1
+N 0
+H 19b4d59130cc575b08335711305c9447749fd1e0853e3e416289e6b60a17a736
+S -- main.nomi 63 --
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S fn main()
+S   f = ident
+S   f(1)
+S end
+S
+T --- stderr ---
+T error: cannot infer type parameter T of generic function 'ident' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = ident`) or pass it where a function type is expected
+T  --> main.nomi:5:7
+T   |
+T 5 |   f = ident
+T   |       ^^^^^
+T
+C generic_func_ref_016@e6518912
+A check main.nomi
+E 1
+N 0
+H f85fb6de808ee97b58211af7c6d8f762613f4e5fd9bd18dd653eb27c0a7958d3
+S -- main.nomi 44 --
+S fn main()
+S   f = Display.to_string
+S   f(1)
+S end
+S
+T --- stderr ---
+T error: cannot infer type parameter self of generic function 'Display.to_string' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = Display.to_string`) or pass it where a function type is expected
+T  --> main.nomi:2:14
+T   |
+T 2 |   f = Display.to_string
+T   |              ^
+T
+C generic_func_ref_017@e9201dc0
+A check main.nomi
+E 1
+N 0
+H 094bb87c6aa383f1d65e993c9a7330850595221e4250f0e7327d6b8e7feab493
+S -- main.nomi 73 --
+S fn ident<T>(x: T) -> T
+S   x
+S end
+S fn main()
+S   f: (Int) -> String = ident
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   f: (Int) -> String = ident
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: type mismatch: expected (Int) -> String, got (Int) -> Int
+T  --> main.nomi:5:24
+T   |
+T 5 |   f: (Int) -> String = ident
+T   |                        ^^^^^
+T

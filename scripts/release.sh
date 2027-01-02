@@ -32,7 +32,7 @@
 #	nomi.rb                                    the Homebrew formula
 #
 # An executable for Windows ends in .exe, and its archives are .tar.gz too.
-# rust/nomi-compile/src/release.rs reads these names: `nomi build` for another
+# crates/nomi-compile/src/release.rs reads these names: `nomi build` for another
 # platform downloads that platform's _engines archive, and `nomi upgrade` the
 # archive with `nomi`. No archive holds a directory.
 #
@@ -65,7 +65,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-target_dir="${CARGO_TARGET_DIR:-$repo_root/rust/target}"
+target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
 
 # The platforms of a release: cargo's triple, and what the archives call it.
 platforms=(
@@ -107,7 +107,7 @@ host_triple() {
 }
 
 build() {
-	cargo build --release --locked --manifest-path "$repo_root/rust/Cargo.toml" --target-dir "$target_dir" "$@"
+	cargo build --release --locked --manifest-path "$repo_root/Cargo.toml" --target-dir "$target_dir" "$@"
 }
 
 # pack writes the archive of $2 in the directory $1, whose files are named.

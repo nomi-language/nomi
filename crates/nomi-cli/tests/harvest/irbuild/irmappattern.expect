@@ -1,0 +1,205 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C irmappattern_001@acc7f699
+A run main.nomi
+E 0
+N 0
+H 1a841e8bed5428894a26830d2d961c8e7d214f51a08c3a3077149b2b531c6ee8
+S -- main.nomi 430 --
+S import std::io
+S
+S struct Box
+S   height: Int
+S   radius: Float
+S end
+S
+S enum Shape
+S   Rect {height: Int, label: String = "r"}
+S   Wrap Box
+S   embeds Circle2
+S end
+S
+S struct Circle2
+S   radius: Float
+S   height: Int
+S end
+S
+S fn height(s: Shape) -> Int
+S   s.height
+S end
+S
+S fn main()
+S   r = Shape.Rect{height: 2}
+S   io.print(r.height)
+S   io.print(height(Shape.Circle2{radius: 1.0, height: 9}))
+S   w = Shape.Wrap(Box{height: 4, radius: 2.5})
+S   io.print(height(w))
+S end
+S
+S
+T 2
+T 9
+T 4
+T
+C irmappattern_002@3f665dfb
+A run main.nomi
+E 0
+N 0
+H 3f233baaa1616275848ee5b15e029b73a1c430a6af8101261a342e5a3654014f
+S -- main.nomi 486 --
+S import std::io
+S
+S type Key Int end
+S
+S fn main()
+S   io.inspect(Map.get({Key(1) => 2}, Key(1)))
+S   m = {"q" => 1, "r" => 2}
+S   io.inspect(Map.keys(m))
+S   io.inspect(Map.values(Map.remove(m, "q")))
+S   io.inspect(Map.map_values(m, fn v -> v * 10))
+S   io.inspect(Map.contains?(m, "r"))
+S   io.inspect(Map.merge(m, {"r" => 9, "s" => 3}))
+S   io.inspect(Map.map_keys({"a" => 1, "b" => 2, "c" => 3}, fn k -> k == "c"))
+S   s: Set<Int> = Set[]
+S   io.inspect(Set.size(s))
+S   io.inspect(Set[1, 2] == Set[2, 1])
+S end
+S
+S
+T Some(2)
+T ["q", "r"]
+T [2]
+T {"q" => 10, "r" => 20}
+T True
+T {"q" => 1, "r" => 9, "s" => 3}
+T {False => 2, True => 3}
+T 0
+T True
+T
+C irmappattern_003@d4987636
+A run main.nomi
+E 0
+N 0
+H 35667f5d6943f103b2990d39523ad9a54cfc10973fbc40e172abaf001cbaf87b
+S -- main.nomi 1447 --
+S import std::io
+S
+S enum JV
+S   Num Int
+S   Obj Map<String, JV>
+S   Arr List<JV>
+S   Pos (Int, Int)
+S end
+S
+S fn describe(m: Map<String, Int>) -> String
+S   case m
+S     {"a" => 1, "b" => b} -> "one and ${b}"
+S     {"a" => a} -> "a=${a}"
+S     _ -> "none"
+S   end
+S end
+S
+S fn pick(m: Map<Int, String>) -> String
+S   {1 => one, 2 => _} = m else
+S       return "missing"
+S   end
+S   one
+S end
+S
+S fn nested(x: Option<Map<Int, String>>) -> String
+S   case x
+S     Some({-2 => v}) -> v
+S     _ -> "no match"
+S   end
+S end
+S
+S fn composite(m: Map<(Int, Int), String>, flags: Map<Bool, String>) -> String
+S   a = case m
+S     {(3, 4) => v} -> v
+S     _ -> "?"
+S   end
+S   b = case flags
+S     {JV.Num(1) => v} -> v
+S     {True => v} -> v
+S     _ -> "?"
+S   end
+S   a + b
+S end
+S
+S fn attached(j: JV) -> String
+S   case j
+S     .Obj{"k" => .Num(n)} -> "obj ${n}"
+S     .Arr[.Num(a), .Num(b), ..rest] -> "arr ${a} ${b} ${Iter.count(rest)}"
+S     .Pos(x, y) -> "pos ${x} ${y}"
+S     _ -> "other"
+S   end
+S end
+S
+S fn main()
+S   io.print(describe({"a" => 1, "b" => 7}))
+S   io.print(describe({"a" => 3}))
+S   io.print(describe({"z" => 3}))
+S   io.print(pick({1 => "x", 2 => "y"}))
+S   io.print(nested(Some({-2 => "neg"})))
+S   io.print(nested(None))
+S   io.print(composite({(1, 2) => "a", (3, 4) => "b"}, {True => "t"}))
+S   io.print(attached(JV.Obj{"k" => JV.Num(7)}))
+S   io.print(attached(JV.Arr[JV.Num(1), JV.Num(2), JV.Num(3)]))
+S   io.print(attached(JV.Arr[JV.Num(1)]))
+S   io.print(attached(JV.Pos(4, 5)))
+S   io.inspect(JV.Obj{"k" => JV.Arr[JV.Num(1), JV.Pos(2, 3)]})
+S end
+S
+S
+T one and 7
+T a=3
+T none
+T x
+T neg
+T no match
+T bt
+T obj 7
+T arr 1 2 1
+T other
+T pos 4 5
+T Obj({"k" => Arr([Num(1), Pos(2, 3)])})
+T
+C irmappattern_004@956797da
+A run entry.nomi
+E 0
+N 0
+H 473ec159ce55f0ae07a61ffa5feed88805bf6b3d7cbb3447555511490a29804b
+S -- entry.nomi 274 --
+S import std::io
+S
+S fn note(k: Int) -> Int
+S   io.print("key ${k}")
+S   k
+S end
+S
+S fn pick(m: Map<Int, String>) -> String
+S   {note(1) => one, note(2) => _} = m else
+S       return "missing"
+S   end
+S   one
+S end
+S
+S fn main()
+S   io.print(pick({1 => "x"}))
+S   io.print(pick({1 => "x", 2 => "y"}))
+S end
+S
+S
+T key 1
+T key 2
+T missing
+T key 1
+T key 2
+T x
+T

@@ -1,0 +1,76 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C import_shadow_001@b63fd291
+A run main.nomi
+E 0
+N 0
+H e2c03b79e3f58f2971b037e700fb62ea87751f82ca8e3b5c684ea586914605af
+S -- main.nomi 1217 --
+S import
+S     std::io
+S     std::testing
+S end
+S
+S struct Checker
+S     check: (Bool) -> Bool
+S     print: (String) -> Int
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S     True
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn by_local(made: Checker) -> Int
+S     testing = made
+S     io = made
+S     b: Bool = testing.check(False)
+S     if b then io.print("a") else 0
+S end
+S
+S fn by_param(testing: Checker, io: Checker) -> Int
+S     b: Bool = testing.check(False)
+S     if b then io.print("ab") else 0
+S end
+S
+S fn by_pattern(made: Checker) -> Int
+S     (testing, io) = (made, made)
+S     b: Bool = testing.check(False)
+S     if b then io.print("abc") else 0
+S end
+S
+S fn by_case(made: Checker) -> Int
+S     case (made, made)
+S         (testing, io) ->
+S             b: Bool = testing.check(False)
+S             if b then io.print("abcd") else 0
+S     end
+S end
+S
+S fn by_lambda(made: Checker) -> Int
+S     f = fn testing: Checker, io: Checker ->
+S         b: Bool = testing.check(False)
+S         if b then io.print("abcde") else 0
+S     end
+S     f(made, made)
+S end
+S
+S fn main()
+S     made = Checker{check: yes?, print: size}
+S     io.print("${by_local(made)} ${by_param(made, made)} ${by_pattern(made)} ${by_case(made)} ${by_lambda(made)}")
+S     io.print("${testing.check(False) is Err(_)}")
+S end
+S
+S
+T 1 2 3 4 5
+T True
+T

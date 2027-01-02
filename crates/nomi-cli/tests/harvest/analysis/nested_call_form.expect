@@ -1,0 +1,1659 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 27
+declared-cases 0
+failing 0
+C nested_call_form_001@2278c8ef
+A check main.nomi
+E 1
+N 0
+H dcb3e89b4dcce3325b5ff4c8bdf903f203ed2abb1ca661978e25ec0ec2b2bc47
+S -- main.nomi 567 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S subtype Pair List<Small>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn f(n: Int)
+S     _a: Pair = [Small(n), Small(1)]
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:41:23
+T    |
+T 41 |     _a: Pair = [Small(n), Small(1)]
+T    |                       ^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_002@ae39ace1
+A check main.nomi
+E 1
+N 0
+H 89c7a0c548613d0c09fe1b90ffdf1e2cff55168dde3423ebd3f3550b8c5ef947
+S -- main.nomi 571 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S subtype Pair List<Small>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn f(n: Int)
+S     _a: Pair = [Small(n + 1), Small(1)]
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:41:23
+T    |
+T 41 |     _a: Pair = [Small(n + 1), Small(1)]
+T    |                       ^^^^^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_003@c68a878a
+A check main.nomi
+E 1
+N 0
+H c9683e1d450af0695ea99b666aa21dec43230d8d903175f2e4ffe768780c6dc7
+S -- main.nomi 576 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S subtype Pair List<Small>
+S     when fn xs -> List.length(xs) == 2
+S end
+S
+S fn f(n: Int)
+S     _a: Pair = [Small(Int.abs(n)), Small(1)]
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and a NonNegativeInt computed when the program runs may not satisfy its rule
+T   --> main.nomi:41:23
+T    |
+T 41 |     _a: Pair = [Small(Int.abs(n)), Small(1)]
+T    |                       ^^^^^^^^^^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_004@188abbe7
+A check main.nomi
+E 1
+N 0
+H 1dfa155af8f1d2926da66db174466e1413b37917e28c88de4080e22161ee26c4
+S -- main.nomi 494 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Small(n + 1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'm' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     m = 5
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:38:16
+T    |
+T 38 |     _a = Small(n + 1)
+T    |                ^^^^^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_005@3281acaa
+A check main.nomi
+E 1
+N 0
+H 91e20e12a81d917ccf8d0181b8fea76e77004f6407e43c718a2b375682838e49
+S -- main.nomi 500 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Smallest(Small(m))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Smallest(...) takes a literal: Smallest is a subtype, and a Small computed when the program runs may not satisfy its rule
+T   --> main.nomi:38:19
+T    |
+T 38 |     _a = Smallest(Small(m))
+T    |                   ^^^^^^^^
+T    = help: check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not
+T    = help: or test it with the pattern `Smallest(name)`: in a `case` arm, as `if Smallest(name) = value`, or as `value is Smallest(_)`
+T
+C nested_call_form_006@501b6180
+A check main.nomi
+E 1
+N 0
+H a764c217dc16c441e02c74210e831ef9b8257d9f0b08a21e5cbc2d133d52b396
+S -- main.nomi 493 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Span(rec())
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'm' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     m = 5
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:38:15
+T    |
+T 38 |     _a = Span(rec())
+T    |               ^^^^^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
+T
+C nested_call_form_007@51f2b98a
+A check main.nomi
+E 1
+N 0
+H 425f5f19a7b0239cedaf78eb9ba45d698682b6bb9dadc96c60bf2819e70df862
+S -- main.nomi 506 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Amount.Percent(Small(m))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Amount.Percent(...) takes a literal: Percent is a validated type, and a Small computed when the program runs may not satisfy its rule `fn n -> n <= 50`
+T   --> main.nomi:38:25
+T    |
+T 38 |     _a = Amount.Percent(Small(m))
+T    |                         ^^^^^^^^
+T    = help: check the value with `Percent.option_from(Small(m))`, an `Option<Percent>`
+T
+C nested_call_form_008@61b038f1
+A check main.nomi
+E 1
+N 0
+H c763592216af4e59361ab69574609c70cd15b6e1ffca08c494e4e53624443bb5
+S -- main.nomi 501 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Amount.Span(span())
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'm' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     m = 5
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Amount.Span constructs a Span with Amount.Span{...} or Amount.Span({...}); this argument is already a Span — use it where an Amount is expected and it widens
+T   --> main.nomi:38:22
+T    |
+T 38 |     _a = Amount.Span(span())
+T    |                      ^^^^^^
+T
+C nested_call_form_009@76982ef4
+A check main.nomi
+E 1
+N 0
+H 9a1f9f5054a35ac47d0f93a7e283774414738f2d53d9bbe5d49b19cfb5280382
+S -- main.nomi 499 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Percent(Small(m))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Percent(...) takes a literal: Percent is a validated type, and a Small computed when the program runs may not satisfy its rule `fn n -> n <= 50`
+T   --> main.nomi:38:18
+T    |
+T 38 |     _a = Percent(Small(m))
+T    |                  ^^^^^^^^
+T    = help: check the value with `Percent.option_from(Small(m))`, an `Option<Percent>`
+T
+C nested_call_form_010@cbf0d793
+A check main.nomi
+E 1
+N 0
+H 2e51bd35c1b3f75817a1715e8b8532fc47d0fb9da9e6490b7a99698c10980d9f
+S -- main.nomi 496 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Percent(pct())
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'm' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     m = 5
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Percent(...) is not needed: `pct()` is already a Percent
+T   --> main.nomi:38:18
+T    |
+T 38 |     _a = Percent(pct())
+T    |                  ^^^^^
+T    = help: remove `Percent(...)` and use `pct()` as it is
+T
+C nested_call_form_011@cccf083e
+A check main.nomi
+E 1
+N 0
+H be15b84f5702e1c71b7e4ab972608cb6a1d8885328131a4c35a9b54f8a104585
+S -- main.nomi 500 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Amount.Span(rec())
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'm' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     m = 5
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Amount.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule
+T   --> main.nomi:38:22
+T    |
+T 38 |     _a = Amount.Span(rec())
+T    |                      ^^^^^
+T    = help: check the record with `Span.option_from(...)`, which is `Some` when it satisfies `fn span -> span.low <= span.high` and `None` when not
+T
+C nested_call_form_012@f50bd868
+A check main.nomi
+E 1
+N 0
+H 94bc9d0ac72774b98859f91d1d96b3a746334a4af69477c60c5c5a5ffdd2f83f
+S -- main.nomi 507 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = m |> Small() |> Percent()
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: Percent(...) takes a literal: Percent is a validated type, and a Small computed when the program runs may not satisfy its rule `fn n -> n <= 50`
+T   --> main.nomi:38:10
+T    |
+T 38 |     _a = m |> Small() |> Percent()
+T    |          ^^^^^^^^^^^^
+T    = help: check the value with `Percent.option_from(m |> Small())`, an `Option<Percent>`
+T
+C nested_call_form_013@f7641bbc
+A check main.nomi
+E 1
+N 0
+H e46c5aa3457d97ca0700ebcdeaad28535fa64bda5e32a224c2d67dd6144dff08
+S -- main.nomi 503 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Amount.Percent(pct())
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'm' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     m = 5
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Amount.Percent constructs a Percent with Amount.Percent(<Small>); this argument is already a Percent — use it where an Amount is expected and it widens
+T   --> main.nomi:38:25
+T    |
+T 38 |     _a = Amount.Percent(pct())
+T    |                         ^^^^^
+T
+C nested_call_form_014@fd4ef3b5
+A check main.nomi
+E 1
+N 0
+H 862f7b3da8b89d38ff7e65d8ed95d1ba60be855dc40eae56f83302b5c4381f3c
+S -- main.nomi 494 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     m = 5
+S     _a = Span(span())
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'n' is never read
+T   --> main.nomi:36:6
+T    |
+T 36 | fn f(n: Int)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: binding 'm' is never read
+T   --> main.nomi:37:5
+T    |
+T 37 |     m = 5
+T    |     ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: Span(...) is not needed: `span()` is already a Span
+T   --> main.nomi:38:15
+T    |
+T 38 |     _a = Span(span())
+T    |               ^^^^^^
+T    = help: remove `Span(...)` and use `span()` as it is
+T
+C nested_call_form_015@0b9b132b
+A check main.nomi
+E 1
+N 0
+H 6ab903005276c314b47c9eff3a61fe43ab7c0a5d582ef6f1a64f0de2941e5dfc
+S -- main.nomi 501 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = Point(bad())
+S end
+S
+S
+T --- stderr ---
+T error: field 'x' of Point: expected Int, got String
+T   --> main.nomi:44:16
+T    |
+T 44 |     _a = Point(bad())
+T    |                ^^^^^
+T
+C nested_call_form_016@3c2abf03
+A check main.nomi
+E 1
+N 0
+H 14233d06f19b3bd59465f8ebabeb6465b665211c2ccad64893913632f643fb0a
+S -- main.nomi 498 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = Admin(-5)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Admin, got Int
+T   --> main.nomi:44:16
+T    |
+T 44 |     _a = Admin(-5)
+T    |                ^^
+T    = help: Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.option_from(...)`
+T
+C nested_call_form_017@52c1f0b7
+A check main.nomi
+E 1
+N 0
+H 7ccbc661e1a5a427b800a370250a1df086b67922626427faaa946a500bb4712c
+S -- main.nomi 503 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = name() |> Id()
+S end
+S
+S
+T --- stderr ---
+T error: Id wraps Int, so Id(...) takes an Int; got String
+T   --> main.nomi:44:10
+T    |
+T 44 |     _a = name() |> Id()
+T    |          ^^^^^^
+T
+C nested_call_form_018@6b550dcd
+A check main.nomi
+E 1
+N 0
+H 25d0811d281569207d5c071715033610092671ec1589b83eeee6dec004e575ef
+S -- main.nomi 502 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = Point(more())
+S end
+S
+S
+T --- stderr ---
+T error: Point has no field 'z'
+T   --> main.nomi:44:16
+T    |
+T 44 |     _a = Point(more())
+T    |                ^^^^^^
+T
+C nested_call_form_019@b5095241
+A check main.nomi
+E 1
+N 0
+H 97422a478cffe55ebde04e797fab5765874edacccf92a574bfac0f10acaf3ede
+S -- main.nomi 503 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = Point(onlyx())
+S end
+S
+S
+T --- stderr ---
+T error: missing field 'y' of Point
+T   --> main.nomi:44:16
+T    |
+T 44 |     _a = Point(onlyx())
+T    |                ^^^^^^^
+T
+C nested_call_form_020@bd5cc26f
+A check main.nomi
+E 1
+N 0
+H 42b3c8aaeec328ae169ee886d2c69c1a5f6e074c0a822cb4bcdadf9aeb1cb5d1
+S -- main.nomi 508 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = Amount.Point(num())
+S end
+S
+S
+T --- stderr ---
+T error: Amount.Point expects an anonymous struct literal {...} matching its fields, got Int
+T   --> main.nomi:44:23
+T    |
+T 44 |     _a = Amount.Point(num())
+T    |                       ^^^^^
+T
+C nested_call_form_021@ce6f9b46
+A check main.nomi
+E 1
+N 0
+H 41b7cdf6ab7fd1092cd4a715e2b8756ea24c054d4bc3e28e01a40342d4ff2a6b
+S -- main.nomi 499 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = Id(name())
+S end
+S
+S
+T --- stderr ---
+T error: Id wraps Int, so Id(...) takes an Int; got String
+T   --> main.nomi:44:13
+T    |
+T 44 |     _a = Id(name())
+T    |             ^^^^^^
+T
+C nested_call_form_022@d474f2f5
+A check main.nomi
+E 1
+N 0
+H 78267ff57a56694a219d1ad566b8558e08708ade8b07a079f99d7f6b8ca8cfeb
+S -- main.nomi 500 --
+S type Id Int end
+S
+S type UserId Int end
+S
+S subtype Admin UserId
+S     when fn UserId(n) -> n < 10
+S end
+S
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S enum Amount
+S     embeds Point
+S     Zero
+S end
+S
+S fn name() -> String
+S     "a"
+S end
+S
+S fn bad() -> {x: String, y: Int}
+S     {x: "a", y: 1}
+S end
+S
+S fn more() -> {x: Int, y: Int, z: Int}
+S     {x: 1, y: 1, z: 1}
+S end
+S
+S fn onlyx() -> {x: Int}
+S     {x: 1}
+S end
+S
+S fn num() -> Int
+S     1
+S end
+S
+S fn main()
+S     _a = Asc([1, 2])
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Asc, got List<Int>
+T   --> main.nomi:44:14
+T    |
+T 44 |     _a = Asc([1, 2])
+T    |              ^^^^^^
+T
+C nested_call_form_023@90cc2ee8
+A check main.nomi
+E 1
+N 0
+H 556fb5d1f42f868609e96a566bdc3d38fe35aadb237bc039c5783a40610f8a2c
+S -- main.nomi 490 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     _a = Smallest(Small(n))
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:37:25
+T    |
+T 37 |     _a = Smallest(Small(n))
+T    |                         ^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_024@9ffd75e1
+A check main.nomi
+E 1
+N 0
+H aadad85a0d5cd5367261d4cf553ab8e3736ec86b2feba1b2fe4831958a9db0d0
+S -- main.nomi 480 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     _a = Small(n)
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:37:16
+T    |
+T 37 |     _a = Small(n)
+T    |                ^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_025@a52c9544
+A check main.nomi
+E 1
+N 0
+H 27a9897559b5ef17b635263c1b29409a0104146444018e7475f50fc66147f15e
+S -- main.nomi 489 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     _a = Percent(Small(n))
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:37:24
+T    |
+T 37 |     _a = Percent(Small(n))
+T    |                        ^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_026@c9238f31
+A check main.nomi
+E 1
+N 0
+H 835f11b9721c8f405602405bf381e43ae93368cd62f5b84d4480abb1a36f8396
+S -- main.nomi 496 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f(n: Int)
+S     _a = Amount.Percent(Small(n))
+S end
+S
+S
+T --- stderr ---
+T error: Small(...) takes a literal: Small is a subtype, and an Int computed when the program runs may not satisfy its rule
+T   --> main.nomi:37:31
+T    |
+T 37 |     _a = Amount.Percent(Small(n))
+T    |                               ^
+T    = help: check the value with `Small.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 100` and `None` when not
+T    = help: or test it with the pattern `Small(name)`: in a `case` arm, as `if Small(name) = value`, or as `value is Small(_)`
+T
+C nested_call_form_027@d69ac359
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 484 --
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Percent Small
+S     when fn n -> n <= 50
+S end
+S
+S subtype Smallest Small
+S     when fn n -> n < 10
+S end
+S
+S struct Span
+S     low:  Int
+S     high: Int
+S     when fn span -> span.low <= span.high
+S end
+S
+S enum Amount
+S     embeds Span
+S     embeds Percent
+S end
+S
+S fn pct() -> Percent
+S     Percent(Small(5))
+S end
+S
+S fn rec() -> {low: Int, high: Int}
+S     {low: 1, high: 2}
+S end
+S
+S fn span() -> Span
+S     Span{low: 1, high: 2}
+S end
+S
+S fn f()
+S     m = 5
+S     _a = Small(m)
+S end
+S
+S
+T ok main.nomi
+T

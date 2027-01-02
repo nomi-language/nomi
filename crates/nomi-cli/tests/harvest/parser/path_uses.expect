@@ -1,0 +1,75 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C path_uses_001@f28119d8
+A check main.nomi
+E 1
+N 0
+H 16a95d73f6a3f82c00d94af343d22ac00678d9b486c201c0fefba2e7fcf594b2
+S -- main.nomi 355 --
+S import
+S     views::admin
+S     db as store
+S     std::io.{print}
+S end
+S
+S fn show(u: admin::users.Row) -> String
+S     case u
+S         admin::users.Row{name:} -> "${admin::reports::daily.show()}${name}"
+S     end
+S end
+S
+S fn main()
+S     import jobs
+S
+S     _ = (admin::users.index([]), store::posts.Post{id: 1}, jobs::mail.send())
+S end
+S
+S fn other()
+S     _ = jobs::queue.run()
+S end
+S
+S
+T --- stderr ---
+T error: no module `views::admin`: no file admin.nomi in views/
+T  --> main.nomi:2:5
+T   |
+T 2 |     views::admin
+T   |     ^^^^^^^^^^^^
+T
+T error: no module `db`: no file db.nomi in this file's directory
+T  --> main.nomi:3:5
+T   |
+T 3 |     db as store
+T   |     ^^
+T
+T error: no module `jobs`: no file jobs.nomi in this file's directory
+T   --> main.nomi:14:12
+T    |
+T 14 |     import jobs
+T    |            ^^^^
+T
+T error: `jobs::queue` is not imported
+T   --> main.nomi:20:9
+T    |
+T 20 |     _ = jobs::queue.run()
+T    |         ^^^^^^^^^^^
+T    = help: import the file (`import jobs::queue`) and write `queue.run`, or import its directory (`import jobs`) and keep `jobs::queue.run`
+T
+T error: imported name 'print' is unused — remove it from the import
+T  --> main.nomi:4:14
+T   |
+T 4 |     std::io.{print}
+T   |              ^^^^^
+T
+T error: unknown type "admin::users.Row"
+T  --> main.nomi:7:12
+T   |
+T 7 | fn show(u: admin::users.Row) -> String
+T   |            ^^^^^
+T

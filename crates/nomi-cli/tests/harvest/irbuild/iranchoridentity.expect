@@ -1,0 +1,28 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C iranchoridentity_001@d9beb9bd
+A run iranchor_probe.nomi
+E 0
+N 0
+H 73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac
+S -- iranchor_probe.nomi 118 --
+S import std::io
+S import std::duration.Duration
+S
+S fn hold(d: Duration) -> Duration
+S   d
+S end
+S
+S fn main()
+S   io.print("x")
+S end
+S
+S
+T x
+T

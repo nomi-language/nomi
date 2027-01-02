@@ -1,0 +1,178 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C import_go_module_001@0509b1e9
+A check main.nomi
+E 1
+N 0
+H fa08147bdb0fc2b3051da2ee7cddb79c164e0a981b67383330dd798a838fa774
+S -- main.nomi 13 --
+S import a::go
+S
+S
+T --- stderr ---
+T error: no module `a::go`: no file go.nomi in a/
+T  --> main.nomi:1:8
+T   |
+T 1 | import a::go
+T   |        ^^^^^
+T
+C import_go_module_002@1727b9f6
+A check main.nomi
+E 1
+N 0
+H ca51f09c4235b676aa0e3a96bfbd4c83fafc831aea8a390878a2b83a41100e24
+S -- main.nomi 19 --
+S import go.{hi, Lo}
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import go.{hi, Lo}
+T   |        ^^
+T
+C import_go_module_003@2c1551c5
+A check main.nomi
+E 1
+N 0
+H e6837557fd20b144511b3edeeff154b82fbb95d86efa7adc2b8849f100c90efa
+S -- main.nomi 25 --
+S import
+S   go.{hi, Lo}
+S end
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:2:3
+T   |
+T 2 |   go.{hi, Lo}
+T   |   ^^
+T
+C import_go_module_004@2c996dc9
+A check main.nomi
+E 1
+N 0
+H 82b2480c36f4d3f84c2438c26b4a08adf2bd3798ea24e8db891f48cbc904af2e
+S -- main.nomi 19 --
+S import
+S   a::go
+S end
+S
+S
+T --- stderr ---
+T error: no module `a::go`: no file go.nomi in a/
+T  --> main.nomi:2:3
+T   |
+T 2 |   a::go
+T   |   ^^^^^
+T
+C import_go_module_005@412287b2
+A check main.nomi
+E 1
+N 0
+H dcafc530ee3b69e246678515aac6454f5cab9967efb707f7dcd7f2ae4ccd4a79
+S -- main.nomi 10 --
+S import go
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import go
+T   |        ^^
+T
+C import_go_module_006@8fbe636e
+A check main.nomi
+E 1
+N 0
+H 21bf1438f8f9b0deee78d38b24069c8d27e0899c9f13a60df6baad12220c6e4a
+S -- main.nomi 15 --
+S import go as g
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import go as g
+T   |        ^^
+T
+C import_go_module_007@93f24cf1
+A check main.nomi
+E 1
+N 0
+H 5d85b3aba01102f93342edfe33201bb0de2a53585632ff41cc903d3ff00910de
+S -- main.nomi 21 --
+S import
+S   go as g
+S end
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:2:3
+T   |
+T 2 |   go as g
+T   |   ^^
+T
+C import_go_module_008@aec7c1da
+A check main.nomi
+E 1
+N 0
+H aec9eafda0ed00871653ce5488d4079926b90dd502f8b5796c766f1162f31666
+S -- main.nomi 16 --
+S import
+S   go
+S end
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:2:3
+T   |
+T 2 |   go
+T   |   ^^
+T
+C import_go_module_009@e6e3f909
+A check main.nomi
+E 1
+N 0
+H 51dd353d3997ecec66d8fe528f3230d4094aacea55aa9d1555cbbea4ea16d8ef
+S -- main.nomi 19 --
+S import
+S   go.hi
+S end
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:2:3
+T   |
+T 2 |   go.hi
+T   |   ^^
+T
+C import_go_module_010@f08817d5
+A check main.nomi
+E 1
+N 0
+H aab2c3812a024208e9d6fad5cf2d2826574f3e0003b2374448d8d099fff15366
+S -- main.nomi 13 --
+S import go.hi
+S
+S
+T --- stderr ---
+T error: no module `go`: no file go.nomi in this file's directory
+T  --> main.nomi:1:8
+T   |
+T 1 | import go.hi
+T   |        ^^
+T

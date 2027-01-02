@@ -1,0 +1,99 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C irnestedfndestructure_001@60e8a743
+A run entry.nomi
+E 0
+N 0
+H e5c6026754b2f7e0e7d8add0fb70a5b4a8174c19b7c7bfbc400f7902150bc8a5
+S -- entry.nomi 569 --
+S import std::io
+S
+S fn main()
+S     fn scale(x: Int, by = 3) -> Int
+S         x * by
+S     end
+S     fn count(n: Int, step = 1) -> Int
+S         if n <= 0 then 0 else 1 + count(n - step, step:)
+S     end
+S     fn label<T>(x: T, prefix = "v") -> String where T: Display
+S         "${prefix}${x}"
+S     end
+S     fn shout(s: String, times = 2)
+S         io.print("${s}${times}")
+S     end
+S     fn window(n: Int, offset = n * 2) -> Int
+S         offset
+S     end
+S     io.print(scale(2))
+S     io.print(scale(2, by: 5))
+S     io.print(count(5))
+S     io.print(label(3))
+S     shout("a")
+S     io.print(window(4))
+S end
+S
+S
+T 6
+T 10
+T 5
+T v3
+T a2
+T 8
+T
+C irnestedfndestructure_002@07ca1186
+A run entry.nomi
+E 0
+N 0
+H e1a751043ab79102c4be3ecc734a3ad74907c5f80965b22cdcbdb87132d2b1c3
+S -- entry.nomi 774 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S fn main()
+S     k = 10
+S     fn norm(Point{x:, y:}) -> Int
+S         x * x + y * y + k
+S     end
+S     fn count((a, b): (Int, Int)) -> Int
+S         if a <= 0 then
+S             b
+S         else
+S             count((a - 1, b + 1))
+S         end
+S     end
+S     fn pick<T>((a, _): (T, Int)) -> T
+S         a
+S     end
+S     fn sw<A, B>((a, b): (A, B), keep: Bool = False, fallback: A = a) -> (B, A)
+S         if keep then
+S             (b, fallback)
+S         else
+S             (b, a)
+S         end
+S     end
+S     io.print(norm(Point{x: 3, y: 4}))
+S     io.print(count((3, 0)))
+S     io.print(pick(("s", 1)))
+S     io.inspect(sw(keep: True, (1, "x")))
+S     io.inspect(sw((2, True), fallback: 9, keep: True))
+S     io.inspect(sw((2, True), fallback: 9, keep: False))
+S end
+S
+S
+T 35
+T 3
+T s
+T ("x", 1)
+T (True, 9)
+T (True, 2)
+T

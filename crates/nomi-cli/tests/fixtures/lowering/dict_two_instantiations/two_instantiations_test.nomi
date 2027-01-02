@@ -1,0 +1,53 @@
+// Two instantiations of one impl block of an interface, in one file.
+//
+// `impl Chooser for Pair<E>` is one block, and it has functions for each type
+// that `Pair` is used at: `Pair<Int>` and `Pair<String>` here. A call has to
+// reach those of its own receiver.
+//
+// Two instantiations that shared one set of functions would print a wrong value
+// and not fail, so the recorded output is what holds this.
+//
+// Every call below is qualified by the interface, so each one selects the
+// functions of its own receiver: `pick` is a default that the impl inherits, and
+// `left` and `right` are functions that it has to write, which are two ways for
+// a function to get there.
+//
+// The two are at types that are held differently when the program runs, an Int
+// and a String, so functions of the wrong one cannot print the right text by
+// chance.
+interface Chooser<T>
+    fn left(p: self) -> T
+    fn right(p: self) -> T
+
+    fn pick(p: self) -> T
+        Chooser.left(p)
+    end
+end
+
+struct Pair<E>
+    a: E
+    b: E
+end
+
+impl Chooser for Pair<E>
+    fn left(p: Pair<E>) -> E
+        p.a
+    end
+
+    fn right(p: Pair<E>) -> E
+        p.b
+    end
+end
+
+test "two instantiations of one impl block keep their own bindings"
+    ints = Pair{a: 10, b: 20}
+    strs = Pair{a: "x", b: "y"}
+
+    assert Chooser.pick(ints) == 10
+    assert Chooser.right(ints) == 20
+    assert Chooser.left(ints) == 10
+
+    assert Chooser.pick(strs) == "x"
+    assert Chooser.right(strs) == "y"
+    assert Chooser.left(strs) == "x"
+end

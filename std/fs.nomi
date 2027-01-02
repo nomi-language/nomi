@@ -664,11 +664,11 @@ derive Equatable for LockAttempt
 /// stops waiting.
 ///
 /// On Linux and macOS a lock is an open file description lock
-/// (`F_OFD_SETLK`). On Windows it is `LockFileEx`'s, which differs in three
-/// ways: it is on the whole file, and one on some of its bytes is
-/// `Unsupported`; it is mandatory, so another handle's read or write of a
-/// file locked exclusively fails, with `Other` and the code `EBUSY`; and a
-/// handle changes a lock only by unlocking it first. In memory
+/// (`F_OFD_SETLK`). On Windows it is `LockFileEx`'s, which differs in two
+/// ways. It is mandatory: another handle's read or write of bytes locked
+/// exclusively fails, and so does any write of bytes locked shared, with
+/// `Other` and the code `EBUSY`. And a handle unlocks each lock whole, and
+/// changes one only by unlocking it first. In memory
 /// (the browser, a sandbox) and in a wasip1 module, where WASI has no locks,
 /// the program keeps its locks itself: they exclude its own handles and
 /// nothing outside it.
@@ -751,8 +751,8 @@ end
 /// Lets go of the handle's lock on `length` bytes from `start`, or on every
 /// byte from `start` on when `length` is `None`: the whole file by default.
 /// Bytes the handle holds no lock on are left as they are, and a lock on
-/// bytes on either side of the range keeps them. On Windows only the whole
-/// file is unlocked, as it is locked (`fs.lock`).
+/// bytes on either side of the range keeps them. On Windows a range that
+/// starts or ends inside a lock is `Unsupported`, and unlocks nothing.
 ///
 /// ```nomi
 /// try fs.unlock(f)
@@ -808,8 +808,8 @@ end
 /// absolute, and `fs.make_temp_dir` is `Unsupported{operation:
 /// "fs.make_temp_dir", target: "fs.within"}`, since its directory is
 /// elsewhere. A `within` inside another confines the call further. A `dir`
-/// that is missing is `NotFound`, and one that is not a directory is an
-/// error too (`NotADirectory` in memory).
+/// that is missing is `NotFound`, and one that is not a directory is
+/// `NotADirectory`.
 ///
 /// It is how code that takes paths handles paths it was given (an
 /// archive's entries, a request's file name) without reaching files it did
@@ -1204,9 +1204,9 @@ pub fn remove_all_quietly(path: String) -> Unit
     Dir.remove_all_quietly(Dir{files: host.here()}, path)
 end
 
-/// Moves `from` to `to`, replacing a file at `to`. A symlink at `from` is
-/// moved, rather than what it points to. Windows moves no directory while
-/// a file in it is open, which is `PermissionDenied`.
+/// Moves `from` to `to`, replacing a file at `to`. A directory at `to` is
+/// `AlreadyExists`. A symlink is moved, not what it points to. Windows
+/// moves no directory with an open file in it (`PermissionDenied`).
 ///
 /// ```nomi
 /// try fs.rename("draft.txt", "final.txt")
@@ -1260,8 +1260,8 @@ pub fn sync_dir(dir: String) -> Result<Unit, Error>
     Dir.sync_dir(Dir{files: host.here()}, dir)
 end
 
-/// Copies the file at `from` to `to`, replacing a file at `to`. A symlink
-/// at `from` is read through.
+/// Copies the file at `from` to `to`, replacing a file there and following
+/// symlinks. Two paths to one file are `InvalidPath`, and the file is kept.
 ///
 /// ```nomi
 /// try fs.copy("config.toml", "config.toml.bak")
@@ -1595,7 +1595,7 @@ end
 /// this program's user may write, in bytes: `available` is at most `free`,
 /// which is at most `total`. Memory reports a size of 1 GiB, less what its
 /// files hold, and refuses nothing for space. It is `Unsupported` in a
-/// wasip1 module, since WASI has no call that asks, and on Windows.
+/// wasip1 module, since WASI has no call that asks.
 ///
 /// ```nomi
 /// room = (try fs.disk_usage(".")).available
@@ -1746,9 +1746,9 @@ end
 /// effects list names `std::fs`; a call through the `Dir` is named by
 /// none. Defer `Dir.close` on the next line, or keep the `Dir` in the app
 /// struct for the program's life. A `path` that is missing is `NotFound`,
-/// and one that is not a directory is an error too (`NotADirectory` in
-/// memory). Inside `fs.within` or another `Dir`'s confinement, `path` is
-/// under that directory too.
+/// and one that is not a directory is `NotADirectory`. Inside
+/// `fs.within` or another `Dir`'s confinement, `path` is under that
+/// directory too.
 ///
 /// ```nomi
 /// fn boot(startup: Startup) -> Result<App, io.Error>

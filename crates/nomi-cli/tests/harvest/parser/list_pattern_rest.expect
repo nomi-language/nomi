@@ -1,0 +1,182 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C list_pattern_rest_001@145b6788
+A check main.nomi
+E 1
+N 0
+H badb9b848c22dd862c1bf9da91899a88fc5e9aa05e75459d888355a359d55a4a
+S -- main.nomi 103 --
+S fn f(xs: List<List<Int>>) -> Int
+S     case xs
+S         [a, .., b, .., c] -> 0
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a list pattern takes one `..`
+T  --> main.nomi:3:20
+T   |
+T 3 |         [a, .., b, .., c] -> 0
+T   |                    ^^
+T
+C list_pattern_rest_002@97d3a08d
+A check main.nomi
+E 1
+N 0
+H 0dd1dfa82ba95ca6e7931d4f3bd759dbbd08749d361a2b3a1e515fe7e7209781
+S -- main.nomi 99 --
+S fn f(xs: List<List<Int>>) -> Int
+S     case xs
+S         [a, ..[b], c] -> 0
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: a list pattern's `..` takes a name or nothing when elements follow it
+T  --> main.nomi:3:13
+T   |
+T 3 |         [a, ..[b], c] -> 0
+T   |             ^^
+T
+C list_pattern_rest_003@68c2058a
+A check main.nomi
+E 1
+N 0
+H 6666d80e0d154197b86a7a136eb62be7ea7e441c54a8c5a01be5e731de1f4ae9
+S -- main.nomi 88 --
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         [a, .._] -> 0
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: write `..` to ignore the rest of a list pattern, not `.._`
+T  --> main.nomi:3:15
+T   |
+T 3 |         [a, .._] -> 0
+T   |               ^
+T
+C list_pattern_rest_004@a55d58e8
+A check main.nomi
+E 1
+N 0
+H 724913fe2b0c4d59aa707193c52145c3161f0837718cb37417df2c40ceecb1af
+S -- main.nomi 91 --
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         [a, .._, z] -> 0
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: write `..` to ignore the rest of a list pattern, not `.._`
+T  --> main.nomi:3:15
+T   |
+T 3 |         [a, .._, z] -> 0
+T   |               ^
+T
+C list_pattern_rest_005@ce2c5b93
+A check main.nomi
+E 1
+N 0
+H a6e13ceea95a933a81b902baab743e58edd09821d1007e663b65621da8b1c3ad
+S -- main.nomi 91 --
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         Ids[a, .._] -> 0
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: write `..` to ignore the rest of a list pattern, not `.._`
+T  --> main.nomi:3:18
+T   |
+T 3 |         Ids[a, .._] -> 0
+T   |                  ^
+T
+C list_pattern_rest_006@dccfe1d1
+A check main.nomi
+E 1
+N 0
+H 29a18b560a73c9e42eaee61650b8ba2b09787a07a984ec46f1e53296fe4a20ac
+S -- main.nomi 90 --
+S fn f(xs: List<Int>) -> Int
+S     case xs
+S         ["a", .._] -> 0
+S         _ -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: write `..` to ignore the rest of a list pattern, not `.._`
+T  --> main.nomi:3:17
+T   |
+T 3 |         ["a", .._] -> 0
+T   |                 ^
+T
+C list_pattern_rest_007@ae176301
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 75 --
+S fn f(xs: List<Int>) -> Int
+S     [ce, .._rest] = xs else return 0
+S     ce
+S end
+S
+S
+T ok main.nomi
+T
+C list_pattern_rest_008@b54e444d
+A check main.nomi
+E 1
+N 0
+H f8a3849c5abcc0df5ca8ae8bbb2df18fe0f0a2112fd6224ea42c5934b5c613cd
+S -- main.nomi 74 --
+S fn f(xs: List<Int>) -> Int
+S     [ce, ..rest] = xs else return 0
+S     ce
+S end
+S
+S
+T --- stderr ---
+T error: binding 'rest' is never read
+T  --> main.nomi:2:12
+T   |
+T 2 |     [ce, ..rest] = xs else return 0
+T   |            ^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C list_pattern_rest_009@e816ead1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn f(xs: List<Int>) -> Int
+S     [ce, ..] = xs else return 0
+S     ce
+S end
+S
+S
+T ok main.nomi
+T

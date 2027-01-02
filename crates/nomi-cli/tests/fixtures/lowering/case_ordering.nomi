@@ -1,0 +1,67 @@
+import std::io
+
+// The order of the arms of a `case`, and patterns inside patterns.
+//
+// A `case` with one `Ok` arm and one `Err` arm answers the same in whatever
+// order its arms are tried. Here several arms match the same value, so the
+// printed answer says which one was tried first, and the nested arms bind
+// through two layers of variants.
+fn classify(n: Int) -> String
+    case n
+        0              -> "zero"
+        1              -> "one"
+        x when x < 0   -> "negative ${x}"
+        x when x > 100 -> "huge ${x}"
+        x              -> "plain ${x}"
+    end
+end
+
+// Every arm below matches `Some(Ok(5))`. Only the first may fire.
+fn nested(v: Option<Result<Int, String>>) -> String
+    case v
+        Some(Ok(0))            -> "some ok zero"
+        Some(Ok(n)) when n > 3 -> "some ok big ${n}"
+        Some(Ok(n))            -> "some ok ${n}"
+        Some(Err(e))           -> "some err ${e}"
+        None                   -> "none"
+    end
+end
+
+// A guarded wildcard that is first wins over what follows it.
+fn wildcard_first(n: Int) -> String
+    case n
+        _ when n >= 0 -> "wildcard"
+        0             -> "zero"
+        _             -> "negative"
+    end
+end
+
+fn main()
+    io.print(classify(0))
+    io.print(classify(1))
+    io.print(classify(-7))
+    io.print(classify(500))
+    io.print(classify(42))
+
+    io.print(nested(Some(Ok(0))))
+    io.print(nested(Some(Ok(5))))
+    io.print(nested(Some(Ok(2))))
+    io.print(nested(Some(Err("bad"))))
+    io.print(nested(None))
+
+    io.print(wildcard_first(0))
+    io.print(wildcard_first(9))
+
+    // An ad-hoc `case` is an if-chain over conditions, and it is ordered too.
+    n = 5
+
+    label =
+        case
+            n > 100 -> "big"
+            n > 3   -> "medium"
+            n > 0   -> "small"
+            _       -> "other"
+        end
+
+    io.print(label)
+end

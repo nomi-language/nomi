@@ -1,0 +1,76 @@
+//# Two second spellings of a struct — the destructuring STATEMENT and the
+//# CALL form — plus `Debug.inspect` on a record.
+//#
+//# Each case is one where a field's place, its name and the name it is bound to
+//# give different answers:
+//#
+//#   - A record has no order of its own, and a pattern names its fields in any.
+//#     `{y: 1, x: 2}` read by place would answer x=1 y=2.
+//#   - A field's name and the name it is bound to are two names, which
+//#     `{x:, y:}` makes one. `{x: y, y: x}` exchanges the two values.
+//#   - `Debug.inspect` and `Display.to_string` sort a record's fields by their
+//#     names, so `a` is before `a0`, though '0' comes before ':'.
+//#
+//# `Rev` declares `z` and then `a`, an Int and a String, and the call form gets a
+//# record that is written the other way around.
+
+import std::io
+
+struct User
+    name: String
+    age:  Int
+end
+
+struct Rev
+    z: Int
+    a: String
+end
+
+struct Defaulted
+    a: Int
+    b: String = "default"
+end
+
+struct AllDefaults
+    p: Int = 1
+    q: String = "q"
+end
+
+fn main()
+    p = {y: 1, x: 2}
+
+    {x:, y:} = p
+    io.print("x=${x} y=${y}")
+
+    {x: y, y: x} = p
+    io.print("swapped x=${x} y=${y}")
+
+    u = User{name: "Ada", age: 36}
+    {age:, name:} = u
+    io.print("${name}/${age}")
+
+    // The rename on a struct that has a name. In `{age:, name:}` above, the
+    // field and the binding have one name, so which of the two is bound does not
+    // show there.
+    {name: who, age: yrs} = u
+    io.print("${who}#${yrs}")
+
+    r = Rev({a: "s", z: 1})
+    io.print("${r.z}${r.a}")
+
+    d = Defaulted({a: 7})
+    io.print("${d.a}/${d.b}")
+
+    e = Defaulted({a: 8, b: "named"})
+    io.print("${e.a}/${e.b}")
+
+    // `AllDefaults{}` — the literal by name with no field, which builds a
+    // struct whose every field has a default; a bare `{}` is a block. It
+    // has a line of its own.
+    z = AllDefaults{}
+    io.print("${z.p}${z.q}")
+
+    q = {a: 1, a0: 2}
+    io.print(Debug.inspect(q))
+    io.print(Display.to_string(q))
+end

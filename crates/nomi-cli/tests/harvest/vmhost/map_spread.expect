@@ -1,0 +1,95 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 2
+failing 1
+C map_spread_001@bb9ff2ab
+A test --all --timeout 0 main_test.nomi
+E 1
+N 2
+H 9ebd1e382fb48c1bc01c520b54c77995501a240dc983efc3e64d8a2535e4b622
+S -- main_test.nomi 239 --
+S test "spread equals merge"
+S     m = {"a" => 1, "b" => 2}
+S     assert {..m, "b" => 5} == Map.merge(m, {"b" => 5})
+S     assert {..m, "c" => 3} == m + {"c" => 3}
+S end
+S
+S test "spread replaces"
+S     m = {"a" => 1}
+S     assert {..m, "a" => 2} == m
+S end
+S
+S
+T ok main_test.nomi :: spread equals merge
+T FAIL main_test.nomi :: spread replaces
+T   line 9: assertion failed
+T     assert {..m, "a" => 2} == m
+T     values:
+T       {..m, "a" => 2}
+T         = {"a" => 2}
+T       m
+T         = {"a" => 1}
+T test result: FAILED. 1 passed, 1 failed
+T
+C map_spread_002@0ed60934
+A run main.nomi
+E 0
+N 0
+H 55190118b3316c1cc87903664ea17cb774e5cce27fb246b68c50081a6c927542
+S -- main.nomi 1076 --
+S import std::io
+S
+S struct Settings
+S     name: String
+S     prefs: Map<String, String>
+S end
+S
+S fn with_entry<K, V>(m: Map<K, V>, k: K, v: V) -> Map<K, V>
+S     {..m, k => v}
+S end
+S
+S fn main()
+S     base = {"a" => 1, "b" => 2}
+S     io.print({..base, "c" => 3})
+S     io.print({..base, "a" => 10})
+S     io.print({..base, "z" => 26, "b" => 20, "c" => 3})
+S     io.print(base)
+S     s = Settings{name: "x", prefs: {"theme" => "light", "font" => "mono"}}
+S     dark = {..s, prefs: {..s.prefs, "theme" => "dark"}}
+S     io.print(dark.prefs)
+S     io.print(s.prefs)
+S     nested = {"outer" => {"k" => 1}, "other" => {"q" => 0}}
+S     inner = {"k" => 1}
+S     io.print({..nested, "outer" => {..inner, "j" => 2}})
+S     io.print({..nested, "outer" => {"j" => 2}})
+S     io.print(with_entry({1 => "one"}, 2, "two"))
+S     io.print(with_entry({"x" => 1.5}, "x", 2.5))
+S     scores: Map<String, Option<Int>> = {"ada" => Some(3)}
+S     io.print({..scores, "bob" => None})
+S     lists = {"a" => [1]}
+S     io.print({..lists, "b" => []})
+S     io.print({..{}, "a" => 1})
+S     piped = base |> then fn m -> {..m, "p" => 9}
+S     io.print(piped)
+S end
+S
+S
+T {a => 1, b => 2, c => 3}
+T {a => 10, b => 2}
+T {a => 1, b => 20, z => 26, c => 3}
+T {a => 1, b => 2}
+T {theme => dark, font => mono}
+T {theme => light, font => mono}
+T {outer => {k => 1, j => 2}, other => {q => 0}}
+T {outer => {j => 2}, other => {q => 0}}
+T {1 => one, 2 => two}
+T {x => 2.5}
+T {ada => Some(3), bob => None}
+T {a => [1], b => []}
+T {a => 1}
+T {a => 1, b => 2, p => 9}
+T

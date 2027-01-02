@@ -1,0 +1,123 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C break_value_join_001@92394c94
+A check main.nomi
+E 1
+N 0
+H ea52e5de0a28db06b2ec8262fff6f78ca1939515b04f84ee794bf2782ff2d944
+S -- main.nomi 130 --
+S fn main() -> Unit
+S   _ = [1, 2, 3]
+S     |> Iter.map(fn x ->
+S       if x > 2 then break "s"
+S       x
+S     end)
+S     |> Iter.to_list()
+S end
+S
+T --- stderr ---
+T error: break value type mismatch: the callback's result is Int, got String
+T  --> main.nomi:4:21
+T   |
+T 4 |       if x > 2 then break "s"
+T   |                     ^^^^^
+T
+C break_value_join_002@43aa05b1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 128 --
+S fn main() -> Unit
+S   _ = [1, 2, 3]
+S     |> Iter.map(fn x ->
+S       if x > 2 then break 0
+S       x
+S     end)
+S     |> Iter.to_list()
+S end
+S
+T ok main.nomi
+T
+C break_value_join_003@2d3e93fe
+A check main.nomi
+E 1
+N 0
+H c292fad93cb2babac8cf38945b9fab6e567c0c84144506a83a6460e6f856bfb6
+S -- main.nomi 163 --
+S fn main() -> Unit
+S   _ = [1, 2, 3]
+S     |> Iter.map(fn x ->
+S       if x > 2 then break "s"
+S       if x > 1 then break True
+S       "t"
+S     end)
+S     |> Iter.to_list()
+S end
+S
+T --- stderr ---
+T error: break value type mismatch: the callback's result is String, got Bool
+T  --> main.nomi:5:21
+T   |
+T 5 |       if x > 1 then break True
+T   |                     ^^^^^
+T
+C break_value_join_004@d981a0e8
+A check main.nomi
+E 1
+N 0
+H ac0703cfe3691eae2b487a40c9fe91ec574b166f7f7ff4a57143e9722ec68b99
+S -- main.nomi 132 --
+S fn main() -> Unit
+S   ys = [1, 2, 3]
+S     |> Iter.map(fn x ->
+S       if x > 2 then break []
+S       "s"
+S     end)
+S     |> Iter.to_list()
+S end
+S
+T --- stderr ---
+T error: binding 'ys' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   ys = [1, 2, 3]
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: break value type mismatch: the callback's result is String, got List<_>
+T  --> main.nomi:4:21
+T   |
+T 4 |       if x > 2 then break []
+T   |                     ^^^^^
+T
+C break_value_join_005@69c10f56
+A check main.nomi
+E 1
+N 0
+H 068d5b6a25ab3066f46251bcca3196849e184afaa58fbd52a2592a558e477ec2
+S -- main.nomi 165 --
+S fn main() -> Unit
+S   ys = [1, 2, 3]
+S     |> Iter.map(fn x ->
+S       if x > 2 then break []
+S       if x > 1 then break [x]
+S       [x, x]
+S     end)
+S     |> Iter.to_list()
+S end
+S
+T --- stderr ---
+T error: binding 'ys' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   ys = [1, 2, 3]
+T   |   ^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

@@ -1,0 +1,136 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C uses_families_001@2a23a10b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 145 --
+S import std::io
+S import std::http
+S import std::url.Url
+S
+S fn unused()
+S     io.inspect(http.get(Url"http://a/b"))
+S end
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S
+T ok main.nomi
+T
+C uses_families_002@2ad25d1e
+A run main.nomi
+E 0
+N 0
+H 98ea6e4f216f2fb4b69fff9b3a44842c38686ca685f3f55dc48c5d3fb1107be4
+S -- main.nomi 142 --
+S import std::io
+S import std::wasm
+S
+S fn unused?(m: wasm.Module) -> Bool
+S     Result.ok?(wasm.instantiate(m))
+S end
+S
+S fn main()
+S     io.print("hi")
+S end
+S
+S
+T hi
+T
+C uses_families_003@40a8332f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 126 --
+S import std::http
+S import std::url.Url
+S
+S export fn fetch?() -> Bool
+S     Result.ok?(http.get(Url"http://a/b"))
+S end
+S
+S fn main() end
+S
+S
+T ok main.nomi
+T
+C uses_families_004@41348b54
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 109 --
+S import std::io
+S import std::http
+S import std::url.Url
+S
+S fn main()
+S     io.inspect(http.get(Url"http://a/b"))
+S end
+S
+S
+T ok main.nomi
+T
+C uses_families_005@494e0ef7
+A run main.nomi
+E 0
+N 0
+H a79fcd34bc398994ad200bbf6b3082e265567dac86d402d14efb2ac098ac86e5
+S -- main.nomi 90 --
+S import std::io
+S import std::url.Url
+S
+S fn main()
+S     io.inspect(Url.parse("http://a/b"))
+S end
+S
+S
+T Ok(Url{scheme: "http", user: None, host: "a", path: "/b", raw_path: None, query: None, fragment: None, raw_fragment: None, opaque_part: None, omit_host: False})
+T
+C uses_families_006@a41be860
+A run main.nomi
+E 0
+N 0
+H a9ac0c3ac83c40e1b4c3416066d63d324ee9f8c144641dfeed72d140b6557245
+S -- main.nomi 238 --
+S import std::hex
+S import std::io
+S import std::wasm
+S
+S fn main()
+S     io.print("${Result.ok?(wasm.compile(must hex.decode("0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b")))}")
+S end
+S
+S
+T True
+T
+C uses_families_007@d17a99e3
+A run main.nomi
+E 0
+N 0
+H ad3c6e57a89faef0ef9261515c4e9ded70dde22dc62d0632f41eec22661d5dd0
+S -- main.nomi 271 --
+S import std::compress
+S import std::io.{self, Reader}
+S
+S fn main()
+S     packed = compress.encode(.Gzip, String.to_bytes("hi"))
+S     io.inspect(compress.decode(.Gzip, packed, max_length: 10))
+S     io.inspect(Reader.read_all(compress.reader(.Gzip, Reader.from_bytes(packed))))
+S end
+S
+S
+T Ok(<<104, 105>>)
+T Ok(<<104, 105>>)
+T

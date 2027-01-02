@@ -1,0 +1,446 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C whole_result_hint_001@1395e663
+A check main.nomi
+E 1
+N 0
+H 5d535b6e6b694ad68bdfd4105fdc722013560fb89578bd7358ca0726dd8f4dfe
+S -- main.nomi 357 --
+S struct Tx
+S     amount: Int
+S end
+S
+S fn parse_amount(input: String) -> Result<Int, String>
+S     Err(input)
+S end
+S
+S fn parse_flag(input: String) -> Result<Int, Int>
+S     Err(0)
+S end
+S
+S fn lookup(input: String) -> Option<Int>
+S     None
+S end
+S
+S fn take(r: Result<Tx, String>) -> Int
+S     0
+S end
+S
+S fn withdrawal(input: String) -> Int
+S     err = parse_amount(input)
+S     take(err)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'input' is never read
+T  --> main.nomi:9:15
+T   |
+T 9 | fn parse_flag(input: String) -> Result<Int, Int>
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'input' is never read
+T   --> main.nomi:13:11
+T    |
+T 13 | fn lookup(input: String) -> Option<Int>
+T    |           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn take(r: Result<Tx, String>) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: argument 1: expected Result<Tx, String>, got Result<Int, String>
+T   --> main.nomi:23:10
+T    |
+T 23 |     take(err)
+T    |          ^^^
+T    = help: `err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `try`
+T
+C whole_result_hint_002@3c88c911
+A check main.nomi
+E 1
+N 0
+H b951c63602d07c37a264fd941fde4067bd150f0b87488ec61922f2a240e9c7b5
+S -- main.nomi 441 --
+S struct Tx
+S     amount: Int
+S end
+S
+S fn parse_amount(input: String) -> Result<Int, String>
+S     Err(input)
+S end
+S
+S fn parse_flag(input: String) -> Result<Int, Int>
+S     Err(0)
+S end
+S
+S fn lookup(input: String) -> Option<Int>
+S     None
+S end
+S
+S fn take(r: Result<Tx, String>) -> Int
+S     0
+S end
+S
+S fn withdrawal(input: String) -> Result<Tx, String>
+S     case parse_amount(input)
+S         Ok(amount) -> Ok(Tx{amount:})
+S         Err(_) -> parse_amount(input)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'input' is never read
+T  --> main.nomi:9:15
+T   |
+T 9 | fn parse_flag(input: String) -> Result<Int, Int>
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'input' is never read
+T   --> main.nomi:13:11
+T    |
+T 13 | fn lookup(input: String) -> Option<Int>
+T    |           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn take(r: Result<Tx, String>) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: case branch type mismatch: expected Result<Tx, String>, got Result<Int, String>
+T   --> main.nomi:24:19
+T    |
+T 24 |         Err(_) -> parse_amount(input)
+T    |                   ^^^^^^^^^^^^^^^^^^^
+T
+C whole_result_hint_003@5b34129d
+A check main.nomi
+E 1
+N 0
+H 75f6feb64fff676cb6d81c0c7e9cae5789ca2ca20c7bf6fa9f1a3275d5f80970
+S -- main.nomi 408 --
+S struct Tx
+S     amount: Int
+S end
+S
+S fn parse_amount(input: String) -> Result<Int, String>
+S     Err(input)
+S end
+S
+S fn parse_flag(input: String) -> Result<Int, Int>
+S     Err(0)
+S end
+S
+S fn lookup(input: String) -> Option<Int>
+S     None
+S end
+S
+S fn take(r: Result<Tx, String>) -> Int
+S     0
+S end
+S
+S fn find(input: String) -> Option<Tx>
+S     case lookup(input)
+S         Some(amount) -> Some(Tx{amount:})
+S         none -> none
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'input' is never read
+T  --> main.nomi:9:15
+T   |
+T 9 | fn parse_flag(input: String) -> Result<Int, Int>
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'input' is never read
+T   --> main.nomi:13:11
+T    |
+T 13 | fn lookup(input: String) -> Option<Int>
+T    |           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn take(r: Result<Tx, String>) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: case branch type mismatch: expected Option<Tx>, got Option<Int>
+T   --> main.nomi:24:17
+T    |
+T 24 |         none -> none
+T    |                 ^^^^
+T    = help: `none` is the whole `Option<Int>`, so its `Some` type is still `Int`; to pass the absence on, write `None -> None`, or propagate it with `try`
+T
+C whole_result_hint_004@76eb458c
+A check main.nomi
+E 1
+N 0
+H 1271dbc299575d276b730d058497269296aba8cc476303d47b85938eada76877
+S -- main.nomi 432 --
+S struct Tx
+S     amount: Int
+S end
+S
+S fn parse_amount(input: String) -> Result<Int, String>
+S     Err(input)
+S end
+S
+S fn parse_flag(input: String) -> Result<Int, Int>
+S     Err(0)
+S end
+S
+S fn lookup(input: String) -> Option<Int>
+S     None
+S end
+S
+S fn take(r: Result<Tx, String>) -> Int
+S     0
+S end
+S
+S fn withdrawal(input: String) -> Result<Tx, String>
+S     case parse_amount(input)
+S         Ok(amount) -> Ok(Tx{amount:})
+S         Err(_) as err -> err
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'input' is never read
+T  --> main.nomi:9:15
+T   |
+T 9 | fn parse_flag(input: String) -> Result<Int, Int>
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'input' is never read
+T   --> main.nomi:13:11
+T    |
+T 13 | fn lookup(input: String) -> Option<Int>
+T    |           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn take(r: Result<Tx, String>) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: case branch type mismatch: expected Result<Tx, String>, got Result<Int, String>
+T   --> main.nomi:24:26
+T    |
+T 24 |         Err(_) as err -> err
+T    |                          ^^^
+T    = help: `err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `try`
+T
+C whole_result_hint_005@9e46f62e
+A check main.nomi
+E 1
+N 0
+H cd0d256a0645150edd7cb7848f60e0b4a12ceee16c6aa0b86c8cb5f688ad1f49
+S -- main.nomi 420 --
+S struct Tx
+S     amount: Int
+S end
+S
+S fn parse_amount(input: String) -> Result<Int, String>
+S     Err(input)
+S end
+S
+S fn parse_flag(input: String) -> Result<Int, Int>
+S     Err(0)
+S end
+S
+S fn lookup(input: String) -> Option<Int>
+S     None
+S end
+S
+S fn take(r: Result<Tx, String>) -> Int
+S     0
+S end
+S
+S fn withdrawal(input: String) -> Result<Tx, String>
+S     case parse_flag(input)
+S         Ok(amount) -> Ok(Tx{amount:})
+S         err -> err
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'input' is never read
+T  --> main.nomi:9:15
+T   |
+T 9 | fn parse_flag(input: String) -> Result<Int, Int>
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'input' is never read
+T   --> main.nomi:13:11
+T    |
+T 13 | fn lookup(input: String) -> Option<Int>
+T    |           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn take(r: Result<Tx, String>) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: case branch type mismatch: expected Result<Tx, String>, got Result<Int, Int>
+T   --> main.nomi:24:16
+T    |
+T 24 |         err -> err
+T    |                ^^^
+T
+C whole_result_hint_006@b58309da
+A check main.nomi
+E 1
+N 0
+H 35d13218b487758dc8175d4d25350ab67437a330e8b19409104cc54f42553d9f
+S -- main.nomi 441 --
+S struct Tx
+S     amount: Int
+S end
+S
+S fn parse_amount(input: String) -> Result<Int, String>
+S     Err(input)
+S end
+S
+S fn parse_flag(input: String) -> Result<Int, Int>
+S     Err(0)
+S end
+S
+S fn lookup(input: String) -> Option<Int>
+S     None
+S end
+S
+S fn take(r: Result<Tx, String>) -> Int
+S     0
+S end
+S
+S fn withdrawal(input: String) -> Result<Tx, String>
+S     case parse_amount(input)
+S         Ok(amount) -> Ok(Tx{amount:})
+S         err ->
+S             return err
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'input' is never read
+T  --> main.nomi:9:15
+T   |
+T 9 | fn parse_flag(input: String) -> Result<Int, Int>
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'input' is never read
+T   --> main.nomi:13:11
+T    |
+T 13 | fn lookup(input: String) -> Option<Int>
+T    |           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn take(r: Result<Tx, String>) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: return type mismatch: expected Result<Tx, String>, got Result<Int, String>
+T   --> main.nomi:25:20
+T    |
+T 25 |             return err
+T    |                    ^^^
+T    = help: `err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `try`
+T
+C whole_result_hint_007@e9a51e35
+A check main.nomi
+E 1
+N 0
+H 26cf132e2198e144a7442c5611250dc3b97586eef27b000586ef296d3d227a4a
+S -- main.nomi 422 --
+S struct Tx
+S     amount: Int
+S end
+S
+S fn parse_amount(input: String) -> Result<Int, String>
+S     Err(input)
+S end
+S
+S fn parse_flag(input: String) -> Result<Int, Int>
+S     Err(0)
+S end
+S
+S fn lookup(input: String) -> Option<Int>
+S     None
+S end
+S
+S fn take(r: Result<Tx, String>) -> Int
+S     0
+S end
+S
+S fn withdrawal(input: String) -> Result<Tx, String>
+S     case parse_amount(input)
+S         Ok(amount) -> Ok(Tx{amount:})
+S         err -> err
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'input' is never read
+T  --> main.nomi:9:15
+T   |
+T 9 | fn parse_flag(input: String) -> Result<Int, Int>
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'input' is never read
+T   --> main.nomi:13:11
+T    |
+T 13 | fn lookup(input: String) -> Option<Int>
+T    |           ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'r' is never read
+T   --> main.nomi:17:9
+T    |
+T 17 | fn take(r: Result<Tx, String>) -> Int
+T    |         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: case branch type mismatch: expected Result<Tx, String>, got Result<Int, String>
+T   --> main.nomi:24:16
+T    |
+T 24 |         err -> err
+T    |                ^^^
+T    = help: `err` is the whole `Result<Int, String>`, so its `Ok` type is still `Int`; to pass the error on, write `Err(e) -> Err(e)`, or propagate it with `try`
+T

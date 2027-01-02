@@ -1,0 +1,241 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C derived_hashable_001@a1897899
+A run main.nomi
+E 0
+N 0
+H 3540dc622db2b5e1f813123f71c4d659eeb119e585d861fa3f39dd7deaac1560
+S -- main.nomi 2634 --
+S import std::io
+S
+S struct Name
+S     text: String
+S end
+S
+S impl Equatable for Name
+S     fn equal?(a: Name, b: Name) -> Bool
+S         String.lowercase(a.text) == String.lowercase(b.text)
+S     end
+S end
+S
+S impl Hashable for Name
+S     fn hash(n: Name) -> Int
+S         Hashable.hash(String.lowercase(n.text))
+S     end
+S end
+S
+S enum Tag
+S     Plain
+S     Named(Name)
+S     Measured(Float)
+S end
+S
+S derive Equatable for Tag
+S derive Hashable for Tag
+S
+S type Alias Name end
+S
+S derive Equatable for Alias
+S derive Hashable for Alias
+S
+S struct Spot
+S     name: Name
+S     at: Float
+S     cost: Decimal
+S     tag: Tag
+S end
+S
+S derive Equatable for Spot
+S derive Hashable for Spot
+S
+S struct Cell<T>
+S     item: T
+S     n: Int
+S end
+S
+S derive Equatable for Cell
+S derive Hashable for Cell
+S
+S type Done end
+S
+S derive Equatable for Done
+S derive Hashable for Done
+S
+S interface Labeled
+S     fn label(value: self) -> String
+S end
+S
+S impl Labeled for Spot
+S     fn label(s: Spot) -> String
+S         s.name.text
+S     end
+S end
+S
+S fn digest<T>(value: T) -> Int where T: Hashable
+S     Hashable.hash(value)
+S end
+S
+S fn held(h: Hashable) -> Int
+S     Hashable.hash(h)
+S end
+S
+S fn ways(s: Spot) -> Int
+S     f = Spot.hash
+S     l: Labeled = s
+S     Set.size(Set[Hashable.hash(s), Spot.hash(s), f(s), digest(s), held(s), Hashable.hash(l)])
+S end
+S
+S fn row(a: Spot, b: Spot) -> String
+S     "${ways(a)} ${ways(b)} ${Hashable.hash(a) == Hashable.hash(b)} ${Set.size(Set[a, b])} ${Map.size({a => 1, b => 2})}"
+S end
+S
+S fn main()
+S     nan = Float.nan()
+S     base = Spot{name: Name{text: "a"}, at: 0.0, cost: 1.5d, tag: Tag.Plain}
+S     io.print(row(base, Spot{name: Name{text: "A"}, at: -0.0, cost: 1.50d, tag: Tag.Plain}))
+S     io.print(row(base, Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}))
+S     io.print(row(Spot{name: Name{text: "a"}, at: nan, cost: 1.5d, tag: Tag.Measured(nan)}, Spot{name: Name{text: "a"}, at: nan, cost: 1.5d, tag: Tag.Measured(nan)}))
+S     io.print(row(base, Spot{name: Name{text: "a"}, at: 0.0, cost: 2d, tag: Tag.Plain}))
+S     io.print(row(Spot{name: Name{text: "a"}, at: 0.0, cost: 1.5d, tag: Tag.Named(Name{text: "x"})}, Spot{name: Name{text: "a"}, at: 0.0, cost: 1.5d, tag: Tag.Named(Name{text: "X"})}))
+S     tags = [Tag.Plain, Tag.Measured(1.0), Tag.Measured(2.0), Tag.Named(Name{text: "x"})]
+S     io.print("${Iter.map(tags, fn t -> Hashable.hash(t)) |> Iter.to_set() |> Set.size()}")
+S     io.print("${Hashable.hash(Alias(Name{text: "a"})) == Alias.hash(Alias(Name{text: "A"}))} ${digest(Cell{item: Name{text: "a"}, n: 1}) == Hashable.hash(Cell{item: Name{text: "A"}, n: 1})} ${Cell.hash(Cell{item: 1, n: 1}) == Cell.hash(Cell{item: 2, n: 1})}")
+S     io.print("${Hashable.hash(Done) == Done.hash(Done)} ${Set.size(Set[Done, Done])}")
+S end
+S
+S
+T 1 1 True 1 1
+T 1 1 False 2 2
+T 1 1 True 1 1
+T 1 1 False 2 2
+T 1 1 True 1 1
+T 4
+T True True False
+T True 1
+T
+C derived_hashable_002@0f2e1952
+A run main.nomi
+E 1
+N 0
+H 5a9e59227026e253d33387ce04fed72abb2cf43567790e99d7df48bb84d6ed93
+S -- main.nomi 159 --
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Equatable for Box
+S derive Hashable for Box
+S
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     _ = Box.hash(Box{v: inc})
+S end
+S
+S
+T --- stderr ---
+T error: Box<(Int) -> Int> does not implement Hashable (required by `Box.hash`)
+T   --> main.nomi:13:17
+T    |
+T 13 |     _ = Box.hash(Box{v: inc})
+T    |                 ^
+T    = help: `Box<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C derived_hashable_003@19d038b5
+A run main.nomi
+E 1
+N 0
+H 5e071db16e23aadd275fa33912282dd7d49ef3a750dec12d4e448f313f26e56a
+S -- main.nomi 174 --
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Equatable for Box
+S derive Hashable for Box
+S
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     _ = Box.equal?(Box{v: inc}, Box{v: inc})
+S end
+S
+S
+T --- stderr ---
+T error: Box<(Int) -> Int> does not implement Equatable (required by `Box.equal?`)
+T   --> main.nomi:13:19
+T    |
+T 13 |     _ = Box.equal?(Box{v: inc}, Box{v: inc})
+T    |                   ^
+T    = help: `Box<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C derived_hashable_004@3867e35f
+A run main.nomi
+E 1
+N 0
+H cbb90e028b53a2dd891e1bbae48dd946248a807dd8316f129ba3b1cdddb308f0
+S -- main.nomi 160 --
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Equatable for Box
+S derive Hashable for Box
+S
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     _ = Option.hash(Some(inc))
+S end
+S
+S
+T --- stderr ---
+T error: Option<(Int) -> Int> does not implement Hashable (required by `Option.hash`)
+T   --> main.nomi:13:20
+T    |
+T 13 |     _ = Option.hash(Some(inc))
+T    |                    ^
+T    = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C derived_hashable_005@45be7cc8
+A run main.nomi
+E 1
+N 0
+H 973d0d404c52baeffb592676f7ed28fd448d67d146d66cab998b1a92f6e6bc2d
+S -- main.nomi 168 --
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Equatable for Box
+S derive Hashable for Box
+S
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     _ = Option.equal?(Some(inc), None)
+S end
+S
+S
+T --- stderr ---
+T error: Option<(Int) -> Int> does not implement Equatable (required by `Option.equal?`)
+T   --> main.nomi:13:22
+T    |
+T 13 |     _ = Option.equal?(Some(inc), None)
+T    |                      ^
+T    = help: `Option<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T

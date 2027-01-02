@@ -1,0 +1,169 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C optionparts_001@8fb687ef
+A run main.nomi
+E 0
+N 0
+H ab179eb21a5edd1f1b9b0f347e65fc9ab9f33800d1641de76df6b3e958429ee1
+S -- main.nomi 703 --
+S import
+S     std::base64
+S     std::io
+S end
+S
+S fn number(s: String) -> Int
+S     case String.to_int(s)
+S         Some(n) -> n
+S         None -> -1
+S     end
+S end
+S
+S fn decoded(s: String) -> String
+S     case base64.decode(s)
+S         Ok(b) -> "${Bytes.length(b)}"
+S         Err(e) -> "error: ${e}"
+S     end
+S end
+S
+S fn byte_sum(data: Bytes, i: Int) -> Option<Int>
+S     a = try Bytes.get(data, i)
+S     b = try Bytes.get(data, i + 1)
+S     Some(Byte.to_int(a) - Byte.to_int(b))
+S end
+S
+S fn main()
+S     io.print("${number("12")} ${number("x")} ${number("9223372036854775807000")} ${number("")}")
+S     io.print("${decoded("YWJj")} ${decoded("@@")}")
+S     data = String.to_bytes("da")
+S     io.print("${byte_sum(data, 0)} ${byte_sum(data, 1)}")
+S end
+S
+S
+T 12 -1 9223372036854775807000 -1
+T 3 error: invalid base64 at byte 0
+T Some(3) None
+T
+C optionparts_002@0483a6a5
+A run main.nomi
+E 0
+N 0
+H 576712ec8eb7df9854e932ea88a7f84688c72085ec8f652552f17a6eac7cf321
+S -- main.nomi 414 --
+S import std::io
+S
+S fn sum(a: Int, b: Int) -> Option<Int>
+S     x = try Int.to_byte(a)
+S     y = try Int.to_byte(b)
+S     Some(Byte.to_int(x) + Byte.to_int(y))
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         case sum(Int.remainder(n, 100), Int.remainder(n, 7))
+S             Some(x) -> down(n - 1) + x
+S             None -> down(n - 1)
+S         end
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 10498
+T
+C optionparts_003@50caa7f8
+A run main.nomi
+E 0
+N 0
+H 6e8660e09bd52e51b8f07d2c72f640791090f2041b88c916a75e54f5df6e0717
+S -- main.nomi 278 --
+S import std::io
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Int.to_byte(Int.remainder(n, 200))
+S             Some(b) -> Byte.to_int(b)
+S             None -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 1275
+T
+C optionparts_004@6201cce3
+A run main.nomi
+E 0
+N 0
+H 2bab60a362e4475ff62c4fa8cd7969a7da948d5495fc452127254fd712c51211
+S -- main.nomi 279 --
+S import std::io
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         x = case Int.to_byte(Int.remainder(n, 200))
+S             Some(b) -> Byte.to_int(b)
+S             None -> 0
+S         end
+S         down(n - 1) + x
+S     end
+S end
+S
+S fn main()
+S     down(200) |> io.print()
+S end
+S
+S
+T 19900
+T
+C optionparts_005@f6985b56
+A run main.nomi
+E 0
+N 0
+H ea2814f0c904e7f6d9be1f972b87c790bd4ce12814d87c8f0264e057b56a38d9
+S -- main.nomi 413 --
+S import std::io
+S
+S fn sum(a: Int, b: Int) -> Option<Int>
+S     x = try Int.to_byte(a)
+S     y = try Int.to_byte(b)
+S     Some(Byte.to_int(x) + Byte.to_int(y))
+S end
+S
+S fn down(n: Int) -> Int
+S     if n < 1 then
+S         0
+S     else
+S         case sum(Int.remainder(n, 100), Int.remainder(n, 7))
+S             Some(x) -> down(n - 1) + x
+S             None -> down(n - 1)
+S         end
+S     end
+S end
+S
+S fn main()
+S     down(50) |> io.print()
+S end
+S
+S
+T 1423
+T

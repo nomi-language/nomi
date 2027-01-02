@@ -1,0 +1,78 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C irstdgenericwiden_001@0f735189
+A run entry.nomi
+E 0
+N 0
+H e2e78a31cd6f5770466ecbfa6b40c9d3e10a39df4f8590f0c84095d522b83972
+S -- entry.nomi 556 --
+S import std::io
+S import std::io.Captured
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S fn main()
+S     c = Circle{r: 2}
+S     w: Captured<Shape> = Captured{value: c, output: "", errors: "", transcript: ""}
+S     io.inspect(w)
+S     k: Vector<Captured<Shape>> = Vector[Captured{value: c, output: "", errors: "", transcript: ""}]
+S     io.print(Vector.length(k))
+S     kb = Captured{value: Shape.Dot, output: "", errors: "", transcript: ""}
+S     io.print(Vector.length(Vector[kb, Captured{value: c, output: "", errors: "", transcript: ""}]))
+S end
+S
+S
+T Captured{value: Circle{r: 2}, output: "", errors: "", transcript: ""}
+T 1
+T 2
+T
+C irstdgenericwiden_002@c4238cc1
+A run entry.nomi
+E 1
+N 0
+H 0b1e8c961f8d45e062061c038bc262b3a6d5cc9be895b1c8fce88ad1d313e0d7
+S -- entry.nomi 556 --
+S import std::io
+S import std::io.Captured
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S fn main()
+S     c = Circle{r: 2}
+S     w: Captured<Shape> = Captured{value: c, output: "", errors: "", transcript: ""}
+S     io.inspect(w)
+S     k: Vector<Captured<Shape>> = Vector[Captured{value: c, output: "", errors: "", transcript: ""}]
+S     io.print(Vector.length(k))
+S     kb = Captured{value: Shape.Dot, output: "", errors: "", transcript: ""}
+S     io.print(Vector.length(Vector[Captured{value: c, output: "", errors: "", transcript: ""}, kb]))
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Captured<Circle>, got Captured<Shape>
+T   --> entry.nomi:20:95
+T    |
+T 20 |     io.print(Vector.length(Vector[Captured{value: c, output: "", errors: "", transcript: ""}, kb]))
+T    |                                                                                               ^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T

@@ -1,0 +1,37 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C stdtypes_001@a955b58a
+A run main.nomi
+E 0
+N 0
+H 46730889c26bbde05d7bbb7585e0ac5645cdff953830051f519d0cbcf108a673
+S -- main.nomi 469 --
+S import std::io
+S import std::json.{Json, ToJson, FromJson}
+S import std::testing
+S
+S fn main()
+S     c = Json.Case.Camel
+S     io.print(Display.to_string(c))
+S     io.print(c == Json.Case.Snake)
+S     to = ToJson.Options{rename_all: c}
+S     from = FromJson.Options{rename_all: Json.Case.Kebab}
+S     io.print(to == ToJson.Options{rename_all: Json.Case.Camel})
+S     io.print(from.rename_all)
+S     clocks = [testing.Clock.System, testing.Clock.Virtual]
+S     io.print(List.length(clocks))
+S end
+S
+S
+T Camel
+T False
+T True
+T Kebab
+T 2
+T

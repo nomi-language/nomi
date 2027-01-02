@@ -1,0 +1,130 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C irdynamic_001@f45fa44a
+A run main.nomi
+E 0
+N 0
+H db13b176b44ff6b89ac870e0f153d214dc5b2d4186c5ad38894c98b01907a0e3
+S -- main.nomi 2490 --
+S import std::io
+S import std::json.Json
+S import std::dynamic.{self, Dynamic}
+S
+S fn show_error(e: dynamic.Error) -> String
+S   "expected " + e.expected + ", got " + e.got
+S end
+S
+S fn string_at(d: Dynamic, name: String) -> String
+S   case Dynamic.field(d, name)
+S     Err(e) -> show_error(e)
+S     Ok(v) ->
+S       case Dynamic.as_string(v)
+S         Ok(s) -> s
+S         Err(e) -> show_error(e)
+S       end
+S   end
+S end
+S
+S fn int_at(d: Dynamic, dotted: String) -> String
+S   case Dynamic.path(d, dotted)
+S     Err(e) -> show_error(e)
+S     Ok(v) ->
+S       case Dynamic.as_int(v)
+S         Ok(n) -> Int.to_string(n)
+S         Err(e) -> show_error(e)
+S       end
+S   end
+S end
+S
+S fn tag_at(d: Dynamic, i: Int) -> String
+S   case Dynamic.field(d, "tags")
+S     Err(e) -> show_error(e)
+S     Ok(tags) ->
+S       case Dynamic.index(tags, i)
+S         Err(e) -> show_error(e)
+S         Ok(v) ->
+S           case Dynamic.as_string(v)
+S             Ok(s) -> s
+S             Err(e) -> show_error(e)
+S           end
+S       end
+S   end
+S end
+S
+S fn kinds(d: Dynamic) -> String
+S   pi = case Dynamic.path(d, "pi")
+S     Ok(v) ->
+S       case Dynamic.as_float(v)
+S         Ok(x) -> Float.to_string(x)
+S         Err(e) -> show_error(e)
+S       end
+S     Err(e) -> show_error(e)
+S   end
+S   on = case Dynamic.field(d, "on")
+S     Ok(v) ->
+S       case Dynamic.as_bool(v)
+S         Ok(b) -> Bool.to_string(b)
+S         Err(e) -> show_error(e)
+S       end
+S     Err(e) -> show_error(e)
+S   end
+S   tags = case Dynamic.field(d, "tags")
+S     Ok(v) ->
+S       case Dynamic.as_list(v)
+S         Ok(xs) -> Int.to_string(Iter.count(xs))
+S         Err(e) -> show_error(e)
+S       end
+S     Err(e) -> show_error(e)
+S   end
+S   keys = case Dynamic.as_dict(d)
+S     Ok(m) -> Int.to_string(Map.size(m))
+S     Err(e) -> show_error(e)
+S   end
+S   nothing = case Dynamic.field(d, "nothing")
+S     Ok(v) -> Bool.to_string(Dynamic.null?(v))
+S     Err(e) -> show_error(e)
+S   end
+S   pi + " " + on + " " + tags + " " + keys + " " + nothing
+S end
+S
+S fn run(d: Dynamic)
+S   io.print(kinds(d))
+S   io.print(string_at(d, "name"))
+S   io.print(string_at(d, "age"))
+S   io.print(string_at(d, "missing"))
+S   io.print(int_at(d, "inner.n"))
+S   io.print(tag_at(d, 1))
+S   io.print(tag_at(d, 5))
+S   io.print(Dynamic.has?(d, "age"))
+S   io.print(Dynamic.has?(d, "missing"))
+S   io.print(Dynamic.null?(d))
+S   io.print(Dynamic.inspect(d))
+S end
+S
+S fn main()
+S   source = "{\"name\": \"ada\", \"age\": 36, \"tags\": [\"x\", \"y\"], \"inner\": {\"n\": 7}, \"pi\": 3.5, \"on\": true, \"nothing\": null}"
+S   case Json.decode(source)
+S     Err(_) -> io.print("bad json")
+S     Ok(j) -> run(Json.to_dynamic(j))
+S   end
+S end
+S
+S
+T 3.5 True 2 7 True
+T ada
+T expected String, got Int
+T expected object with field "missing", got object without field "missing"
+T 7
+T y
+T expected list with at least 6 elements, got list with 2 elements
+T True
+T False
+T False
+T {"age": 36, "inner": {"n": 7}, "name": "ada", "nothing": null, "on": true, "pi": 3.5, "tags": ["x", "y"]}
+T

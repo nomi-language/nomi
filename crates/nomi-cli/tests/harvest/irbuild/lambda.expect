@@ -1,0 +1,28 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C lambda_001@3fd483c4
+A run main.nomi
+E 1
+N 0
+H aecaf569e3d726a4244611ab8b3e2b9f3f90c38c35cdbded3576aa9d1254ba7c
+S -- main.nomi 80 --
+S fn main()
+S   _ = fn x: Int ->
+S     if x > 0 then return "positive"
+S     1
+S   end
+S end
+S
+T --- stderr ---
+T error: return type mismatch: boundary returns Int, got String
+T  --> main.nomi:3:19
+T   |
+T 3 |     if x > 0 then return "positive"
+T   |                   ^^^^^^
+T

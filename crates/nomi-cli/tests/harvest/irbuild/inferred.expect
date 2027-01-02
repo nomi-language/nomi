@@ -1,0 +1,37 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C inferred_001@17247a81
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 290 --
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S
+S type Meters Int end
+S
+S enum Shape
+S   Dot
+S   Square Int
+S end
+S
+S fn scalars(a: Int, _b: Float, _c: String, _d: Bool, _e: Unit) -> Int
+S   a
+S end
+S
+S fn composites(_xs: List<Int>, _p: (Int, String), _f: (Int) -> String, _pt: Point, _m: Meters, _s: Shape) -> Int
+S   0
+S end
+S
+S
+T ok main.nomi
+T

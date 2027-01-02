@@ -1,0 +1,104 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C nominal_equality_fence_001@3129bbbe
+A check main.nomi
+E 1
+N 0
+H 689f1be84e34815f1cf1cb223cf19f162fbb7ef3b0b3edd8d9f5d5e1a7e72de2
+S -- alpha.nomi 72 --
+S pub struct Point
+S   x: Int
+S end
+S
+S pub fn make() -> Point
+S   Point{x: 1}
+S end
+S
+S -- beta.nomi 72 --
+S pub struct Point
+S   x: Int
+S end
+S
+S pub fn make() -> Point
+S   Point{x: 1}
+S end
+S
+S -- main.nomi 74 --
+S import alpha
+S import beta
+S
+S fn main()
+S   b = alpha.make() == beta.make()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'b' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   b = alpha.make() == beta.make()
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: equality type mismatch: alpha.Point vs beta.Point
+T  --> main.nomi:5:20
+T   |
+T 5 |   b = alpha.make() == beta.make()
+T   |                    ^^
+T
+C nominal_equality_fence_002@7405afe6
+A check main.nomi
+E 1
+N 0
+H 254cd480a10be0a071aed8afb82ff8bcac3aa16e957d783a31a91d4519a5b72b
+S -- alpha.nomi 72 --
+S pub struct Point
+S   x: Int
+S end
+S
+S pub fn make() -> Point
+S   Point{x: 1}
+S end
+S
+S -- beta.nomi 72 --
+S pub struct Point
+S   x: Int
+S end
+S
+S pub fn make() -> Point
+S   Point{x: 1}
+S end
+S
+S -- main.nomi 106 --
+S import alpha
+S import beta
+S
+S fn take(p: alpha.Point) -> Int
+S   p.x
+S end
+S
+S fn main()
+S   n = take(beta.make())
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   n = take(beta.make())
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected alpha.Point, got beta.Point
+T  --> main.nomi:9:12
+T   |
+T 9 |   n = take(beta.make())
+T   |            ^^^^^^^^^^^
+T

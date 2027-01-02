@@ -1,0 +1,43 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C nested_distinct_001@1b07b50f
+A run main.nomi
+E 0
+N 0
+H 39c68ac77ff012daa1044408a0db7658061142d5df06254e705f090d0de8ce31
+S -- main.nomi 345 --
+S import std::io
+S
+S type Meters Int end
+S
+S type Wrapped Meters end
+S
+S type Name String end
+S
+S type Label Name end
+S
+S enum Holder
+S     Has Wrapped
+S     Empty
+S end
+S
+S fn main()
+S     io.inspect(Holder.Has(Wrapped(Meters(3))))
+S     io.inspect([Wrapped(Meters(4))])
+S     io.inspect(Some(Label(Name("x"))))
+S     Wrapped(Meters(m)) = Wrapped(Meters(5))
+S     io.print(m)
+S end
+S
+S
+T Has(Wrapped(Meters(3)))
+T [Wrapped(Meters(4))]
+T Some(Label(Name("x")))
+T 5
+T

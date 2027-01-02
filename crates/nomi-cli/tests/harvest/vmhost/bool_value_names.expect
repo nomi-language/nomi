@@ -1,0 +1,94 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C bool_value_names_001@e99eff17
+A run main.nomi
+E 0
+N 0
+H 6ff7a7f270c4348d142ff14c40ac842aecda0713e33bfd4d5f6564113b505a79
+S -- main.nomi 1510 --
+S import
+S     std::io
+S     std::json.{FromJson, Json, ToJson}
+S end
+S
+S struct User
+S     name:   String
+S     admin?: Bool
+S end
+S
+S derive Equatable for User
+S derive ToJson for User
+S derive FromJson for User
+S
+S enum Door
+S     Gate {open?: Bool}
+S end
+S
+S once verbose?: Bool = False
+S
+S fn greet(user: User, loud?: Bool = False) -> String
+S     if loud? then "HI ${user.name}" else "hi ${user.name}"
+S end
+S
+S fn keep(xs: List<Int>, pick?: (Int) -> Bool) -> List<Int>
+S     xs |> Iter.filter(pick?) |> Iter.to_list()
+S end
+S
+S fn hit?(x: Int, y: Int) -> Bool
+S     near_x? = x > -50 and x < 50
+S     near_y? = y > -30 and y < 30
+S
+S     near_x? and near_y?
+S end
+S
+S fn main()
+S     admin? = True
+S     ada = User{name: "Ada", admin?:}
+S     bob = User{name: "Bob", admin?: False}
+S     io.print(ada.admin?)
+S     io.print(greet(ada, loud?: True))
+S     User{admin?:, ..} = bob
+S     io.print(admin?)
+S     promoted = {..bob, admin?: True}
+S     io.print(promoted == User{name: "Bob", admin?: True})
+S     io.inspect(promoted)
+S     even? = fn n: Int -> Int.remainder(n, 2) == 0
+S     io.print(even?(4))
+S     io.inspect(keep([1, 2, 3, 4], even?))
+S     io.print([True, False, True] |> Iter.filter(fn on? -> on?) |> Iter.count())
+S     io.print(verbose?)
+S     io.print(hit?(10, 10))
+S     io.print([ada, bob] |> Iter.filter(fn u -> u.admin?) |> Iter.count())
+S
+S     case Door.Gate{open?: True}
+S         .Gate{open?:} -> io.print(open?)
+S     end
+S
+S     io.print(Json.encode(ToJson.to_json(ada)))
+S     io.inspect(Json.decode_as<User>(`{"name": "Cy", "admin?": true}`))
+S     io.inspect({ok?: True, n: 1})
+S end
+S
+S
+T True
+T HI Ada
+T False
+T True
+T User{name: "Bob", admin?: True}
+T True
+T [2, 4]
+T 2
+T False
+T True
+T 1
+T True
+T {"name":"Ada","admin?":true}
+T Ok(User{name: "Cy", admin?: True})
+T {n: 1, ok?: True}
+T

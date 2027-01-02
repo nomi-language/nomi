@@ -1,0 +1,125 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 5
+failing 2
+C elide_001@3f6d5468
+A test --all --timeout 0 elide_test.nomi
+E 1
+N 3
+H 0b1ccc722ca5b1bc91dea35c9e2644ad0962ee018c74d7b679a47946ad9f40bc
+S -- elide_test.nomi 380 --
+S import std::io
+S
+S fn main()
+S     io.print("a")
+S     io.print("b")
+S end
+S
+S test "replay"
+S     assert io.replay(
+S         """
+S         a
+S         c
+S         """,
+S         main,
+S     )
+S end
+S
+S test "equal"
+S     out = "a\nb\n"
+S     assert out == """
+S         a
+S         c
+S         """
+S end
+S
+S test "unnumbered"
+S     out = "a\nb\nc\n"
+S     x = "q\nr"
+S     assert out == """
+S         a
+S         ${x}
+S         """
+S end
+S
+S
+T FAIL elide_test.nomi :: replay
+T   line 9: the transcript differs from the script
+T     assert io.replay(""" lines 11-12 """, main)
+T     io.replay: the transcript (-) and what main printed (+) differ
+T
+T         11   │ a
+T         12 - │ c
+T            + │ b
+T FAIL elide_test.nomi :: equal
+T   line 20: assertion failed
+T     assert out == """ lines 21-22 """
+T     expected """ ... """ (-) and actual out (+) differ
+T
+T         21   │ a
+T         22 - │ c
+T              │ \ no newline at end
+T            + │ b
+T FAIL elide_test.nomi :: unnumbered
+T   line 29: assertion failed
+T     assert out == """ ... """
+T     expected """ ... """ (-) and actual out (+) differ
+T
+T           │ a
+T         - │ q
+T         - │ r
+T           │ \ no newline at end
+T         + │ b
+T         + │ c
+T test result: FAILED. 0 passed, 3 failed
+T
+C elide_002@3b5e1277
+A test --all --timeout 0 elide_test.nomi
+E 1
+N 2
+H 2f3a20e40d04de4dec0a982e80fb3fb810c3900db7fdca2e9fc0f55e3acef233
+S -- elide_test.nomi 203 --
+S test "one line"
+S     out = "a"
+S     assert out == """
+S         b
+S         """
+S end
+S
+S test "not reached"
+S     out = "a\nb\n"
+S     assert String.length(out) == 3 and out == """
+S         a
+S         c
+S         """
+S end
+S
+S
+T FAIL elide_test.nomi :: one line
+T   line 3: assertion failed
+T     assert out == """
+T         b
+T         """
+T     values:
+T       out
+T         = "a"
+T FAIL elide_test.nomi :: not reached
+T   line 10: assertion failed
+T     assert String.length(out) == 3
+T         and out == """
+T             a
+T             c
+T             """
+T     values:
+T       out
+T         = "a\nb\n"
+T       String.length(out)
+T         = 4
+T       String.length(out) == 3
+T         = False
+T test result: FAILED. 0 passed, 2 failed
+T

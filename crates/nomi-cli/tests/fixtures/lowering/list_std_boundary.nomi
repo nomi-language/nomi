@@ -1,0 +1,36 @@
+// A `List<String>` that goes to std and comes from it.
+//
+// `String.split` returns one and `String.join` takes one, so the list that one
+// module makes is read in another. Both have to agree on what a `List<String>`
+// is.
+import std::io
+
+/// A function of this file whose parameter is the `List<String>` that std
+/// returns. The type is written out here, in a signature, where a binding would
+/// take it from the call.
+fn dashed(parts: List<String>) -> String
+    String.join(parts, "-")
+end
+
+/// A `List<Int>` beside the `List<String>`, so that one program has both and each
+/// keeps its own element type.
+///
+/// The body ignores the list, since what is under test is the type. Reading it
+/// would bring `Iter` into the program.
+fn tally(ns: List<Int>) -> String
+    _ = ns
+    "ints"
+end
+
+fn main()
+    parts = String.split("a,b,c", ",")
+    io.print(dashed(parts))
+    io.print(tally([1, 2, 3]))
+    // Adjacent separators produce empty entries, and the empty separator splits
+    // at every codepoint: both are documented in std/strings as the definition,
+    // so both are pinned rather than left to a host library's default.
+    io.print(String.join(String.split(",a,", ","), "|"))
+    io.print(String.join(String.split("hey", ""), "."))
+    // The empty list joins to "".
+    io.print("[${String.join(String.split("", "x"), "-")}]")
+end

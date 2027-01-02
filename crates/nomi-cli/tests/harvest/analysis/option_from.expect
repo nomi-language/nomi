@@ -1,0 +1,513 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C option_from_001@6500df6e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 252 --
+S enum LocalErr
+S     Bad
+S end
+S
+S impl From<LocalErr> for String
+S     fn from(_e: LocalErr) -> String
+S         "bad"
+S     end
+S end
+S
+S fn local() -> Result<Int, LocalErr>
+S     Err(.Bad)
+S end
+S
+S fn f() -> Result<Int, String>
+S     n = try local() // converts
+S     Ok(n)
+S end
+S
+S
+T ok main.nomi
+T
+C option_from_002@c767eb6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 820 --
+S enum IoError
+S     Closed
+S end
+S
+S enum DiskError
+S     Io IoError
+S     Full
+S end
+S
+S enum ApiError
+S     Disk DiskError
+S end
+S
+S interface Problem
+S     fn describe(p: self) -> String
+S end
+S
+S impl Problem for DiskError
+S     fn describe(_p: DiskError) -> String
+S         "disk"
+S     end
+S end
+S
+S impl From<IoError> for DiskError
+S     fn from(e: IoError) -> DiskError
+S         DiskError.Io(e)
+S     end
+S end
+S
+S impl From<DiskError> for ApiError
+S     fn from(e: DiskError) -> ApiError
+S         ApiError.Disk(e)
+S     end
+S end
+S
+S fn io() -> Result<Int, IoError>
+S     Err(.Closed)
+S end
+S
+S fn disk(full: Bool) -> Result<Int, DiskError>
+S     if full then
+S         Err(.Full)
+S     else
+S         Ok(1)
+S     end
+S end
+S
+S fn same() -> Result<Int, DiskError>
+S     n = try disk(True) // plain
+S     Ok(n)
+S end
+S
+S fn problem() -> Result<Int, Problem>
+S     n = try disk(True) // plain
+S     Ok(n)
+S end
+S
+S
+T ok main.nomi
+T
+C option_from_003@32002950
+A check main.nomi
+E 1
+N 0
+H 57105cd892acc40d19840e3fa2576fea39de28fc3eca7482eeef390025bce06b
+S -- main.nomi 717 --
+S enum IoError
+S     Closed
+S end
+S
+S enum DiskError
+S     Io IoError
+S     Full
+S end
+S
+S enum ApiError
+S     Disk DiskError
+S end
+S
+S interface Problem
+S     fn describe(p: self) -> String
+S end
+S
+S impl Problem for DiskError
+S     fn describe(_p: DiskError) -> String
+S         "disk"
+S     end
+S end
+S
+S impl From<IoError> for DiskError
+S     fn from(e: IoError) -> DiskError
+S         DiskError.Io(e)
+S     end
+S end
+S
+S impl From<DiskError> for ApiError
+S     fn from(e: DiskError) -> ApiError
+S         ApiError.Disk(e)
+S     end
+S end
+S
+S fn io() -> Result<Int, IoError>
+S     Err(.Closed)
+S end
+S
+S fn disk(full: Bool) -> Result<Int, DiskError>
+S     if full then
+S         Err(.Full)
+S     else
+S         Ok(1)
+S     end
+S end
+S
+S fn f() -> Result<Int, ApiError>
+S     n = try io()
+S     Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected ApiError, got IoError (the enclosing function returns Result<Int, ApiError>); write `impl From<IoError> for ApiError` and the `try` converts the error, or convert it before the `try` with Result.map_err
+T   --> main.nomi:49:9
+T    |
+T 49 |     n = try io()
+T    |         ^^^
+T
+C option_from_004@709bde1c
+A check main.nomi
+E 1
+N 0
+H e014b46ad4cc367f4e86dfe3af1f1f8be26cf4b3eadbc50a0846be1229acbabc
+S -- main.nomi 763 --
+S enum IoError
+S     Closed
+S end
+S
+S enum DiskError
+S     Io IoError
+S     Full
+S end
+S
+S enum ApiError
+S     Disk DiskError
+S end
+S
+S interface Problem
+S     fn describe(p: self) -> String
+S end
+S
+S impl Problem for DiskError
+S     fn describe(_p: DiskError) -> String
+S         "disk"
+S     end
+S end
+S
+S impl From<IoError> for DiskError
+S     fn from(e: IoError) -> DiskError
+S         DiskError.Io(e)
+S     end
+S end
+S
+S impl From<DiskError> for ApiError
+S     fn from(e: DiskError) -> ApiError
+S         ApiError.Disk(e)
+S     end
+S end
+S
+S fn io() -> Result<Int, IoError>
+S     Err(.Closed)
+S end
+S
+S fn disk(full: Bool) -> Result<Int, DiskError>
+S     if full then
+S         Err(.Full)
+S     else
+S         Ok(1)
+S     end
+S end
+S
+S fn code() -> Result<Int, Int>
+S     Err(1)
+S end
+S
+S fn f() -> Result<Int, String>
+S     n = try code()
+S     Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected String, got Int (the enclosing function returns Result<Int, String>); convert the error before the `try`, for example with Result.map_err
+T   --> main.nomi:53:9
+T    |
+T 53 |     n = try code()
+T    |         ^^^
+T    = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
+T
+C option_from_005@b69af447
+A check main.nomi
+E 1
+N 0
+H 7e9aa84f9b53b7cf5915d05555c538a86cdce53867dfa1d658b8229f4753cf5f
+S -- main.nomi 794 --
+S enum IoError
+S     Closed
+S end
+S
+S enum DiskError
+S     Io IoError
+S     Full
+S end
+S
+S enum ApiError
+S     Disk DiskError
+S end
+S
+S interface Problem
+S     fn describe(p: self) -> String
+S end
+S
+S impl Problem for DiskError
+S     fn describe(_p: DiskError) -> String
+S         "disk"
+S     end
+S end
+S
+S impl From<IoError> for DiskError
+S     fn from(e: IoError) -> DiskError
+S         DiskError.Io(e)
+S     end
+S end
+S
+S impl From<DiskError> for ApiError
+S     fn from(e: DiskError) -> ApiError
+S         ApiError.Disk(e)
+S     end
+S end
+S
+S fn io() -> Result<Int, IoError>
+S     Err(.Closed)
+S end
+S
+S fn disk(full: Bool) -> Result<Int, DiskError>
+S     if full then
+S         Err(.Full)
+S     else
+S         Ok(1)
+S     end
+S end
+S
+S fn f() -> Result<Int, ApiError>
+S     g = fn ->
+S         n = try disk(True)
+S         Ok(n)
+S     end
+S     r: Result<Int, ApiError> = g()
+S     r
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Result<Int, ApiError>, got Result<Int, DiskError>
+T   --> main.nomi:53:32
+T    |
+T 53 |     r: Result<Int, ApiError> = g()
+T    |                                ^^^
+T
+C option_from_006@d2bdec2b
+A check main.nomi
+E 1
+N 0
+H d87834298a95d334778b0596d5e540d72ce19429f988dd7c33500525d022ef46
+S -- main.nomi 747 --
+S enum IoError
+S     Closed
+S end
+S
+S enum DiskError
+S     Io IoError
+S     Full
+S end
+S
+S enum ApiError
+S     Disk DiskError
+S end
+S
+S interface Problem
+S     fn describe(p: self) -> String
+S end
+S
+S impl Problem for DiskError
+S     fn describe(_p: DiskError) -> String
+S         "disk"
+S     end
+S end
+S
+S impl From<IoError> for DiskError
+S     fn from(e: IoError) -> DiskError
+S         DiskError.Io(e)
+S     end
+S end
+S
+S impl From<DiskError> for ApiError
+S     fn from(e: DiskError) -> ApiError
+S         ApiError.Disk(e)
+S     end
+S end
+S
+S fn io() -> Result<Int, IoError>
+S     Err(.Closed)
+S end
+S
+S fn disk(full: Bool) -> Result<Int, DiskError>
+S     if full then
+S         Err(.Full)
+S     else
+S         Ok(1)
+S     end
+S end
+S
+S enum Other
+S     Failed
+S end
+S
+S fn f() -> Result<Int, Other>
+S     n = try disk(True)
+S     Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected Other, got DiskError (the enclosing function returns Result<Int, Other>); write `impl From<DiskError> for Other` and the `try` converts the error, or convert it before the `try` with Result.map_err
+T   --> main.nomi:53:9
+T    |
+T 53 |     n = try disk(True)
+T    |         ^^^
+T
+C option_from_007@de8f8232
+A check main.nomi
+E 1
+N 0
+H a000dd44a95d0fb5e5d19861ce99320c6cac2d8342ee73adfc1fd4a9153353ea
+S -- main.nomi 776 --
+S enum IoError
+S     Closed
+S end
+S
+S enum DiskError
+S     Io IoError
+S     Full
+S end
+S
+S enum ApiError
+S     Disk DiskError
+S end
+S
+S interface Problem
+S     fn describe(p: self) -> String
+S end
+S
+S impl Problem for DiskError
+S     fn describe(_p: DiskError) -> String
+S         "disk"
+S     end
+S end
+S
+S impl From<IoError> for DiskError
+S     fn from(e: IoError) -> DiskError
+S         DiskError.Io(e)
+S     end
+S end
+S
+S impl From<DiskError> for ApiError
+S     fn from(e: DiskError) -> ApiError
+S         ApiError.Disk(e)
+S     end
+S end
+S
+S fn io() -> Result<Int, IoError>
+S     Err(.Closed)
+S end
+S
+S fn disk(full: Bool) -> Result<Int, DiskError>
+S     if full then
+S         Err(.Full)
+S     else
+S         Ok(1)
+S     end
+S end
+S
+S enum Wrapped
+S     Disk DiskError
+S     Other String
+S end
+S
+S fn f() -> Result<Int, Wrapped>
+S     n = try disk(True)
+S     Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected Wrapped, got DiskError (the enclosing function returns Result<Int, Wrapped>); write `impl From<DiskError> for Wrapped` and the `try` converts the error, or convert it before the `try` with Result.map_err
+T   --> main.nomi:54:9
+T    |
+T 54 |     n = try disk(True)
+T    |         ^^^
+T    = help: wrap the error in `Wrapped.Disk`: `|> try Result.map_err(Wrapped.Disk)`
+T
+C option_from_008@4b93699d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 783 --
+S enum IoError
+S     Closed
+S end
+S
+S enum DiskError
+S     Io IoError
+S     Full
+S end
+S
+S enum ApiError
+S     Disk DiskError
+S end
+S
+S interface Problem
+S     fn describe(p: self) -> String
+S end
+S
+S impl Problem for DiskError
+S     fn describe(_p: DiskError) -> String
+S         "disk"
+S     end
+S end
+S
+S impl From<IoError> for DiskError
+S     fn from(e: IoError) -> DiskError
+S         DiskError.Io(e)
+S     end
+S end
+S
+S impl From<DiskError> for ApiError
+S     fn from(e: DiskError) -> ApiError
+S         ApiError.Disk(e)
+S     end
+S end
+S
+S fn io() -> Result<Int, IoError>
+S     Err(.Closed)
+S end
+S
+S fn disk(full: Bool) -> Result<Int, DiskError>
+S     if full then
+S         Err(.Full)
+S     else
+S         Ok(1)
+S     end
+S end
+S
+S fn count() -> Result<Int, ApiError>
+S     n = try disk(False) // converts
+S     m = True |> try disk() // converts
+S     Ok(n + m)
+S end
+S
+S
+T ok main.nomi
+T

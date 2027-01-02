@@ -1,0 +1,391 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C irstructuralequal_001@d7b9d102
+A run entry.nomi
+E 0
+N 0
+H b0d7d86f802adfbd84c7854e4722192167467ad2e4b326b5b6a8ef5fba0549d0
+S -- entry.nomi 584 --
+S import std::io
+S
+S struct Inner
+S     a: Int
+S end
+S
+S derive Equatable for Inner
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S derive Equatable for Circle
+S derive Equatable for Shape
+S
+S fn main()
+S     c = Circle{r: 1}
+S     s: Shape = Shape.Dot
+S     io.print(Option.equal?(Some(Inner{a: 1}), None))
+S     io.print(Option.equal?(Some(Inner{a: 1}), Some(Inner{a: 1})))
+S     io.print(Option.equal?(Some(c), Some(s)))
+S     io.print(Option.equal?(Some(c), Some(Shape.Circle{r: 1})))
+S     r: Result<Inner, String> = Ok(Inner{a: 2})
+S     io.print(Result.equal?(r, Ok(Inner{a: 2})))
+S end
+S
+S
+T False
+T True
+T False
+T True
+T True
+T
+C irstructuralequal_002@be0eb052
+A run entry.nomi
+E 0
+N 0
+H 3a9859a94b2ff53ce988db49ea8f5943b0f07c80a35705c09336432bcd72adf9
+S -- entry.nomi 732 --
+S import std::io
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     Equatable.equal?(a, b)
+S end
+S
+S fn h<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     io.inspect(Hashable.hash({name: "r", n: 1}) == Hashable.hash({n: 1, name: "r"}))
+S     io.inspect(Hashable.hash({name: "r", n: 1}) == Hashable.hash({n: 2, name: "r"}))
+S     io.inspect(Hashable.hash({name: "r", n: 1}) == h({n: 1, name: "r"}))
+S     io.inspect(h({name: "r", n: 1}) == Hashable.hash({name: "r", n: 1}))
+S     io.inspect(same?((1, 2), (1, 2)))
+S     io.inspect(same?((1, 2), (1, 3)))
+S     io.inspect(same?({a: 1}, {a: 1}))
+S     io.inspect(Equatable.equal?((1, "x"), (1, "x")))
+S     io.inspect(Equatable.equal?({a: 1, b: (2, 3)}, {a: 1, b: (2, 4)}))
+S end
+S
+S
+T True
+T False
+T True
+T True
+T True
+T False
+T True
+T True
+T False
+T
+C irstructuralequal_003@290159e6
+A run entry.nomi
+E 0
+N 0
+H 491d4c4a3e6d09d4d37c3266f29cba60a174a9b5071219fa677c7215a919f3cc
+S -- entry.nomi 357 --
+S import std::io
+S
+S fn main()
+S     io.print(Decimal.equal?(1.5d, 1.50d) == (1.5d == 1.50d))
+S     io.print(Decimal.hash(1.5d) == Hashable.hash(1.50d))
+S     io.print(Decimal.compare(1.5d, 2.25d) == Comparable.compare(1.5d, 2.25d))
+S     io.print((Decimal.compare(2.25d, 1.5d) == Ordering.Greater) == (2.25d > 1.5d))
+S     io.print(Decimal.divide(6d, 4d) == 6d / 4d)
+S end
+S
+S
+T True
+T True
+T True
+T True
+T True
+T
+C irstructuralequal_004@2b8b3ceb
+A run entry.nomi
+E 0
+N 0
+H 70752f18de988f11b53b6beff9d4b8dcbd66f56346382cb477612eec9e32870b
+S -- entry.nomi 173 --
+S import std::io
+S
+S fn main()
+S     io.print(Map.equal?({"a" => 1}, {"b" => 1}) == ({"a" => 1} == {"b" => 1}))
+S     io.print(Map.hash({"a" => 1}) == Hashable.hash({"a" => 1}))
+S end
+S
+S
+T True
+T True
+T
+C irstructuralequal_005@4246c916
+A run entry.nomi
+E 0
+N 0
+H 491d4c4a3e6d09d4d37c3266f29cba60a174a9b5071219fa677c7215a919f3cc
+S -- entry.nomi 494 --
+S import std::io
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S derive Equatable for Circle
+S derive Equatable for Shape
+S
+S fn main()
+S     c = Circle{r: 1}
+S     s: Shape = Shape.Dot
+S     io.print(Option.equal?(Some(c), Some(s)) == (Some(c) == Some(s)))
+S     io.print(List.equal?([c], [s]) == ([c] == [s]))
+S     io.print(Vector.equal?(Vector[c], Vector[s]) == (Vector[c] == Vector[s]))
+S     io.print(Shape.equal?(c, s) == (c == s))
+S     io.print(Shape.equal?(s, c) == (s == c))
+S end
+S
+S
+T True
+T True
+T True
+T True
+T True
+T
+C irstructuralequal_006@487710c9
+A run entry.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- entry.nomi 310 --
+S import std::io
+S
+S enum E
+S     A(Int)
+S     B
+S end
+S
+S derive Equatable for E
+S derive Hashable for E
+S derive Comparable for E
+S
+S fn main()
+S     io.print(E.equal?(E.A(1), E.B) == (E.A(1) == E.B))
+S     io.print(E.hash(E.A(1)) == Hashable.hash(E.A(1)))
+S     io.print(E.compare(E.A(1), E.B) == Comparable.compare(E.A(1), E.B))
+S end
+S
+S
+T True
+T True
+T True
+T
+C irstructuralequal_007@4cee238b
+A run entry.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- entry.nomi 265 --
+S import std::io
+S
+S fn main()
+S     ok: Result<Int, String> = Ok(1)
+S     err: Result<Int, String> = Err("x")
+S     io.print(Result.equal?(ok, err) == (ok == err))
+S     io.print(Result.equal?(ok, Ok(1)) == (ok == Ok(1)))
+S     io.print(Result.hash(ok) == Hashable.hash(ok))
+S end
+S
+S
+T True
+T True
+T True
+T
+C irstructuralequal_008@5ecdf364
+A run entry.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- entry.nomi 385 --
+S import std::io
+S
+S fn main()
+S     io.print(Bytes.equal?(String.to_bytes("ab"), String.to_bytes("ac")) == (String.to_bytes("ab") == String.to_bytes("ac")))
+S     io.print(Bytes.hash(String.to_bytes("ab")) == Hashable.hash(String.to_bytes("ab")))
+S     io.print(Bytes.compare(String.to_bytes("ab"), String.to_bytes("ac")) == Comparable.compare(String.to_bytes("ab"), String.to_bytes("ac")))
+S end
+S
+S
+T True
+T True
+T True
+T
+C irstructuralequal_009@7437678d
+A run entry.nomi
+E 0
+N 0
+H 47a7b590b4c47d7c9cef085cda5172bb60805e21a4084327442ecd670fb03424
+S -- entry.nomi 404 --
+S import std::io
+S
+S fn main()
+S     io.print(Vector.equal?(Vector[1, 2], Vector[1, 3]) == (Vector[1, 2] == Vector[1, 3]))
+S     io.print(Vector.hash(Vector[1, 2]) == Hashable.hash(Vector[1, 2]))
+S     io.print(Vector.compare(Vector[1, 2], Vector[1, 3]) == Comparable.compare(Vector[1, 2], Vector[1, 3]))
+S     io.print((Vector.compare(Vector[2], Vector[1, 3]) == Ordering.Greater) == (Vector[2] > Vector[1, 3]))
+S end
+S
+S
+T True
+T True
+T True
+T True
+T
+C irstructuralequal_010@808b0550
+A run entry.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- entry.nomi 236 --
+S import std::io
+S
+S fn main()
+S     io.print(Set.equal?(Set[1, 2], Set[2, 1]) == (Set[1, 2] == Set[2, 1]))
+S     io.print(Set.equal?(Set[1, 2], Set[3]) == (Set[1, 2] == Set[3]))
+S     io.print(Set.hash(Set[1, 2]) == Hashable.hash(Set[1, 2]))
+S end
+S
+S
+T True
+T True
+T True
+T
+C irstructuralequal_011@88e2fa28
+A run entry.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- entry.nomi 306 --
+S import std::io
+S
+S type Id Int end
+S
+S derive Equatable for Id
+S derive Hashable for Id
+S derive Comparable for Id
+S
+S fn main()
+S     io.print(Id.equal?(Id(1), Id(2)) == (Id(1) == Id(2)))
+S     io.print(Id.hash(Id(1)) == Hashable.hash(Id(1)))
+S     io.print(Id.compare(Id(1), Id(2)) == Comparable.compare(Id(1), Id(2)))
+S end
+S
+S
+T True
+T True
+T True
+T
+C irstructuralequal_012@9da6a240
+A run entry.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- entry.nomi 328 --
+S import std::io
+S
+S struct P
+S     x: Int
+S end
+S
+S derive Equatable for P
+S derive Hashable for P
+S derive Comparable for P
+S
+S fn main()
+S     io.print(P.equal?(P{x: 1}, P{x: 2}) == (P{x: 1} == P{x: 2}))
+S     io.print(P.hash(P{x: 1}) == Hashable.hash(P{x: 1}))
+S     io.print(P.compare(P{x: 1}, P{x: 2}) == Comparable.compare(P{x: 1}, P{x: 2}))
+S end
+S
+S
+T True
+T True
+T True
+T
+C irstructuralequal_013@a6159ed5
+A run entry.nomi
+E 0
+N 0
+H 491d4c4a3e6d09d4d37c3266f29cba60a174a9b5071219fa677c7215a919f3cc
+S -- entry.nomi 359 --
+S import std::io
+S
+S fn main()
+S     io.print(Option.equal?(Some(1), Some(2)) == (Some(1) == Some(2)))
+S     io.print(Option.equal?(Some(1), Some(1)) == (Some(1) == Some(1)))
+S     io.print(Option.equal?(Some(1), None) == (Some(1) == None))
+S     io.print(Option.equal?(None, Some(1)) == (None == Some(1)))
+S     io.print(Option.hash(Some(1)) == Hashable.hash(Some(1)))
+S end
+S
+S
+T True
+T True
+T True
+T True
+T True
+T
+C irstructuralequal_014@f4056779
+A run entry.nomi
+E 0
+N 0
+H 47a7b590b4c47d7c9cef085cda5172bb60805e21a4084327442ecd670fb03424
+S -- entry.nomi 315 --
+S import std::io
+S
+S fn main()
+S     io.print(List.equal?([1, 2], [1, 3]) == ([1, 2] == [1, 3]))
+S     io.print(List.hash([1, 2]) == Hashable.hash([1, 2]))
+S     io.print(List.compare([1, 2], [1, 3]) == Comparable.compare([1, 2], [1, 3]))
+S     io.print((List.compare([1, 2], [1, 3]) == Ordering.Less) == ([1, 2] < [1, 3]))
+S end
+S
+S
+T True
+T True
+T True
+T True
+T
+C irstructuralequal_015@f6189ede
+A run entry.nomi
+E 0
+N 0
+H b014c7f1db6c348d13e06794da42b2044a73f10230feb133873bd902ab2fcf9e
+S -- entry.nomi 208 --
+S import std::io
+S
+S fn main()
+S     io.print(String.equal?("a", "b") == ("a" == "b"))
+S     io.print(String.hash("a") == Hashable.hash("a"))
+S     io.print(String.compare("a", "b") == Comparable.compare("a", "b"))
+S end
+S
+S
+T True
+T True
+T True
+T

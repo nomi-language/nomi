@@ -1,0 +1,87 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C percent_001@261a5971
+A check main.nomi
+E 1
+N 0
+H db328f9194abb81c75be65ea179ecc951479df8d5bc7fc45ebdbd2856c7392db
+S -- main.nomi 9 --
+S x = 0xFF%
+S
+T --- stderr ---
+T error: a percent literal is written in base 10, as in `250%`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = 0xFF%
+T   |     ^^^^^
+T
+C percent_002@a21a0544
+A check main.nomi
+E 1
+N 0
+H 457cbcd53215b79d46c5ce217743b2671813b1a5b24d1c159a86369290e1a46d
+S -- main.nomi 9 --
+S x = 1__0%
+S
+T --- stderr ---
+T error: invalid percent literal "1__0%"
+T  --> main.nomi:1:5
+T   |
+T 1 | x = 1__0%
+T   |     ^^^^^
+T
+C percent_003@ae92d8bc
+A check main.nomi
+E 1
+N 0
+H a679f5ab510aed7ccd554a39cde950db4486dbb46fba71876247ec25d622fd75
+S -- main.nomi 11 --
+S x = 250 % 2
+S
+T --- stderr ---
+T error: `%` is not an operator: write `Int.remainder(a, b)`, or `Int.modulo(a, b)` for a result that takes the divisor's sign
+T  --> main.nomi:1:9
+T   |
+T 1 | x = 250 % 2
+T   |         ^
+T   = help: a Float's and a Decimal's are `Float.remainder(a, b)` and `Decimal.remainder(a, b)`
+T
+C percent_004@b8245d95
+A check main.nomi
+E 1
+N 0
+H 65b699742b5bf6ba0fc148ef96fe1ce72d7e0e0fd7214987ead5f21832056416
+S -- main.nomi 8 --
+S x = 1e3%
+S
+T --- stderr ---
+T error: a percent literal has no exponent: write the number in full before the `%`
+T  --> main.nomi:1:5
+T   |
+T 1 | x = 1e3%
+T   |     ^^^^
+T
+C percent_005@e5334252
+A check main.nomi
+E 1
+N 0
+H b9d0306e5209b9c9d289681cca2802ae7b968cedd0bb68d4244a991c362f5f37
+S -- main.nomi 39 --
+S x = case y
+S     1_%  -> 1
+S     _ -> 2
+S end
+S
+T --- stderr ---
+T error: invalid percent literal "1_%"
+T  --> main.nomi:2:5
+T   |
+T 2 |     1_%  -> 1
+T   |     ^^^
+T

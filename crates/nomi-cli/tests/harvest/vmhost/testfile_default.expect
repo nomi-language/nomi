@@ -1,0 +1,38 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 1
+failing 0
+C testfile_default_001@3d9fa637
+A test --all --timeout 0 gap_test.nomi
+E 0
+N 1
+H f1b911b9430ab83f79eb3ce6e7f9b7de973d4c3bc832948efecb0bddf7a367fe
+S -- gap.nomi 209 --
+S fn enc(text: String, keep: Bool = False) -> String
+S     text |> String.graphemes() |> Iter.map(fn c -> if keep and c == "/" then c else "x") |> String.join("")
+S end
+S
+S pub fn use_it() -> String
+S     enc("a/b")
+S end
+S
+S -- gap_test.nomi 113 --
+S import gap
+S
+S test "default"
+S     assert gap.enc("a/b") == "xxx"
+S     assert gap.enc("a/b", keep: True) == "x/x"
+S end
+S
+S -- nomi.toml 23 --
+S [package]
+S name = "gap"
+S
+S
+T ok gap_test.nomi :: default
+T test result: ok. 1 passed, 0 failed
+T

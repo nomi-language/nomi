@@ -1,0 +1,120 @@
+// A server whose answers a test reads from the wire. GATE is a listener of the
+// test: a handler that asks it is there tells the test that it runs, and waits
+// until the test lets it go on. A test changes the server's options by its text.
+import
+    std::duration.Duration
+    std::http.{self, Body, Headers, Listener, Request, Response, Server, Status}
+    std::io.{self, Reader, Writer}
+    std::net.{self, Connection}
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+// The line that the test answers with. The connection closes when the handler is
+// stopped, too.
+fn gate(says: String) -> String
+    conn = must net.dial("GATE")
+    defer Connection.close(conn)
+    _ = Writer.write_text(Connection.writer(conn), "${says}\n")
+    Option.with_default(must Reader.read_line(Connection.reader(conn)), "")
+end
+
+fn text(body: String) -> Response
+    Response{body: Body.Text(body)}
+end
+
+fn handle(request: Request) -> Response
+    case request.url.path
+        "/empty" ->
+            Response{}
+
+        "/none" ->
+            Response{status: Status.no_content}
+
+        "/chunks" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.write_text(w, "one")
+                    try Writer.flush(w)
+                    _ = gate("one was sent")
+                    try Writer.write_text(w, "three")
+                    Writer.flush(w)
+                end),
+                trailers: Headers[("X-Sum", "8")],
+            }
+
+        "/errs" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.write_text(w, "one")
+                    Err(io.Error.Closed)
+                end),
+            }
+
+        "/traps" ->
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.write_text(w, "one")
+                    try Writer.flush(w)
+                    unreachable "halfway"
+                end),
+            }
+
+        "/long" ->
+            Response{
+                body:    Body.Text("x"),
+                headers: Headers[("X-A", "1"), ("x-a", "2"), ("Date", "now")],
+            }
+
+        "/closes" ->
+            Response{body: Body.Text("bye"), headers: Headers[("Connection", "close")]}
+
+        "/length" ->
+            Response{
+                headers: Headers[("content-length", "5")],
+                body:
+                    if request.method == http.Method.Head then
+                        Body.Empty
+                    else
+                        Body.Text("hello")
+                    end,
+            }
+
+        "/echo" ->
+            case Body.read_all(request.body)
+                Ok(data) -> text(Bytes.to_string_lossy(data))
+                Err(e)   -> Response.error(Status.bad_request, "${e}")
+            end
+
+        "/late" ->
+            // The head is sent, and the body is read after.
+            Response{
+                body: Body.Produce(fn w ->
+                    try Writer.write_text(w, "answered")
+                    try Writer.flush(w)
+                    read = Reader.read_all_text(Body.reader(request.body))
+                    io.print("read ${read}")
+                    Ok(Unit)
+                end),
+            }
+
+        "/gate" ->
+            text(gate(request.url.path))
+
+        path ->
+            text("${request.method} ${path} ${request.protocol}")
+    end
+end
+
+fn main()
+    server = Server{address: "127.0.0.1:0", shutdown_timeout: Duration.seconds(30)}
+    listener = must http.listen(server)
+    io.print(Listener.address(listener))
+    http.serve(listener, handle, App.web)
+end

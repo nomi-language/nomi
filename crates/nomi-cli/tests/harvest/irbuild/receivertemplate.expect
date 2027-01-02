@@ -1,0 +1,57 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C receivertemplate_001@ec6a89f1
+A run entry.nomi
+E 0
+N 0
+H 9329f40ad95b5164d9e9330649f9806562c264dfaa349c5ac068f1656af42058
+S -- entry.nomi 507 --
+S import std::io
+S
+S interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S impl Shape
+S     fn twice(s: Shape) -> Int
+S         Shape.area(s) * 2
+S     end
+S
+S     fn unit() -> Int
+S         1
+S     end
+S end
+S
+S interface Holder<T>
+S     fn get(h: self) -> T
+S end
+S
+S impl Holder<T>
+S     fn label() -> String
+S         "holder"
+S     end
+S end
+S
+S struct Sq
+S     side: Int
+S end
+S
+S impl Shape for Sq
+S     fn area(s: Sq) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S fn main()
+S     io.print("${Shape.twice(Sq{side: 3})} ${Shape.unit()} ${Holder.label()}")
+S end
+S
+S
+T 18 1 holder
+T

@@ -1,0 +1,161 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C function_equality_001@390a8309
+A check main.nomi
+E 1
+N 0
+H 339a59a2596eb3855ad99d630da065843d2c83df2c9200bc85374c545b2f3207
+S -- main.nomi 57 --
+S struct W
+S     f: (Int) -> Int
+S end
+S
+S derive Equatable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `(Int) -> Int` (required via `derive Equatable for W`, field `f`)
+T  --> main.nomi:2:5
+T   |
+T 2 |     f: (Int) -> Int
+T   |     ^
+T   = help: a function value has no equality; write an `impl Equatable for W` that leaves the field out
+T
+C function_equality_002@62c670ef
+A check main.nomi
+E 1
+N 0
+H 9bee918acce935e9e28c6c7937a81cc89ac8d5b9e0848d350debc6ff0b864bac
+S -- main.nomi 55 --
+S struct W
+S     xs: Iter<Int>
+S end
+S
+S derive Equatable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `Iter<Int>` (required via `derive Equatable for W`, field `xs`)
+T  --> main.nomi:2:5
+T   |
+T 2 |     xs: Iter<Int>
+T   |     ^^
+T   = help: an Iter has no equality; write an `impl Equatable for W` that leaves the field out
+T
+C function_equality_003@879cb347
+A check main.nomi
+E 1
+N 0
+H 0b13b725252b59fbcf106929738f7dc8658639fcd92aff61b5d8d7819067c11b
+S -- main.nomi 134 --
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn main()
+S     g = fn x: Int -> x
+S     _ = same?((1, g), (1, g))
+S end
+S
+S
+T --- stderr ---
+T error: (Int, (Int) -> Int) does not implement Equatable (required by `where T: Equatable`)
+T  --> main.nomi:7:9
+T   |
+T 7 |     _ = same?((1, g), (1, g))
+T   |         ^^^^^
+T   = help: `(Int, (Int) -> Int)` holds `(Int) -> Int`, and a function value has no equality
+T
+C function_equality_004@9ca60e6b
+A check main.nomi
+E 1
+N 0
+H 4929fa35637de91406bc9c59f451169b5e766d6583f9589fbad8f26d97214773
+S -- main.nomi 124 --
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn main()
+S     g = fn x: Int -> x
+S     _ = same?(g, g)
+S end
+S
+S
+T --- stderr ---
+T error: (Int) -> Int does not implement Equatable (required by `where T: Equatable`)
+T  --> main.nomi:7:9
+T   |
+T 7 |     _ = same?(g, g)
+T   |         ^^^^^
+T   = help: a function value has no equality
+T
+C function_equality_005@afd46512
+A check main.nomi
+E 1
+N 0
+H c37524984206d78398820d7d3a1c92d12946c0dbe19702ec46d7739a132b0d2c
+S -- main.nomi 63 --
+S struct W
+S     fs: List<(Int) -> Int>
+S end
+S
+S derive Hashable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Hashable` for `List<(Int) -> Int>` (required via `derive Hashable for W`, field `fs`)
+T  --> main.nomi:2:5
+T   |
+T 2 |     fs: List<(Int) -> Int>
+T   |     ^^
+T   = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality; write an `impl Hashable for W` that leaves the field out
+T
+C function_equality_006@b8bbf1c1
+A check main.nomi
+E 1
+N 0
+H f66eef7e3273c3e1293c25c798a5a3b3aeebc868bc7c47d266cd005f9b01e517
+S -- main.nomi 61 --
+S struct W
+S     xs: List<Iter<Int>>
+S end
+S
+S derive Equatable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `List<Iter<Int>>` (required via `derive Equatable for W`, field `xs`)
+T  --> main.nomi:2:5
+T   |
+T 2 |     xs: List<Iter<Int>>
+T   |     ^^
+T   = help: `List<Iter<Int>>` holds `Iter<Int>`, and an Iter has no equality; write an `impl Equatable for W` that leaves the field out
+T
+C function_equality_007@e8d147d3
+A check main.nomi
+E 1
+N 0
+H d37aff73b307ebb8fcc79059bf9f4edb5c9a94df5a46afd67b3208f30a9e41d5
+S -- main.nomi 59 --
+S enum E
+S     Step((Int) -> Int)
+S end
+S
+S derive Comparable for E
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `(Int) -> Int` (required via `derive Comparable for E`, field `Step`); function types cannot implement `Comparable`
+T  --> main.nomi:2:5
+T   |
+T 2 |     Step((Int) -> Int)
+T   |     ^^^^
+T   = help: write an `impl Comparable for E` that leaves the field out
+T

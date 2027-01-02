@@ -1,0 +1,97 @@
+import std::io
+
+// `Debug.inspect` of a container, with the two kinds of element whose text comes
+// from different places: a scalar, from std's own `Debug.inspect`, and a named
+// type, from its `impl Debug` in this file.
+//
+// # Why the struct's fields are out of alphabetical order
+//
+// `Debug.inspect` writes a struct's fields in the order they are declared. The
+// `values:` rows of a failed assertion sort the written `name: value` texts. For
+// most structs both orders are the same, and then a program cannot tell which
+// one it has printed.
+//
+// `Pt` below declares `zz` and then `a`. The declared order is `Pt{zz: 1, a: 2}`
+// and the sorted one `Pt{a: 2, zz: 1}`, so the recorded output says that
+// `Debug.inspect` keeps the declared one.
+//
+// # Why there are a nested list and a tuple
+//
+// In a list of one level each element is a scalar or a struct. A list inside a
+// list has an element whose own text was put together from its elements.
+//
+// # Where a `List<Bool>` is
+//
+// `Debug.inspect([True, False])` writes each element as `Debug.inspect(True)`
+// does. Both are in `debug_display_surfaces.nomi`, one beside the other.
+struct Pt
+    zz: Int
+    a:  Int
+end
+
+derive Debug for Pt
+
+// A hand-written `impl Debug`, whose text has nothing to do with the fields. So
+// the output says that the impl was called, and not that the fields were
+// written.
+struct Tag
+    n: Int
+end
+
+impl Debug for Tag
+    fn inspect(t: Tag) -> String
+        "TAG#${t.n}"
+    end
+end
+
+// A typed `None`. A bare `None` in a list literal is the error `list element
+// type mismatch`, so the empty variant gets into a container through a
+// function's declared return type. What is under test is how a bare variant is
+// written inside a list.
+fn no_int() -> Option<Int>
+    None
+end
+
+fn main()
+    io.print(Debug.inspect([1, 2, 3]))
+    io.print(Debug.inspect(["a", "b"]))
+    io.print(Debug.inspect([1.5, 2.0]))
+
+    // The permuted struct, alone and inside a list.
+    io.print(Debug.inspect(Pt{zz: 1, a: 2}))
+    io.print(Debug.inspect([Pt{zz: 1, a: 2}, Pt{zz: 3, a: 4}]))
+
+    // A hand-written impl, reached through the container.
+    io.print(Debug.inspect([Tag{n: 7}, Tag{n: 8}]))
+
+    // Nested containers, so the element renderer is applied to its own output.
+    io.print(Debug.inspect([[1, 2], [3]]))
+
+    io.print(Debug.inspect([
+            [Pt{zz: 5, a: 6}],
+        ]))
+
+    // A tuple, and a tuple inside a list.
+    io.print(Debug.inspect((1, "x")))
+    io.print(Debug.inspect((Pt{zz: 9, a: 8}, 5.5)))
+    io.print(Debug.inspect([(1, "x"), (2, "y")]))
+
+    // An empty list, whose rendering comes from its type alone.
+    io.print(Debug.inspect([]))
+
+    // The prelude's enums: a bare variant is its own name, and one with a
+    // payload is `Name(payload)`. The payload is written by `Debug` too, so a
+    // String inside is in quotes, which `Display` would leave out.
+    io.print(Debug.inspect(Some(42)))
+    io.print(Debug.inspect(None))
+    io.print(Debug.inspect(Ok("s")))
+    io.print(Debug.inspect(Err("f")))
+    io.print(Debug.inspect(Some(Some(1))))
+    io.print(Debug.inspect(Some(Pt{zz: 1, a: 2})))
+
+    // A prelude instance INSIDE a container and a container inside one, so the
+    // two recursions compose in both directions.
+    options = [Some(1), no_int()]
+    io.print(Debug.inspect(options))
+    io.print(Debug.inspect(Some([1, 2])))
+end

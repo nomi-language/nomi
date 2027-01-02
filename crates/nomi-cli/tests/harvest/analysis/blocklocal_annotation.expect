@@ -1,0 +1,148 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C blocklocal_annotation_001@032081cc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 147 --
+S fn f() -> Int
+S   type Meters Int end
+S   struct Box<T>
+S     v: T
+S   end
+S   m: Meters = Meters(1)
+S   Meters(n) = m
+S   b: Box<Int> = Box{v: 2}
+S   n + b.v
+S end
+S
+S
+T ok main.nomi
+T
+C blocklocal_annotation_002@0dc7cb99
+A check main.nomi
+E 1
+N 0
+H de81f24f8a9072309e03893076ace28601ec0284bd622a4c5f068a5be70e16a2
+S -- main.nomi 100 --
+S fn f() -> Int
+S   type Meters Int end
+S   struct Box<T>
+S     v: T
+S   end
+S   g = fn m: Nope -> 1
+S   g(1)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'm' is never read
+T  --> main.nomi:6:10
+T   |
+T 6 |   g = fn m: Nope -> 1
+T   |          ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: unknown type "Nope"
+T  --> main.nomi:6:13
+T   |
+T 6 |   g = fn m: Nope -> 1
+T   |             ^^^^
+T
+C blocklocal_annotation_003@1f9e86ec
+A check main.nomi
+E 1
+N 0
+H 2f17894e5eb2cdadda64a8d4df7a110a0231e4e3e91e9e71d3b3e51dbd953731
+S -- main.nomi 121 --
+S fn f() -> Int
+S   type Meters Int end
+S   struct Box<T>
+S     v: T
+S   end
+S   b: Box<String> = Box{v: 2}
+S   String.length(b.v)
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of Box: expected String, got Int
+T  --> main.nomi:6:27
+T   |
+T 6 |   b: Box<String> = Box{v: 2}
+T   |                           ^
+T
+C blocklocal_annotation_004@5822f8e3
+A check main.nomi
+E 1
+N 0
+H bc8025e102257fd9e60f71bc55ad2750d7cd326cdb4d1c5eedf6a3c6e8f4d88d
+S -- main.nomi 141 --
+S fn f() -> Int
+S   type Meters Int end
+S   struct Box<T>
+S     v: T
+S   end
+S   g = fn m: Meters -> m
+S   s: String = g(Meters(1))
+S   String.length(s)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected String, got Meters
+T  --> main.nomi:7:15
+T   |
+T 7 |   s: String = g(Meters(1))
+T   |               ^^^^^^^^^^^^
+T
+C blocklocal_annotation_005@9ba09fae
+A check main.nomi
+E 1
+N 0
+H ee91a58633e6ae27b39b8324b9999edf9e41d8ab1df3e1d7ddb894bffd5a83d8
+S -- main.nomi 120 --
+S fn f() -> Int
+S   type Meters Int end
+S   struct Box<T>
+S     v: T
+S   end
+S   g = fn m: Meters -> m
+S   Meters(n) = g("x")
+S   n
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Meters, got String
+T  --> main.nomi:7:17
+T   |
+T 7 |   Meters(n) = g("x")
+T   |                 ^^^
+T
+C blocklocal_annotation_006@caee498f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 126 --
+S fn f() -> Int
+S   type Meters Int end
+S   struct Box<T>
+S     v: T
+S   end
+S   g = fn m: Meters -> m
+S   Meters(n) = g(Meters(3))
+S   n
+S end
+S
+S
+T ok main.nomi
+T

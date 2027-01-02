@@ -1,0 +1,134 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C range_map_not_list_001@15932719
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S fn main()
+S   _ = 0..3 |> Iter.to_list() |> List.equal?([0, 1, 2])
+S   _ = {"a" => 1} |> Iter.to_list() |> List.equal?([("a", 1)])
+S end
+S
+S
+T ok main.nomi
+T
+C range_map_not_list_002@2080b324
+A check main.nomi
+E 1
+N 0
+H d1515861b0244f3c5f285a1a12ae1d6168fc015345459565ba3708d28cbbd9b3
+S -- main.nomi 92 --
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = first(0..3)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected List<T>, got Range<Int>
+T  --> main.nomi:6:13
+T   |
+T 6 |   _ = first(0..3)
+T   |             ^^^^
+T
+C range_map_not_list_003@35df0805
+A check main.nomi
+E 1
+N 0
+H b5a4f1b6b6c2be1d4c5c96b84cea30b3a3f2886fb0d05771e3fc8b924e6b68f6
+S -- main.nomi 106 --
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = 0..(0) |> List.equal?([])
+S end
+S
+S
+T --- stderr ---
+T error: `List.equal?` takes a List<T> as its first argument, but the pipe passes a Range<Int>
+T  --> main.nomi:6:17
+T   |
+T 6 |   _ = 0..(0) |> List.equal?([])
+T   |                 ^^^^^^^^^^^
+T   = note: the piped value is a Range<Int>: main.nomi:6:7
+T
+C range_map_not_list_004@3ade08cd
+A check main.nomi
+E 1
+N 0
+H 50bce25409e93295540688c8b1f593f730e1e586b3fb25603c1f97e2e0235b59
+S -- main.nomi 102 --
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = List.equal?(0..0, [])
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected List<T>, got Range<Int>
+T  --> main.nomi:6:19
+T   |
+T 6 |   _ = List.equal?(0..0, [])
+T   |                   ^^^^
+T
+C range_map_not_list_005@40e6a02f
+A check main.nomi
+E 1
+N 0
+H 6bc8004923bd375c3c80fb7c3ffbf04a91a1082b6ca5e317447a8874215c391c
+S -- main.nomi 102 --
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = {"a" => 1} |> first()
+S end
+S
+S
+T --- stderr ---
+T error: `first` takes a List<T> as its first argument, but the pipe passes a Map<String, Int>
+T  --> main.nomi:6:21
+T   |
+T 6 |   _ = {"a" => 1} |> first()
+T   |                     ^^^^^
+T   = note: the piped value is a Map<String, Int>: main.nomi:6:7
+T
+C range_map_not_list_006@abec6d1d
+A check main.nomi
+E 1
+N 0
+H 5f4606c0b8592bfa4ca36550391b112acca64a38ec68156b89e472ef6ff5a3d9
+S -- main.nomi 108 --
+S fn first<T>(xs: List<T>) -> Option<T>
+S   List.first(xs)
+S end
+S
+S fn main()
+S   _ = List.equal?({"a" => 1}, [])
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected List<T>, got Map<String, Int>
+T  --> main.nomi:6:19
+T   |
+T 6 |   _ = List.equal?({"a" => 1}, [])
+T   |                   ^^^^^^^^^^
+T

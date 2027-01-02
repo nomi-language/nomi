@@ -1,0 +1,90 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C irpreludeenumdebug_001@bf4d4ed4
+A run main.nomi
+E 0
+N 0
+H 35fabe581669b4b4487f6c0748fc6d82cd2b2fbe957ebe6a70d66caa28990b7e
+S -- main.nomi 414 --
+S import
+S     std::io std::literals.Fragment
+S end
+S fn option(ok: Bool) -> Option<String>
+S     if ok then Some("a\\\"b") else None
+S end
+S fn result(ok: Bool) -> Result<Int, String>
+S     if ok then Ok(42) else Err("bad")
+S end
+S fn main()
+S   io.inspect(option(True))
+S   io.inspect(option(False))
+S   io.inspect(result(True))
+S   io.inspect(result(False))
+S   io.inspect(Fragment.Static<Int>("text"))
+S   io.inspect(Fragment.Dynamic(7))
+S end
+S
+S
+T Some("a\\\"b")
+T None
+T Ok(42)
+T Err("bad")
+T Static("text")
+T Dynamic(7)
+T
+C irpreludeenumdebug_002@46dd7a7b
+A run main.nomi
+E 0
+N 0
+H c95b74032c438c7a91af14ef1af75c773ccd775ad81bf98a2a1fbdd1d75ea38d
+S -- main.nomi 173 --
+S import std::io
+S enum Answer
+S     Ok Int
+S end
+S impl Debug for Answer
+S     fn inspect(_a: Answer) -> String
+S         "custom"
+S     end
+S end
+S fn main()
+S     io.inspect(Answer.Ok(42))
+S end
+S
+T custom
+T
+C irpreludeenumdebug_003@91c966b8
+A run main.nomi
+E 0
+N 0
+H d0a872e4499aaba4c44ea79c71ace38fae2287a353237edd468d493c2dd04c9d
+S -- main.nomi 243 --
+S import std::io
+S fn get() -> Option<Int>
+S     io.print("get")
+S     Some(42)
+S end
+S fn read(m: Option<Int>) -> Int
+S     case m
+S         Some(n) -> n
+S         None -> 0
+S     end
+S end
+S fn main()
+S   v = dbg get()
+S   io.print(read(v))
+S   io.inspect((v, True))
+S end
+S
+S
+T get
+T dbg line 13: get() = Some(42)
+T 42
+T (Some(42), True)
+T

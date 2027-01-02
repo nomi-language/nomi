@@ -1,0 +1,5667 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 228
+declared-cases 0
+failing 0
+C block_local_operator_001@03c49696
+A check main.nomi
+E 1
+N 0
+H d81a5d5488d487528c64e7b56375ce3cc63588971b8a1b939e093f54c8167c9b
+S -- main.nomi 110 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Pt` (required to interpolate it)
+T  --> main.nomi:9:12
+T   |
+T 9 |     _ = "${a}"
+T   |            ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_002@04d84ca3
+A check main.nomi
+E 1
+N 0
+H e84fc29973128fb4b7cb0226127a5a873aa0d6b2d03b2378fc6c96086bd493ea
+S -- main.nomi 115 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Uuid` (required via multiply operator `*`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a * b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_003@050a296f
+A check main.nomi
+E 1
+N 0
+H 178071cc4fb336a8ce125022243e6fbff9116a5cd4b52386feb02d28cd63a770
+S -- main.nomi 102 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Pt does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_004@05dc3a35
+A check main.nomi
+E 1
+N 0
+H 8643e1020fd584c62f3b4f8b16d870b3d3db4c485cd4024a5e89be8920eb229d
+S -- main.nomi 116 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Pt` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_005@079ec40f
+A check main.nomi
+E 1
+N 0
+H 0a4d16784d7a18a12914540abc4d8a29bc0c112544b3019ab819b8c89db2e1b8
+S -- main.nomi 116 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Uuid` (required to interpolate it)
+T  --> main.nomi:9:12
+T   |
+T 9 |     _ = "${a}"
+T   |            ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_006@09e5a76f
+A check main.nomi
+E 1
+N 0
+H a07a087dec4bb8221c52cf96fe89843c70cc3f87d9976abd1b94f30881c3faa9
+S -- main.nomi 121 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_007@0a42c326
+A check main.nomi
+E 1
+N 0
+H fdf4ead1835add8a6ff80ff4996fb4ef706fedc78a05f9b1921bb54904b08e74
+S -- main.nomi 129 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Duration` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_008@0c691e01
+A check main.nomi
+E 1
+N 0
+H 9e3e15926865bf32de3042c5d2d42f4d01ea13588d6cd12ed70cbca658ac0935
+S -- main.nomi 116 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required via ordering operator `>=`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >= b
+T   |           ^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_009@0c6f6b0e
+A check main.nomi
+E 1
+N 0
+H ee856cc0553f624d86900ba002bdddb9fc495106c2f41e4e7dd44139ecbb89cc
+S -- main.nomi 139 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_010@0c96e8f9
+A check main.nomi
+E 1
+N 0
+H f46160a8ca78fdbed2f46c2bf588bb642f2088630b6bf3ed73d76fa737cede35
+S -- main.nomi 117 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Date` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_011@0cfc1ef4
+A check main.nomi
+E 1
+N 0
+H 0cac2eb816ab9078a6cc84b1386f635d9de75b15735d99d7ca6deb8f9580d6d5
+S -- main.nomi 97 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Uuid` (required via multiply operator `*`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a * b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_012@0e97d0bb
+A check main.nomi
+E 1
+N 0
+H b0b9e2923421fd60836e53d9064d444408bd736bbdd252b4325356e74cfbccd0
+S -- main.nomi 133 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.Duration` (required to interpolate it)
+T  --> main.nomi:8:12
+T   |
+T 8 |     _ = "${a}"
+T   |            ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_013@11352f9d
+A check main.nomi
+E 1
+N 0
+H 23e722c564965c139a6fd49727034b697d861202aedac32c3142bcd90570c410
+S -- main.nomi 122 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Uuid` (required via shift left operator `<<<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_014@115e1b12
+A check main.nomi
+E 1
+N 0
+H 9d0001ce4c72ffa4da9ee9c42a9b28d4cdeedc8ef11078c3804cb118e3016cf2
+S -- main.nomi 98 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Uuid` (required to interpolate it)
+T  --> main.nomi:6:12
+T   |
+T 6 |     _ = "${a}"
+T   |            ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_015@118861fd
+A check main.nomi
+E 1
+N 0
+H 4089988607d5bb20c076635f5a3b5dbf20d4c244f64097d9a450cfea03fc97b7
+S -- main.nomi 117 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Uuid` (required via bitwise and operator `&&&`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_016@1365f048
+A check main.nomi
+E 1
+N 0
+H f339fa03f1ff224bad41450f32c24800c23ad67d9848dca0e9d0da85d645a1b6
+S -- main.nomi 99 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Date` (required via shift left operator `<<<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_017@14b65862
+A check main.nomi
+E 1
+N 0
+H eac5135008d4a3a472245d5b32bcf4f2d38560a581956ec63a6bee50a5af736d
+S -- main.nomi 115 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Uuid` (required via divide operator `/`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a / b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_018@16035be6
+A check main.nomi
+E 1
+N 0
+H 387d56eeccc39490612f231ea197ced3e549e7e78581d2ee5951588de5d6c35e
+S -- main.nomi 115 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.Date` (required via subtract operator `-`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a - b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_019@1647c5ba
+A check main.nomi
+E 1
+N 0
+H d52938018f7dfbf7ca8c08510de3abe39568d39b2fe253c1d9dcbc9119313ef8
+S -- main.nomi 97 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Uuid` (required via divide operator `/`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a / b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_020@186c182f
+A check main.nomi
+E 1
+N 0
+H 47bc4e8c678c2c478b0c31738b556846d9cf535f894b7fd875ff096154e40d11
+S -- main.nomi 129 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `DateTime` (required via bitwise or operator `|||`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ||| b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_021@193c688e
+A check main.nomi
+E 1
+N 0
+H 7725f5fe58d09d8a76dfba26a577b43c845616ff07ca85401b3cb3e621e3e845
+S -- main.nomi 134 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required by the call `Comparable.compare`)
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_022@1989d0ab
+A check main.nomi
+E 1
+N 0
+H 681c8697fc07a2801f59cb42e11f33fb236310c26b8b47087da87d27080d34be
+S -- main.nomi 115 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required via ordering operator `>=`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >= b
+T   |           ^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_023@1a1ef94d
+A check main.nomi
+E 1
+N 0
+H e9b01c7056982b19ce5a28e369a33e4a9787104cb153ba0a0d9390f69886e556
+S -- main.nomi 127 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.DateTime` (required via add operator `+`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a + b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_024@1b2e4e38
+A check main.nomi
+E 1
+N 0
+H 4441d39b9323e60c8d9b87f46958021ff6e32ec56bd07683c01c6540ef69c42c
+S -- main.nomi 126 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Uuid does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_025@1beac329
+A check main.nomi
+E 1
+N 0
+H 0892eb9bac29c4ec664a7ac523b3ad04dac0177e39cd104e8caf3f1cd9bd4ed5
+S -- main.nomi 120 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required via ordering operator `<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a < b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_026@1c7aab3c
+A check main.nomi
+E 1
+N 0
+H 467bb34d5a20e2e94a8f49bc1f2b475c2748a51b5df784f6b4007ad81d3c585f
+S -- main.nomi 99 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Date` (required via shift right operator `>>>`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >>> b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_027@1e15d204
+A check main.nomi
+E 1
+N 0
+H e61a715029a476e65a7986494977bf32b98ce5c12376bbce768d5090c515c822
+S -- main.nomi 116 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Pt` (required via shift right operator `>>>`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >>> b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_028@1f4f1feb
+A check main.nomi
+E 1
+N 0
+H cd7de651e01a283138f978f52b846c8ea6502bb0dd06efd23a16d94983a6867b
+S -- main.nomi 91 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Pt` (required via multiply operator `*`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a * b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_029@201dbcc2
+A check main.nomi
+E 1
+N 0
+H 5c9df6d548ef001ee7ba5e91d06af0ae351ea4c4f52a3a854a58823b67534d4e
+S -- main.nomi 115 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Date` (required via divide operator `/`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a / b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_030@21225358
+A check main.nomi
+E 1
+N 0
+H 93a19f12ce19d1315f77a66d07ccc6c1d6ce271a518631bbb08c277e317f9bd3
+S -- main.nomi 115 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required via ordering operator `<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a < b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_031@22fd1e74
+A check main.nomi
+E 1
+N 0
+H 9f5f61177b086e53398658a087755419aa928613d2d218c7c11ff119c39ba768
+S -- main.nomi 111 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `DateTime` (required via shift left operator `<<<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a <<< b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_032@2401ef57
+A check main.nomi
+E 1
+N 0
+H 2607b85e359b97046130deefdd327807b7aec30a221318a685c2b56c4975ce0d
+S -- main.nomi 132 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `main.Duration` (required via multiply operator `*`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a * b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_033@245300a9
+A check main.nomi
+E 1
+N 0
+H 6f371e091686cc8bdf8001260b8f475188c3c28c4f3b750e82fb7be34f048b8f
+S -- main.nomi 92 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required via ordering operator `>=`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >= b
+T   |           ^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_034@26001378
+A check main.nomi
+E 1
+N 0
+H 9240cd2385a53fc8e0fa7beea66db48686cb94c028489d73f99bb730d02e646c
+S -- main.nomi 114 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `Pt` (required via add operator `+`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a + b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_035@2697cac4
+A check main.nomi
+E 1
+N 0
+H 37ab258ee0757c928765e19085242fb3fec7fe3ea752206ac6deda9ebf97bab1
+S -- main.nomi 132 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required via ordering operator `<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a < b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_036@26bff084
+A check main.nomi
+E 1
+N 0
+H 1f7b25b6d8d7569c464bc164b0b88c46d624066346afa3d3864b0f998c95a408
+S -- main.nomi 128 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required by the call `Comparable.compare`)
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_037@27e0cca3
+A check main.nomi
+E 1
+N 0
+H d35612875610fafe1afba735429eda92d1ad46207e522c76ba1570d6f45591e2
+S -- main.nomi 129 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `DateTime` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_038@2a16b846
+A check main.nomi
+E 1
+N 0
+H c256a7f0b035b4d25ba04eca655cdc70ce73fbb4f120f1e59a459afc5f9e8fcc
+S -- main.nomi 122 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Date` (required via bitwise or operator `|||`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_039@2d484e77
+A check main.nomi
+E 1
+N 0
+H 959eda8b00c6d2d69304b8e9daeb3218ac8a4b3135ce12e1c9b553d29486f462
+S -- main.nomi 114 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required via ordering operator `<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a < b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_040@2d719ec1
+A check main.nomi
+E 1
+N 0
+H 344e2ea7234044aac638e0fbcbb2680d462d59925ab7a25d5652b2f68433d791
+S -- main.nomi 139 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required by the call `Comparable.compare`)
+T  --> main.nomi:8:27
+T   |
+T 8 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_041@2dba20e0
+A check main.nomi
+E 1
+N 0
+H f8be36c193ab74b5db5c066d84350b8742f17a2da9835fc33744bcaf6863d869
+S -- main.nomi 134 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Duration` (required via shift left operator `<<<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_042@2e3ac073
+A check main.nomi
+E 1
+N 0
+H 76aea3d5f4ea7c7f2ae45f4bc5442d5cfb3f962f4c5647a124fae1b99c39f3c6
+S -- main.nomi 110 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.DateTime` (required to interpolate it)
+T  --> main.nomi:6:12
+T   |
+T 6 |     _ = "${a}"
+T   |            ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_043@2e4e0c25
+A check main.nomi
+E 1
+N 0
+H 3117b1b52d78dbba02accf4147b9592151f62819872f418d4b02774bc6300c8b
+S -- main.nomi 129 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Duration` (required via shift left operator `<<<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_044@2eb49e00
+A check main.nomi
+E 1
+N 0
+H 72c9d8dee5163338893bcf3c7f1c6def6e09f259e498f2ef5345a6ac26379c26
+S -- main.nomi 138 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_045@2f49efa6
+A check main.nomi
+E 1
+N 0
+H e55bfae85d6aa82e30607fccdd909d1937d81db54053d59fc3c5d338b079ea8c
+S -- main.nomi 129 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `DateTime` (required via shift left operator `<<<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a <<< b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_046@2fecb39e
+A check main.nomi
+E 1
+N 0
+H 110b18a8fc83b8510fd9315f72cc030f8db95379cffc07889a7ecfecdb7faae2
+S -- main.nomi 121 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required via ordering operator `>=`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >= b
+T   |           ^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_047@305fb83b
+A check main.nomi
+E 1
+N 0
+H 0a3dda29a98eea28a6171d9e4e13d9106d42c202dcf95357499bceb2b740cd45
+S -- main.nomi 117 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Uuid` (required via shift left operator `<<<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_048@30658d2f
+A check main.nomi
+E 1
+N 0
+H bc200289e8516b5809400d78489dabfe39685ea9d09161217298ed3bddd904da
+S -- main.nomi 138 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_049@30b97847
+A check main.nomi
+E 1
+N 0
+H b76231e6dbc5555ddba12cbaff5916276ed2ef23c2f63faa547d255455796b1c
+S -- main.nomi 120 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Date` (required via multiply operator `*`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a * b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_050@336bd43b
+A check main.nomi
+E 1
+N 0
+H 5c7dde34991aab55277d033bf11e1cb5f549d38e5bc70eddffa0d71f662aac23
+S -- main.nomi 115 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Date` (required via multiply operator `*`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a * b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_051@343e6000
+A check main.nomi
+E 1
+N 0
+H d22c36bcc5b375d1f5fd9d28ef1ec1fec7db730773049cfbb047f2a9462e0c37
+S -- main.nomi 127 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `main.Duration` (required via divide operator `/`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a / b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_052@3572b45f
+A check main.nomi
+E 1
+N 0
+H 8bd210f85f95b7ea15bed8affcd8bf6982fe5567b94286baf227441dbf894a0e
+S -- main.nomi 116 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Pt` (required via bitwise and operator `&&&`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_053@35ba4fe3
+A check main.nomi
+E 1
+N 0
+H 5450581be708a0bd22652bda067478be5b0908356a9bd62e95cd39f1e7cefef9
+S -- main.nomi 122 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Uuid` (required via bitwise or operator `|||`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_054@37057c40
+A check main.nomi
+E 1
+N 0
+H 82b6240cdbb483144de28633a77404dc43fe942c315ac1231e73e7f08a5df090
+S -- main.nomi 110 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required via ordering operator `>=`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >= b
+T   |           ^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_055@38e0edf9
+A check main.nomi
+E 1
+N 0
+H f3408030cf01216af2fe7ad794e2d93b810efaf4b7228234c9d84bdfd166d0b4
+S -- main.nomi 111 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Pt` (required via bitwise or operator `|||`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_056@3bf74f53
+A check main.nomi
+E 1
+N 0
+H 0f9152c691d8721c6d9f929abf4a57651dd7a5ff8314604fedb32826051ec032
+S -- main.nomi 127 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required via ordering operator `<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a < b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_057@3c7f580f
+A check main.nomi
+E 1
+N 0
+H 65b14a5c7f5310691ed93c6564b051f7593b4c6bf6c696303b9d9c525f4050e3
+S -- main.nomi 120 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_058@3cccf7da
+A check main.nomi
+E 1
+N 0
+H d82249bdc1089438065f6b610044233d76313065d2b8c2bf0cb98147ee2081c3
+S -- main.nomi 114 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Pt` (required via divide operator `/`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a / b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_059@3db79262
+A check main.nomi
+E 1
+N 0
+H 719c0d597e094126d03368c0a11dcd9426d8a9c6c51853f5c4770fb99ad1fb16
+S -- main.nomi 127 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `DateTime` (required via multiply operator `*`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a * b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_060@3e9a282f
+A check main.nomi
+E 1
+N 0
+H 1c2d67d792adce781cb97a4acabed132c0568d3d254a916e9af2efac51703539
+S -- main.nomi 93 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Pt` (required via shift right operator `>>>`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >>> b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_061@3f103d60
+A check main.nomi
+E 1
+N 0
+H 7082b3130accf1890fbd1abe3db81465cb6ff59ed46af7b5ad6cc838591dbc9d
+S -- main.nomi 132 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Uuid does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_062@4369e4b7
+A check main.nomi
+E 1
+N 0
+H 5196dab51ecd3d19e61f02415d0ce17d0fa2c5549b07343f09644c8f625920e2
+S -- main.nomi 146 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required by the call `Comparable.compare`)
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_063@4487e4b2
+A check main.nomi
+E 1
+N 0
+H d92b97734fc6f5a86b6bc19d88d6f17f31ab38197c7b86c0870d95220062bc4e
+S -- main.nomi 133 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required via ordering operator `>=`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >= b
+T   |           ^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_064@45191ae2
+A check main.nomi
+E 1
+N 0
+H 326c4c39274ee055b9f459bdea984823b7391ccb60386a686bef5fcb5e967358
+S -- main.nomi 334 --
+S struct Duration
+S     n: Int
+S end
+S
+S impl Comparable for Duration
+S     fn compare(a: Duration, b: Duration) -> Ordering
+S         Comparable.compare(a.n, b.n)
+S     end
+S end
+S
+S fn local?() -> Bool
+S     struct Duration
+S         n: Int
+S     end
+S     Duration{n: 1} < Duration{n: 2}
+S end
+S
+S fn main()
+S     _ = (local?(), Duration{n: 1} < Duration{n: 2})
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required via ordering operator `<`)
+T   --> main.nomi:15:20
+T    |
+T 15 |     Duration{n: 1} < Duration{n: 2}
+T    |                    ^
+T    = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_065@4afb87b0
+A check main.nomi
+E 1
+N 0
+H 0d47f0cccea8732e19ca20c7c3be047c44ba9553bcde1eb79252fe1daa41b727
+S -- main.nomi 129 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Duration` (required via bitwise or operator `|||`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_066@4ddccf37
+A check main.nomi
+E 1
+N 0
+H f9e6599998ff906fdde8b39cc60476ddbf743090da1bc6cd0679e7aa67bde878
+S -- main.nomi 109 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required via ordering operator `<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a < b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_067@4ea90848
+A check main.nomi
+E 1
+N 0
+H 4488d9ca736b9bd1c11c7dc602720e40f51efeda823969119a57ba221abfd9cb
+S -- main.nomi 97 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Date` (required via divide operator `/`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a / b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_068@4ec310a5
+A check main.nomi
+E 1
+N 0
+H fa49db389d879a1db5ae001e6ef9d16df08894431a58e0cee39c426ff03f7633
+S -- main.nomi 132 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required via ordering operator `<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a < b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_069@4f28dc21
+A check main.nomi
+E 1
+N 0
+H 6a9db7938db187c3eeeb10fbb3a7d1e13c5f3a74866d65ef7ccca202251be07d
+S -- main.nomi 115 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Pt` (required to interpolate it)
+T  --> main.nomi:8:12
+T   |
+T 8 |     _ = "${a}"
+T   |            ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_070@4f328faa
+A check main.nomi
+E 1
+N 0
+H 89d265d9cdfc370abb78f9562154bd11c008f799916d27ab90df3536b1b87b0b
+S -- main.nomi 117 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Uuid` (required via shift right operator `>>>`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >>> b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_071@513adcb8
+A check main.nomi
+E 1
+N 0
+H d386a6bf147d0b49ed9993e3540685fbd80c2e9c999d1b354ded7f97bd1cc23b
+S -- main.nomi 134 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Duration` (required via bitwise or operator `|||`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_072@53181618
+A check main.nomi
+E 1
+N 0
+H 13f0212cb09824f4de3ef141d56a59f49154333e7849342ea2b536989f08f4b1
+S -- main.nomi 103 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Pt does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_073@542c9a9e
+A check main.nomi
+E 1
+N 0
+H 4015141dd47b8a59ad0b145e9c29f2260b91ead4de1c30ff55b66ed5d5e9b982
+S -- main.nomi 109 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required via ordering operator `<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a < b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_074@543ac724
+A check main.nomi
+E 1
+N 0
+H b602d0837c2cb80afbda1de64bab70ade9d052c9657668e590ada96562a8b006
+S -- main.nomi 116 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required by the call `Comparable.compare`)
+T  --> main.nomi:6:27
+T   |
+T 6 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_075@5472aee5
+A check main.nomi
+E 1
+N 0
+H 0993fdbd64352502394230f42eecca2fc529902787cfec5e0da88e2777469c5b
+S -- main.nomi 111 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Duration` (required via bitwise and operator `&&&`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_076@55cd6e04
+A check main.nomi
+E 1
+N 0
+H 4cfa32f9a9325cdbbe557c1f25dd475c92e1ee109c1e182d379b36ab98888980
+S -- main.nomi 111 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Pt` (required via shift right operator `>>>`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >>> b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_077@5666f327
+A check main.nomi
+E 1
+N 0
+H 255e2543e25c720efc067bcc7726c328ad9e0d87103a1d7621e7c7e6198d2c66
+S -- main.nomi 128 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.Duration` (required to interpolate it)
+T  --> main.nomi:9:12
+T   |
+T 9 |     _ = "${a}"
+T   |            ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_078@5729e37d
+A check main.nomi
+E 1
+N 0
+H 629e2388a0510b4e075af9904726a48a235e67a841622f610c0b41674f34d9a3
+S -- main.nomi 120 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.Date` (required via subtract operator `-`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a - b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_079@58ae62eb
+A check main.nomi
+E 1
+N 0
+H 75ab2f603e58bb4c13a35d30cd4efa57aeed610782168f4a916d2ea72543be69
+S -- main.nomi 114 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `Pt` (required via subtract operator `-`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a - b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_080@59dac937
+A check main.nomi
+E 1
+N 0
+H 23af99b9b27f91aad713582af7730427b8e354ef0c5fc55c9a9dcbe16cd4b129
+S -- main.nomi 132 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.Duration` (required via add operator `+`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a + b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_081@5a076d04
+A check main.nomi
+E 1
+N 0
+H 619c8ceb5364f2c93d9f0bb2a773c6047a6f589b707a8b6e107bf194d88f62f3
+S -- main.nomi 144 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_082@5a422ded
+A check main.nomi
+E 1
+N 0
+H 396c288dfe926f63a23c6dd2afe4a49305316e4a77f3512a9f65d6424d5497eb
+S -- main.nomi 144 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_083@5a522b6b
+A check main.nomi
+E 1
+N 0
+H 087ec30c2d3a476606fa20ac8cad808b8eee40ca3caa08fa0b521c28c5850029
+S -- main.nomi 99 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Uuid` (required via bitwise or operator `|||`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_084@5b2faf20
+A check main.nomi
+E 1
+N 0
+H 195bd27e9782704a785abc0510a4e158846e7a9eb9a9ca318bf42359b278a060
+S -- main.nomi 120 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_085@5b929668
+A check main.nomi
+E 1
+N 0
+H 3ba70018c558572b6cb05c3151eada7b4c012ad9fb6c2c3ef6a890a7d15e3937
+S -- main.nomi 91 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `Pt` (required via add operator `+`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a + b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_086@5da9e142
+A check main.nomi
+E 1
+N 0
+H 03cad8fc596d9bdaea7b878ed34c0053fb4aea2c7137c378554c9398a4e6cb25
+S -- main.nomi 131 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Uuid does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_087@60f3b241
+A check main.nomi
+E 1
+N 0
+H 2a8e2e4d87209d9f3a7d17099990c7752f40e1d18b59788e2e4fbbb8ad913931
+S -- main.nomi 97 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Date` (required via multiply operator `*`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a * b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_088@610663fe
+A check main.nomi
+E 1
+N 0
+H 4426d2da2d9da11b0ea21d9a150db8ce77e81c38fb960e4a59477be9a29517b8
+S -- main.nomi 120 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Date` (required via divide operator `/`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a / b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_089@613958f2
+A check main.nomi
+E 1
+N 0
+H 664265bffc2300d856f82334c4684f72ac31aa582354ab64fc6c5591f8659384
+S -- main.nomi 139 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required by the call `Comparable.compare`)
+T  --> main.nomi:8:27
+T   |
+T 8 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_090@6170cabe
+A check main.nomi
+E 1
+N 0
+H e5c5ca8fb4d7639fba2f6c0e6274838a37d3f3e80520722f35e1ff3812e1a10e
+S -- main.nomi 125 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Pt does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_091@6177772f
+A check main.nomi
+E 1
+N 0
+H 96571085bfa14f5003efe47e357831dfc8a608c559697b019b278954637738e5
+S -- main.nomi 109 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Pt` (required via multiply operator `*`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a * b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_092@61ef90f9
+A check main.nomi
+E 1
+N 0
+H 753b32b13e956160631c0b1770dd6571ed1b1fb7940eda917acfb48ed4312f32
+S -- main.nomi 99 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Uuid` (required via shift right operator `>>>`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >>> b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_093@6a0451ec
+A check main.nomi
+E 1
+N 0
+H 8bc6ef8d91ce1a10aa08028a2ac338ce4b6fe760188851b5414083457f02d602
+S -- main.nomi 99 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Date` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_094@6a2a85b1
+A check main.nomi
+E 1
+N 0
+H eb4c6d1fba4fbfbeb19898fd08f2701394285c5c2e4c953c83d8ad79f52dcd5f
+S -- main.nomi 116 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Pt` (required via bitwise or operator `|||`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_095@6c1c8cd6
+A check main.nomi
+E 1
+N 0
+H 5cebe8fccd724bdff1ad346324437cb24392f8d3decbf202580eb277a14d9c5d
+S -- main.nomi 127 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `DateTime` (required via divide operator `/`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a / b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_096@6c84274f
+A check main.nomi
+E 1
+N 0
+H 5c975357be5a92715b29a2991d46c88eda0fb5200e9a48b7730d3ab42f8098ae
+S -- main.nomi 109 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Uuid does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_097@6d6683cb
+A check main.nomi
+E 1
+N 0
+H 1cdcf6c78d6a0d918717c759c5c47af38f9e4213ef34e319cef6457912193263
+S -- main.nomi 134 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `DateTime` (required via shift left operator `<<<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a <<< b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_098@6f595ee6
+A check main.nomi
+E 1
+N 0
+H 0a009523dd1d0de99e1e24f76cb9a71f1caa6492d0d50eec5d431cb8a70a58a0
+S -- main.nomi 99 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Uuid` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_099@71a8160c
+A check main.nomi
+E 1
+N 0
+H 9da6727a0063a237dd46e9820d05a710bc428fa16b6570006dba395a05a7a597
+S -- main.nomi 132 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.DateTime` (required via add operator `+`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a + b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_100@72850889
+A check main.nomi
+E 1
+N 0
+H 2f3853f1e5a516c2cafd3bf069cdfa399f8f86a9163290300299d90ff3c02e43
+S -- main.nomi 109 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `main.Duration` (required via multiply operator `*`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a * b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_101@72a4e927
+A check main.nomi
+E 1
+N 0
+H 814edd3edf71292a2912e1783b6f9519d3bcc8cb77575598525cfbdca102b4dd
+S -- main.nomi 134 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Duration` (required via bitwise and operator `&&&`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_102@748e7622
+A check main.nomi
+E 1
+N 0
+H f41c2ce7826f2eef5e7a10eea2a574073293ed24fe0d5937f3aa759e50bbffb4
+S -- main.nomi 109 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `DateTime` (required via multiply operator `*`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a * b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_103@768498b8
+A check main.nomi
+E 1
+N 0
+H e43902f578a5c2a42a00208a33877b46ce2351863b525bdc5e0f64d5583aa83e
+S -- main.nomi 98 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required via ordering operator `>=`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >= b
+T   |           ^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_104@7769ae23
+A check main.nomi
+E 1
+N 0
+H 4d4015eba57c1d2be0cac8aaeec084d45e9e07e68fe09d4377d48d800c3dbfac
+S -- main.nomi 134 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required by the call `Comparable.compare`)
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_105@78c698bc
+A check main.nomi
+E 1
+N 0
+H 58e1d85bb9b566b08148b7b34985bdd9b9d8e285190178b50c41dc3a384eff5e
+S -- main.nomi 115 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `Uuid` (required via add operator `+`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a + b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_106@797e3ef8
+A check main.nomi
+E 1
+N 0
+H 22a22e7506ac4eb99ed039cbe9b98e8320da0fe96ebff359b6146f4a2d0c5ecb
+S -- main.nomi 117 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Date` (required via bitwise or operator `|||`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_107@79808c2f
+A check main.nomi
+E 1
+N 0
+H eba7be3c227526745114c887475e43b6b57c8fea14696adf2349ffe53d92470f
+S -- main.nomi 98 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.Date` (required to interpolate it)
+T  --> main.nomi:6:12
+T   |
+T 6 |     _ = "${a}"
+T   |            ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_108@7aa6ee82
+A check main.nomi
+E 1
+N 0
+H f809516973cf0d60e035e92e31c394779ec40533500e3bd0d992423c07365227
+S -- main.nomi 115 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.Date` (required via add operator `+`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a + b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_109@7ae45544
+A check main.nomi
+E 1
+N 0
+H b1e8b8a0bda01225871593dcc34d2a842261e1e033a89918135535a5be304caf
+S -- main.nomi 97 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `Uuid` (required via subtract operator `-`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a - b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_110@7b38a0ed
+A check main.nomi
+E 1
+N 0
+H 335b8b14ff5fb696a537697d3f2602a21397c2c0936882db2a956259fb9dc342
+S -- main.nomi 109 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.Duration` (required via subtract operator `-`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a - b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_111@7c678ba5
+A check main.nomi
+E 1
+N 0
+H 363e9a68c9109a281586634f1e94fee833faceb29151898561cd6dd6d89deb70
+S -- main.nomi 97 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.Date` (required via add operator `+`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a + b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_112@7c922bc8
+A check main.nomi
+E 1
+N 0
+H 39fc877f0205f27d362c3fa0a7b6bd88d05ff9d3f78a12bdb874ea5781057e3e
+S -- main.nomi 129 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Duration` (required via bitwise and operator `&&&`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_113@7f8f797c
+A check main.nomi
+E 1
+N 0
+H b51941e1c7ae61306959fa0892e731e925c04f626d1c35e99f2c62eb91e3aa54
+S -- main.nomi 109 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.DateTime` (required via subtract operator `-`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a - b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_114@8295bd81
+A check main.nomi
+E 1
+N 0
+H 74a574a2a04a1f030c015359249a541b17133868b8a2c51204ec1a44806d6adf
+S -- main.nomi 120 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required via ordering operator `<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a < b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_115@8320d60d
+A check main.nomi
+E 1
+N 0
+H ed95e036ca7f8ab5225015a2dda77bb55eb089cb6501f56ab59ad84a3b689fc6
+S -- main.nomi 146 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required by the call `Comparable.compare`)
+T  --> main.nomi:9:27
+T   |
+T 9 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_116@838f9c30
+A check main.nomi
+E 1
+N 0
+H 160ab1a68b799d4e91e7394cc498a2ae83e9bc310f02b19fd70d7571d443eafd
+S -- main.nomi 132 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_117@862a71b8
+A check main.nomi
+E 1
+N 0
+H c7d815de9c018ce269013f3d0fd1b81c774d8e1a0c0aedd39f3e5117767e41f8
+S -- main.nomi 117 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Date` (required via bitwise and operator `&&&`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_118@8813ead4
+A check main.nomi
+E 1
+N 0
+H e92fbe879fcc92d80988490c9c88f696b83828682dc6fffba0929d8998af8c9d
+S -- main.nomi 117 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Uuid` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_119@88dd1cfb
+A check main.nomi
+E 1
+N 0
+H 8c1795f8b446ecbeeceb66324dfb818f464758064152c34e36ebeaf33d53075a
+S -- main.nomi 116 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required by the call `Comparable.compare`)
+T  --> main.nomi:6:27
+T   |
+T 6 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_120@88fc1bc8
+A check main.nomi
+E 1
+N 0
+H b17b06b23cfe1c5a70912e45ad4d2780abc2dac4389bffb3f9ab8fa365ad6a59
+S -- main.nomi 99 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Uuid` (required via shift left operator `<<<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_121@89c80580
+A check main.nomi
+E 1
+N 0
+H f8675a8db83b55f2285e172100ba1095c08cc09f83bb66a460e57691209592f2
+S -- main.nomi 127 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Uuid does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_122@8d421d6d
+A check main.nomi
+E 1
+N 0
+H b967bddf72f148347f4094aa737ed9ba7f5768ac07418c30edfb9e6f002a0481
+S -- main.nomi 109 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `Pt` (required via add operator `+`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a + b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_123@8dab54d9
+A check main.nomi
+E 1
+N 0
+H 34a89e21f89f77d1ed57e2122de4847750eb782157881543f3240f6ff62ee81d
+S -- main.nomi 134 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `DateTime` (required via bitwise and operator `&&&`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a &&& b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_124@8e9638b5
+A check main.nomi
+E 1
+N 0
+H 1f028ed5f293776b4b25fa912fd94a3b2339cbd15eda8569365f062bf921e122
+S -- main.nomi 122 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Uuid` (required via shift right operator `>>>`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >>> b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_125@8f237fef
+A check main.nomi
+E 1
+N 0
+H dc085b17d50c941b294a1c668c49c8b5cc6626826faa3f0e5e0f6314650b564d
+S -- main.nomi 111 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Duration` (required via shift right operator `>>>`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >>> b
+T   |           ^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_126@900ddaec
+A check main.nomi
+E 1
+N 0
+H ab04643e00b0d74324c533dad48f6a412d9ae4aded373ba7a314490a804ebf5d
+S -- main.nomi 134 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Duration` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_127@91608ec2
+A check main.nomi
+E 1
+N 0
+H 6963e9f24db65a9ec9c601e87694cc59c0551bd665f64dc1f7c9f7a6b79c4d2c
+S -- main.nomi 126 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Pt does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_128@91baa19d
+A check main.nomi
+E 1
+N 0
+H 79b2dbcbe8a36ce70e4fad6575c710cc7153c3e1ee0f51de5c4f2eec25f2d3a8
+S -- main.nomi 109 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `DateTime` (required via divide operator `/`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a / b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_129@93149ed0
+A check main.nomi
+E 1
+N 0
+H c5aa9ca7a45e4e30e835d66b5d73f9ff15f6b1d0f02407f8e4c942a5202c136d
+S -- main.nomi 121 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_130@94942c9e
+A check main.nomi
+E 1
+N 0
+H 657860154339e72a0a10cc5899b3c779c742bd5526fcc5b97090710e55174a6e
+S -- main.nomi 110 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required via ordering operator `>=`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >= b
+T   |           ^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_131@955c6ed9
+A check main.nomi
+E 1
+N 0
+H dc4240f753cab8184d4121abaa07550f8fc0ce32275b71c627e25cf487e81039
+S -- main.nomi 132 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `DateTime` (required via divide operator `/`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a / b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_132@96c6fe00
+A check main.nomi
+E 1
+N 0
+H c883302c72adb3b4576deff47bd4925c5d76d0dfd67840b02d8a64a5005dc84a
+S -- main.nomi 133 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required by the call `Comparable.compare`)
+T  --> main.nomi:8:27
+T   |
+T 8 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_133@97d97baa
+A check main.nomi
+E 1
+N 0
+H e764603bd1876351fa200c5a7385ec2f594fac0876dbf0b23f2178d231d419c3
+S -- main.nomi 127 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.Duration` (required via subtract operator `-`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a - b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_134@98309b8a
+A check main.nomi
+E 1
+N 0
+H 71c989e6d73e26eb7b5629d57384664c58d3120147b240f6e37fe5ee24329a97
+S -- main.nomi 127 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required via ordering operator `<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a < b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_135@996fe0dc
+A check main.nomi
+E 1
+N 0
+H 511b166743d4e6d3ec5d1a2f16743ed42165b44568eb6f4f41592a26a15650c1
+S -- main.nomi 127 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_136@9a7f8ca0
+A check main.nomi
+E 1
+N 0
+H 068471e268bfd3e935089c2733c11126f44800f25e326a70ddf8e95401e1fae7
+S -- main.nomi 93 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Pt` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_137@9c743b82
+A check main.nomi
+E 1
+N 0
+H bcdb13e84770be9bf494f7d2d9c5bb8ba35e62eeb6b88531b470be00b086387e
+S -- main.nomi 111 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Pt` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_138@9c756d54
+A check main.nomi
+E 1
+N 0
+H ace4783c90a687ff3c1e95643fc05bd183bf20c536e42798aba3f70062cf93b7
+S -- main.nomi 122 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Date` (required via shift left operator `<<<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_139@9da55748
+A check main.nomi
+E 1
+N 0
+H 6e6e62d5f641499ee216defa45a036c332b724fcaaaa2d20ed1fc6cb26dd3132
+S -- main.nomi 91 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Pt` (required via divide operator `/`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a / b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_140@9ed30e36
+A check main.nomi
+E 1
+N 0
+H 59c0988863af7fb516805af9fc1879d76337e6b98afe0f7b92b99a9b52115a45
+S -- main.nomi 115 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `Uuid` (required via subtract operator `-`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a - b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_141@9f940953
+A check main.nomi
+E 1
+N 0
+H cd206cd0a53175d33c815f51747cda28bfc950ed6107e3cfa052cd3ff3d7651d
+S -- main.nomi 121 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required via ordering operator `>=`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >= b
+T   |           ^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_142@a0caefe6
+A check main.nomi
+E 1
+N 0
+H 54b53adbb11299f3e91e607db80b1a86b006c57a91bfc06f6e8cf682f71404dc
+S -- main.nomi 122 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Date` (required via shift right operator `>>>`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >>> b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_143@a0fe6030
+A check main.nomi
+E 1
+N 0
+H f55fa05f72109193c6ff76e91d0e555e22245542b29ee9ffead18fbcaa9aaed1
+S -- main.nomi 139 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_144@a157aac7
+A check main.nomi
+E 1
+N 0
+H 677348dd9670ed503de500ab263f77b453862a2d63fbfde3d1f02c79a7b9445a
+S -- main.nomi 122 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Uuid` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_145@a2b90724
+A check main.nomi
+E 1
+N 0
+H 44b5240e469a292134bda318d4925b3687924f16f8b2bcb4f53c762426eb890b
+S -- main.nomi 151 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required by the call `Comparable.compare`)
+T  --> main.nomi:8:27
+T   |
+T 8 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_146@a2f9629d
+A check main.nomi
+E 1
+N 0
+H fd847b4c70f32b3d4771c8dd073b24e207e4517174418ac022864d18224b08ba
+S -- main.nomi 121 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Uuid` (required to interpolate it)
+T  --> main.nomi:8:12
+T   |
+T 8 |     _ = "${a}"
+T   |            ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_147@a2fcd5bb
+A check main.nomi
+E 1
+N 0
+H 147461af91a3d902c68c4285cab913e4862cd02c7f2108ca918f420c326762f9
+S -- main.nomi 98 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required via ordering operator `>=`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >= b
+T   |           ^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_148@a2ff822c
+A check main.nomi
+E 1
+N 0
+H 791133b8ec2e387ebaea1425d647362c57ac78f49d6d903b95eb6b5229ebf1b0
+S -- main.nomi 120 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Uuid` (required via multiply operator `*`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a * b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_149@a339b0cb
+A check main.nomi
+E 1
+N 0
+H 13c6fceb72f2fb80ce725287bc9fcabeab39370db7ffc3974ae279caee426738
+S -- main.nomi 109 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `main.Duration` (required via divide operator `/`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a / b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_150@a5775656
+A check main.nomi
+E 1
+N 0
+H fa408a28ed6dda5b19e90db3ccb6500ee386cf99b401ffbffe33de3ea744044b
+S -- main.nomi 109 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.Duration` (required via add operator `+`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a + b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_151@a60ae43a
+A check main.nomi
+E 1
+N 0
+H 32e071c7de8282faeef6b3d78ca8c0a945291b386885d83c21912dcd44af108e
+S -- main.nomi 99 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Date` (required via bitwise and operator `&&&`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_152@a615ff23
+A check main.nomi
+E 1
+N 0
+H fd8f1335ad2dd030311e52e9cf269f24b7c613b99b75d1f4713ae3025ea7a699
+S -- main.nomi 91 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `Pt` (required via subtract operator `-`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a - b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_153@a831f843
+A check main.nomi
+E 1
+N 0
+H 0cb539dd59e39669959fcc381fdfcf7e8c3e65a5a2cc823eee3a990e4466b17c
+S -- main.nomi 126 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_154@a8ddd355
+A check main.nomi
+E 1
+N 0
+H 12d74ca41c35cfe9fb317ae4e419a9732c9ab8aebf4bf0ce9041524b972c6ace
+S -- main.nomi 121 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.Date` (required to interpolate it)
+T  --> main.nomi:8:12
+T   |
+T 8 |     _ = "${a}"
+T   |            ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_155@ac24de44
+A check main.nomi
+E 1
+N 0
+H 9ba6cd0879feb588cf72ae5e08f032dd9ee4eac878e0a6557f6783ce01f3d7b1
+S -- main.nomi 109 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `Pt` (required via subtract operator `-`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a - b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_156@ad54950d
+A check main.nomi
+E 1
+N 0
+H 3657e80e52d2d55edd6b98bb586e37a678de078cd4b16360bc599b2e88f96b8e
+S -- main.nomi 91 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required via ordering operator `<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a < b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_157@aec362d3
+A check main.nomi
+E 1
+N 0
+H aca750723604ccde59909b37f758bc82c467577d1eae49dd8a843445babf2f26
+S -- main.nomi 128 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required via ordering operator `>=`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >= b
+T   |           ^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_158@b2f4295e
+A check main.nomi
+E 1
+N 0
+H 9b2ca4ed4868d810b4c630d3fb3d177f298f2ae274e89d27aca3e7c2e87a837e
+S -- main.nomi 133 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required via ordering operator `>=`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >= b
+T   |           ^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_159@b4c56007
+A check main.nomi
+E 1
+N 0
+H eac352c29e014619178162011bb1cf1198a5dc7fe5a8fa46b2ffa981ed093d0d
+S -- main.nomi 111 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Duration` (required via bitwise or operator `|||`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_160@b6a2a9bc
+A check main.nomi
+E 1
+N 0
+H 6eb2ed74f60e6c77c95f8bd9e4def261f99c60cc7c36c5380f5a3179a00d61eb
+S -- main.nomi 120 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `Uuid` (required via subtract operator `-`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a - b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_161@b7bad2f1
+A check main.nomi
+E 1
+N 0
+H 7dbc38c823a2d33ae7e0d8cee9c81844fd8bff0e594baf73767be98043b16d12
+S -- main.nomi 108 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_162@ba8f0128
+A check main.nomi
+E 1
+N 0
+H 417e4b49ffdfeb23629afa8bb742ba4bbc5f5b6f7172e8f895ad73f853412621
+S -- main.nomi 117 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Date` (required via shift right operator `>>>`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >>> b
+T   |           ^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_163@bb7d0761
+A check main.nomi
+E 1
+N 0
+H e853d3938d88573122fdd0e38fed35cb2c0256e4826a62f62bed09c8268de42d
+S -- main.nomi 129 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `DateTime` (required via bitwise and operator `&&&`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a &&& b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_164@bc8acd5b
+A check main.nomi
+E 1
+N 0
+H 9d789a8361860b825ccd023952afa654380d6826083ec6f642037dde9247657f
+S -- main.nomi 111 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Pt` (required via bitwise and operator `&&&`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_165@bcee0d37
+A check main.nomi
+E 1
+N 0
+H 8200275e09378e8977ede7845f49796b7c8a64d17d08fca4ab4baa7302f8fa78
+S -- main.nomi 129 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Duration` (required via shift right operator `>>>`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >>> b
+T   |           ^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_166@bdc77ac8
+A check main.nomi
+E 1
+N 0
+H 317d72db79b907abdd00a8b6483184bf38be63d26e79c0f34256bcb7a1d2c0d0
+S -- main.nomi 97 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.Date` (required via subtract operator `-`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a - b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_167@bfaafdd4
+A check main.nomi
+E 1
+N 0
+H daa41e95f96869b66e419abb2bc070e7fd1360a68f509be8a1c31dfe27b0b1ca
+S -- main.nomi 120 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Pt does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_168@c097c348
+A check main.nomi
+E 1
+N 0
+H 7463303dd87dd2b20ca9a9d45c55f374f008aa42bc6a9e3f6d6b99e3bce7863b
+S -- main.nomi 128 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required by the call `Comparable.compare`)
+T  --> main.nomi:6:27
+T   |
+T 6 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_169@c1705c54
+A check main.nomi
+E 1
+N 0
+H b9916812400f54b82c43062d7a55a7dd06b3f0d114c328a52c63055176e70d54
+S -- main.nomi 93 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Pt` (required via shift left operator `<<<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_170@c1c1f23d
+A check main.nomi
+E 1
+N 0
+H 54e201604b06ce8750153cfe7a95d6b82d0f066b95f81daef7c42b0b3646462b
+S -- main.nomi 111 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `DateTime` (required via shift right operator `>>>`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >>> b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_171@c27209a8
+A check main.nomi
+E 1
+N 0
+H a7a12599ecdd59fee0987a1ec4a5f56029af0834d5bf8991a4aabd50bad1d283
+S -- main.nomi 122 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Date` (required via bitwise and operator `&&&`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_172@c50688fb
+A check main.nomi
+E 1
+N 0
+H 208eb40073174b2b9bd83f50a52ce7dfeec69223af76594cffb59ab6369a1824
+S -- main.nomi 111 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `DateTime` (required via bitwise or operator `|||`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ||| b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_173@c6c57a9f
+A check main.nomi
+E 1
+N 0
+H 7eae2adc10e365df4567972712b52a15d1c5e86f600def6764a9298582c94fec
+S -- main.nomi 117 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Date` (required via shift left operator `<<<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_174@c8575026
+A check main.nomi
+E 1
+N 0
+H 69e47ffe87b4ecc3c4e37e28d1ad74e6f9e1100a6a200c0d5740ba0649f207db
+S -- main.nomi 110 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required via ordering operator `>=`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a >= b
+T   |           ^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_175@c8e7029c
+A check main.nomi
+E 1
+N 0
+H 51057ff9c51189077dff15e7c1201334324c281fecb9b66ff57c61815bc3311f
+S -- main.nomi 93 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Pt` (required via bitwise and operator `&&&`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_176@cb708ce2
+A check main.nomi
+E 1
+N 0
+H 9e6f16abe91e18e07adc37cf4bd9e4ec0bba4621d886fcdf27de9e5488536dfb
+S -- main.nomi 108 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Uuid does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_177@cbb88dc0
+A check main.nomi
+E 1
+N 0
+H ecab7bb72cf9e74ec0eb625707f4a84125e02a9f1084585d28fe2d7ba1617085
+S -- main.nomi 122 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Date` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_178@cd1cd7ea
+A check main.nomi
+E 1
+N 0
+H b5fcd80c5036a66a79529909a12b3478c8e2ed9c74b6953df7e936267377d70f
+S -- main.nomi 134 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `Duration` (required via shift right operator `>>>`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >>> b
+T   |           ^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_179@cfce2643
+A check main.nomi
+E 1
+N 0
+H ede6af4cb1f917ce55cc9e767d0742a698a03c149c6e2ea7cde35eb9d6a54e7b
+S -- main.nomi 116 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required via ordering operator `>=`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >= b
+T   |           ^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_180@d471aa1d
+A check main.nomi
+E 1
+N 0
+H 9d1d2d909b33a8d0fcc731bdae39bd2d621bb1d99752baf6c403212b3d14c4cb
+S -- main.nomi 127 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.DateTime` (required via subtract operator `-`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a - b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_181@d62a45e1
+A check main.nomi
+E 1
+N 0
+H 3cd422b060dbc75442df1e095527cdc725f4f360270e0eb5dfbd6a7ea48b4e6d
+S -- main.nomi 116 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Pt` (required via shift left operator `<<<`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_182@d93cff84
+A check main.nomi
+E 1
+N 0
+H b8b55e660cfdb88db85bbbec2a636c96437e548b55a3044fa21276554043f64e
+S -- main.nomi 111 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `Duration` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_183@d977c09a
+A check main.nomi
+E 1
+N 0
+H 3bb9ac2feedc106515f0ff96d849f96107ef6e96c5a9c5c24fe65e09e16d1765
+S -- main.nomi 97 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `Uuid` (required via add operator `+`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a + b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_184@d98571ce
+A check main.nomi
+E 1
+N 0
+H 8ad01db2f204e79d355b70405f10d8acd8b173bb1056d83226e138d42ae4de9b
+S -- main.nomi 109 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Pt` (required via divide operator `/`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a / b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_185@daec7f7c
+A check main.nomi
+E 1
+N 0
+H 4c102de261fb8e8a22d24c63279a3116e4c092c9035e889005a31d3f7f970126
+S -- main.nomi 143 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Duration does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_186@db5677c2
+A check main.nomi
+E 1
+N 0
+H d5ca8644ba80c082a23dfcdb3f7e917d08c12db3541293557690fda4f5d71f92
+S -- main.nomi 127 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `main.Duration` (required via multiply operator `*`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a * b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_187@dc1f1879
+A check main.nomi
+E 1
+N 0
+H 349c9b42bf943d1aa0ce7abba813bec0e7b89ca1116e5ae479255b7b7c8287c4
+S -- main.nomi 111 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Pt` (required via shift left operator `<<<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_188@dc57dc37
+A check main.nomi
+E 1
+N 0
+H 9cbc529a2bb2b0fa5e2451d1c7075e105f027eba2ae247bfa258a4f7015cbf30
+S -- main.nomi 132 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `main.Duration` (required via divide operator `/`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a / b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_189@dcf3d073
+A check main.nomi
+E 1
+N 0
+H f67eb2e96184a12481da621fe7df953d46e4952c0398a8c965f49ec9310b720e
+S -- main.nomi 111 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `DateTime` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_190@dd9cd838
+A check main.nomi
+E 1
+N 0
+H 1f88297494938b71d97f83bbaf6e91164044f0e3a705c8e38a671cf4b8619a88
+S -- main.nomi 122 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Uuid` (required via bitwise and operator `&&&`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_191@de83c3c2
+A check main.nomi
+E 1
+N 0
+H 5f75592fab0dc4390f139cb6da7ee2b58478118c8285695676e47c7edc43a207
+S -- main.nomi 134 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a ^^^ b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseXor` for `DateTime` (required via bitwise xor operator `^^^`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ^^^ b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseXor`
+T
+C block_local_operator_192@e037b7c1
+A check main.nomi
+E 1
+N 0
+H 94ed8b9571d657b1a6e52ff8290e75c4dcc1ba79ea10b6fdae75b785a63e3c49
+S -- main.nomi 127 --
+S fn main()
+S     enum Duration
+S         A
+S         B
+S     end
+S     a = Duration.A
+S     b = Duration.B
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.Duration` (required via add operator `+`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a + b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_193@e1d326e5
+A check main.nomi
+E 1
+N 0
+H 77c9f24bf3af4b6333694163e19da7494f3461282d4cd9c48af8a54798621aed
+S -- main.nomi 120 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `Uuid` (required via add operator `+`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a + b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_194@e2455ffc
+A check main.nomi
+E 1
+N 0
+H 039e420292e7f60f600b790c76135114d356f9b49195decb083bbad71aaa5fac
+S -- main.nomi 92 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Pt` (required to interpolate it)
+T  --> main.nomi:6:12
+T   |
+T 6 |     _ = "${a}"
+T   |            ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_195@e3251514
+A check main.nomi
+E 1
+N 0
+H f961f0391a9a9a8c752c4480f3f2a20bd0354f598a47dcfcfd855100112aff13
+S -- main.nomi 99 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `Uuid` (required via bitwise and operator `&&&`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a &&& b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_196@e365db0b
+A check main.nomi
+E 1
+N 0
+H 3d0ef3eba67860a1103b7f01be9d5e3d87f819bc542b927ae395aaf49f479e2c
+S -- main.nomi 143 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.DateTime does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_197@e406cff3
+A check main.nomi
+E 1
+N 0
+H 9bbedbeb9072c99bf7913e690019e373034bed41b71e02018aae09d74a7967c8
+S -- main.nomi 109 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:6:9
+T   |
+T 6 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_198@e5880d27
+A check main.nomi
+E 1
+N 0
+H 5a2844b83530f0c751f5fdba1b70c0a298530d95a9c750defff203f92e483ff1
+S -- main.nomi 128 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a >= b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required via ordering operator `>=`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >= b
+T   |           ^^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_199@e866bdac
+A check main.nomi
+E 1
+N 0
+H 0b4c5fc7e51691aa7fd48d0b87a0326f58d64cb595e68f20aec29592e50c22ed
+S -- main.nomi 151 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Duration` (required by the call `Comparable.compare`)
+T  --> main.nomi:8:27
+T   |
+T 8 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_200@e9f54bb2
+A check main.nomi
+E 1
+N 0
+H edb69e137a8aacb193464131892a38cd31749cd95445074453005717b10c497e
+S -- main.nomi 132 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `DateTime` (required via multiply operator `*`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a * b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_201@eacd6250
+A check main.nomi
+E 1
+N 0
+H bb69afed21c37fdbd7fd4d9685e00562c700fecc1b02e6c0c1ace788b63b9a49
+S -- main.nomi 120 --
+S fn main()
+S     struct Uuid
+S         n: Int
+S     end
+S     a = Uuid{n: 1}
+S     b = Uuid{n: 2}
+S     _ = (a, b)
+S     _ = a / b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Divide` for `Uuid` (required via divide operator `/`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a / b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Divide`
+T
+C block_local_operator_202@ebb101f1
+A check main.nomi
+E 1
+N 0
+H 6fec22053ed475f4782bc9f7d3789ec4e660a81f29fa951d828109e34d58a823
+S -- main.nomi 134 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `DateTime` (required via bitwise or operator `|||`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a ||| b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_203@ebf80e17
+A check main.nomi
+E 1
+N 0
+H 354cbee5e5fe38b7e3762cc10a1171e0eb0a3ba9dce544c4a3a6aa427c61eb86
+S -- main.nomi 131 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = Iter.max([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: main.Date does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:8:9
+T   |
+T 8 |     _ = Iter.max([a, b])
+T   |         ^^^^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_204@eeccf972
+A check main.nomi
+E 1
+N 0
+H fb6d145566cd01636c93e331b1441332047ef23f22ea29e371aba5714ca7ee01
+S -- main.nomi 129 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `DateTime` (required via shift right operator `>>>`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a >>> b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_205@f012de96
+A check main.nomi
+E 1
+N 0
+H a9e44a69c438bae3d3ba6267feebc8bb9855e66d9e0cf5729757485ee7910f09
+S -- main.nomi 132 --
+S fn main()
+S     struct Duration
+S         n: Int
+S     end
+S     a = Duration{n: 1}
+S     b = Duration{n: 2}
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.Duration` (required via subtract operator `-`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a - b
+T   |           ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_206@f1280ff0
+A check main.nomi
+E 1
+N 0
+H bc8e8b2e23abf411fd4577bbd7c16afe5a7623c897c3d753b7a625a5750b0249
+S -- main.nomi 93 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Pt` (required via bitwise or operator `|||`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_207@f298ec7a
+A check main.nomi
+E 1
+N 0
+H 07fd90808806db03d5325805a618ec26a7a5a68116e7acd3c6222644acc2cbd2
+S -- main.nomi 97 --
+S fn main()
+S     type Uuid Int end
+S     a = Uuid(1)
+S     b = Uuid(2)
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required via ordering operator `<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a < b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_208@f2e262f4
+A check main.nomi
+E 1
+N 0
+H 756550572ce6b41dded6f4264095852df075ed8e99fe4a17300549d690aa90da
+S -- main.nomi 111 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a &&& b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseAnd` for `DateTime` (required via bitwise and operator `&&&`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a &&& b
+T   |           ^^^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseAnd`
+T
+C block_local_operator_209@f372544f
+A check main.nomi
+E 1
+N 0
+H a7150eb7f631a0202999e6d7976879b93ac1cb7fd15ebf852dd2ca0dd7f1d7a2
+S -- main.nomi 133 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.DateTime` (required to interpolate it)
+T  --> main.nomi:8:12
+T   |
+T 8 |     _ = "${a}"
+T   |            ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_210@f3fac2b5
+A check main.nomi
+E 1
+N 0
+H 14823f304aceb5332b089d45d1607b980bf2a261c1a12504bee0579ff6559830
+S -- main.nomi 116 --
+S fn main()
+S     enum Date
+S         A
+S         B
+S     end
+S     a = Date.A
+S     b = Date.B
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.Date` (required to interpolate it)
+T  --> main.nomi:9:12
+T   |
+T 9 |     _ = "${a}"
+T   |            ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_211@f418d5b6
+A check main.nomi
+E 1
+N 0
+H c625ee324f6582696486729dd4ba6abe8471ed29808b8b1bccde974d1f689008
+S -- main.nomi 120 --
+S fn main()
+S     struct Date
+S         n: Int
+S     end
+S     a = Date{n: 1}
+S     b = Date{n: 2}
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.Date` (required via add operator `+`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a + b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_212@f4446cba
+A check main.nomi
+E 1
+N 0
+H 2dc460e7574f0af5a167c7461f97a5c6756cc28885b457f2e4a8733432774eea
+S -- main.nomi 128 --
+S fn main()
+S     enum DateTime
+S         A
+S         B
+S     end
+S     a = DateTime.A
+S     b = DateTime.B
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.DateTime` (required to interpolate it)
+T  --> main.nomi:9:12
+T   |
+T 9 |     _ = "${a}"
+T   |            ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_213@f5ba1474
+A check main.nomi
+E 1
+N 0
+H 62caedca476775a7f6a764b6cdaed3de8274db942b99a2b266142080d22849e1
+S -- main.nomi 109 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = a + b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Add` for `main.DateTime` (required via add operator `+`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a + b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Add`
+T
+C block_local_operator_214@f6f3508b
+A check main.nomi
+E 1
+N 0
+H 4a9630e7d3b1e67a0694230f2f6a4a3a6c18b12adf371201c1cc1bf340282ff9
+S -- main.nomi 114 --
+S fn main()
+S     struct Pt
+S         n: Int
+S     end
+S     a = Pt{n: 1}
+S     b = Pt{n: 2}
+S     _ = (a, b)
+S     _ = a * b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Multiply` for `Pt` (required via multiply operator `*`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a * b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Multiply`
+T
+C block_local_operator_215@f75095a3
+A check main.nomi
+E 1
+N 0
+H 3349aeef8460396e9af6c9c41fa1c87949bbfe9e9fb0c567caccf7c5356d838a
+S -- main.nomi 134 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a >>> b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftRight` for `DateTime` (required via shift right operator `>>>`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a >>> b
+T   |           ^
+T   = help: `DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftRight`
+T
+C block_local_operator_216@f817a649
+A check main.nomi
+E 1
+N 0
+H efd45cbed8805e264a817c4497d6d90a9f069d24e7eebab8143088c337d78f10
+S -- main.nomi 111 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = a <<< b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ShiftLeft` for `Duration` (required via shift left operator `<<<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a <<< b
+T   |           ^^^
+T   = help: `Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `ShiftLeft`
+T
+C block_local_operator_217@f8665866
+A check main.nomi
+E 1
+N 0
+H 00b89527a8bb1b2c110c4365e7d30fe409a15db40033b15e751acc1e817e5f7f
+S -- main.nomi 99 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Date` (required via bitwise or operator `|||`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_218@f8da06b6
+A check main.nomi
+E 1
+N 0
+H ff7e6cb2017ab0d51ab1251853e9e93865319f25f94526c69f4bd58e708c3b7b
+S -- main.nomi 97 --
+S fn main()
+S     type Date Int end
+S     a = Date(1)
+S     b = Date(2)
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.Date` (required via ordering operator `<`)
+T  --> main.nomi:6:11
+T   |
+T 6 |     _ = a < b
+T   |           ^
+T   = help: `main.Date` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_219@f945c480
+A check main.nomi
+E 1
+N 0
+H 57ff025080cb72229412f126a0642a863ef724c3172b7e1102e10d9c98dc6ce4
+S -- main.nomi 110 --
+S fn main()
+S     type Pt Int end
+S     a = Pt(1)
+S     b = Pt(2)
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required by the call `Comparable.compare`)
+T  --> main.nomi:6:27
+T   |
+T 6 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_220@f953924e
+A check main.nomi
+E 1
+N 0
+H 1eeb460e3ca45e40741de0e70b45ce5d8448e10a067e7e37e13775a6230681d8
+S -- main.nomi 121 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = Iter.sort([a, b])
+S end
+S
+S
+T --- stderr ---
+T error: Pt does not implement Comparable (required by `where T: Comparable`)
+T  --> main.nomi:9:9
+T   |
+T 9 |     _ = Iter.sort([a, b])
+T   |         ^^^^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_221@fa3cea4a
+A check main.nomi
+E 1
+N 0
+H f4d4b434ce80fae1c2549a28f1b0e3cc8c44a17817252e37b5b23fa8d1c59269
+S -- main.nomi 109 --
+S fn main()
+S     enum Pt
+S         A
+S         B
+S     end
+S     a = Pt.A
+S     b = Pt.B
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Pt` (required via ordering operator `<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a < b
+T   |           ^
+T   = help: `Pt` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_222@fa941907
+A check main.nomi
+E 1
+N 0
+H 8c991eab5fcb1903de860b3d6a6b9249834177576f548c7905f95535af8d0bb9
+S -- main.nomi 128 --
+S fn main()
+S     type DateTime Int end
+S     a = DateTime(1)
+S     b = DateTime(2)
+S     _ = (a, b)
+S     _ = Comparable.compare(a, b)
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `main.DateTime` (required by the call `Comparable.compare`)
+T  --> main.nomi:6:27
+T   |
+T 6 |     _ = Comparable.compare(a, b)
+T   |                           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_223@fc87236e
+A check main.nomi
+E 1
+N 0
+H c329c8a9bfc4934c3637610fad514b52c9ecdfe7775037c81532d16fd7dd577b
+S -- main.nomi 132 --
+S fn main()
+S     struct DateTime
+S         n: Int
+S     end
+S     a = DateTime{n: 1}
+S     b = DateTime{n: 2}
+S     _ = (a, b)
+S     _ = a - b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Subtract` for `main.DateTime` (required via subtract operator `-`)
+T  --> main.nomi:8:11
+T   |
+T 8 |     _ = a - b
+T   |           ^
+T   = help: `main.DateTime` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Subtract`
+T
+C block_local_operator_224@fc9ee9ae
+A check main.nomi
+E 1
+N 0
+H 783276dd2d2d816cc116e236b5ccf5ea1234684b8a8dd391f323e16b428394d1
+S -- main.nomi 115 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a < b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Uuid` (required via ordering operator `<`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a < b
+T   |           ^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Comparable`
+T
+C block_local_operator_225@ff1db77f
+A check main.nomi
+E 1
+N 0
+H cc69779a7047758bb17b1429a35188a25bb6b39ca9ca69651e0ceee4abbab1ba
+S -- main.nomi 110 --
+S fn main()
+S     type Duration Int end
+S     a = Duration(1)
+S     b = Duration(2)
+S     _ = (a, b)
+S     _ = "${a}"
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `main.Duration` (required to interpolate it)
+T  --> main.nomi:6:12
+T   |
+T 6 |     _ = "${a}"
+T   |            ^
+T   = help: `main.Duration` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `Display`
+T
+C block_local_operator_226@ff6e3900
+A check main.nomi
+E 1
+N 0
+H 299fbdb21aa8aa690458c1c80dd3cb44c9f1186383089e7aa797fcc7b6a8c7f3
+S -- main.nomi 117 --
+S fn main()
+S     enum Uuid
+S         A
+S         B
+S     end
+S     a = Uuid.A
+S     b = Uuid.B
+S     _ = (a, b)
+S     _ = a ||| b
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `BitwiseOr` for `Uuid` (required via bitwise or operator `|||`)
+T  --> main.nomi:9:11
+T   |
+T 9 |     _ = a ||| b
+T   |           ^^^
+T   = help: `Uuid` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `BitwiseOr`
+T
+C block_local_operator_227@25c09399
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 536 --
+S fn main()
+S     type Token String end
+S     struct DateTime
+S         a: Int
+S         b: Int
+S     end
+S     struct OffsetDateTime
+S         a: Int
+S     end
+S     enum Level
+S         Debug
+S         Info
+S     end
+S     t = Token("a")
+S     d = DateTime{a: 1, b: 2}
+S     n = OffsetDateTime{a: 1}
+S     l = Level.Debug
+S     _ = (t == Token("b"), t != Token("b"), Equatable.equal?(t, t))
+S     _ = (d == d, d != d, Equatable.equal?(d, d))
+S     _ = (n == n, n != n, Equatable.equal?(n, n))
+S     _ = (l == Level.Info, l != Level.Info, Equatable.equal?(l, l))
+S     _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C block_local_operator_228@e7416605
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 749 --
+S import std::xml
+S import std::calendar
+S import std::log
+S fn main()
+S     type Token String end
+S     struct DateTime
+S         a: Int
+S         b: Int
+S     end
+S     struct OffsetDateTime
+S         a: Int
+S     end
+S     enum Level
+S         Debug
+S         Info
+S     end
+S     t = Token("a")
+S     d = DateTime{a: 1, b: 2}
+S     n = OffsetDateTime{a: 1}
+S     l = Level.Debug
+S     _ = (t == Token("b"), t != Token("b"), Equatable.equal?(t, t))
+S     _ = (d == d, d != d, Equatable.equal?(d, d))
+S     _ = (n == n, n != n, Equatable.equal?(n, n))
+S     _ = (l == Level.Info, l != Level.Info, Equatable.equal?(l, l))
+S     _ = (xml.xml_namespace(), log.Level.Info)
+S end
+S
+S fn uses(n: calendar.OffsetDateTime, d: calendar.DateTime) -> (String, String)
+S     (Debug.inspect(n), Debug.inspect(d))
+S end
+S
+S
+T ok main.nomi
+T

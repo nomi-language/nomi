@@ -1,0 +1,56 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C once_placement_001@56d47510
+A check main.nomi
+E 1
+N 0
+H 79fe54dd0403d440f17290f7a5f44034b8fb0b5d0163701daddebaa00cc06745
+S -- main.nomi 59 --
+S import std::io
+S
+S fn main()
+S   once x = 3
+S   io.inspect(x)
+S end
+S
+S
+T --- stderr ---
+T error: 'once x' must appear at file level, in a type's body or in an interface's `impl` block — function bodies use ordinary 'name = value' bindings
+T  --> main.nomi:4:8
+T   |
+T 4 |   once x = 3
+T   |        ^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:5:14
+T   |
+T 5 |   io.inspect(x)
+T   |              ^
+T
+C once_placement_002@927dc5c6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 131 --
+S import std::io
+S
+S pub struct Money
+S   cents: Int
+S
+S   pub once zero = Money{cents: 0}
+S end
+S
+S fn main()
+S   io.inspect(Money.zero.cents)
+S end
+S
+S
+T ok main.nomi
+T

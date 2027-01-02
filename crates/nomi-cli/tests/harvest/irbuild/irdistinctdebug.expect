@@ -1,0 +1,97 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C irdistinctdebug_001@dd84dacb
+A run main.nomi
+E 0
+N 0
+H cb534af67d2b1377a8f52e851eebc42353df337d21807cfdf79a82641b410f99
+S -- main.nomi 74 --
+S type Id Int end
+S fn main()
+S  id = Id(42)
+S  dbg id
+S  Id(raw) = id
+S  dbg raw
+S end
+S
+S
+T dbg line 4: id = Id(42)
+T dbg line 6: raw = 42
+T
+C irdistinctdebug_002@6ef8ec5f
+A run main.nomi
+E 0
+N 0
+H 05d810e06e58307a9205f0e4fbca4ab3d0e90eb2439450204d1ac5f65835ad55
+S -- main.nomi 158 --
+S opaque type Secret Int end
+S impl Debug for Secret
+S  fn inspect(value: Secret) -> String
+S      _ = value
+S      "redacted"
+S  end
+S end
+S fn main()
+S     dbg Secret(7)
+S end
+S
+S
+T dbg line 9: Secret(7) = redacted
+T
+C irdistinctdebug_003@d1e24f2f
+A run main.nomi
+E 0
+N 0
+H af24d88b86fd62cdad22c187de293cafce5a26348350d86d48789c2fc0905dd5
+S -- main.nomi 169 --
+S import std::io
+S type Name String end
+S type Ratio Float end
+S type Enabled Bool end
+S fn main()
+S  Name(s) = dbg Name("a\"b")
+S  io.print(s)
+S  dbg Ratio(1.5)
+S  dbg Enabled(True)
+S end
+S
+S
+T dbg line 6: Name("a\"b") = Name("a\"b")
+T a"b
+T dbg line 8: Ratio(1.5) = Ratio(1.5)
+T dbg line 9: Enabled(True) = Enabled(True)
+T
+C irdistinctdebug_004@39e28044
+A run main.nomi
+E 0
+N 0
+H e4ad7ae45749025673d519e7df82b6c11c25ac39d8e269b71785a0f99e389e2a
+S -- main.nomi 222 --
+S import std::io
+S type Id Int end
+S impl Debug for Id
+S  fn inspect(value: Id) -> String
+S      _ = value
+S      io.print("inspect")
+S      "custom"
+S  end
+S end
+S fn make() -> Id
+S     io.print("make")
+S     Id(7)
+S end
+S fn main()
+S  dbg make()
+S end
+S
+S
+T make
+T inspect
+T dbg line 15: make() = custom
+T

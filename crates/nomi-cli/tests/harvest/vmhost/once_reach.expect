@@ -1,0 +1,108 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C once_reach_001@08dc42e8
+A run main.nomi
+E 0
+N 0
+H 7b69604091af3a14572a4e33c8b724f5dc9f25c6fc8f2661efeccc2393b95893
+S -- main.nomi 637 --
+S import
+S     std::fs
+S     std::io.{self, stdin as input}
+S     shout
+S end
+S
+S struct App
+S     name: String
+S end
+S
+S fn boot(_startup: Startup) -> Result<App, String>
+S     Ok(App{name: "Ada"})
+S end
+S
+S once settings: String = fs.read_text("settings.txt") |> Result.with_default("")
+S
+S once banner: String = "${settings}!"
+S
+S once limit = 6
+S
+S once log_text: String = fs.read_text("log.txt") |> Result.with_default("")
+S
+S fn greeting() -> String
+S     "hello, ${App.name}"
+S end
+S
+S fn unused?() -> Bool
+S     _ = input
+S     True
+S end
+S
+S fn main()
+S     io.print(banner)
+S     io.print("${limit} ${greeting()}")
+S     shout.loud(shout.prefix)
+S     ["a", "b"] |> Iter.each(io.print)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- shout.nomi 224 --
+S import
+S     std::fs
+S     std::io as sys
+S end
+S
+S pub once prefix: String = fs.read_text("prefix.txt") |> Result.with_default("")
+S
+S pub fn loud(text: String)
+S     sys.stderr |> sys.Writer.print(text) |> Result.with_default(Unit)
+S end
+S
+S
+T !
+T 6 hello, Ada
+T a
+T b
+T --- stderr ---
+T
+T
+C once_reach_002@865182c8
+A run main.nomi
+E 0
+N 0
+H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
+S -- main.nomi 249 --
+S import std::io.{self, Error, Writer}
+S
+S fn report(to: Writer, count: Int) -> Result<Unit, Error>
+S     to |> Writer.print("${count} items")
+S end
+S
+S fn main() -> Result<Unit, Error>
+S     try report(io.stdout, 3)
+S     try report(io.stderr, 0)
+S     Ok(Unit)
+S end
+S
+S -- nomi.toml 85 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S
+T 3 items
+T --- stderr ---
+T 0 items
+T

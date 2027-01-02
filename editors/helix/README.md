@@ -127,7 +127,7 @@ make build-helix
 
 `make build-helix` runs `./scripts/sync-helix-runtime.sh`, which refreshes the
 checked-in Helix query mirrors; `--check` fails when they are not current,
-which the tests of `rust/nomi-repo` run, since `nomi` carries
+which the tests of `crates/nomi-repo` run, since `nomi` carries
 them as committed. `make install-helix` runs the same sync before
 installing, so it always installs queries that match this checkout.
 

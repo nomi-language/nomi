@@ -1,0 +1,108 @@
+import
+    std::duration.Duration
+    std::instant.Instant
+    std::io
+    std::net.Error
+    std::tasks.Task
+    std::timer
+    std::udp.{self, Address, Socket}
+end
+
+struct App
+    work: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{work: Startup.scope(startup)})
+end
+
+fn answer(socket: Socket, data: Bytes, from: Address) -> Unit
+    _ = Socket.send_to(socket, data, from)
+end
+
+fn done(r: Result<Unit, Error>) -> String
+    case r
+        Ok(_)  -> "ok"
+        Err(e) -> "${e}"
+    end
+end
+
+fn wait_on(socket: Socket) -> Unit
+    _ = Socket.receive(socket)
+end
+
+fn text(received: Result<(Bytes, Address), Error>) -> String
+    received
+    |> Result.map(fn (data, _) -> Bytes.to_string_lossy(data))
+    |> Result.with_default("-")
+end
+
+fn main()
+    soon = Instant.now() + Duration.seconds(10)
+
+    server = must udp.bind("127.0.0.1:0")
+
+    _ = Task.spawn(App.work, fn ->
+        udp.serve(server, fn data, from -> answer(server, data, from), App.work)
+    end)
+
+    client = must udp.bind("127.0.0.1:0")
+    Socket.set_read_deadline(client, Some(soon))
+    must Socket.send_to(client, String.to_bytes("ping"), Socket.local_address(server))
+    (reply, from) = must Socket.receive(client)
+    io.print("udp echo ${Bytes.to_string_lossy(reply)} ${from == Socket.local_address(server)}")
+
+    dialed = must udp.dial("${Socket.local_address(server)}")
+    Socket.set_read_deadline(dialed, Some(soon))
+    must Socket.send(dialed, String.to_bytes("connected"))
+
+    io.print(
+        "dialed ${text(Socket.receive(dialed))} ${Socket.remote_address(dialed) == Some(Socket.local_address(server))}"
+    )
+
+    Socket.close(dialed)
+
+    must Socket.send_to(client, String.to_bytes("0123456789"), Socket.local_address(client))
+    io.print("truncated ${Socket.receive(client, max: 4) |> Result.map(fn _ -> "fit")}")
+    must Socket.send_to(client, String.to_bytes("next"), Socket.local_address(client))
+    io.print("then ${text(Socket.receive(client, max: 4))}")
+
+    Socket.set_read_deadline(client, Some(Instant.now()))
+
+    io.print(
+        "deadline ${Socket.receive(client) |> Result.map(fn _ -> "got") |> Result.map_err(Error.timeout?)}"
+    )
+
+    Socket.set_read_deadline(client, Some(soon))
+
+    io.print(
+        "broadcast ${done(Socket.set_broadcast(client, False))} ${Socket.broadcast(client)} ${done(Socket.set_broadcast(client, True))} ${Socket.broadcast(client)}"
+    )
+
+    io.print(
+        "multicast ${done(Socket.set_multicast_ttl(client, 3))} ${Socket.multicast_ttl(client)} ${done(Socket.set_multicast_loopback(client, False))} ${Socket.multicast_loopback(client)}"
+    )
+
+    io.print("ttl ${done(Socket.set_ttl(client, 9))} ${Socket.ttl(client)}")
+
+    io.print(
+        "buffers ${done(Socket.set_read_buffer(client, 65_536))} ${done(Socket.set_write_buffer(client, 65_536))}"
+    )
+
+    io.print(
+        "buffer sizes ${Socket.read_buffer(client) |> Result.map(fn n -> n >= 65_536)} ${Socket.write_buffer(client) |> Result.map(fn n -> n >= 65_536)}"
+    )
+
+    io.print("in use ${udp.bind("${Socket.local_address(client)}") |> Result.map(fn _ -> "bound")}")
+
+    idle = must udp.bind("127.0.0.1:0")
+    waiting = Task.spawn(App.work, fn -> wait_on(idle))
+    timer.sleep(Duration.milliseconds(100))
+    Task.cancel(waiting)
+    io.print("stopped ${Debug.inspect(Task.outcome(waiting))}")
+    Socket.set_read_deadline(idle, Some(soon))
+    must Socket.send_to(client, String.to_bytes("after"), Socket.local_address(idle))
+    io.print("after stop ${text(Socket.receive(idle))}")
+    Socket.close(idle)
+    io.print("closed ${Socket.receive(idle) |> Result.map(fn _ -> "got")}")
+end

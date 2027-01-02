@@ -1,0 +1,107 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C lookup_001@a8ef5fd3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 31 --
+S fn add(x: Int) -> Int
+S     x
+S end
+S
+T ok main.nomi
+T
+C lookup_002@8d3ae6f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 57 --
+S fn make_adder(n: Int) -> (Int) -> Int
+S   fn x -> n + x
+S end
+S
+T ok main.nomi
+T
+C lookup_003@3ee13ddc
+A check main.nomi
+E 1
+N 0
+H 352a7575f9592a04b70857be2c2e0373ecc58a8a3a5784590d469489b2c3ecb8
+S -- main.nomi 33 --
+S fn main()
+S   f = fn x -> x + 1
+S end
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   f = fn x -> x + 1
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: cannot infer type for parameter x
+T  --> main.nomi:2:10
+T   |
+T 2 |   f = fn x -> x + 1
+T   |          ^
+T   = help: annotate the parameter with its type, as in `fn x: T -> ...`; a later use of the lambda does not give it one
+T
+C lookup_004@23f8fb07
+A check main.nomi
+E 1
+N 0
+H 7cf94261415f161e2df549d382c4e10fe1ad324bff04f55c14d569d47735a57d
+S -- main.nomi 37 --
+S fn main()
+S   a = 1
+S   b = 2
+S   c = 3
+S end
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   a = 1
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   b = 2
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   c = 3
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C lookup_005@5e58590b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S struct P
+S   v: Int
+S
+S   fn get(g: P) -> Int
+S     g.v
+S   end
+S end
+S
+T ok main.nomi
+T

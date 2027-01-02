@@ -1,0 +1,139 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C c_logical_operators_001@005e39c2
+A check main.nomi
+E 1
+N 0
+H cbbc0b1dd06585dde9556cfd45287d321631e3ccce63776caa46da663db6fb98
+S -- main.nomi 51 --
+S fn f?(a: Bool, b: Bool) -> Bool
+S     a || { b }
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical or `or`: write `a or b`, not `a || b`
+T  --> main.nomi:2:7
+T   |
+T 2 |     a || { b }
+T   |       ^
+T
+C c_logical_operators_002@51d948fe
+A check main.nomi
+E 1
+N 0
+H b67ab3ba3a2ac7cf245556baf46a1c33f158a8e9488385a1d2bb496a1bfe4807
+S -- main.nomi 65 --
+S fn f(a: Bool, b: Bool) -> Int
+S     if a || b { 1 } else { 2 }
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical or `or`: write `a or b`, not `a || b`
+T  --> main.nomi:2:10
+T   |
+T 2 |     if a || b { 1 } else { 2 }
+T   |          ^
+T
+C c_logical_operators_003@54a63d9b
+A check main.nomi
+E 1
+N 0
+H 550817383c382cca7f69040fb4b7cd1cc2bf8730b87315d3740ad418fd5e1957
+S -- main.nomi 59 --
+S fn f?(a: Bool, b: Bool) -> Bool
+S     ok = a || b
+S     ok
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical or `or`: write `a or b`, not `a || b`
+T  --> main.nomi:2:12
+T   |
+T 2 |     ok = a || b
+T   |            ^
+T
+C c_logical_operators_004@676da703
+A check main.nomi
+E 1
+N 0
+H 1d60e93e2328d540e3e0459704de814d72c9d4f3da03e37c8edd95f88520d43b
+S -- main.nomi 47 --
+S fn f?(a: Bool, b: Bool) -> Bool
+S     a && b
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical and `and`: write `a and b`, not `a && b`
+T  --> main.nomi:2:7
+T   |
+T 2 |     a && b
+T   |       ^^
+T
+C c_logical_operators_005@ba2a8e02
+A check main.nomi
+E 1
+N 0
+H f529c6e96284c066a0bd09abb6206bab9f2a587e3b68e37621b97621ed918bc4
+S -- main.nomi 47 --
+S fn f?(a: Bool, b: Bool) -> Bool
+S     a || b
+S end
+S
+S
+T --- stderr ---
+T error: Nomi spells logical or `or`: write `a or b`, not `a || b`
+T  --> main.nomi:2:7
+T   |
+T 2 |     a || b
+T   |       ^
+T
+C c_logical_operators_006@318609c7
+A check main.nomi
+E 1
+N 0
+H 6460a7d58e68e09499ab1be2ba8c03237d402b33890a98b0390b5fb3baccbf9c
+S -- main.nomi 58 --
+S fn f?(a: Bool, b: Bool) -> Bool
+S     a
+S         fn -> b
+S end
+S
+S
+T --- stderr ---
+T error: non-final expression has type Bool, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+T  --> main.nomi:2:5
+T   |
+T 2 |     a
+T   |     ^
+T
+T error: return type mismatch: expected Bool, got () -> Bool
+T  --> main.nomi:3:9
+T   |
+T 3 |         fn -> b
+T   |         ^^^^^^^
+T   = note: the return type is declared here: main.nomi:1:28
+T
+C c_logical_operators_007@ca9a512c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 46 --
+S fn f() -> () -> Int
+S     x = 1
+S     fn -> x
+S end
+S
+S
+T ok main.nomi
+T

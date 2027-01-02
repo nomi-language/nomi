@@ -1,0 +1,563 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 21
+declared-cases 0
+failing 0
+C open_literal_001@0e54851c
+A check main.nomi
+E 1
+N 0
+H d1dd34d0c17c81c8032c39f819cc9afcd846ab82805ebf3ad07f88ac4cc217ed
+S -- main.nomi 194 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S struct Box<T>
+S     items: Short<T> = Short[]
+S     n:     Int
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:23
+T    |
+T 10 |     items: Short<T> = Short[]
+T    |                       ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_002@0f7ff28d
+A check main.nomi
+E 1
+N 0
+H 473779ca4b574ae9e061e5bd8fb02a712ae8c4fdca48e35295d10bbaab45228c
+S -- main.nomi 186 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wee<T> Short<T>
+S     when fn s -> s != Short[]
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:23
+T    |
+T 10 |     when fn s -> s != Short[]
+T    |                       ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_003@127d114b
+A check main.nomi
+E 1
+N 0
+H 18c17f6494f7a51ca38e7a317ef7edd14fd44061aa7aae8ec76c05ef50bbffec
+S -- main.nomi 223 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S struct Bag<T>
+S     n: Int
+S
+S     fn none(_bag: Bag<T>) -> Short<T>
+S         Short[]
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:13:9
+T    |
+T 13 |         Short[]
+T    |         ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_004@1b13dd10
+A check main.nomi
+E 1
+N 0
+H a264ff8afbe0dea338b73ce907d23969a8b4ec5d70e1f06a73e9d48177ff4bc0
+S -- main.nomi 188 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn empty<T>() -> Short<T>
+S     e: Short<T> = []
+S     e
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:19
+T    |
+T 10 |     e: Short<T> = []
+T    |                   ^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_005@1f403f8f
+A check main.nomi
+E 1
+N 0
+H 6bd8c32a2a6880532f3eaeb94715ae5523c2472c13e5dba00be5a80825f0ff07
+S -- main.nomi 175 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn empty<T>() -> Short<T>
+S     Short([])
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:11
+T    |
+T 10 |     Short([])
+T    |           ^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_006@741036df
+A check main.nomi
+E 1
+N 0
+H ef99212d03e8ffbc28c08d632236cd8a6e9611bb26b7a668cd0786c107f38c52
+S -- main.nomi 166 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn empty<T>() -> Few<T>
+S     []
+S end
+S
+S
+T --- stderr ---
+T error: this Few<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:5
+T    |
+T 10 |     []
+T    |     ^^
+T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
+T
+C open_literal_007@79001ce1
+A check main.nomi
+E 1
+N 0
+H 982e8fea4ef99dd163337ddf15090234fad19c192a09c2936f0dcf78acf6dfba
+S -- main.nomi 185 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn one<T>() -> Option<Short<T>>
+S     Some(Short[])
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:10
+T    |
+T 10 |     Some(Short[])
+T    |          ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_008@882bc016
+A check main.nomi
+E 1
+N 0
+H 24de38d66108dd22612e3f329b1e38a662ba5738779f8218a54c64da71e8002f
+S -- main.nomi 188 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn two<T>() -> List<Short<T>>
+S     [Short[], Short[]]
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:6
+T    |
+T 10 |     [Short[], Short[]]
+T    |      ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:15
+T    |
+T 10 |     [Short[], Short[]]
+T    |               ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_009@b4740521
+A check main.nomi
+E 1
+N 0
+H 60979527c6077c9ca3d8a018a1850288d3e2961cc15140efcf854ab693594a98
+S -- main.nomi 185 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Wee<T> Few<T>
+S     when fn s -> s != Few[]
+S end
+S
+S
+T --- stderr ---
+T error: this Few<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:23
+T    |
+T 10 |     when fn s -> s != Few[]
+T    |                       ^^^^^
+T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
+T
+C open_literal_010@b525a42c
+A check main.nomi
+E 1
+N 0
+H 196cabbaab5e0afe022c968299560cc76851925b7e0dd9607c93d7f28d04ac87
+S -- main.nomi 173 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn empty<T>() -> Short<T>
+S     Short[]
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:5
+T    |
+T 10 |     Short[]
+T    |     ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_011@cef70dd9
+A check main.nomi
+E 1
+N 0
+H 7f3d6aa2078e59596608d66bd6bfbdf40357c2f30946e21d9378734619797f43
+S -- main.nomi 168 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn empty<T>() -> Short<T>
+S     []
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:5
+T    |
+T 10 |     []
+T    |     ^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_012@d80b43c9
+A check main.nomi
+E 1
+N 0
+H 628000c4482827607ba1d61dab1a2b8f7b0e2a3912b4b9426dc65df3ca958b64
+S -- main.nomi 169 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn empty<T>() -> Few<T>
+S     Few[]
+S end
+S
+S
+T --- stderr ---
+T error: this Few<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:5
+T    |
+T 10 |     Few[]
+T    |     ^^^^^
+T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
+T
+C open_literal_013@d89db1fc
+A check main.nomi
+E 1
+N 0
+H 1ff6438fd7f9bd0d7d37ffe8e8556099f34eef52c864a3f8c1a6a36219ed768b
+S -- main.nomi 187 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S struct Box<T>
+S     items: Few<T> = []
+S     n:     Int
+S end
+S
+S
+T --- stderr ---
+T error: this Few<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:10:21
+T    |
+T 10 |     items: Few<T> = []
+T    |                     ^^
+T    = help: build the value with `Few.option_from(...)`, an `Option<Few<T>>`, which checks the rule when the program runs
+T
+C open_literal_014@db6f0210
+A check main.nomi
+E 1
+N 0
+H 1dbcb596de2adb4f71e23372383c9c33fa893c1d0ee988436d771a5e607c1f36
+S -- main.nomi 256 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn outer() -> Int
+S     fn inner<T>() -> Short<T>
+S         Short[]
+S     end
+S     Short(xs) = inner<Int>()
+S     List.length(xs)
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:11:9
+T    |
+T 11 |         Short[]
+T    |         ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_015@e2fe10b6
+A check main.nomi
+E 1
+N 0
+H 732fb7c055757f6853c70c0d3585d4265822052c2875769a039438eaa1c450fb
+S -- main.nomi 250 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S interface Zero
+S     fn zero() -> self
+S end
+S
+S impl Zero for Short<T>
+S     fn zero() -> Short<T>
+S         Short[]
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: this Short<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments
+T   --> main.nomi:15:9
+T    |
+T 15 |         Short[]
+T    |         ^^^^^^^
+T    = help: build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs
+T
+C open_literal_016@02ad7851
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 179 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn fixed<T>(_x: T) -> Few<String>
+S     ["a"]
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_017@1d0ff980
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 182 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Wee<T> Few<T>
+S     when fn s -> s != []
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_018@2994f4b6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 201 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S type Wee<T> Short<T>
+S     when fn Short(xs) -> not Iter.empty?(xs)
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_019@54fc0764
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 195 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn empty<T>() -> Option<Short<T>>
+S     Short.option_from([])
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_020@89853c5e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 181 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn fixed<T>(_x: T) -> Short<Int>
+S     Short[1]
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_021@8b13e413
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 162 --
+S type Short<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S subtype Few<T> List<T>
+S     when fn xs -> List.length(xs) < 3
+S end
+S
+S fn main()
+S     _a = Short[]
+S end
+S
+S
+T ok main.nomi
+T

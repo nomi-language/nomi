@@ -1,0 +1,2370 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 64
+declared-cases 0
+failing 0
+C subtype_tuple_lit_001@15311b75
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 45 --
+S subtype Port Int
+S     when fn p -> p >= 1
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_002@4b1f65e7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 95 --
+S subtype Deep ((Int, Int), (String, Bool))
+S     when fn d -> d.first.first <= d.first.second
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_003@6f0a1581
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_004@81172266
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 149 --
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S subtype SmallEven Even and Small end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_005@82f29089
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 58 --
+S subtype Fixed (Int) -> Int
+S     when fn f -> f(0) == 0
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_006@8475581b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_007@87dc4609
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S subtype Recs ({x: Int}, {y: Int})
+S     when fn p -> p.first.x <= p.second.y
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_008@c6248bcb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S subtype Found Option<(Int, Int)>
+S     when fn o -> o != None
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_009@c8a94d3d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 127 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_010@ceb77822
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 65 --
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_011@e8751740
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 143 --
+S subtype Even Int
+S     when fn n -> Int.remainder(n, 2) == 0
+S end
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S type Strict Even and Small end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_012@e8fe0df6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 133 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Held (List<Int>, Map<String, (Int, Int)>, Point)
+S     when fn h -> h.third.x >= 0
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_013@eedd8810
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S subtype Scores Map<String, (Int, Int)>
+S     when fn m -> Map.size(m) < 3
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_014@169ae94c
+A check main.nomi
+E 1
+N 0
+H b64e240393a1bc9d1c2819b68a08df67cf1cbed66ca82f20bf8ba6da38c0a17a
+S -- main.nomi 450 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Held
+S     Held((1, n))
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:14
+T    |
+T 29 |     Held((1, n))
+T    |              ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_015@1fdaf35a
+A check main.nomi
+E 1
+N 0
+H 54b65bc2f72d2fcbf1851a6a961b0b101fb610cd249a3feea2a91c0d7da622d0
+S -- main.nomi 458 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Asc
+S     a: Asc = (1, n)
+S     a
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:18
+T    |
+T 29 |     a: Asc = (1, n)
+T    |                  ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_016@202b61fe
+A check main.nomi
+E 1
+N 0
+H 4cf11212a0209dfa0ada042d6ff69c5b36d5cb81b6a061414d8e9c846f8e6a9c
+S -- main.nomi 448 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Asc
+S     Asc((1, n))
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:13
+T    |
+T 29 |     Asc((1, n))
+T    |             ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_017@2a3eb286
+A check main.nomi
+E 1
+N 0
+H 49440de06943227a51937eb1f9c35d40194349e5d7723283624357a0e169766a
+S -- main.nomi 443 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Asc
+S     (1, n)
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:9
+T    |
+T 29 |     (1, n)
+T    |         ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_018@483492a0
+A check main.nomi
+E 1
+N 0
+H b71b08730eaa5e0e4c8b06b70f7480409f9ff823c3d6a17e3dea0132de9576b0
+S -- main.nomi 450 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Int
+S     width((1, n))
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:15
+T    |
+T 29 |     width((1, n))
+T    |               ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_019@552017d3
+A check main.nomi
+E 1
+N 0
+H df45a54b0962e09a9134c73b6ea95b53dc2d4054500a8c0e3e5ebab31e69b43a
+S -- main.nomi 450 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Tight
+S     Tight(1, n)
+S end
+S
+S
+T --- stderr ---
+T error: Tight is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:14
+T    |
+T 29 |     Tight(1, n)
+T    |              ^
+T    = help: build a Tight from values known only when the program runs with `Tight.option_from(...)`, an `Option<Tight>`, which checks `fn p -> p.second - p.first < 3`
+T    = help: or test a value with the pattern `Tight(name)`: in a `case` arm, as `if Tight(name) = value`, or as `value is Tight(_)`
+T
+C subtype_tuple_lit_020@74f5e0bf
+A check main.nomi
+E 1
+N 0
+H 8c0a63eb13f8d82e9ad15302fbba6ef4414328967af0766b1b729f55908fe037
+S -- main.nomi 457 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Option<Asc>
+S     Some((1, n))
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:14
+T    |
+T 29 |     Some((1, n))
+T    |              ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_021@84a0cbf2
+A check main.nomi
+E 1
+N 0
+H 1a8805824748595c82ae25a18d8426a8a83ae329c1ebe7dea5f0178b735cc7d9
+S -- main.nomi 468 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Span
+S     Span{ends: (1, n), label: "s"}
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:20
+T    |
+T 29 |     Span{ends: (1, n), label: "s"}
+T    |                    ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_022@86ea5afd
+A check main.nomi
+E 1
+N 0
+H da2df3700d243ae904047f1a20263af05308d67d7a7a8558ae586ccad3c5c175
+S -- main.nomi 458 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(t: (Int, Int)) -> Ordered
+S     Ordered(t)
+S end
+S
+S
+T --- stderr ---
+T error: Ordered(...) takes a literal: Ordered is a validated type, and a (Int, Int) computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`
+T   --> main.nomi:29:13
+T    |
+T 29 |     Ordered(t)
+T    |             ^
+T    = help: check the value with `Ordered.option_from(t)`, an `Option<Ordered>`
+T
+C subtype_tuple_lit_023@a4102656
+A check main.nomi
+E 1
+N 0
+H f1d2c1e313fa5f8e0b6510ca0aed34a95184cbdda1292338ae50922ad38e4c07
+S -- main.nomi 456 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Ordered
+S     Ordered((1, n))
+S end
+S
+S
+T --- stderr ---
+T error: Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`
+T   --> main.nomi:29:17
+T    |
+T 29 |     Ordered((1, n))
+T    |                 ^
+T    = help: check the value with `Ordered.option_from((1, n))`, an `Option<Ordered>`
+T
+C subtype_tuple_lit_024@aec0e2d3
+A check main.nomi
+E 1
+N 0
+H 360165705e9541c8e1f932d081b6fab0fa769bc3d3bf0d3f3ba07fa443b6e420
+S -- main.nomi 452 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(t: (Int, Int)) -> Held
+S     Held(t)
+S end
+S
+S
+T --- stderr ---
+T error: Held(...) takes a literal or an Asc: Held wraps the subtype Asc, and a (Int, Int) computed when the program runs may not be one
+T   --> main.nomi:29:10
+T    |
+T 29 |     Held(t)
+T    |          ^
+T    = help: check the value with `Held.option_from(t)`, an `Option<Held>`
+T
+C subtype_tuple_lit_025@c151b8da
+A check main.nomi
+E 1
+N 0
+H d52fb147c27e19ea38f46ae652075549faa47bdd9490400cff3981f94626392d
+S -- main.nomi 466 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(s: Span, n: Int) -> Span
+S     {..s, ends: (1, n)}
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:21
+T    |
+T 29 |     {..s, ends: (1, n)}
+T    |                     ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_026@c40a72e3
+A check main.nomi
+E 1
+N 0
+H 0d79e606b449420de128b7d9091b8c5aa0833e0d12f75e64255f8869cea237b4
+S -- main.nomi 451 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> List<Asc>
+S     [(1, n)]
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:10
+T    |
+T 29 |     [(1, n)]
+T    |          ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_027@d31bbe66
+A check main.nomi
+E 1
+N 0
+H b4dc0b71f548f0ad84b31878d9e866736b330822e7983af503c130e0ccd29d96
+S -- main.nomi 454 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Ordered
+S     Ordered(1, n)
+S end
+S
+S
+T --- stderr ---
+T error: Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:16
+T    |
+T 29 |     Ordered(1, n)
+T    |                ^
+T    = help: build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`
+T
+C subtype_tuple_lit_028@e9963515
+A check main.nomi
+E 1
+N 0
+H 5787f8259fe2074c47eddcd5324af5191d48ed12e8710a167ba68013caa7178f
+S -- main.nomi 459 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Sorted2<Int>
+S     Sorted2(1, n)
+S end
+S
+S
+T --- stderr ---
+T error: Sorted2 is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:16
+T    |
+T 29 |     Sorted2(1, n)
+T    |                ^
+T    = help: build a Sorted2 from values known only when the program runs with `Sorted2.option_from(...)`, an `Option<Sorted2<Int>>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Sorted2(name)`: in a `case` arm, as `if Sorted2(name) = value`, or as `value is Sorted2(_)`
+T
+C subtype_tuple_lit_029@f90a54ec
+A check main.nomi
+E 1
+N 0
+H 0d45817db1230e757ce5791821275302f62774d1412b2608b4986dc6d4ab8ee1
+S -- main.nomi 446 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(n: Int) -> Asc
+S     Asc(1, n)
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not
+T   --> main.nomi:29:12
+T    |
+T 29 |     Asc(1, n)
+T    |            ^
+T    = help: build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`
+T    = help: or test a value with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_030@f9c474b9
+A check main.nomi
+E 1
+N 0
+H c5df0b8fcdac3553009041b23713c6b31067f56e098d385b89ca8dbf9440b239
+S -- main.nomi 450 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(t: (Int, Int)) -> Asc
+S     Asc(t)
+S end
+S
+S
+T --- stderr ---
+T error: Asc(...) takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule
+T   --> main.nomi:29:9
+T    |
+T 29 |     Asc(t)
+T    |         ^
+T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
+T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_031@0228d16f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 445 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc(((1, 2)))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_032@047254c3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 489 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Tight = (1, 2)
+S     _b = Tight((1, 2))
+S     _c = Tight(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_033@0fc53b23
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 441 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_034@1bf2d04e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 466 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(c: Bool) -> Asc
+S     if c then (1, 2) else (3, 4)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_035@429d93a0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 447 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = (1, 2) |> Asc()
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_036@47c2998f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 451 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = (1, 2) |> Ordered()
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_037@4bd9903e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 443 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc((1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_038@4c24e8cc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 465 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Map<String, Asc> = {"k" => (1, 2)}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_039@4d231e64
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 459 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: List<Asc> = [(1, 2), (3, 4)]
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_040@54e05fb2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 437 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f() -> Asc
+S     (1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_041@68f4127a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 474 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Sorted2(("a", "b"))
+S     _b = Sorted2(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_042@7596c9fe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 458 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(s: Span) -> Span
+S     {..s, ends: (1, 2)}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_043@8210932e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 458 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Sorted2<Float> = (1.0, 2.5)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_044@97076094
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 443 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc(-2, -1)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_045@97b355f8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 455 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: (Asc, Int) = ((1, 2), 3)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_046@a928f03a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 457 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Option<Asc> = Some((1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_047@d56aa2ce
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 445 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = width((1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_048@d8c1f5b3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 447 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Ordered((1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_049@dc2bd858
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 444 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Held((1, 2))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_050@e6b13b4e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 445 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Ordered(1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_051@ed2906a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 443 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Asc = (1, 2)
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_052@fa88f902
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 462 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Span{ends: (1, 2), label: "s"}
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_053@1d36074d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 150 --
+S subtype Wide Range<Int>
+S     when fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)
+S end
+S
+S fn main()
+S     _a = Wide(0..10)
+S     _b: Wide = 0..10
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_054@a44d740d
+A check main.nomi
+E 1
+N 0
+H 5df83fa5dc62537ef2e7263bca6a02f6af05bdfd92ef1962e68e778fda8d5a2f
+S -- main.nomi 134 --
+S subtype Wide Range<Int>
+S     when fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)
+S end
+S
+S fn f(n: Int) -> Wide
+S     Wide(0..n)
+S end
+S
+S
+T --- stderr ---
+T error: Wide is a subtype: a literal of it is checked when the program is compiled, so each of its endpoints is a literal, and `n` is not
+T  --> main.nomi:6:13
+T   |
+T 6 |     Wide(0..n)
+T   |             ^
+T   = help: build a Wide from values known only when the program runs with `Wide.option_from(...)`, an `Option<Wide>`, which checks `fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)`
+T   = help: or test a value with the pattern `Wide(name)`: in a `case` arm, as `if Wide(name) = value`, or as `value is Wide(_)`
+T
+C subtype_tuple_lit_055@65d1e829
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 485 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(a: Asc, t: Tight) -> (Asc, Asc, Held)
+S     (Asc(a), Asc(t), Held(a))
+S end
+S
+S
+T ok main.nomi
+T
+C subtype_tuple_lit_056@0d88be47
+A check main.nomi
+E 1
+N 0
+H 8fb7ccd23a81a63051a75507a0c23beb973e4fd04a159dce7fc5b04140cdae8a
+S -- main.nomi 446 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Asc = (1, 2, 3)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Asc, got (Int, Int, Int)
+T   --> main.nomi:29:15
+T    |
+T 29 |     _a: Asc = (1, 2, 3)
+T    |               ^^^^^^^^^
+T
+C subtype_tuple_lit_057@2b7b017c
+A check main.nomi
+E 1
+N 0
+H fa5653f8026f795bbbcc2d8691cb454474e8ea9d9bcacd17aa6bce7a947c379b
+S -- main.nomi 443 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc("x", 1)
+S end
+S
+S
+T --- stderr ---
+T error: element 1 of Asc: expected Int, got String
+T   --> main.nomi:29:14
+T    |
+T 29 |     _a = Asc("x", 1)
+T    |              ^^^
+T
+C subtype_tuple_lit_058@42d91d6b
+A check main.nomi
+E 1
+N 0
+H 4adea92989b2fc0366279139679b452f2d42cba9891a80c73b7c7a43cc3c987a
+S -- main.nomi 445 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(t: (Int, Int)) -> Asc
+S     t
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Asc, got (Int, Int)
+T   --> main.nomi:29:5
+T    |
+T 29 |     t
+T    |     ^
+T    = help: Asc is a subtype of (Int, Int); check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
+T    = note: the return type is declared here: main.nomi:28:24
+T
+C subtype_tuple_lit_059@49c369b2
+A check main.nomi
+E 1
+N 0
+H d8e26ddc3abeeb77b89038768c6eecb2ffa50535468bbb65ec7e98a2657f39e3
+S -- main.nomi 445 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc(("x", 1))
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Asc, got (String, Int)
+T   --> main.nomi:29:14
+T    |
+T 29 |     _a = Asc(("x", 1))
+T    |              ^^^^^^^^
+T
+C subtype_tuple_lit_060@80cbd73d
+A check main.nomi
+E 1
+N 0
+H 093fdd86cf7cc1dcbd607fed47aed2831d5993720b8beb47cdcb4489213b4493
+S -- main.nomi 454 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn f(t: (Int, Int)) -> Asc
+S     t |> Asc()
+S end
+S
+S
+T --- stderr ---
+T error: Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule
+T   --> main.nomi:29:5
+T    |
+T 29 |     t |> Asc()
+T    |     ^
+T    = help: check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not
+T    = help: or test it with the pattern `Asc(name)`: in a `case` arm, as `if Asc(name) = value`, or as `value is Asc(_)`
+T
+C subtype_tuple_lit_061@a5c7e14a
+A check main.nomi
+E 1
+N 0
+H 891f3bafdcfca97feeab89345fe13b26a58cc1737ca03fd41f081fca47dcc8fd
+S -- main.nomi 446 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc((1, 2, 3))
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Asc, got (Int, Int, Int)
+T   --> main.nomi:29:14
+T    |
+T 29 |     _a = Asc((1, 2, 3))
+T    |              ^^^^^^^^^
+T
+C subtype_tuple_lit_062@a8834537
+A check main.nomi
+E 1
+N 0
+H 848097467bb8005b20184b9cd65b55dfc20fe626c6a1b8fbece52ccf58062790
+S -- main.nomi 447 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Ordered = (1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Ordered, got (Int, Int)
+T   --> main.nomi:29:19
+T    |
+T 29 |     _a: Ordered = (1, 2)
+T    |                   ^^^^^^
+T    = help: Ordered is a new type, which nothing converts to; build one with `Ordered(...)` from a literal, or check a value with `Ordered.option_from(...)`
+T
+C subtype_tuple_lit_063@aa0fe0ad
+A check main.nomi
+E 1
+N 0
+H 9b2ab84ed10ffaf559e5b7d085e0f7c0a845494a386ad1e3b9d24f1e850bc2e9
+S -- main.nomi 444 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a = Asc(1, 2, 3)
+S end
+S
+S
+T --- stderr ---
+T error: Asc is a subtype of (Int, Int), a tuple of 2 elements; got 3
+T   --> main.nomi:29:20
+T    |
+T 29 |     _a = Asc(1, 2, 3)
+T    |                    ^
+T    = help: build it from the elements, `Asc(a, b)`, or from a tuple, `Asc((a, b))`
+T
+C subtype_tuple_lit_064@b0b9bfed
+A check main.nomi
+E 1
+N 0
+H d267000fcc7f0a81d3242a3892ca9ad7a489b6b06fd62cf8b9db1a171e5e8fed
+S -- main.nomi 445 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 3
+S end
+S
+S subtype Sorted2<T> (T, T) where T: Comparable
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Ordered (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S type Held Asc end
+S
+S struct Span
+S     ends:  Asc
+S     label: String
+S end
+S
+S fn width(Asc(low, high): Asc) -> Int
+S     high - low
+S end
+S
+S fn main()
+S     _a: Asc = ("x", 1)
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Asc, got (String, Int)
+T   --> main.nomi:29:15
+T    |
+T 29 |     _a: Asc = ("x", 1)
+T    |               ^^^^^^^^
+T

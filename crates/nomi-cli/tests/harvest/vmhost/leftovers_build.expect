@@ -1,0 +1,104 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C leftovers_build_001@085c8fcc
+A run main.nomi
+E 0
+N 0
+H b6b79772542fa794ef707cc28534a41bb3fea0f879f2cc9dd3d8a9cd04b28827
+S -- main.nomi 28 --
+S fn main()
+S     _ = dbg 1
+S end
+S
+S
+T dbg line 2: 1 = 1
+T
+C leftovers_build_002@7a868048
+A run main.nomi
+E 0
+N 0
+H 3603f8aa125dfdd07cb146ab1678d17b73a80aec4f5a6207ab2697aa0b514532
+S -- main.nomi 232 --
+S fn unused(n: Int) -> Int
+S     dbg n + 1
+S end
+S
+S fn main()
+S     total = [1, 2, 3] |> Iter.reduce(0, fn sum, n -> sum + n) |> dbg
+S     _ = dbg total
+S     _ = dbg [
+S         "a fairly long first element",
+S         "and a second one",
+S     ]
+S end
+S
+S
+T dbg line 6: [1, 2, 3] |> Iter.reduce(0, fn sum, n -> sum + n) = 6
+T dbg line 7: total = 6
+T dbg line 8:
+T   [
+T       "a fairly long first element",
+T       "and a second one",
+T   ]
+T   = ["a fairly long first element", "and a second one"]
+T
+C leftovers_build_003@54c3060b
+A run main.nomi
+E 0
+N 0
+H d02db6c354519bbc0e4e0bcfd681fa33abfbd686956a46d5782d3e2d703a37b4
+S -- main.nomi 114 --
+S fn later() -> Int
+S     todo "later"
+S end
+S
+S fn main()
+S     _ = dbg 1
+S     if False then
+S         _ = later()
+S     end
+S end
+S
+S
+T dbg line 6: 1 = 1
+T
+C leftovers_build_004@1dbcb100
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 24 --
+S fn main()
+S     _ = 1
+S end
+S
+S
+T
+C leftovers_build_005@b6aaa52b
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 175 --
+S fn parse(text: String) -> Int
+S     todo "parse the header"
+S end
+S
+S fn main()
+S     if False then
+S         _ = parse("x")
+S     end
+S     _ = 1
+S     if False then
+S         todo
+S     end
+S end
+S
+S
+T

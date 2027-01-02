@@ -208,16 +208,17 @@ You need git and Rust 1.92 or newer:
 
 ```console
 $ git clone https://github.com/nomi-language/nomi.git
-$ cargo build --release --manifest-path nomi/rust/Cargo.toml -p nomi-cli -p nomi-vm -p nomi-compile
+$ cd nomi
+$ cargo build --release -p nomi-cli -p nomi-vm -p nomi-compile
 ```
 
 That writes `nomi-rs`, `nomi-engine` and `nomi-engine-compiler` to
-`nomi/rust/target/release`. Put the three in one directory on your `PATH`,
+`target/release`. Put the three in one directory on your `PATH`,
 the first as `nomi`:
 
 ```console
-$ install -m 755 nomi/rust/target/release/nomi-rs ~/.local/bin/nomi
-$ install -m 755 nomi/rust/target/release/nomi-engine nomi/rust/target/release/nomi-engine-compiler ~/.local/bin
+$ install -m 755 target/release/nomi-rs ~/.local/bin/nomi
+$ install -m 755 target/release/nomi-engine target/release/nomi-engine-compiler ~/.local/bin
 $ nomi --version
 nomi 0123456789ab (darwin/arm64)
 ```
@@ -273,22 +274,22 @@ names the tag when the repository lacks its release's tag.
 
 A `nomi` built from source downloads no engine, unless the checkout is at a
 release's tag. For WebAssembly, build the
-modules and put them beside `nomi`:
+modules in the checkout and put them beside `nomi`:
 
 ```console
 $ rustup target add wasm32-wasip1
-$ cargo build --release --manifest-path nomi/rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm -p nomi-reactor -p nomi-page
-$ install -m 644 nomi/rust/target/wasm32-wasip1/release/{nomi-engine,nomi_engine_reactor,nomi-engine-web}.wasm ~/.local/bin
+$ cargo build --release --target wasm32-wasip1 -p nomi-vm -p nomi-reactor -p nomi-page
+$ install -m 644 target/wasm32-wasip1/release/{nomi-engine,nomi_engine_reactor,nomi-engine-web}.wasm ~/.local/bin
 ```
 
 For another platform it needs that platform's engines. Build them there, in a
 checkout:
 
 ```console
-$ cargo build --release --manifest-path nomi/rust/Cargo.toml -p nomi-vm -p nomi-compile
+$ cargo build --release -p nomi-vm -p nomi-compile
 ```
 
-Put `nomi/rust/target/release/nomi-engine` at `<dir>/linux_amd64/nomi-engine`,
+Put `target/release/nomi-engine` at `<dir>/linux_amd64/nomi-engine`,
 for `linux/amd64`, and set `NOMI_ENGINE_DIR` to `<dir>`. The tooling
 reference's "The engine a program is written into" lists where else it is
 looked for.
@@ -312,10 +313,10 @@ Where Windows differs:
 - `nomi build` with no `-o` writes `<entry>.exe`.
 - `nomi editor install helix` has Helix build every grammar that it knows, not
   Nomi's alone.
-- A program that reads the terminal a key at a time, asks for its size or reads
-  `system.memory` stops, since the engine has none of them there yet.
-- `fs.lock` cannot lock a part of a file, so the package `sql/sqlite` opens no
-  database on the disk. `fs.disk_usage` is `Unsupported`.
+- A program that reads the terminal a key at a time or asks for its size stops,
+  since the engine has neither there yet.
+- A lock that `fs.lock` takes stops other programs' reads and writes too, and
+  is let go of whole.
 - Stopping a program that yours started stops that program alone, and not
   those that it started.
 - `std::net` looks up a host's addresses and a service's port, and no other DNS

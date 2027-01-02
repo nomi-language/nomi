@@ -1,0 +1,433 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C import_shadow_001@08dade05
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 409 --
+S import
+S   std::io
+S   std::testing
+S end
+S
+S struct Checker
+S   check: (Bool) -> Bool
+S   print: (String) -> Int
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S   True
+S end
+S
+S fn size(s: String) -> Int
+S   String.length(s)
+S end
+S
+S fn modules()
+S   io.print("x")
+S   _ = testing.check(True)
+S end
+S
+S fn use(made: Checker) -> Int
+S   case (made, made)
+S     (testing, io) ->
+S       b: Bool = testing.check(False)
+S       if b then io.print("ab") else 0
+S   end
+S end
+S
+S
+T ok main.nomi
+T
+C import_shadow_002@7d73829c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 385 --
+S import
+S   std::io
+S   std::testing
+S end
+S
+S struct Checker
+S   check: (Bool) -> Bool
+S   print: (String) -> Int
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S   True
+S end
+S
+S fn size(s: String) -> Int
+S   String.length(s)
+S end
+S
+S fn modules()
+S   io.print("x")
+S   _ = testing.check(True)
+S end
+S
+S fn use(made: Checker) -> Int
+S   (testing, io) = (made, made)
+S   b: Bool = testing.check(False)
+S   if b then io.print("ab") else 0
+S end
+S
+S
+T ok main.nomi
+T
+C import_shadow_003@a638ba7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 383 --
+S import
+S   std::io
+S   std::testing
+S end
+S
+S struct Checker
+S   check: (Bool) -> Bool
+S   print: (String) -> Int
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S   True
+S end
+S
+S fn size(s: String) -> Int
+S   String.length(s)
+S end
+S
+S fn modules()
+S   io.print("x")
+S   _ = testing.check(True)
+S end
+S
+S fn use(made: Checker) -> Int
+S   testing = made
+S   io = made
+S   b: Bool = testing.check(False)
+S   if b then io.print("ab") else 0
+S end
+S
+S
+T ok main.nomi
+T
+C import_shadow_004@af69dedc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 370 --
+S import
+S   std::io
+S   std::testing
+S end
+S
+S struct Checker
+S   check: (Bool) -> Bool
+S   print: (String) -> Int
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S   True
+S end
+S
+S fn size(s: String) -> Int
+S   String.length(s)
+S end
+S
+S fn modules()
+S   io.print("x")
+S   _ = testing.check(True)
+S end
+S
+S fn use(testing: Checker, io: Checker) -> Int
+S   b: Bool = testing.check(False)
+S   if b then io.print("ab") else 0
+S end
+S
+S
+T ok main.nomi
+T
+C import_shadow_005@e0cfcf9f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 422 --
+S import
+S   std::io
+S   std::testing
+S end
+S
+S struct Checker
+S   check: (Bool) -> Bool
+S   print: (String) -> Int
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S   True
+S end
+S
+S fn size(s: String) -> Int
+S   String.length(s)
+S end
+S
+S fn modules()
+S   io.print("x")
+S   _ = testing.check(True)
+S end
+S
+S fn use(made: Checker) -> Int
+S   f = fn testing: Checker, io: Checker ->
+S     b: Bool = testing.check(False)
+S     if b then io.print("ab") else 0
+S   end
+S   f(made, made)
+S end
+S
+S
+T ok main.nomi
+T
+C import_shadow_006@d2fc5c01
+A check main.nomi
+E 1
+N 0
+H 036a6045b527a99ae7656abb0389b2d7137a2a45b11a0dd9aee514c20b0db3b2
+S -- main.nomi 82 --
+S pub interface ToJson
+S   fn probe(v: self) -> String
+S end
+S
+S import std::json.{ToJson}
+S
+S
+T --- stderr ---
+T error: 'ToJson' is already defined in this scope as a interface
+T  --> main.nomi:5:19
+T   |
+T 5 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T   = help: pick a different name
+T   = note: 'ToJson' is first defined here: main.nomi:1:15
+T
+T error: imported name 'ToJson' is unused — remove it from the import
+T  --> main.nomi:5:19
+T   |
+T 5 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T
+T error: imports must appear at the top of the file — 'std::json' came after another statement
+T  --> main.nomi:5:8
+T   |
+T 5 | import std::json.{ToJson}
+T   |        ^^^
+T
+C import_shadow_007@ec41e377
+A check main.nomi
+E 1
+N 0
+H 9062d3c897877806984268a56f32b3b992151f4b8965858844546c114569cb31
+S -- main.nomi 82 --
+S import std::json.{ToJson}
+S
+S pub interface ToJson
+S   fn probe(v: self) -> String
+S end
+S
+S
+T --- stderr ---
+T error: 'ToJson' is already defined in this scope as a interface
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T   = help: pick a different name
+T   = note: 'ToJson' is first defined here: main.nomi:3:15
+T
+T error: imported name 'ToJson' is unused — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T
+C import_shadow_008@5841dd40
+A check main.nomi
+E 1
+N 0
+H 09277e2aff5db9e057ad11db1555abae306e3fc25e7f99917720d813be34abeb
+S -- main.nomi 72 --
+S import std::option.{Option}
+S
+S pub fn f(_m: Option<Int>) -> Int
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Option' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:21
+T   |
+T 1 | import std::option.{Option}
+T   |                     ^^^^^^
+T
+C import_shadow_009@741c7336
+A check main.nomi
+E 1
+N 0
+H 2b3b76cc7d2d4194ab45143fc5fb3035f001503075ff3e5e5e6556ca006f4abf
+S -- main.nomi 70 --
+S import std::display.{Display}
+S
+S pub fn g(_d: Display) -> Int
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Display' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:22
+T   |
+T 1 | import std::display.{Display}
+T   |                      ^^^^^^^
+T
+C import_shadow_010@61e046c5
+A check main.nomi
+E 1
+N 0
+H fe35812c257e4c8af8952a342d363219064c87dd6bb0b2b7d172d042cbfa806e
+S -- main.nomi 58 --
+S import std::json.{ToJson}
+S
+S pub struct ToJson
+S   n: Int
+S end
+S
+S
+T --- stderr ---
+T error: 'ToJson' is already defined in this scope as a type
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T   = help: pick a different name
+T   = note: 'ToJson' is first defined here: main.nomi:3:12
+T
+T error: imported name 'ToJson' is unused — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T
+C import_shadow_011@a47446cf
+A check main.nomi
+E 1
+N 0
+H 3c675f5739ceb5020161d242e8d5f9ea9207ef7d22b2e7ce3ed8ae56c2ed51dc
+S -- main.nomi 51 --
+S import std::json.{ToJson}
+S
+S pub enum ToJson
+S   A
+S end
+S
+S
+T --- stderr ---
+T error: 'ToJson' is already defined in this scope as a type
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T   = help: pick a different name
+T   = note: 'ToJson' is first defined here: main.nomi:3:10
+T
+T error: imported name 'ToJson' is unused — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T
+C import_shadow_012@e87a688d
+A check main.nomi
+E 1
+N 0
+H 78e3498d38f8489f0d356dee7b4fd006b5009b36e1c4882604c1e80d4b888ea0
+S -- main.nomi 60 --
+S import std::json.{ToJson}
+S
+S pub fn ToJson() -> Int
+S     1
+S end
+S
+S
+T --- stderr ---
+T error: 'ToJson' is already defined in this scope as a function
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T   = help: pick a different name
+T   = note: 'ToJson' is first defined here: main.nomi:3:8
+T
+T error: imported name 'ToJson' is unused — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T
+T error: function name "ToJson" must be snake_case
+T  --> main.nomi:3:8
+T   |
+T 3 | pub fn ToJson() -> Int
+T   |        ^^^^^^
+T
+C import_shadow_013@64f85f24
+A check main.nomi
+E 1
+N 0
+H 8786a634669ca27fb0f567346746c75e690e0c0bdc1370d5ee174586fc212c9f
+S -- main.nomi 31 --
+S pub struct Option
+S   n: Int
+S end
+S
+S
+T --- stderr ---
+T error: type name 'Option' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyOption`)
+T  --> main.nomi:1:12
+T   |
+T 1 | pub struct Option
+T   |            ^^^^^^
+T
+C import_shadow_014@1b2ae279
+A check main.nomi
+E 1
+N 0
+H 82329f0bef23aa063c12836b133d27604ea01df0d2a9b3faf83336a8187dc948
+S -- main.nomi 91 --
+S import std::json.{ToJson}
+S import std::json.{ToJson}
+S
+S pub fn f(_x: ToJson) -> Int
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'ToJson' is unused — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::json.{ToJson}
+T   |                   ^^^^^^
+T

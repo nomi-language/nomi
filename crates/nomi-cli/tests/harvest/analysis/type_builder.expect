@@ -1,0 +1,126 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C type_builder_001@0781eb39
+A check main.nomi
+E 1
+N 0
+H 4b36223a8effa81a8c6d785f44a89fa7fac2dfe959474195579c60c5e7d4b403
+S -- main.nomi 80 --
+S enum Box<T>
+S     Wrapped T
+S     Empty
+S end
+S host fn head<T>(list: List<T>) -> Box<T>
+S
+T --- stderr ---
+T nomi check: nomi: no host table answers 1 `host` declaration:
+T   - head	(entry:5:9)
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
+T
+C type_builder_002@079cf1cd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S enum Shape
+S   Circle Float
+S   Rectangle { width: Float, height: Float }
+S   Unknown
+S end
+S
+T ok main.nomi
+T
+C type_builder_003@9d675a78
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 13 --
+S fn noop() end
+S
+T ok main.nomi
+T
+C type_builder_004@fa0eb308
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn add(x: Int, _y: Int) -> Int
+S     x
+S end
+S
+T ok main.nomi
+T
+C type_builder_005@ceaee7a0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 28 --
+S fn log(_message: String) end
+S
+T ok main.nomi
+T
+C type_builder_006@04406d7b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S fn greet(name: String, age: Int) -> String
+S     _ = age
+S     name
+S end
+S
+T ok main.nomi
+T
+C type_builder_007@f12efb0c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S enum Msg
+S   Text { content: String, sender: String }
+S end
+S
+T ok main.nomi
+T
+C type_builder_008@a89cd2e1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S struct Point
+S     x: Float
+S     y: Float
+S end
+S
+T ok main.nomi
+T
+C type_builder_009@1e496430
+A check main.nomi
+E 1
+N 0
+H 1f9aada46270a6936d9f129a6ba5d01f7b280d3b9a8daf76ea533326cfd06a11
+S -- main.nomi 34 --
+S fn bad(_x: Bogus) -> Int
+S     0
+S end
+S
+T --- stderr ---
+T error: unknown type "Bogus"
+T  --> main.nomi:1:12
+T   |
+T 1 | fn bad(_x: Bogus) -> Int
+T   |            ^^^^^
+T

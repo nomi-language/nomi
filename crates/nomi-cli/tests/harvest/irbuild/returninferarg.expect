@@ -1,0 +1,48 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C returninferarg_001@679660f4
+A run main.nomi
+E 0
+N 0
+H b41231ea84543d283ece33b004ac6ba2a67aaf6ae27fcdbfd6ab9833787e91df
+S -- main.nomi 539 --
+S import std::io
+S
+S fn ok<T>(x: T) -> Result<T, String>
+S     Ok(x)
+S end
+S
+S fn under_try() -> Result<Int, String>
+S     t = try ok(begin
+S         f: ((String, Bool)) -> Int = fn x -> x.first |> String.length()
+S         f(Result.with_default(Err("no"), ("bc", True)))
+S     end)
+S     Ok(t)
+S end
+S
+S fn bound() -> Result<Int, String>
+S     v = Result.with_default(Err("no"), ("abc", True))
+S     Ok(String.length(v.first))
+S end
+S
+S fn tail() -> Result<Int, String>
+S     Ok(5)
+S end
+S
+S fn main()
+S     io.inspect(under_try())
+S     io.inspect(bound())
+S     io.inspect(tail())
+S end
+S
+S
+T Ok(2)
+T Ok(3)
+T Ok(5)
+T

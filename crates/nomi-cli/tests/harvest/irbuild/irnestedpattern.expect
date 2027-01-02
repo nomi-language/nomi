@@ -1,0 +1,332 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C irnestedpattern_001@95801db8
+A run main.nomi
+E 0
+N 0
+H e3fd9dd2a523ca9a450cb97bb798b6709ddb09299a8bd82530348b71d8df67c2
+S -- main.nomi 352 --
+S import std::io
+S
+S enum Shape
+S   Box {w: Float, h: Int}
+S   Dot
+S end
+S
+S fn pick(m: Option<Shape>) -> Int
+S   case m
+S     Some(Shape.Box{w: 2.0, h:}) -> h
+S     Some(_) -> 0
+S     None -> -1
+S   end
+S end
+S
+S fn main()
+S   io.print(pick(Some(Shape.Box{w: 2.0, h: 7})))
+S   io.print(pick(Some(Shape.Box{w: 2.5, h: 7})))
+S   io.print(pick(Some(Shape.Dot)))
+S   io.print(pick(None))
+S end
+S
+S
+T 7
+T 0
+T 0
+T -1
+T
+C irnestedpattern_002@ec439acb
+A run main.nomi
+E 0
+N 0
+H a1fb50e6c86fae1679ef3351296fd6713411a08cf8dd1790a4fd05fae8688164
+S -- main.nomi 1047 --
+S import
+S   std::actors.Actor
+S   std::io
+S end
+S
+S enum Request
+S   Increment Int
+S   Report {to: Actor<Int>}
+S   Explode
+S end
+S
+S struct Counter
+S   count: Actor<Int>
+S end
+S
+S fn increment(counter: Counter, n: Int) -> Unit
+S   case Actor.send(counter.count, fn count -> handle(count, Request.Increment(n)))
+S     Ok(_) -> Unit
+S     Err(_) -> Unit
+S   end
+S end
+S
+S fn ask(counter: Counter, seen: Actor<Int>) -> Int
+S   _ = Actor.update(counter.count, fn count -> handle(count, Request.Report{to: seen}))
+S   case Actor.get(seen, fn n -> n)
+S     Ok(v) -> v
+S     Err(_) -> -1
+S   end
+S end
+S
+S fn handle(count: Int, request: Request) -> Int
+S   case Some(request)
+S     Some(Request.Increment(n)) -> count + n
+S     Some(Request.Report{to:}) ->
+S       _ = Actor.send(to, fn _ -> count)
+S       count
+S     Some(Request.Explode) -> count / must NonZeroInt.option_from(count - count)
+S     None -> -1
+S   end
+S end
+S
+S fn main()
+S   got = concurrent scope
+S     counter = Counter{count: Actor.new(scope, 0)}
+S     increment(counter, 5)
+S     increment(counter, 7)
+S     ask(counter, Actor.new(scope, 0))
+S   end
+S   io.print(got)
+S end
+S
+S
+T 12
+T
+C irnestedpattern_003@46266c9c
+A run main.nomi
+E 0
+N 0
+H 451d660bc5f37a981539cf07c4c6a182693a7d165b4589ecb1165a72555ff90a
+S -- main.nomi 603 --
+S import
+S   std::io
+S   std::tasks.Task
+S end
+S
+S enum Request
+S   Ask {reply: Task<List<Request>>}
+S   Stop
+S end
+S
+S fn pick(job: Task<Request>) -> Int
+S   case Some(Task.await(job))
+S     Some(Request.Stop) -> 1
+S     Some(_) -> 2
+S     None -> 0
+S   end
+S end
+S
+S fn main()
+S   got = concurrent scope
+S     reply = Task.spawn(scope, fn -> [Request.Stop])
+S     ask = Task.spawn(scope, fn -> Request.Ask{reply:})
+S     stop = Task.spawn(scope, fn -> Request.Stop)
+S     _ = Task.await(reply)
+S     picked = (pick(ask), pick(stop))
+S     _ = Task.await(ask)
+S     _ = Task.await(stop)
+S     picked
+S   end
+S   io.print(got.first)
+S   io.print(got.second)
+S end
+S
+S
+T 2
+T 1
+T
+C irnestedpattern_004@c40b0d30
+A run main.nomi
+E 0
+N 0
+H 451d660bc5f37a981539cf07c4c6a182693a7d165b4589ecb1165a72555ff90a
+S -- main.nomi 595 --
+S import
+S   std::io
+S   std::tasks.Task
+S end
+S
+S enum Request
+S   Ask {reply: Task<Request>}
+S   Stop
+S end
+S
+S fn pick(job: Task<Request>) -> Int
+S   case Some(Task.await(job))
+S     Some(Request.Stop) -> 1
+S     Some(_) -> 2
+S     None -> 0
+S   end
+S end
+S
+S fn main()
+S   got = concurrent scope
+S     reply = Task.spawn(scope, fn -> Request.Stop)
+S     ask = Task.spawn(scope, fn -> Request.Ask{reply:})
+S     stop = Task.spawn(scope, fn -> Request.Stop)
+S     _ = Task.await(reply)
+S     picked = (pick(ask), pick(stop))
+S     _ = Task.await(ask)
+S     _ = Task.await(stop)
+S     picked
+S   end
+S   io.print(got.first)
+S   io.print(got.second)
+S end
+S
+S
+T 2
+T 1
+T
+C irnestedpattern_005@22b4ba6c
+A run main.nomi
+E 0
+N 0
+H f4472a14b6160e58b35bfeb710d23d240ab59402cc84bc7b5a579c7373849295
+S -- main.nomi 360 --
+S import
+S   std::io
+S   std::tasks.Task
+S end
+S pub struct App
+S   s: ConcurrentScope
+S end
+S fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{s: Startup.scope(startup)})
+S end
+S fn pick() -> ConcurrentScope
+S   App.s
+S end
+S fn spawn_into() -> Unit
+S   _ = Task.spawn(pick(), fn -> io.print("ran"))
+S   Unit
+S end
+S fn main()
+S   spawn_into()
+S   ConcurrentScope.flush(App.s)
+S   Unit
+S end
+S
+S
+T ran
+T
+C irnestedpattern_006@fcf5ceeb
+A run main.nomi
+E 0
+N 0
+H d117fa006ba9208500b2930ce69cbde436c647afa917cb7396a9bc9111a46dd2
+S -- main.nomi 656 --
+S import
+S   std::duration.Duration
+S   std::io
+S   std::tasks.Task
+S end
+S pub struct App
+S   s: ConcurrentScope
+S end
+S fn boot(startup: Startup) -> Result<App, String>
+S   start(Startup.scope(startup))
+S   Ok(App{s: Startup.scope(startup)})
+S end
+S fn pick(scope: ConcurrentScope, _wait: Duration) -> ConcurrentScope
+S   scope
+S end
+S fn start(scope: ConcurrentScope) -> Unit
+S   _ =
+S     pick(
+S       scope,
+S       Duration.minutes(
+S         5,
+S       ),
+S     )
+S     |> Task.spawn(fn -> idle(1))
+S   _ = Task.spawn(
+S     pick(scope, Duration.seconds(1)),
+S     fn -> idle(2),
+S   )
+S   Unit
+S end
+S fn idle(n: Int) -> Unit
+S   _ = n
+S   Unit
+S end
+S fn main()
+S   ConcurrentScope.flush(App.s)
+S   io.print("done")
+S end
+S
+S
+T done
+T
+C irnestedpattern_007@5d8c73b8
+A run main.nomi
+E 0
+N 0
+H 4fdb3947d5aeeb7cc990684dfa79c7834d1435c3b21fd79940dac19f858a3051
+S -- main.nomi 987 --
+S import std::io
+S
+S enum Shape
+S   Circle Int
+S   Square Int
+S   Dot
+S   Named String
+S   Box {w: Int, h: Int}
+S end
+S
+S fn classify(m: Option<Shape>) -> Int
+S   case m
+S     Some(Shape.Circle(r)) -> r * 3
+S     Some(Shape.Square(4)) -> 100
+S     Some(Shape.Square(s)) -> s * s
+S     Some(.Named("x")) -> 7
+S     Some(Shape.Box{w:, h:}) -> w * h
+S     Some(Shape.Dot) -> 0
+S     Some(_) -> 1
+S     None -> -1
+S   end
+S end
+S
+S fn outcome(r: Result<Shape, String>) -> String
+S   case r
+S     Ok(Shape.Circle(_)) -> "circle"
+S     Ok(_other) -> "other"
+S     Err(e) -> e
+S   end
+S end
+S
+S fn main()
+S   io.print(classify(Some(Shape.Circle(2))))
+S   io.print(classify(Some(Shape.Square(4))))
+S   io.print(classify(Some(Shape.Square(5))))
+S   io.print(classify(Some(Shape.Named("x"))))
+S   io.print(classify(Some(Shape.Named("y"))))
+S   io.print(classify(Some(Shape.Box{w: 2, h: 9})))
+S   io.print(classify(Some(Shape.Dot)))
+S   io.print(classify(None))
+S   io.print(outcome(Ok(Shape.Circle(1))))
+S   io.print(outcome(Ok(Shape.Dot)))
+S   io.print(outcome(Err("bad")))
+S end
+S
+S
+T 6
+T 100
+T 25
+T 7
+T 1
+T 18
+T 0
+T -1
+T circle
+T other
+T bad
+T

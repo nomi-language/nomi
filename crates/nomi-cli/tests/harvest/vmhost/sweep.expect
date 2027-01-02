@@ -1,0 +1,4888 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 520
+failing 0
+C sweep_001@08b9333c
+A test --all --timeout 0 main.nomi
+E 0
+N 37
+H 684b26beed997a871032414312dedca7691489197608419c8d9995397cb423f4
+S -- main.nomi 4387 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Bool
+S end
+S
+S struct Opt
+S   v: Option<Bool> = Option.None
+S end
+S
+S enum Wrap
+S   One Bool
+S   Zero
+S end
+S
+S once shared: Bool = False
+S
+S fn echo?(x: Bool) -> Bool
+S   x
+S end
+S
+S fn pick_first(xs: List<Bool>) -> Option<Bool>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Bool) -> Result<Bool, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Bool>, y: Bool) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Bool>, y: Bool, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert False == False
+S   refute False == True
+S end
+S
+S test "binding and if"
+S   v = if True then False else True
+S   assert v == False
+S end
+S
+S test "list map"
+S   xs = [False, True]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [False, True, False] |> Iter.filter(fn x -> x == False) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [False, True]
+S     [h, ..] -> assert h == False
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([False, True]) == Some(False)
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(False), True) == False
+S end
+S
+S test "result"
+S   r: Result<Bool, String> = Ok(False)
+S   assert r == Ok(False)
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (False, True as Bool)
+S   assert x == False
+S   assert y == True
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: False}
+S   assert box.inner == False
+S end
+S
+S test "generic fn"
+S   assert same(False) == False
+S end
+S
+S test "generic list fn"
+S   assert first_or([True, False], False) == True
+S end
+S
+S test "nested fn recursion"
+S   fn pick?(n: Int) -> Bool
+S     if n == 0 then False else pick?(n - 1)
+S   end
+S   assert pick?(3) == False
+S end
+S
+S test "lambda capture"
+S   f = fn -> False
+S   assert f() == False
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([False, True], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(False)
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(False)
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == False
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> False)
+S     Task.await(t)
+S   end
+S   assert v == False
+S end
+S
+S test "map value"
+S   m = {"k" => False}
+S   assert Map.get(m, "k") == Some(False)
+S end
+S
+S test "vector"
+S   v = Vector[False, True]
+S   assert Vector.get(v, 1) == Some(True)
+S end
+S
+S test "struct holding"
+S   h = Holder{item: False}
+S   assert h.item == False
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(False)}.v == Some(False)
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(False)
+S   case w
+S     .One(x) -> assert x == False
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo?(False) == False
+S end
+S
+S test "fn case to option"
+S   assert pick_first([False, True]) == Some(False)
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(False) == Ok(False)
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([False, True, False], False) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([False, True], True, 0) == 1
+S end
+S
+S test "interpolation"
+S   s = "${False}"
+S   assert String.length(s) > 0
+S end
+S
+S test "map key"
+S   m = {False => 1}
+S   assert Map.get(m, False) == Some(1)
+S end
+S
+S test "set"
+S   first = False
+S   s = Set[first, True, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(False) == Hashable.hash(False)
+S end
+S
+S test "ordering"
+S   assert False < True
+S   refute True < False
+S end
+S
+S test "compare"
+S   assert Comparable.compare(False, True) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([True, False]) == [False, True]
+S end
+S
+S test "list compare"
+S   assert List.compare([False], [True]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   False
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: interpolation
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 37 passed, 0 failed
+T
+C sweep_002@2247a352
+A test --all --timeout 0 main.nomi
+E 0
+N 34
+H 87937355959f75d9d18b742d2ddfa412127a917fc628c0d9cbc422bf315134f8
+S -- main.nomi 4015 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Float
+S end
+S
+S struct Opt
+S   v: Option<Float> = Option.None
+S end
+S
+S enum Wrap
+S   One Float
+S   Zero
+S end
+S
+S once shared: Float = 1.5
+S
+S fn echo(x: Float) -> Float
+S   x
+S end
+S
+S fn pick_first(xs: List<Float>) -> Option<Float>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Float) -> Result<Float, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Float>, y: Float) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Float>, y: Float, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert 1.5 == 1.5
+S   refute 1.5 == 2.5
+S end
+S
+S test "binding and if"
+S   v = if True then 1.5 else 2.5
+S   assert v == 1.5
+S end
+S
+S test "list map"
+S   xs = [1.5, 2.5]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [1.5, 2.5, 1.5] |> Iter.filter(fn x -> x == 1.5) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [1.5, 2.5]
+S     [h, ..] -> assert h == 1.5
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([1.5, 2.5]) == Some(1.5)
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(1.5), 2.5) == 1.5
+S end
+S
+S test "result"
+S   r: Result<Float, String> = Ok(1.5)
+S   assert r == Ok(1.5)
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (1.5, 2.5 as Float)
+S   assert x == 1.5
+S   assert y == 2.5
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: 1.5}
+S   assert box.inner == 1.5
+S end
+S
+S test "generic fn"
+S   assert same(1.5) == 1.5
+S end
+S
+S test "generic list fn"
+S   assert first_or([2.5, 1.5], 1.5) == 2.5
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Float
+S     if n == 0 then 1.5 else pick(n - 1)
+S   end
+S   assert pick(3) == 1.5
+S end
+S
+S test "lambda capture"
+S   f = fn -> 1.5
+S   assert f() == 1.5
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([1.5, 2.5], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(1.5)
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(1.5)
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == 1.5
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> 1.5)
+S     Task.await(t)
+S   end
+S   assert v == 1.5
+S end
+S
+S test "map value"
+S   m = {"k" => 1.5}
+S   assert Map.get(m, "k") == Some(1.5)
+S end
+S
+S test "vector"
+S   v = Vector[1.5, 2.5]
+S   assert Vector.get(v, 1) == Some(2.5)
+S end
+S
+S test "struct holding"
+S   h = Holder{item: 1.5}
+S   assert h.item == 1.5
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(1.5)}.v == Some(1.5)
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(1.5)
+S   case w
+S     .One(x) -> assert x == 1.5
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(1.5) == 1.5
+S end
+S
+S test "fn case to option"
+S   assert pick_first([1.5, 2.5]) == Some(1.5)
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(1.5) == Ok(1.5)
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([1.5, 2.5, 1.5], 1.5) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([1.5, 2.5], 2.5, 0) == 1
+S end
+S
+S test "interpolation"
+S   s = "${1.5}"
+S   assert String.length(s) > 0
+S end
+S
+S test "ordering"
+S   assert 1.5 < 2.5
+S   refute 2.5 < 1.5
+S end
+S
+S test "compare"
+S   assert Comparable.compare(1.5, 2.5) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([2.5, 1.5]) == [1.5, 2.5]
+S end
+S
+S test "list compare"
+S   assert List.compare([1.5], [2.5]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   1.5
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: interpolation
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 34 passed, 0 failed
+T
+C sweep_003@28df7d5b
+A test --all --timeout 0 main.nomi
+E 0
+N 37
+H ecf52480b7c0a8237e68ca958b687cb252808fb3fa636683631617424d5f5d77
+S -- main.nomi 4366 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Decimal
+S end
+S
+S struct Opt
+S   v: Option<Decimal> = Option.None
+S end
+S
+S enum Wrap
+S   One Decimal
+S   Zero
+S end
+S
+S once shared: Decimal = 1.5d
+S
+S fn echo(x: Decimal) -> Decimal
+S   x
+S end
+S
+S fn pick_first(xs: List<Decimal>) -> Option<Decimal>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Decimal) -> Result<Decimal, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Decimal>, y: Decimal) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Decimal>, y: Decimal, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert 1.5d == 1.5d
+S   refute 1.5d == 2.5d
+S end
+S
+S test "binding and if"
+S   v = if True then 1.5d else 2.5d
+S   assert v == 1.5d
+S end
+S
+S test "list map"
+S   xs = [1.5d, 2.5d]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [1.5d, 2.5d, 1.5d] |> Iter.filter(fn x -> x == 1.5d) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [1.5d, 2.5d]
+S     [h, ..] -> assert h == 1.5d
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([1.5d, 2.5d]) == Some(1.5d)
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(1.5d), 2.5d) == 1.5d
+S end
+S
+S test "result"
+S   r: Result<Decimal, String> = Ok(1.5d)
+S   assert r == Ok(1.5d)
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (1.5d, 2.5d as Decimal)
+S   assert x == 1.5d
+S   assert y == 2.5d
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: 1.5d}
+S   assert box.inner == 1.5d
+S end
+S
+S test "generic fn"
+S   assert same(1.5d) == 1.5d
+S end
+S
+S test "generic list fn"
+S   assert first_or([2.5d, 1.5d], 1.5d) == 2.5d
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Decimal
+S     if n == 0 then 1.5d else pick(n - 1)
+S   end
+S   assert pick(3) == 1.5d
+S end
+S
+S test "lambda capture"
+S   f = fn -> 1.5d
+S   assert f() == 1.5d
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([1.5d, 2.5d], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(1.5d)
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(1.5d)
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == 1.5d
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> 1.5d)
+S     Task.await(t)
+S   end
+S   assert v == 1.5d
+S end
+S
+S test "map value"
+S   m = {"k" => 1.5d}
+S   assert Map.get(m, "k") == Some(1.5d)
+S end
+S
+S test "vector"
+S   v = Vector[1.5d, 2.5d]
+S   assert Vector.get(v, 1) == Some(2.5d)
+S end
+S
+S test "struct holding"
+S   h = Holder{item: 1.5d}
+S   assert h.item == 1.5d
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(1.5d)}.v == Some(1.5d)
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(1.5d)
+S   case w
+S     .One(x) -> assert x == 1.5d
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(1.5d) == 1.5d
+S end
+S
+S test "fn case to option"
+S   assert pick_first([1.5d, 2.5d]) == Some(1.5d)
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(1.5d) == Ok(1.5d)
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([1.5d, 2.5d, 1.5d], 1.5d) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([1.5d, 2.5d], 2.5d, 0) == 1
+S end
+S
+S test "interpolation"
+S   s = "${1.5d}"
+S   assert String.length(s) > 0
+S end
+S
+S test "map key"
+S   m = {1.5d => 1}
+S   assert Map.get(m, 1.5d) == Some(1)
+S end
+S
+S test "set"
+S   first = 1.5d
+S   s = Set[first, 2.5d, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(1.5d) == Hashable.hash(1.5d)
+S end
+S
+S test "ordering"
+S   assert 1.5d < 2.5d
+S   refute 2.5d < 1.5d
+S end
+S
+S test "compare"
+S   assert Comparable.compare(1.5d, 2.5d) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([2.5d, 1.5d]) == [1.5d, 2.5d]
+S end
+S
+S test "list compare"
+S   assert List.compare([1.5d], [2.5d]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   1.5d
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: interpolation
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 37 passed, 0 failed
+T
+C sweep_004@3affebae
+A test --all --timeout 0 main.nomi
+E 0
+N 36
+H 6a6c9838ab493e3fb83f9b42de5134285e81c7fede3b75746945cf65057cd614
+S -- main.nomi 4465 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: P
+S end
+S
+S struct Opt
+S   v: Option<P> = Option.None
+S end
+S
+S enum Wrap
+S   One P
+S   Zero
+S end
+S
+S once shared: P = P{a: 1}
+S
+S fn echo(x: P) -> P
+S   x
+S end
+S
+S fn pick_first(xs: List<P>) -> Option<P>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: P) -> Result<P, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<P>, y: P) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<P>, y: P, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert P{a: 1} == P{a: 1}
+S   refute P{a: 1} == P{a: 2}
+S end
+S
+S test "binding and if"
+S   v = if True then P{a: 1} else P{a: 2}
+S   assert v == P{a: 1}
+S end
+S
+S test "list map"
+S   xs = [P{a: 1}, P{a: 2}]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [P{a: 1}, P{a: 2}, P{a: 1}] |> Iter.filter(fn x -> x == P{a: 1}) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [P{a: 1}, P{a: 2}]
+S     [h, ..] -> assert h == P{a: 1}
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([P{a: 1}, P{a: 2}]) == Some(P{a: 1})
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(P{a: 1}), P{a: 2}) == P{a: 1}
+S end
+S
+S test "result"
+S   r: Result<P, String> = Ok(P{a: 1})
+S   assert r == Ok(P{a: 1})
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (P{a: 1}, P{a: 2} as P)
+S   assert x == P{a: 1}
+S   assert y == P{a: 2}
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: P{a: 1}}
+S   assert box.inner == P{a: 1}
+S end
+S
+S test "generic fn"
+S   assert same(P{a: 1}) == P{a: 1}
+S end
+S
+S test "generic list fn"
+S   assert first_or([P{a: 2}, P{a: 1}], P{a: 1}) == P{a: 2}
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> P
+S     if n == 0 then P{a: 1} else pick(n - 1)
+S   end
+S   assert pick(3) == P{a: 1}
+S end
+S
+S test "lambda capture"
+S   f = fn -> P{a: 1}
+S   assert f() == P{a: 1}
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([P{a: 1}, P{a: 2}], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(P{a: 1})
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(P{a: 1})
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == P{a: 1}
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> P{a: 1})
+S     Task.await(t)
+S   end
+S   assert v == P{a: 1}
+S end
+S
+S test "map value"
+S   m = {"k" => P{a: 1}}
+S   assert Map.get(m, "k") == Some(P{a: 1})
+S end
+S
+S test "vector"
+S   v = Vector[P{a: 1}, P{a: 2}]
+S   assert Vector.get(v, 1) == Some(P{a: 2})
+S end
+S
+S test "struct holding"
+S   h = Holder{item: P{a: 1}}
+S   assert h.item == P{a: 1}
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(P{a: 1})}.v == Some(P{a: 1})
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(P{a: 1})
+S   case w
+S     .One(x) -> assert x == P{a: 1}
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(P{a: 1}) == P{a: 1}
+S end
+S
+S test "fn case to option"
+S   assert pick_first([P{a: 1}, P{a: 2}]) == Some(P{a: 1})
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(P{a: 1}) == Ok(P{a: 1})
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([P{a: 1}, P{a: 2}, P{a: 1}], P{a: 1}) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([P{a: 1}, P{a: 2}], P{a: 2}, 0) == 1
+S end
+S
+S test "map key"
+S   m = {P{a: 1} => 1}
+S   assert Map.get(m, P{a: 1}) == Some(1)
+S end
+S
+S test "set"
+S   first = P{a: 1}
+S   s = Set[first, P{a: 2}, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(P{a: 1}) == Hashable.hash(P{a: 1})
+S end
+S
+S test "ordering"
+S   assert P{a: 1} < P{a: 2}
+S   refute P{a: 2} < P{a: 1}
+S end
+S
+S test "compare"
+S   assert Comparable.compare(P{a: 1}, P{a: 2}) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([P{a: 2}, P{a: 1}]) == [P{a: 1}, P{a: 2}]
+S end
+S
+S test "list compare"
+S   assert List.compare([P{a: 1}], [P{a: 2}]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   P{a: 1}
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 36 passed, 0 failed
+T
+C sweep_005@5de78bfa
+A test --all --timeout 0 main.nomi
+E 0
+N 32
+H 0c965fc1d484453621dadbed0f1a612b11c4bcc107a2d45e913317d80a29f7f9
+S -- main.nomi 4183 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Set<Int>
+S end
+S
+S struct Opt
+S   v: Option<Set<Int>> = Option.None
+S end
+S
+S enum Wrap
+S   One Set<Int>
+S   Zero
+S end
+S
+S once shared: Set<Int> = Set[1]
+S
+S fn echo(x: Set<Int>) -> Set<Int>
+S   x
+S end
+S
+S fn pick_first(xs: List<Set<Int>>) -> Option<Set<Int>>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Set<Int>) -> Result<Set<Int>, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Set<Int>>, y: Set<Int>) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Set<Int>>, y: Set<Int>, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert Set[1] == Set[1]
+S   refute Set[1] == Set[2]
+S end
+S
+S test "binding and if"
+S   v = if True then Set[1] else Set[2]
+S   assert v == Set[1]
+S end
+S
+S test "list map"
+S   xs = [Set[1], Set[2]]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [Set[1], Set[2], Set[1]] |> Iter.filter(fn x -> x == Set[1]) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [Set[1], Set[2]]
+S     [h, ..] -> assert h == Set[1]
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([Set[1], Set[2]]) == Some(Set[1])
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(Set[1]), Set[2]) == Set[1]
+S end
+S
+S test "result"
+S   r: Result<Set<Int>, String> = Ok(Set[1])
+S   assert r == Ok(Set[1])
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (Set[1], Set[2] as Set<Int>)
+S   assert x == Set[1]
+S   assert y == Set[2]
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: Set[1]}
+S   assert box.inner == Set[1]
+S end
+S
+S test "generic fn"
+S   assert same(Set[1]) == Set[1]
+S end
+S
+S test "generic list fn"
+S   assert first_or([Set[2], Set[1]], Set[1]) == Set[2]
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Set<Int>
+S     if n == 0 then Set[1] else pick(n - 1)
+S   end
+S   assert pick(3) == Set[1]
+S end
+S
+S test "lambda capture"
+S   f = fn -> Set[1]
+S   assert f() == Set[1]
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([Set[1], Set[2]], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(Set[1])
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(Set[1])
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == Set[1]
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> Set[1])
+S     Task.await(t)
+S   end
+S   assert v == Set[1]
+S end
+S
+S test "map value"
+S   m = {"k" => Set[1]}
+S   assert Map.get(m, "k") == Some(Set[1])
+S end
+S
+S test "vector"
+S   v = Vector[Set[1], Set[2]]
+S   assert Vector.get(v, 1) == Some(Set[2])
+S end
+S
+S test "struct holding"
+S   h = Holder{item: Set[1]}
+S   assert h.item == Set[1]
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(Set[1])}.v == Some(Set[1])
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(Set[1])
+S   case w
+S     .One(x) -> assert x == Set[1]
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(Set[1]) == Set[1]
+S end
+S
+S test "fn case to option"
+S   assert pick_first([Set[1], Set[2]]) == Some(Set[1])
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(Set[1]) == Ok(Set[1])
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([Set[1], Set[2], Set[1]], Set[1]) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([Set[1], Set[2]], Set[2], 0) == 1
+S end
+S
+S test "map key"
+S   m = {Set[1] => 1}
+S   assert Map.get(m, Set[1]) == Some(1)
+S end
+S
+S test "set"
+S   first = Set[1]
+S   s = Set[first, Set[2], first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(Set[1]) == Hashable.hash(Set[1])
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   Set[1]
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T test result: ok. 32 passed, 0 failed
+T
+C sweep_006@6a4d3450
+A test --all --timeout 0 main.nomi
+E 0
+N 37
+H b63bafaa314ebb1e2616f9e059754d0f40b9be68c43a2989b2ce80d57950c5f8
+S -- main.nomi 4257 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: String
+S end
+S
+S struct Opt
+S   v: Option<String> = Option.None
+S end
+S
+S enum Wrap
+S   One String
+S   Zero
+S end
+S
+S once shared: String = "a"
+S
+S fn echo(x: String) -> String
+S   x
+S end
+S
+S fn pick_first(xs: List<String>) -> Option<String>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: String) -> Result<String, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<String>, y: String) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<String>, y: String, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert "a" == "a"
+S   refute "a" == "b"
+S end
+S
+S test "binding and if"
+S   v = if True then "a" else "b"
+S   assert v == "a"
+S end
+S
+S test "list map"
+S   xs = ["a", "b"]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = ["a", "b", "a"] |> Iter.filter(fn x -> x == "a") |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case ["a", "b"]
+S     [h, ..] -> assert h == "a"
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first(["a", "b"]) == Some("a")
+S end
+S
+S test "option"
+S   assert Option.with_default(Some("a"), "b") == "a"
+S end
+S
+S test "result"
+S   r: Result<String, String> = Ok("a")
+S   assert r == Ok("a")
+S end
+S
+S test "tuple destructure"
+S   (x, y) = ("a", "b" as String)
+S   assert x == "a"
+S   assert y == "b"
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: "a"}
+S   assert box.inner == "a"
+S end
+S
+S test "generic fn"
+S   assert same("a") == "a"
+S end
+S
+S test "generic list fn"
+S   assert first_or(["b", "a"], "a") == "b"
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> String
+S     if n == 0 then "a" else pick(n - 1)
+S   end
+S   assert pick(3) == "a"
+S end
+S
+S test "lambda capture"
+S   f = fn -> "a"
+S   assert f() == "a"
+S end
+S
+S test "reduce"
+S   n = Iter.reduce(["a", "b"], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect("a")
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect("a")
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == "a"
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> "a")
+S     Task.await(t)
+S   end
+S   assert v == "a"
+S end
+S
+S test "map value"
+S   m = {"k" => "a"}
+S   assert Map.get(m, "k") == Some("a")
+S end
+S
+S test "vector"
+S   v = Vector["a", "b"]
+S   assert Vector.get(v, 1) == Some("b")
+S end
+S
+S test "struct holding"
+S   h = Holder{item: "a"}
+S   assert h.item == "a"
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some("a")}.v == Some("a")
+S end
+S
+S test "enum payload"
+S   w = Wrap.One("a")
+S   case w
+S     .One(x) -> assert x == "a"
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo("a") == "a"
+S end
+S
+S test "fn case to option"
+S   assert pick_first(["a", "b"]) == Some("a")
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok("a") == Ok("a")
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq(["a", "b", "a"], "a") == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find(["a", "b"], "b", 0) == 1
+S end
+S
+S test "interpolation"
+S   s = "${"a"}"
+S   assert String.length(s) > 0
+S end
+S
+S test "map key"
+S   m = {"a" => 1}
+S   assert Map.get(m, "a") == Some(1)
+S end
+S
+S test "set"
+S   first = "a"
+S   s = Set[first, "b", first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash("a") == Hashable.hash("a")
+S end
+S
+S test "ordering"
+S   assert "a" < "b"
+S   refute "b" < "a"
+S end
+S
+S test "compare"
+S   assert Comparable.compare("a", "b") == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort(["b", "a"]) == ["a", "b"]
+S end
+S
+S test "list compare"
+S   assert List.compare(["a"], ["b"]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   "a"
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: interpolation
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 37 passed, 0 failed
+T
+C sweep_007@6dcdd8fa
+A test --all --timeout 0 main.nomi
+E 0
+N 36
+H 6ffb6baf477f01ba1521e947aebd8d618a4886c20bbf585818ee4376f5327edc
+S -- main.nomi 4237 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: List<Int>
+S end
+S
+S struct Opt
+S   v: Option<List<Int>> = Option.None
+S end
+S
+S enum Wrap
+S   One List<Int>
+S   Zero
+S end
+S
+S once shared: List<Int> = [1]
+S
+S fn echo(x: List<Int>) -> List<Int>
+S   x
+S end
+S
+S fn pick_first(xs: List<List<Int>>) -> Option<List<Int>>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: List<Int>) -> Result<List<Int>, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<List<Int>>, y: List<Int>) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<List<Int>>, y: List<Int>, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert [1] == [1]
+S   refute [1] == [2]
+S end
+S
+S test "binding and if"
+S   v = if True then [1] else [2]
+S   assert v == [1]
+S end
+S
+S test "list map"
+S   xs = [[1], [2]]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [[1], [2], [1]] |> Iter.filter(fn x -> x == [1]) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [[1], [2]]
+S     [h, ..] -> assert h == [1]
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([[1], [2]]) == Some([1])
+S end
+S
+S test "option"
+S   assert Option.with_default(Some([1]), [2]) == [1]
+S end
+S
+S test "result"
+S   r: Result<List<Int>, String> = Ok([1])
+S   assert r == Ok([1])
+S end
+S
+S test "tuple destructure"
+S   (x, y) = ([1], [2] as List<Int>)
+S   assert x == [1]
+S   assert y == [2]
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: [1]}
+S   assert box.inner == [1]
+S end
+S
+S test "generic fn"
+S   assert same([1]) == [1]
+S end
+S
+S test "generic list fn"
+S   assert first_or([[2], [1]], [1]) == [2]
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> List<Int>
+S     if n == 0 then [1] else pick(n - 1)
+S   end
+S   assert pick(3) == [1]
+S end
+S
+S test "lambda capture"
+S   f = fn -> [1]
+S   assert f() == [1]
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([[1], [2]], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect([1])
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect([1])
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == [1]
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> [1])
+S     Task.await(t)
+S   end
+S   assert v == [1]
+S end
+S
+S test "map value"
+S   m = {"k" => [1]}
+S   assert Map.get(m, "k") == Some([1])
+S end
+S
+S test "vector"
+S   v = Vector[[1], [2]]
+S   assert Vector.get(v, 1) == Some([2])
+S end
+S
+S test "struct holding"
+S   h = Holder{item: [1]}
+S   assert h.item == [1]
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some([1])}.v == Some([1])
+S end
+S
+S test "enum payload"
+S   w = Wrap.One([1])
+S   case w
+S     .One(x) -> assert x == [1]
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo([1]) == [1]
+S end
+S
+S test "fn case to option"
+S   assert pick_first([[1], [2]]) == Some([1])
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok([1]) == Ok([1])
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([[1], [2], [1]], [1]) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([[1], [2]], [2], 0) == 1
+S end
+S
+S test "map key"
+S   m = {[1] => 1}
+S   assert Map.get(m, [1]) == Some(1)
+S end
+S
+S test "set"
+S   first = [1]
+S   s = Set[first, [2], first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash([1]) == Hashable.hash([1])
+S end
+S
+S test "ordering"
+S   assert [1] < [2]
+S   refute [2] < [1]
+S end
+S
+S test "compare"
+S   assert Comparable.compare([1], [2]) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([[2], [1]]) == [[1], [2]]
+S end
+S
+S test "list compare"
+S   assert List.compare([[1]], [[2]]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   [1]
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 36 passed, 0 failed
+T
+C sweep_008@78622468
+A test --all --timeout 0 main.nomi
+E 0
+N 32
+H 57feb1fde786ba4453e5f4e5addd86cbed6c0a5ba6a2609ad91b5d0f251cfcaa
+S -- main.nomi 4426 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: (Int, String)
+S end
+S
+S struct Opt
+S   v: Option<(Int, String)> = Option.None
+S end
+S
+S enum Wrap
+S   One (Int, String)
+S   Zero
+S end
+S
+S once shared: (Int, String) = (1, "a")
+S
+S fn echo(x: (Int, String)) -> (Int, String)
+S   x
+S end
+S
+S fn pick_first(xs: List<(Int, String)>) -> Option<(Int, String)>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: (Int, String)) -> Result<(Int, String), String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<(Int, String)>, y: (Int, String)) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<(Int, String)>, y: (Int, String), i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert (1, "a") == (1, "a")
+S   refute (1, "a") == (2, "b")
+S end
+S
+S test "binding and if"
+S   v = if True then (1, "a") else (2, "b")
+S   assert v == (1, "a")
+S end
+S
+S test "list map"
+S   xs = [(1, "a"), (2, "b")]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [(1, "a"), (2, "b"), (1, "a")] |> Iter.filter(fn x -> x == (1, "a")) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [(1, "a"), (2, "b")]
+S     [h, ..] -> assert h == (1, "a")
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([(1, "a"), (2, "b")]) == Some((1, "a"))
+S end
+S
+S test "option"
+S   assert Option.with_default(Some((1, "a")), (2, "b")) == (1, "a")
+S end
+S
+S test "result"
+S   r: Result<(Int, String), String> = Ok((1, "a"))
+S   assert r == Ok((1, "a"))
+S end
+S
+S test "tuple destructure"
+S   (x, y) = ((1, "a"), (2, "b") as (Int, String))
+S   assert x == (1, "a")
+S   assert y == (2, "b")
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: (1, "a")}
+S   assert box.inner == (1, "a")
+S end
+S
+S test "generic fn"
+S   assert same((1, "a")) == (1, "a")
+S end
+S
+S test "generic list fn"
+S   assert first_or([(2, "b"), (1, "a")], (1, "a")) == (2, "b")
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> (Int, String)
+S     if n == 0 then (1, "a") else pick(n - 1)
+S   end
+S   assert pick(3) == (1, "a")
+S end
+S
+S test "lambda capture"
+S   f = fn -> (1, "a")
+S   assert f() == (1, "a")
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([(1, "a"), (2, "b")], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect((1, "a"))
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect((1, "a"))
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == (1, "a")
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> (1, "a"))
+S     Task.await(t)
+S   end
+S   assert v == (1, "a")
+S end
+S
+S test "map value"
+S   m = {"k" => (1, "a")}
+S   assert Map.get(m, "k") == Some((1, "a"))
+S end
+S
+S test "vector"
+S   v = Vector[(1, "a"), (2, "b")]
+S   assert Vector.get(v, 1) == Some((2, "b"))
+S end
+S
+S test "struct holding"
+S   h = Holder{item: (1, "a")}
+S   assert h.item == (1, "a")
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some((1, "a"))}.v == Some((1, "a"))
+S end
+S
+S test "enum payload"
+S   w = Wrap.One((1, "a"))
+S   case w
+S     .One(x) -> assert x == (1, "a")
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo((1, "a")) == (1, "a")
+S end
+S
+S test "fn case to option"
+S   assert pick_first([(1, "a"), (2, "b")]) == Some((1, "a"))
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok((1, "a")) == Ok((1, "a"))
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([(1, "a"), (2, "b"), (1, "a")], (1, "a")) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([(1, "a"), (2, "b")], (2, "b"), 0) == 1
+S end
+S
+S test "map key"
+S   m = {(1, "a") => 1}
+S   assert Map.get(m, (1, "a")) == Some(1)
+S end
+S
+S test "set"
+S   first = (1, "a")
+S   s = Set[first, (2, "b"), first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash((1, "a")) == Hashable.hash((1, "a"))
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   (1, "a")
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T test result: ok. 32 passed, 0 failed
+T
+C sweep_009@808ba675
+A test --all --timeout 0 main.nomi
+E 0
+N 32
+H a85d7c3137c29f62aa1a232315b0177a0b4d77230ec03e9939e19a0f179a5939
+S -- main.nomi 4635 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Map<String, Int>
+S end
+S
+S struct Opt
+S   v: Option<Map<String, Int>> = Option.None
+S end
+S
+S enum Wrap
+S   One Map<String, Int>
+S   Zero
+S end
+S
+S once shared: Map<String, Int> = {"k" => 1}
+S
+S fn echo(x: Map<String, Int>) -> Map<String, Int>
+S   x
+S end
+S
+S fn pick_first(xs: List<Map<String, Int>>) -> Option<Map<String, Int>>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Map<String, Int>) -> Result<Map<String, Int>, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Map<String, Int>>, y: Map<String, Int>) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Map<String, Int>>, y: Map<String, Int>, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert {"k" => 1} == {"k" => 1}
+S   refute {"k" => 1} == {"k" => 2}
+S end
+S
+S test "binding and if"
+S   v = if True then {"k" => 1} else {"k" => 2}
+S   assert v == {"k" => 1}
+S end
+S
+S test "list map"
+S   xs = [{"k" => 1}, {"k" => 2}]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [{"k" => 1}, {"k" => 2}, {"k" => 1}] |> Iter.filter(fn x -> x == {"k" => 1}) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [{"k" => 1}, {"k" => 2}]
+S     [h, ..] -> assert h == {"k" => 1}
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([{"k" => 1}, {"k" => 2}]) == Some({"k" => 1})
+S end
+S
+S test "option"
+S   assert Option.with_default(Some({"k" => 1}), {"k" => 2}) == {"k" => 1}
+S end
+S
+S test "result"
+S   r: Result<Map<String, Int>, String> = Ok({"k" => 1})
+S   assert r == Ok({"k" => 1})
+S end
+S
+S test "tuple destructure"
+S   (x, y) = ({"k" => 1}, {"k" => 2} as Map<String, Int>)
+S   assert x == {"k" => 1}
+S   assert y == {"k" => 2}
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: {"k" => 1}}
+S   assert box.inner == {"k" => 1}
+S end
+S
+S test "generic fn"
+S   assert same({"k" => 1}) == {"k" => 1}
+S end
+S
+S test "generic list fn"
+S   assert first_or([{"k" => 2}, {"k" => 1}], {"k" => 1}) == {"k" => 2}
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Map<String, Int>
+S     if n == 0 then {"k" => 1} else pick(n - 1)
+S   end
+S   assert pick(3) == {"k" => 1}
+S end
+S
+S test "lambda capture"
+S   f = fn -> {"k" => 1}
+S   assert f() == {"k" => 1}
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([{"k" => 1}, {"k" => 2}], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect({"k" => 1})
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect({"k" => 1})
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == {"k" => 1}
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> {"k" => 1})
+S     Task.await(t)
+S   end
+S   assert v == {"k" => 1}
+S end
+S
+S test "map value"
+S   m = {"k" => {"k" => 1}}
+S   assert Map.get(m, "k") == Some({"k" => 1})
+S end
+S
+S test "vector"
+S   v = Vector[{"k" => 1}, {"k" => 2}]
+S   assert Vector.get(v, 1) == Some({"k" => 2})
+S end
+S
+S test "struct holding"
+S   h = Holder{item: {"k" => 1}}
+S   assert h.item == {"k" => 1}
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some({"k" => 1})}.v == Some({"k" => 1})
+S end
+S
+S test "enum payload"
+S   w = Wrap.One({"k" => 1})
+S   case w
+S     .One(x) -> assert x == {"k" => 1}
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo({"k" => 1}) == {"k" => 1}
+S end
+S
+S test "fn case to option"
+S   assert pick_first([{"k" => 1}, {"k" => 2}]) == Some({"k" => 1})
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok({"k" => 1}) == Ok({"k" => 1})
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([{"k" => 1}, {"k" => 2}, {"k" => 1}], {"k" => 1}) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([{"k" => 1}, {"k" => 2}], {"k" => 2}, 0) == 1
+S end
+S
+S test "map key"
+S   m = {{"k" => 1} => 1}
+S   assert Map.get(m, {"k" => 1}) == Some(1)
+S end
+S
+S test "set"
+S   first = {"k" => 1}
+S   s = Set[first, {"k" => 2}, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash({"k" => 1}) == Hashable.hash({"k" => 1})
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   {"k" => 1}
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T test result: ok. 32 passed, 0 failed
+T
+C sweep_010@b79a3c68
+A test --all --timeout 0 main.nomi
+E 0
+N 36
+H 7a4f1d8c59b77fad8d50b9c51a9030838c7ac837809c0cbbe1e808ca62cf1228
+S -- main.nomi 4765 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Color
+S end
+S
+S struct Opt
+S   v: Option<Color> = Option.None
+S end
+S
+S enum Wrap
+S   One Color
+S   Zero
+S end
+S
+S once shared: Color = Color.Red
+S
+S fn echo(x: Color) -> Color
+S   x
+S end
+S
+S fn pick_first(xs: List<Color>) -> Option<Color>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Color) -> Result<Color, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Color>, y: Color) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Color>, y: Color, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert Color.Red == Color.Red
+S   refute Color.Red == Color.Green
+S end
+S
+S test "binding and if"
+S   v = if True then Color.Red else Color.Green
+S   assert v == Color.Red
+S end
+S
+S test "list map"
+S   xs = [Color.Red, Color.Green]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [Color.Red, Color.Green, Color.Red] |> Iter.filter(fn x -> x == Color.Red) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [Color.Red, Color.Green]
+S     [h, ..] -> assert h == Color.Red
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([Color.Red, Color.Green]) == Some(Color.Red)
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(Color.Red), Color.Green) == Color.Red
+S end
+S
+S test "result"
+S   r: Result<Color, String> = Ok(Color.Red)
+S   assert r == Ok(Color.Red)
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (Color.Red, Color.Green as Color)
+S   assert x == Color.Red
+S   assert y == Color.Green
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: Color.Red}
+S   assert box.inner == Color.Red
+S end
+S
+S test "generic fn"
+S   assert same(Color.Red) == Color.Red
+S end
+S
+S test "generic list fn"
+S   assert first_or([Color.Green, Color.Red], Color.Red) == Color.Green
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Color
+S     if n == 0 then Color.Red else pick(n - 1)
+S   end
+S   assert pick(3) == Color.Red
+S end
+S
+S test "lambda capture"
+S   f = fn -> Color.Red
+S   assert f() == Color.Red
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([Color.Red, Color.Green], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(Color.Red)
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(Color.Red)
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == Color.Red
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> Color.Red)
+S     Task.await(t)
+S   end
+S   assert v == Color.Red
+S end
+S
+S test "map value"
+S   m = {"k" => Color.Red}
+S   assert Map.get(m, "k") == Some(Color.Red)
+S end
+S
+S test "vector"
+S   v = Vector[Color.Red, Color.Green]
+S   assert Vector.get(v, 1) == Some(Color.Green)
+S end
+S
+S test "struct holding"
+S   h = Holder{item: Color.Red}
+S   assert h.item == Color.Red
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(Color.Red)}.v == Some(Color.Red)
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(Color.Red)
+S   case w
+S     .One(x) -> assert x == Color.Red
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(Color.Red) == Color.Red
+S end
+S
+S test "fn case to option"
+S   assert pick_first([Color.Red, Color.Green]) == Some(Color.Red)
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(Color.Red) == Ok(Color.Red)
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([Color.Red, Color.Green, Color.Red], Color.Red) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([Color.Red, Color.Green], Color.Green, 0) == 1
+S end
+S
+S test "map key"
+S   m = {Color.Red => 1}
+S   assert Map.get(m, Color.Red) == Some(1)
+S end
+S
+S test "set"
+S   first = Color.Red
+S   s = Set[first, Color.Green, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(Color.Red) == Hashable.hash(Color.Red)
+S end
+S
+S test "ordering"
+S   assert Color.Red < Color.Green
+S   refute Color.Green < Color.Red
+S end
+S
+S test "compare"
+S   assert Comparable.compare(Color.Red, Color.Green) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([Color.Green, Color.Red]) == [Color.Red, Color.Green]
+S end
+S
+S test "list compare"
+S   assert List.compare([Color.Red], [Color.Green]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   Red
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 36 passed, 0 failed
+T
+C sweep_011@c0cf9578
+A test --all --timeout 0 main.nomi
+E 0
+N 37
+H f95437a2488339f710e99ebf5d9cf5b05afa27749e52b7743381d6a65bab2d56
+S -- main.nomi 5790 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: H
+S end
+S
+S struct Opt
+S   v: Option<H> = Option.None
+S end
+S
+S enum Wrap
+S   One H
+S   Zero
+S end
+S
+S once shared: H = H{k: 1, note: "a"}
+S
+S fn echo(x: H) -> H
+S   x
+S end
+S
+S fn pick_first(xs: List<H>) -> Option<H>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: H) -> Result<H, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<H>, y: H) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<H>, y: H, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert H{k: 1, note: "a"} == H{k: 1, note: "a"}
+S   refute H{k: 1, note: "a"} == H{k: 2, note: "a"}
+S end
+S
+S test "binding and if"
+S   v = if True then H{k: 1, note: "a"} else H{k: 2, note: "a"}
+S   assert v == H{k: 1, note: "a"}
+S end
+S
+S test "list map"
+S   xs = [H{k: 1, note: "a"}, H{k: 2, note: "a"}]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [H{k: 1, note: "a"}, H{k: 2, note: "a"}, H{k: 1, note: "a"}] |> Iter.filter(fn x -> x == H{k: 1, note: "a"}) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [H{k: 1, note: "a"}, H{k: 2, note: "a"}]
+S     [h, ..] -> assert h == H{k: 1, note: "a"}
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([H{k: 1, note: "a"}, H{k: 2, note: "a"}]) == Some(H{k: 1, note: "a"})
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(H{k: 1, note: "a"}), H{k: 2, note: "a"}) == H{k: 1, note: "a"}
+S end
+S
+S test "result"
+S   r: Result<H, String> = Ok(H{k: 1, note: "a"})
+S   assert r == Ok(H{k: 1, note: "a"})
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (H{k: 1, note: "a"}, H{k: 2, note: "a"} as H)
+S   assert x == H{k: 1, note: "a"}
+S   assert y == H{k: 2, note: "a"}
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: H{k: 1, note: "a"}}
+S   assert box.inner == H{k: 1, note: "a"}
+S end
+S
+S test "generic fn"
+S   assert same(H{k: 1, note: "a"}) == H{k: 1, note: "a"}
+S end
+S
+S test "generic list fn"
+S   assert first_or([H{k: 2, note: "a"}, H{k: 1, note: "a"}], H{k: 1, note: "a"}) == H{k: 2, note: "a"}
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> H
+S     if n == 0 then H{k: 1, note: "a"} else pick(n - 1)
+S   end
+S   assert pick(3) == H{k: 1, note: "a"}
+S end
+S
+S test "lambda capture"
+S   f = fn -> H{k: 1, note: "a"}
+S   assert f() == H{k: 1, note: "a"}
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([H{k: 1, note: "a"}, H{k: 2, note: "a"}], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(H{k: 1, note: "a"})
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(H{k: 1, note: "a"})
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == H{k: 1, note: "a"}
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> H{k: 1, note: "a"})
+S     Task.await(t)
+S   end
+S   assert v == H{k: 1, note: "a"}
+S end
+S
+S test "map value"
+S   m = {"k" => H{k: 1, note: "a"}}
+S   assert Map.get(m, "k") == Some(H{k: 1, note: "a"})
+S end
+S
+S test "vector"
+S   v = Vector[H{k: 1, note: "a"}, H{k: 2, note: "a"}]
+S   assert Vector.get(v, 1) == Some(H{k: 2, note: "a"})
+S end
+S
+S test "struct holding"
+S   h = Holder{item: H{k: 1, note: "a"}}
+S   assert h.item == H{k: 1, note: "a"}
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(H{k: 1, note: "a"})}.v == Some(H{k: 1, note: "a"})
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(H{k: 1, note: "a"})
+S   case w
+S     .One(x) -> assert x == H{k: 1, note: "a"}
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(H{k: 1, note: "a"}) == H{k: 1, note: "a"}
+S end
+S
+S test "fn case to option"
+S   assert pick_first([H{k: 1, note: "a"}, H{k: 2, note: "a"}]) == Some(H{k: 1, note: "a"})
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(H{k: 1, note: "a"}) == Ok(H{k: 1, note: "a"})
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([H{k: 1, note: "a"}, H{k: 2, note: "a"}, H{k: 1, note: "a"}], H{k: 1, note: "a"}) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([H{k: 1, note: "a"}, H{k: 2, note: "a"}], H{k: 2, note: "a"}, 0) == 1
+S end
+S
+S test "map key"
+S   m = {H{k: 1, note: "a"} => 1}
+S   assert Map.get(m, H{k: 1, note: "a"}) == Some(1)
+S end
+S
+S test "set"
+S   first = H{k: 1, note: "a"}
+S   s = Set[first, H{k: 2, note: "a"}, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(H{k: 1, note: "a"}) == Hashable.hash(H{k: 1, note: "a"})
+S end
+S
+S test "hand set"
+S   s = Iter.to_set([H{k: 1, note: "x"}, H{k: 1, note: "y"}, H{k: 2, note: "a"}])
+S   assert Set.size(s) == 2
+S   assert Set.contains?(s, H{k: 2, note: "z"})
+S end
+S
+S test "hand map key"
+S   m = {H{k: 1, note: "x"} => 1}
+S   assert Map.get(m, H{k: 1, note: "y"}) == Some(1)
+S   assert Map.size(Map.put(m, H{k: 1, note: "z"}, 2)) == 1
+S end
+S
+S test "hand nested"
+S   s = Iter.to_set([[H{k: 1, note: "x"}], [H{k: 1, note: "y"}]])
+S   assert Set.size(s) == 1
+S   assert Set[H{k: 1, note: "a"}] == Iter.to_set([H{k: 1, note: "q"}])
+S end
+S
+S test "hand derived holder"
+S   assert Set.size(Iter.to_set([Keep{h: H{k: 1, note: "x"}}, Keep{h: H{k: 1, note: "y"}}])) == 1
+S end
+S
+S test "hand group by"
+S   g = [H{k: 1, note: "x"}, H{k: 1, note: "y"}] |> Iter.group_by(fn h -> h)
+S   assert Map.size(g) == 1
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   H{k: 1, note: "a"}
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: hand set
+T ok main.nomi :: hand map key
+T ok main.nomi :: hand nested
+T ok main.nomi :: hand derived holder
+T ok main.nomi :: hand group by
+T test result: ok. 37 passed, 0 failed
+T
+C sweep_012@deda39e2
+A test --all --timeout 0 main.nomi
+E 0
+N 37
+H 86eb17364a93b7efe80cc57148a3844499e22b885e36fb2d14e6005b088c3139
+S -- main.nomi 4022 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Int
+S end
+S
+S struct Opt
+S   v: Option<Int> = Option.None
+S end
+S
+S enum Wrap
+S   One Int
+S   Zero
+S end
+S
+S once shared: Int = 1
+S
+S fn echo(x: Int) -> Int
+S   x
+S end
+S
+S fn pick_first(xs: List<Int>) -> Option<Int>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Int) -> Result<Int, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Int>, y: Int) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Int>, y: Int, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert 1 == 1
+S   refute 1 == 2
+S end
+S
+S test "binding and if"
+S   v = if True then 1 else 2
+S   assert v == 1
+S end
+S
+S test "list map"
+S   xs = [1, 2]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [1, 2, 1] |> Iter.filter(fn x -> x == 1) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [1, 2]
+S     [h, ..] -> assert h == 1
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([1, 2]) == Some(1)
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(1), 2) == 1
+S end
+S
+S test "result"
+S   r: Result<Int, String> = Ok(1)
+S   assert r == Ok(1)
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (1, 2 as Int)
+S   assert x == 1
+S   assert y == 2
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: 1}
+S   assert box.inner == 1
+S end
+S
+S test "generic fn"
+S   assert same(1) == 1
+S end
+S
+S test "generic list fn"
+S   assert first_or([2, 1], 1) == 2
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Int
+S     if n == 0 then 1 else pick(n - 1)
+S   end
+S   assert pick(3) == 1
+S end
+S
+S test "lambda capture"
+S   f = fn -> 1
+S   assert f() == 1
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([1, 2], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(1)
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(1)
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == 1
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> 1)
+S     Task.await(t)
+S   end
+S   assert v == 1
+S end
+S
+S test "map value"
+S   m = {"k" => 1}
+S   assert Map.get(m, "k") == Some(1)
+S end
+S
+S test "vector"
+S   v = Vector[1, 2]
+S   assert Vector.get(v, 1) == Some(2)
+S end
+S
+S test "struct holding"
+S   h = Holder{item: 1}
+S   assert h.item == 1
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(1)}.v == Some(1)
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(1)
+S   case w
+S     .One(x) -> assert x == 1
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(1) == 1
+S end
+S
+S test "fn case to option"
+S   assert pick_first([1, 2]) == Some(1)
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(1) == Ok(1)
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([1, 2, 1], 1) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([1, 2], 2, 0) == 1
+S end
+S
+S test "interpolation"
+S   s = "${1}"
+S   assert String.length(s) > 0
+S end
+S
+S test "map key"
+S   m = {1 => 1}
+S   assert Map.get(m, 1) == Some(1)
+S end
+S
+S test "set"
+S   first = 1
+S   s = Set[first, 2, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(1) == Hashable.hash(1)
+S end
+S
+S test "ordering"
+S   assert 1 < 2
+S   refute 2 < 1
+S end
+S
+S test "compare"
+S   assert Comparable.compare(1, 2) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([2, 1]) == [1, 2]
+S end
+S
+S test "list compare"
+S   assert List.compare([1], [2]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   1
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: interpolation
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 37 passed, 0 failed
+T
+C sweep_013@ee2c8ccd
+A test --all --timeout 0 main.nomi
+E 0
+N 32
+H 8712c9dfd1be340f71d6fab8c438e720a05793077d6f5e5b59e6f334648161c9
+S -- main.nomi 4256 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Option<Int>
+S end
+S
+S struct Opt
+S   v: Option<Option<Int>> = Option.None
+S end
+S
+S enum Wrap
+S   One Option<Int>
+S   Zero
+S end
+S
+S once shared: Option<Int> = Some(1)
+S
+S fn echo(x: Option<Int>) -> Option<Int>
+S   x
+S end
+S
+S fn pick_first(xs: List<Option<Int>>) -> Option<Option<Int>>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Option<Int>) -> Result<Option<Int>, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Option<Int>>, y: Option<Int>) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Option<Int>>, y: Option<Int>, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert Some(1) == Some(1)
+S   refute Some(1) == None
+S end
+S
+S test "binding and if"
+S   v = if True then Some(1) else None
+S   assert v == Some(1)
+S end
+S
+S test "list map"
+S   xs = [Some(1), None]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [Some(1), None, Some(1)] |> Iter.filter(fn x -> x == Some(1)) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [Some(1), None]
+S     [h, ..] -> assert h == Some(1)
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([Some(1), None]) == Some(Some(1))
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(Some(1)), None) == Some(1)
+S end
+S
+S test "result"
+S   r: Result<Option<Int>, String> = Ok(Some(1))
+S   assert r == Ok(Some(1))
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (Some(1), None as Option<Int>)
+S   assert x == Some(1)
+S   assert y == None
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: Some(1)}
+S   assert box.inner == Some(1)
+S end
+S
+S test "generic fn"
+S   assert same(Some(1)) == Some(1)
+S end
+S
+S test "generic list fn"
+S   assert first_or([None, Some(1)], Some(1)) == None
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Option<Int>
+S     if n == 0 then Some(1) else pick(n - 1)
+S   end
+S   assert pick(3) == Some(1)
+S end
+S
+S test "lambda capture"
+S   f = fn -> Some(1)
+S   assert f() == Some(1)
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([Some(1), None], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(Some(1))
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(Some(1))
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == Some(1)
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> Some(1))
+S     Task.await(t)
+S   end
+S   assert v == Some(1)
+S end
+S
+S test "map value"
+S   m = {"k" => Some(1)}
+S   assert Map.get(m, "k") == Some(Some(1))
+S end
+S
+S test "vector"
+S   v = Vector[Some(1), None]
+S   assert Vector.get(v, 1) == Some(None)
+S end
+S
+S test "struct holding"
+S   h = Holder{item: Some(1)}
+S   assert h.item == Some(1)
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(Some(1))}.v == Some(Some(1))
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(Some(1))
+S   case w
+S     .One(x) -> assert x == Some(1)
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(Some(1)) == Some(1)
+S end
+S
+S test "fn case to option"
+S   assert pick_first([Some(1), None]) == Some(Some(1))
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(Some(1)) == Ok(Some(1))
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([Some(1), None, Some(1)], Some(1)) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([Some(1), None], None, 0) == 1
+S end
+S
+S test "map key"
+S   m = {Some(1) => 1}
+S   assert Map.get(m, Some(1)) == Some(1)
+S end
+S
+S test "set"
+S   first = Some(1)
+S   s = Set[first, None, first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(Some(1)) == Hashable.hash(Some(1))
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   Some(1)
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T test result: ok. 32 passed, 0 failed
+T
+C sweep_014@f1a32512
+A test --all --timeout 0 main.nomi
+E 0
+N 29
+H 26b42ef5c02c4eba7760332ba6280a76e7fcaec1d2ac5bcc431184e559edd0e0
+S -- main.nomi 3940 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: {x: Int}
+S end
+S
+S struct Opt
+S   v: Option<{x: Int}> = Option.None
+S end
+S
+S enum Wrap
+S   One {x: Int}
+S   Zero
+S end
+S
+S once shared: {x: Int} = {x: 1}
+S
+S fn echo(x: {x: Int}) -> {x: Int}
+S   x
+S end
+S
+S fn pick_first(xs: List<{x: Int}>) -> Option<{x: Int}>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: {x: Int}) -> Result<{x: Int}, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<{x: Int}>, y: {x: Int}) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<{x: Int}>, y: {x: Int}, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert {x: 1} == {x: 1}
+S   refute {x: 1} == {x: 2}
+S end
+S
+S test "binding and if"
+S   v = if True then {x: 1} else {x: 2}
+S   assert v == {x: 1}
+S end
+S
+S test "list map"
+S   xs = [{x: 1}, {x: 2}]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [{x: 1}, {x: 2}, {x: 1}] |> Iter.filter(fn x -> x == {x: 1}) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [{x: 1}, {x: 2}]
+S     [h, ..] -> assert h == {x: 1}
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([{x: 1}, {x: 2}]) == Some({x: 1})
+S end
+S
+S test "option"
+S   assert Option.with_default(Some({x: 1}), {x: 2}) == {x: 1}
+S end
+S
+S test "result"
+S   r: Result<{x: Int}, String> = Ok({x: 1})
+S   assert r == Ok({x: 1})
+S end
+S
+S test "tuple destructure"
+S   (x, y) = ({x: 1}, {x: 2} as {x: Int})
+S   assert x == {x: 1}
+S   assert y == {x: 2}
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: {x: 1}}
+S   assert box.inner == {x: 1}
+S end
+S
+S test "generic fn"
+S   assert same({x: 1}) == {x: 1}
+S end
+S
+S test "generic list fn"
+S   assert first_or([{x: 2}, {x: 1}], {x: 1}) == {x: 2}
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> {x: Int}
+S     if n == 0 then {x: 1} else pick(n - 1)
+S   end
+S   assert pick(3) == {x: 1}
+S end
+S
+S test "lambda capture"
+S   f = fn -> {x: 1}
+S   assert f() == {x: 1}
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([{x: 1}, {x: 2}], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect({x: 1})
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect({x: 1})
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == {x: 1}
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> {x: 1})
+S     Task.await(t)
+S   end
+S   assert v == {x: 1}
+S end
+S
+S test "map value"
+S   m = {"k" => {x: 1}}
+S   assert Map.get(m, "k") == Some({x: 1})
+S end
+S
+S test "vector"
+S   v = Vector[{x: 1}, {x: 2}]
+S   assert Vector.get(v, 1) == Some({x: 2})
+S end
+S
+S test "struct holding"
+S   h = Holder{item: {x: 1}}
+S   assert h.item == {x: 1}
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some({x: 1})}.v == Some({x: 1})
+S end
+S
+S test "enum payload"
+S   w = Wrap.One({x: 1})
+S   case w
+S     .One(x) -> assert x == {x: 1}
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo({x: 1}) == {x: 1}
+S end
+S
+S test "fn case to option"
+S   assert pick_first([{x: 1}, {x: 2}]) == Some({x: 1})
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok({x: 1}) == Ok({x: 1})
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([{x: 1}, {x: 2}, {x: 1}], {x: 1}) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([{x: 1}, {x: 2}], {x: 2}, 0) == 1
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   {x: 1}
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T test result: ok. 29 passed, 0 failed
+T
+C sweep_015@f7f68e2f
+A test --all --timeout 0 main.nomi
+E 0
+N 36
+H 48099f35f0d481beda0b5fe8f205ad9a365be3c91aeb33bec2849eeaf7427939
+S -- main.nomi 4817 --
+S import std::io
+S import std::tasks.{Task}
+S
+S struct P
+S   a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Hashable for P
+S
+S derive Comparable for P
+S
+S enum Color
+S   Red
+S   Green
+S end
+S
+S derive Equatable for Color
+S
+S derive Hashable for Color
+S
+S derive Comparable for Color
+S
+S struct H
+S   k: Int
+S   note: String
+S end
+S
+S impl Equatable for H
+S   fn equal?(a: H, b: H) -> Bool
+S     a.k == b.k
+S   end
+S end
+S
+S impl Hashable for H
+S   fn hash(h: H) -> Int
+S     Hashable.hash(h.k)
+S   end
+S end
+S
+S struct Keep
+S   h: H
+S end
+S
+S derive Equatable for Keep
+S
+S derive Hashable for Keep
+S
+S struct Box<X>
+S   inner: X
+S end
+S
+S fn same<X>(x: X) -> X
+S   x
+S end
+S
+S fn first_or<X>(xs: List<X>, d: X) -> X
+S   case xs
+S     [h, ..] -> h
+S     [] -> d
+S   end
+S end
+S
+S struct Holder
+S   item: Vector<Int>
+S end
+S
+S struct Opt
+S   v: Option<Vector<Int>> = Option.None
+S end
+S
+S enum Wrap
+S   One Vector<Int>
+S   Zero
+S end
+S
+S once shared: Vector<Int> = Vector[1]
+S
+S fn echo(x: Vector<Int>) -> Vector<Int>
+S   x
+S end
+S
+S fn pick_first(xs: List<Vector<Int>>) -> Option<Vector<Int>>
+S   case xs
+S     [h, ..] -> Some(h)
+S     [] -> None
+S   end
+S end
+S
+S fn wrap_ok(x: Vector<Int>) -> Result<Vector<Int>, String>
+S   Ok(x)
+S end
+S
+S fn count_eq(xs: List<Vector<Int>>, y: Vector<Int>) -> Int
+S   Iter.reduce(xs, 0, fn acc, x -> if x == y then acc + 1 else acc)
+S end
+S
+S fn tail_find(xs: List<Vector<Int>>, y: Vector<Int>, i: Int) -> Int
+S   case xs
+S     [] -> -1
+S     [h, ..rest] -> if h == y then i else tail_find(rest, y, i + 1)
+S   end
+S end
+S
+S test "equality"
+S   assert Vector[1] == Vector[1]
+S   refute Vector[1] == Vector[2]
+S end
+S
+S test "binding and if"
+S   v = if True then Vector[1] else Vector[2]
+S   assert v == Vector[1]
+S end
+S
+S test "list map"
+S   xs = [Vector[1], Vector[2]]
+S   ys = xs |> Iter.map(fn x -> x) |> Iter.to_list()
+S   assert ys == xs
+S end
+S
+S test "list filter count"
+S   n = [Vector[1], Vector[2], Vector[1]] |> Iter.filter(fn x -> x == Vector[1]) |> Iter.count()
+S   assert n == 2
+S end
+S
+S test "list pattern"
+S   case [Vector[1], Vector[2]]
+S     [h, ..] -> assert h == Vector[1]
+S     [] -> assert False
+S   end
+S end
+S
+S test "list head"
+S   assert List.first([Vector[1], Vector[2]]) == Some(Vector[1])
+S end
+S
+S test "option"
+S   assert Option.with_default(Some(Vector[1]), Vector[2]) == Vector[1]
+S end
+S
+S test "result"
+S   r: Result<Vector<Int>, String> = Ok(Vector[1])
+S   assert r == Ok(Vector[1])
+S end
+S
+S test "tuple destructure"
+S   (x, y) = (Vector[1], Vector[2] as Vector<Int>)
+S   assert x == Vector[1]
+S   assert y == Vector[2]
+S end
+S
+S test "generic struct field"
+S   box = Box{inner: Vector[1]}
+S   assert box.inner == Vector[1]
+S end
+S
+S test "generic fn"
+S   assert same(Vector[1]) == Vector[1]
+S end
+S
+S test "generic list fn"
+S   assert first_or([Vector[2], Vector[1]], Vector[1]) == Vector[2]
+S end
+S
+S test "nested fn recursion"
+S   fn pick(n: Int) -> Vector<Int>
+S     if n == 0 then Vector[1] else pick(n - 1)
+S   end
+S   assert pick(3) == Vector[1]
+S end
+S
+S test "lambda capture"
+S   f = fn -> Vector[1]
+S   assert f() == Vector[1]
+S end
+S
+S test "reduce"
+S   n = Iter.reduce([Vector[1], Vector[2]], 0, fn acc, _x -> acc + 1)
+S   assert n == 2
+S end
+S
+S test "debug"
+S   s = Debug.inspect(Vector[1])
+S   assert String.length(s) > 0
+S end
+S
+S test "io inspect"
+S   io.inspect(Vector[1])
+S   assert True
+S end
+S
+S test "once"
+S   assert shared == Vector[1]
+S end
+S
+S test "concurrent"
+S   v = concurrent scope
+S     t = Task.spawn(scope, fn -> Vector[1])
+S     Task.await(t)
+S   end
+S   assert v == Vector[1]
+S end
+S
+S test "map value"
+S   m = {"k" => Vector[1]}
+S   assert Map.get(m, "k") == Some(Vector[1])
+S end
+S
+S test "vector"
+S   v = Vector[Vector[1], Vector[2]]
+S   assert Vector.get(v, 1) == Some(Vector[2])
+S end
+S
+S test "struct holding"
+S   h = Holder{item: Vector[1]}
+S   assert h.item == Vector[1]
+S end
+S
+S test "field default none"
+S   o = Opt{}
+S   assert o.v == None
+S   assert Opt{v: Some(Vector[1])}.v == Some(Vector[1])
+S end
+S
+S test "enum payload"
+S   w = Wrap.One(Vector[1])
+S   case w
+S     .One(x) -> assert x == Vector[1]
+S     .Zero -> assert False
+S   end
+S end
+S
+S test "fn roundtrip"
+S   assert echo(Vector[1]) == Vector[1]
+S end
+S
+S test "fn case to option"
+S   assert pick_first([Vector[1], Vector[2]]) == Some(Vector[1])
+S   assert pick_first([]) == None
+S end
+S
+S test "fn result"
+S   assert wrap_ok(Vector[1]) == Ok(Vector[1])
+S end
+S
+S test "fn reduce with equality"
+S   assert count_eq([Vector[1], Vector[2], Vector[1]], Vector[1]) == 2
+S end
+S
+S test "fn tail recursion"
+S   assert tail_find([Vector[1], Vector[2]], Vector[2], 0) == 1
+S end
+S
+S test "map key"
+S   m = {Vector[1] => 1}
+S   assert Map.get(m, Vector[1]) == Some(1)
+S end
+S
+S test "set"
+S   first = Vector[1]
+S   s = Set[first, Vector[2], first]
+S   assert Set.size(s) == 2
+S end
+S
+S test "hash"
+S   assert Hashable.hash(Vector[1]) == Hashable.hash(Vector[1])
+S end
+S
+S test "ordering"
+S   assert Vector[1] < Vector[2]
+S   refute Vector[2] < Vector[1]
+S end
+S
+S test "compare"
+S   assert Comparable.compare(Vector[1], Vector[2]) == Ordering.Less
+S end
+S
+S test "sort"
+S   assert Iter.sort([Vector[2], Vector[1]]) == [Vector[1], Vector[2]]
+S end
+S
+S test "list compare"
+S   assert List.compare([Vector[1]], [Vector[2]]) == Ordering.Less
+S end
+S
+S
+T ok main.nomi :: equality
+T ok main.nomi :: binding and if
+T ok main.nomi :: list map
+T ok main.nomi :: list filter count
+T ok main.nomi :: list pattern
+T ok main.nomi :: list head
+T ok main.nomi :: option
+T ok main.nomi :: result
+T ok main.nomi :: tuple destructure
+T ok main.nomi :: generic struct field
+T ok main.nomi :: generic fn
+T ok main.nomi :: generic list fn
+T ok main.nomi :: nested fn recursion
+T ok main.nomi :: lambda capture
+T ok main.nomi :: reduce
+T ok main.nomi :: debug
+T ok main.nomi :: io inspect
+T   Vector[1]
+T ok main.nomi :: once
+T ok main.nomi :: concurrent
+T ok main.nomi :: map value
+T ok main.nomi :: vector
+T ok main.nomi :: struct holding
+T ok main.nomi :: field default none
+T ok main.nomi :: enum payload
+T ok main.nomi :: fn roundtrip
+T ok main.nomi :: fn case to option
+T ok main.nomi :: fn result
+T ok main.nomi :: fn reduce with equality
+T ok main.nomi :: fn tail recursion
+T ok main.nomi :: map key
+T ok main.nomi :: set
+T ok main.nomi :: hash
+T ok main.nomi :: ordering
+T ok main.nomi :: compare
+T ok main.nomi :: sort
+T ok main.nomi :: list compare
+T test result: ok. 36 passed, 0 failed
+T

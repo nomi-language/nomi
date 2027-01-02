@@ -160,9 +160,6 @@ const referenceItems = [
 //
 //   SITE_URL=https://example.org make deploy-tour
 const site = process.env.SITE_URL || 'https://nomi-lang.org';
-// Whether the sidebar lists Learn Programming: on `astro dev`, where the
-// book is being written, and not in a build of the site.
-const bookInNav = process.argv.includes('dev');
 
 // withoutListHas removes Starlight's rule for spacing inside lists from its
 // markdown.css. The rule selects a list by :has(> li > :not(...)), which
@@ -257,83 +254,6 @@ export default defineConfig({
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
 			sidebar: [
-				// The book for someone who has never programmed: a chapter a
-				// page, each with programs to run, change and predict, and
-				// tasks checked in the page. It is in the sidebar only on the
-				// dev server (bookInNav): its pages are built and reachable
-				// at /book/, and the built site does not list them yet.
-				...(bookInNav ? [{
-					label: 'Learn Programming',
-					items: [
-						{ label: 'About this book', link: '/book/' },
-						{
-							label: 'Part 1: Pictures',
-							items: [
-								{ label: '1. A first picture', link: '/book/a-first-picture/' },
-								{ label: '2. Color and place', link: '/book/color-and-place/' },
-								{ label: '3. Many shapes', link: '/book/many-shapes/' },
-								{ label: '4. Words', link: '/book/words/' },
-								{ label: '5. Names', link: '/book/names/' },
-								{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
-								{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
-							],
-						},
-						{
-							label: 'Part 2: Decisions and motion',
-							items: [
-								{ label: '8. Time is a number', link: '/book/time-is-a-number/' },
-								{ label: '9. Round and round', link: '/book/round-and-round/' },
-								{ label: '10. Decisions', link: '/book/decisions/' },
-								{ label: '11. And, or, not', link: '/book/and-or-not/' },
-								{ label: '12. Checking your work', link: '/book/checking-your-work/' },
-								{ label: '13. A thing with parts', link: '/book/a-thing-with-parts/' },
-								{ label: '14. More than one file', link: '/book/more-than-one-file/' },
-								{ label: '15. Remembering', link: '/book/remembering/' },
-								{ label: '16. A small game', link: '/book/a-small-game/' },
-								{ label: '17. Change the game', link: '/book/change-the-game/' },
-							],
-						},
-						{
-							label: 'Part 3: Data',
-							items: [
-								{ label: '18. A list of crabs', link: '/book/a-list-of-crabs/' },
-								{ label: '19. A function with no name', link: '/book/a-function-with-no-name/' },
-								{ label: '20. Keeping some', link: '/book/keeping-some/' },
-								{ label: '21. Boiling it down', link: '/book/boiling-it-down/' },
-								{ label: '22. Lists from numbers', link: '/book/lists-from-numbers/' },
-								{ label: '23. One of several kinds', link: '/book/one-of-several-kinds/' },
-								{ label: '24. Text is data too', link: '/book/text-is-data-too/' },
-								{ label: '25. A table', link: '/book/a-table/' },
-							],
-						},
-						{
-							label: 'Part 4: Fighting back',
-							items: [
-								{ label: '26. Maybe nothing', link: '/book/maybe-nothing/' },
-								{ label: '27. One shot, or none', link: '/book/one-shot-or-none/' },
-								{ label: '28. Wave after wave', link: '/book/wave-after-wave/' },
-								{ label: '29. It worked, or why not', link: '/book/it-worked-or-why-not/' },
-								{ label: '30. A file of settings', link: '/book/a-file-of-settings/' },
-								{ label: '31. Choosing tests', link: '/book/choosing-tests/' },
-								{ label: '32. Types that rule things out', link: '/book/types-that-rule-things-out/' },
-								{ label: '33. Finding the bug', link: '/book/finding-the-bug/' },
-								{ label: '34. Money', link: '/book/money/' },
-								{ label: '35. What you own', link: '/book/what-you-own/' },
-							],
-						},
-						{
-							label: 'Part 5: Finishing the game',
-							items: [
-								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
-								{ label: '37. What it sounds like', link: '/book/what-it-sounds-like/' },
-								{ label: '38. A pointer, and a finger', link: '/book/a-pointer-and-a-finger/' },
-								{ label: '39. A controller', link: '/book/a-controller/' },
-								{ label: '40. A different game each time', link: '/book/a-different-game-each-time/' },
-								{ label: 'The finished game', link: '/book/the-finished-game/' },
-							],
-						},
-					],
-				}] : []),
 				// For someone who has never programmed: one idea per lesson,
 				// each ending in a task checked in the page (```nomi-run lesson).
 				{
@@ -416,6 +336,82 @@ export default defineConfig({
 						{ label: 'Kotlin', link: '/from-kotlin/' },
 						{ label: 'Swift', link: '/from-swift/' },
 						{ label: 'Ruby', link: '/from-ruby/' },
+					],
+				},
+				// The book for someone who has never programmed: a chapter a
+				// page, each with programs to run, change and predict, and
+				// tasks checked in the page.
+				{
+					label: 'Learn Programming',
+					collapsed: true,
+					items: [
+						{ label: 'About this book', link: '/book/' },
+						{
+							label: 'Part 1: Pictures',
+							items: [
+								{ label: '1. A first picture', link: '/book/a-first-picture/' },
+								{ label: '2. Color and place', link: '/book/color-and-place/' },
+								{ label: '3. Many shapes', link: '/book/many-shapes/' },
+								{ label: '4. Words', link: '/book/words/' },
+								{ label: '5. Names', link: '/book/names/' },
+								{ label: '6. Your own shapes', link: '/book/your-own-shapes/' },
+								{ label: '7. Functions that use functions', link: '/book/functions-that-use-functions/' },
+							],
+						},
+						{
+							label: 'Part 2: Decisions and motion',
+							items: [
+								{ label: '8. Time is a number', link: '/book/time-is-a-number/' },
+								{ label: '9. Round and round', link: '/book/round-and-round/' },
+								{ label: '10. Decisions', link: '/book/decisions/' },
+								{ label: '11. And, or, not', link: '/book/and-or-not/' },
+								{ label: '12. Checking your work', link: '/book/checking-your-work/' },
+								{ label: '13. A thing with parts', link: '/book/a-thing-with-parts/' },
+								{ label: '14. More than one file', link: '/book/more-than-one-file/' },
+								{ label: '15. Remembering', link: '/book/remembering/' },
+								{ label: '16. A small game', link: '/book/a-small-game/' },
+								{ label: '17. Change the game', link: '/book/change-the-game/' },
+							],
+						},
+						{
+							label: 'Part 3: Data',
+							items: [
+								{ label: '18. A list of crabs', link: '/book/a-list-of-crabs/' },
+								{ label: '19. A function with no name', link: '/book/a-function-with-no-name/' },
+								{ label: '20. Keeping some', link: '/book/keeping-some/' },
+								{ label: '21. Boiling it down', link: '/book/boiling-it-down/' },
+								{ label: '22. Lists from numbers', link: '/book/lists-from-numbers/' },
+								{ label: '23. One of several kinds', link: '/book/one-of-several-kinds/' },
+								{ label: '24. Text is data too', link: '/book/text-is-data-too/' },
+								{ label: '25. A table', link: '/book/a-table/' },
+							],
+						},
+						{
+							label: 'Part 4: Fighting back',
+							items: [
+								{ label: '26. Maybe nothing', link: '/book/maybe-nothing/' },
+								{ label: '27. One shot, or none', link: '/book/one-shot-or-none/' },
+								{ label: '28. Wave after wave', link: '/book/wave-after-wave/' },
+								{ label: '29. It worked, or why not', link: '/book/it-worked-or-why-not/' },
+								{ label: '30. A file of settings', link: '/book/a-file-of-settings/' },
+								{ label: '31. Choosing tests', link: '/book/choosing-tests/' },
+								{ label: '32. Types that rule things out', link: '/book/types-that-rule-things-out/' },
+								{ label: '33. Finding the bug', link: '/book/finding-the-bug/' },
+								{ label: '34. Money', link: '/book/money/' },
+								{ label: '35. What you own', link: '/book/what-you-own/' },
+							],
+						},
+						{
+							label: 'Part 5: Finishing the game',
+							items: [
+								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
+								{ label: '37. What it sounds like', link: '/book/what-it-sounds-like/' },
+								{ label: '38. A pointer, and a finger', link: '/book/a-pointer-and-a-finger/' },
+								{ label: '39. A controller', link: '/book/a-controller/' },
+								{ label: '40. A different game each time', link: '/book/a-different-game-each-time/' },
+								{ label: 'The finished game', link: '/book/the-finished-game/' },
+							],
+						},
 					],
 				},
 				// The rules most often written wrong, on one page: for any reader,

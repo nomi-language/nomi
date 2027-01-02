@@ -1,0 +1,54 @@
+// A test that FAILS on purpose, so an assertion whose subject compares against
+// an UNTYPED literal has its whole failure REPORT compared byte for byte.
+//
+// # Why this is not in untyped_equality.nomi
+//
+// A failed assertion writes the operands of its comparison under `values:`. A
+// bare `None` or `[]` has no element type of its own and takes that of the other
+// operand, so the report depends on what it was taken for.
+// `untyped_equality.nomi` has only the answers of such comparisons.
+//
+// # Why it fails
+//
+// An assertion that passes writes none of its operands. No program in `tests/`
+// fails an assertion, and `nomi test tests` does not run this file:
+// `failure.expect` has its report and its exit status, which is not zero.
+//
+// The report names the line of each assertion, so a line that is added or taken
+// away above one moves the record.
+//
+// # What is compared
+//
+// One case has the untyped literal on the right and one has it on the left,
+// since each side of a comparison is written. A third compares a List.
+//
+// The other operand of each is a name. The report leaves out an operand whose
+// value reads as its source text does, so `None` and `[]` have no row, and
+// `assert Some(7) == None` would have no `values:` at all. A name has one.
+//
+// So each report has one row, and it is the name's.
+//
+fn to_option(n: Int) -> Option<Int>
+    if n > 0 then Some(n) else None
+end
+
+test "an equality against an untyped literal that holds"
+    absent: Option<Int> = None
+    assert absent == None
+    assert None == absent
+end
+
+test "a failing equality renders the untyped operand on the right"
+    present = to_option(7)
+    assert present == None
+end
+
+test "a failing equality renders the untyped operand on the left"
+    present = to_option(7)
+    assert None == present
+end
+
+test "a failing list equality renders the untyped operand"
+    xs = [1, 2]
+    assert xs == []
+end

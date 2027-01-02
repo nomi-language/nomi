@@ -1,0 +1,242 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C struct_pattern_rest_001@1c56076a
+A check main.nomi
+E 1
+N 0
+H 81e8e006f648077457a3a04b92aa2c8ec8c4568329997f6365a84867bc206cad
+S -- main.nomi 59 --
+S fn f(u: User) -> String
+S     {name: n, ..} = u
+S     name
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:2:12
+T   |
+T 2 |     {name: n, ..} = u
+T   |            ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: unknown type "User"
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(u: User) -> String
+T   |         ^^^^
+T   = help: import `std::system.User`
+T
+T error: undefined variable 'name'
+T  --> main.nomi:3:5
+T   |
+T 3 |     name
+T   |     ^^^^
+T
+C struct_pattern_rest_002@c3fee721
+A check main.nomi
+E 1
+N 0
+H bcf00d704fa1243e004fb3049549fbcef0953b9190cd5403bfdf1d090cf76946
+S -- main.nomi 57 --
+S fn f(u: User) -> String
+S     {name:, ..} = u
+S     name
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "User"
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(u: User) -> String
+T   |         ^^^^
+T   = help: import `std::system.User`
+T
+C struct_pattern_rest_003@da606c53
+A check main.nomi
+E 1
+N 0
+H bcf00d704fa1243e004fb3049549fbcef0953b9190cd5403bfdf1d090cf76946
+S -- main.nomi 61 --
+S fn f(u: User) -> String
+S     User{name:, ..} = u
+S     name
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "User"
+T  --> main.nomi:1:9
+T   |
+T 1 | fn f(u: User) -> String
+T   |         ^^^^
+T   = help: import `std::system.User`
+T
+C struct_pattern_rest_004@dde90b3c
+A check main.nomi
+E 1
+N 0
+H 762de8dc9f9060a5eaadf31fcdf5a481881be7bee049f359b4e5874205bf84b3
+S -- main.nomi 77 --
+S fn f(u: User) -> Int
+S     case u
+S         User{name:, ..rest} -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: the `..` of a struct pattern binds nothing; write `..` alone
+T  --> main.nomi:3:23
+T   |
+T 3 |         User{name:, ..rest} -> 0
+T   |                       ^^^^
+T
+C struct_pattern_rest_005@1bf8306c
+A check main.nomi
+E 1
+N 0
+H 762de8dc9f9060a5eaadf31fcdf5a481881be7bee049f359b4e5874205bf84b3
+S -- main.nomi 83 --
+S fn f(u: User) -> Int
+S     case u
+S         User{name:, ..rest} -> 0
+S     end
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: the `..` of a struct pattern binds nothing; write `..` alone
+T  --> main.nomi:3:23
+T   |
+T 3 |         User{name:, ..rest} -> 0
+T   |                       ^^^^
+T
+C struct_pattern_rest_006@668fd37f
+A check main.nomi
+E 1
+N 0
+H 3374e969fb0f7dd5d8cd3056f823603fd9d618ef66fffcf7ed7de509a2e05f55
+S -- main.nomi 55 --
+S fn f(u: User) -> Int
+S     User{.., name:} = u
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: `..` goes last in a struct pattern
+T  --> main.nomi:2:10
+T   |
+T 2 |     User{.., name:} = u
+T   |          ^^
+T
+C struct_pattern_rest_007@6921743a
+A check main.nomi
+E 1
+N 0
+H eba398d5777024a8febdf24bb427391bec460b224176149ac1701f64fd8e725f
+S -- main.nomi 59 --
+S fn f(u: User) -> Int
+S     User{name:, ..rest} = u
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: the `..` of a struct pattern binds nothing; write `..` alone
+T  --> main.nomi:2:19
+T   |
+T 2 |     User{name:, ..rest} = u
+T   |                   ^^^^
+T
+C struct_pattern_rest_008@7862d964
+A check main.nomi
+E 1
+N 0
+H 8096c32597e36fdd273be65df3e6a73f42771428943bde3fbaf485bb7cf0e46c
+S -- main.nomi 79 --
+S fn f(u: User) -> Int
+S     case u
+S         User{.., name:} -> 0
+S     end
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: `..` goes last in a struct pattern
+T  --> main.nomi:3:14
+T   |
+T 3 |         User{.., name:} -> 0
+T   |              ^^
+T
+C struct_pattern_rest_009@b72206fa
+A check main.nomi
+E 1
+N 0
+H 5bc933381881eb5b71cbe9a26a0f30ffb60447067692e5ff2cf2161bf5a7bb90
+S -- main.nomi 83 --
+S fn f(u: User) -> Int
+S     case u
+S         User{name:, .., ..} -> 0
+S     end
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: a struct pattern takes one `..`
+T  --> main.nomi:3:25
+T   |
+T 3 |         User{name:, .., ..} -> 0
+T   |                         ^^
+T
+C struct_pattern_rest_010@b8e9a713
+A check main.nomi
+E 1
+N 0
+H 92de5ace96a876504f82475ba91ad99219e4d45c80e3f862db430a687ac41bf0
+S -- main.nomi 76 --
+S fn f(u: User) -> Int
+S     case u
+S         {name:, .._} -> 0
+S     end
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: the `..` of a struct pattern binds nothing; write `..` alone
+T  --> main.nomi:3:19
+T   |
+T 3 |         {name:, .._} -> 0
+T   |                   ^
+T
+C struct_pattern_rest_011@e6385ab0
+A check main.nomi
+E 1
+N 0
+H 8466740532fcfea2c7dad8f4fccf538f1906992100b99916cd1d713e5ff451ba
+S -- main.nomi 49 --
+S fn f(u: User) -> Int
+S     x = User{..u}
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: struct spread `..` has no named form; write `{..base, field: value}` — the spread head carries the type
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = User{..u}
+T   |              ^^
+T

@@ -1,0 +1,558 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 20
+declared-cases 0
+failing 0
+C derive_component_impl_001@3bf32030
+A check main.nomi
+E 1
+N 0
+H 3d1013964a980c6c9c9fa8dbaa50a50cd57dc717fce03d4eadbf44f9451ed428
+S -- main.nomi 96 --
+S struct Op
+S   name: String
+S   run: (Int) -> Int
+S end
+S
+S struct W
+S   op: Op
+S end
+S
+S derive Equatable for W
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `Op` (required via `derive Equatable for W`, field `op`)
+T  --> main.nomi:7:3
+T   |
+T 7 |   op: Op
+T   |   ^^
+T   = help: `Op` holds `(Int) -> Int`, a function value, which has no equality; write an `impl Equatable for Op` block that leaves it out
+T
+C derive_component_impl_002@2d21695a
+A check main.nomi
+E 1
+N 0
+H d855a4078087a8b5ac121014c45f769f88f041211adaeb0bf31ac7685b4075a5
+S -- main.nomi 155 --
+S import std::json.Json
+S
+S enum E
+S   Shape Json.ShapeError
+S   Empty
+S end
+S
+S derive Comparable for E
+S
+S struct S
+S   shape: Json.ShapeError
+S end
+S
+S derive Comparable for S
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Json.ShapeError` (required via `derive Comparable for E`, field `Shape`)
+T  --> main.nomi:4:3
+T   |
+T 4 |   Shape Json.ShapeError
+T   |   ^^^^^
+T   = help: only std can implement `Comparable` for `Json.ShapeError`; wrap it in a type of your own that implements `Comparable`
+T   = note: also required here via `derive Comparable for S`, field `shape`: main.nomi:11:3
+T
+C derive_component_impl_003@52348674
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 151 --
+S import std::json.Json
+S
+S enum E
+S   Shape Json.ShapeError
+S   Empty
+S end
+S
+S derive Hashable for E
+S
+S struct S
+S   shape: Json.ShapeError
+S end
+S
+S derive Hashable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_004@573b6851
+A check main.nomi
+E 1
+N 0
+H f934099fb629aaa5c32eb5681c78ee61c27c2634c1af733058cf3519ebac17ed
+S -- main.nomi 157 --
+S import std::json.{Json, ToJson}
+S
+S enum E
+S   Shape Json.ShapeError
+S   Empty
+S end
+S
+S derive ToJson for E
+S
+S struct S
+S   shape: Json.ShapeError
+S end
+S
+S derive ToJson for S
+S
+S
+T --- stderr ---
+T error: no impl of `ToJson` for `Json.ShapeError` (required via `derive ToJson for E`, field `Shape`)
+T  --> main.nomi:4:3
+T   |
+T 4 |   Shape Json.ShapeError
+T   |   ^^^^^
+T   = help: only std can implement `ToJson` for `Json.ShapeError`; wrap it in a type of your own that implements `ToJson`
+T   = note: also required here via `derive ToJson for S`, field `shape`: main.nomi:11:3
+T
+C derive_component_impl_005@d3f05aa3
+A check main.nomi
+E 1
+N 0
+H 8fa6345d63fae0e9e8a31bbf6f8bdfecaa02681dbf66d6b4a566370456ba0421
+S -- main.nomi 163 --
+S import std::json.{FromJson, Json}
+S
+S enum E
+S   Shape Json.ShapeError
+S   Empty
+S end
+S
+S derive FromJson for E
+S
+S struct S
+S   shape: Json.ShapeError
+S end
+S
+S derive FromJson for S
+S
+S
+T --- stderr ---
+T error: Json.ShapeError does not implement FromJson (required by `where T: FromJson`)
+T   --> main.nomi:10:8
+T    |
+T 10 | struct S
+T    |        ^
+T    = help: only std can implement `FromJson` for `Json.ShapeError`; wrap it in a type of your own that implements `FromJson`
+T
+T error: no impl of `FromJson` for `Json.ShapeError` (required via `derive FromJson for E`, field `Shape`)
+T  --> main.nomi:4:3
+T   |
+T 4 |   Shape Json.ShapeError
+T   |   ^^^^^
+T   = help: only std can implement `FromJson` for `Json.ShapeError`; wrap it in a type of your own that implements `FromJson`
+T   = note: also required here via `derive FromJson for S`, field `shape`: main.nomi:11:3
+T
+C derive_component_impl_006@fb850c9e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 153 --
+S import std::json.Json
+S
+S enum E
+S   Shape Json.ShapeError
+S   Empty
+S end
+S
+S derive Equatable for E
+S
+S struct S
+S   shape: Json.ShapeError
+S end
+S
+S derive Equatable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_007@4cb275ee
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 136 --
+S import std::int.Int64
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct S
+S   year: Int64
+S   small: Small
+S end
+S
+S derive Hashable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_008@5986f530
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 135 --
+S import std::int.Int64
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct S
+S   year: Int64
+S   small: Small
+S end
+S
+S derive Display for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_009@7d104650
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S import std::int.Int64
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct S
+S   year: Int64
+S   small: Small
+S end
+S
+S derive Comparable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_010@81225f3e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 137 --
+S import std::int.Int64
+S
+S subtype Small Int
+S     when fn n -> n < 100
+S end
+S
+S struct S
+S   year: Int64
+S   small: Small
+S end
+S
+S derive Equatable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_011@58780f91
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 258 --
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZero Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZero
+S     when fn n -> n > 0
+S end
+S
+S struct S
+S   own: Pos
+S   std: PositiveInt
+S   both: NonNegativeInt and NonZeroInt
+S end
+S
+S derive Hashable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_012@59fc1bd7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 259 --
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZero Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZero
+S     when fn n -> n > 0
+S end
+S
+S struct S
+S   own: Pos
+S   std: PositiveInt
+S   both: NonNegativeInt and NonZeroInt
+S end
+S
+S derive Equatable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_013@8fff3000
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 260 --
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZero Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZero
+S     when fn n -> n > 0
+S end
+S
+S struct S
+S   own: Pos
+S   std: PositiveInt
+S   both: NonNegativeInt and NonZeroInt
+S end
+S
+S derive Comparable for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_014@efb75f96
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 257 --
+S subtype NonNeg Int
+S     when fn n -> n >= 0
+S end
+S subtype NonZero Int
+S     when fn n -> n != 0
+S end
+S subtype Pos NonNeg and NonZero
+S     when fn n -> n > 0
+S end
+S
+S struct S
+S   own: Pos
+S   std: PositiveInt
+S   both: NonNegativeInt and NonZeroInt
+S end
+S
+S derive Display for S
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_015@701e8d94
+A check main.nomi
+E 1
+N 0
+H 56e5f9f1d25fa98642b56bfc8890e4fc1412d37d0520bb41b3eba67f00c69683
+S -- main.nomi 153 --
+S import std::json.{FromJson, Json}
+S
+S struct Inner
+S   n: Int
+S end
+S
+S enum E
+S   A Inner
+S   Empty
+S end
+S
+S derive FromJson for E
+S
+S fn shape() -> Option<Json>
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `FromJson` for `Inner` (required via `derive FromJson for E`, field `A`)
+T  --> main.nomi:8:3
+T   |
+T 8 |   A Inner
+T   |   ^
+T   = help: add `derive FromJson` to `Inner` or write an `impl FromJson for Inner` block
+T
+C derive_component_impl_016@81dd3d74
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 142 --
+S import std::json.Json
+S
+S struct Inner
+S   n: Int
+S end
+S
+S enum E
+S   A Inner
+S   Empty
+S end
+S
+S derive Equatable for E
+S
+S fn shape() -> Option<Json>
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_017@adad7df5
+A check main.nomi
+E 1
+N 0
+H b4370a7a6d90137abf6da20fae6f94eeefcb4823e06e9878ff7307878333eb6e
+S -- main.nomi 143 --
+S import std::json.Json
+S
+S struct Inner
+S   n: Int
+S end
+S
+S enum E
+S   A Inner
+S   Empty
+S end
+S
+S derive Comparable for E
+S
+S fn shape() -> Option<Json>
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Comparable` for `Inner` (required via `derive Comparable for E`, field `A`)
+T  --> main.nomi:8:3
+T   |
+T 8 |   A Inner
+T   |   ^
+T   = help: add `derive Comparable` to `Inner` or write an `impl Comparable for Inner` block
+T
+C derive_component_impl_018@bca7fd30
+A check main.nomi
+E 1
+N 0
+H 265263e265feabf9f59998aedc9016503a8ce44be7c315546f1ca25f720af422
+S -- main.nomi 140 --
+S import std::json.Json
+S
+S struct Inner
+S   n: Int
+S end
+S
+S enum E
+S   A Inner
+S   Empty
+S end
+S
+S derive Display for E
+S
+S fn shape() -> Option<Json>
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Inner` (required via `derive Display for E`, field `A`)
+T  --> main.nomi:8:3
+T   |
+T 8 |   A Inner
+T   |   ^
+T   = help: add `derive Display` to `Inner` or write an `impl Display for Inner` block
+T
+C derive_component_impl_019@c886f9f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 141 --
+S import std::json.Json
+S
+S struct Inner
+S   n: Int
+S end
+S
+S enum E
+S   A Inner
+S   Empty
+S end
+S
+S derive Hashable for E
+S
+S fn shape() -> Option<Json>
+S   None
+S end
+S
+S
+T ok main.nomi
+T
+C derive_component_impl_020@e76ad9f1
+A check main.nomi
+E 1
+N 0
+H 50773d574d1faf2c509a8f1a85afb824e1b4502fc2afb8bc6aa5a671b20d04c3
+S -- main.nomi 149 --
+S import std::json.{Json, ToJson}
+S
+S struct Inner
+S   n: Int
+S end
+S
+S enum E
+S   A Inner
+S   Empty
+S end
+S
+S derive ToJson for E
+S
+S fn shape() -> Option<Json>
+S   None
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `ToJson` for `Inner` (required via `derive ToJson for E`, field `A`)
+T  --> main.nomi:8:3
+T   |
+T 8 |   A Inner
+T   |   ^
+T   = help: add `derive ToJson` to `Inner` or write an `impl ToJson for Inner` block
+T

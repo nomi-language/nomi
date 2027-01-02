@@ -1,0 +1,127 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C owneronce_001@4f1c9d26
+A run main.nomi
+E 0
+N 0
+H 06078062ff24002b928c9f41f3f8c67b87ef13ff7986ac66264a28148ea60748
+S -- limits.nomi 274 --
+S import std::io
+S
+S pub struct Limits
+S     n: Int
+S
+S     pub once cap: Int   = cap_value()
+S     pub once twice: Int = Limits.cap * 2
+S end
+S
+S pub enum Shade
+S     Dark
+S     Light
+S
+S     pub once name: String = "shade"
+S end
+S
+S fn cap_value() -> Int
+S     io.print("forcing Limits.cap")
+S     42
+S end
+S
+S -- main.nomi 1742 --
+S import
+S     std::io
+S     std::tasks.Task
+S     limits.{self, Shade}
+S end
+S
+S // Owner-level `once` bindings, read through their owner.
+S pub struct Policy
+S     retries: Int
+S
+S     pub once default: Policy = Policy{retries: announce("Policy.default", 3)}
+S
+S     // Private, read in the declaring file, and built from another owner-level once.
+S     once doubled: Int = Policy.default.retries * 2
+S
+S     pub fn with_retries(policy: Policy, retries: Int) -> Policy
+S         {..policy, retries:}
+S     end
+S end
+S
+S pub enum Mode
+S     Fast
+S     Slow
+S
+S     pub once preferred: Mode = Mode.Slow
+S     once label               = "mode"
+S end
+S
+S struct Box<T>
+S     item: T
+S
+S     once size: Int = announce("Box.size", 7)
+S end
+S
+S fn announce(name: String, n: Int) -> Int
+S     io.print("forcing ${name}")
+S     n
+S end
+S
+S fn mode_name(m: Mode) -> String
+S     case m
+S         Mode.Fast -> "fast"
+S         Mode.Slow -> "slow"
+S     end
+S end
+S
+S fn main()
+S     io.print("start")
+S
+S     // Two tasks race to force the same binding; its initializer runs once.
+S     total =
+S         concurrent scope
+S             a = Task.spawn(scope, fn -> Policy.default.retries)
+S             b = Task.spawn(scope, fn -> Policy.default.retries)
+S             Task.await(a) + Task.await(b)
+S         end
+S
+S     io.print(Int.to_string(total))
+S     io.print(Int.to_string(Policy.default.retries))
+S     io.print(Int.to_string(Policy.doubled))
+S     io.print(Int.to_string(Policy.with_retries(Policy.default, 5).retries))
+S     io.print(mode_name(Mode.preferred))
+S     io.print(Mode.label)
+S     io.print("box not read yet")
+S     io.print(Int.to_string(Box.size))
+S     io.print(Int.to_string(Box.size))
+S     io.print(Int.to_string(limits.Limits.cap))
+S     io.print(Int.to_string(limits.Limits.twice))
+S     io.print(limits.Shade.name)
+S     io.print(Shade.name)
+S end
+S
+S
+T start
+T forcing Policy.default
+T 6
+T 3
+T 6
+T 5
+T slow
+T mode
+T box not read yet
+T forcing Box.size
+T 7
+T 7
+T forcing Limits.cap
+T 42
+T 84
+T shade
+T shade
+T

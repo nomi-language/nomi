@@ -1,0 +1,70 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C stdifacevalueparam_001@8d6e66bf
+A run main.nomi
+E 0
+N 0
+H 338ffd3ca67d598adaa096759c57c984a438ab35ff92f1d1397631a3cc08c84a
+S -- main.nomi 683 --
+S import
+S     std::io
+S     std::json.Json
+S     std::matcher.Matcher
+S     std::plural.PluralCategory
+S     words
+S end
+S
+S fn main()
+S     io.print(words.words("a b  c"))
+S     io.print(String.split("x,y", ","))
+S     comma: Matcher = ","
+S     io.print(String.split("p,q", comma))
+S     io.print(words.parts("1;2", ";"))
+S     io.print(String.starts_with?("hello", "he"))
+S     io.print(String.replace("a-b", "-", "+"))
+S     io.print(Json.encode_as({"k" => [1]}))
+S     io.print(words.encoded([4, 5]))
+S     io.print(PluralCategory.cardinal(1, Locale"en") == PluralCategory.One)
+S     io.print(PluralCategory.cardinal(1.5d, Locale"fr") == PluralCategory.One)
+S     encode = Json.encode_as
+S     io.print(encode([6]))
+S end
+S
+S -- words.nomi 315 --
+S import
+S     std::json.Json
+S     std::matcher.Matcher
+S     std::regex.Regex
+S end
+S
+S pub fn words(text: String) -> List<String>
+S     String.split(text, Regex`\s+`)
+S end
+S
+S pub fn parts(text: String, on: Matcher) -> List<String>
+S     String.split(text, on)
+S end
+S
+S pub fn encoded(xs: List<Int>) -> String
+S     Json.encode_as(xs)
+S end
+S
+S
+T [a, b, c]
+T [x, y]
+T [p, q]
+T [1, 2]
+T True
+T a+b
+T {"k":[1]}
+T [4,5]
+T True
+T True
+T [6]
+T

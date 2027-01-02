@@ -1,0 +1,255 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 16
+declared-cases 0
+failing 0
+C type_only_param_001@0a7a70f3
+A check main.nomi
+E 1
+N 0
+H a4e10a80ee4e2f5a9098f9acf4fef082fa7c65b4ce25fd7295f511afe01e9577
+S -- main.nomi 41 --
+S fn f(Probe.Reading<Int>) -> Int
+S     1
+S end
+S
+T --- stderr ---
+T error: unknown type "Probe.Reading"
+T  --> main.nomi:1:12
+T   |
+T 1 | fn f(Probe.Reading<Int>) -> Int
+T   |            ^^^^^^^^^^^^^
+T
+C type_only_param_002@48d599bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn f(i: Int, List<Int>) -> Int
+S     i
+S end
+S
+T ok main.nomi
+T
+C type_only_param_003@4c2d615f
+A check main.nomi
+E 1
+N 0
+H a5677f64a83419a17f2c5b6e79664de4c58cb947d62dd57db52af81422edd280
+S -- main.nomi 35 --
+S fn f(http.Request) -> Int
+S     1
+S end
+S
+T --- stderr ---
+T error: unknown type "http.Request"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(http.Request) -> Int
+T   |      ^^^^
+T
+C type_only_param_004@7ad4cc35
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 36 --
+S fn f((Int, String)) -> Int
+S     1
+S end
+S
+T ok main.nomi
+T
+C type_only_param_005@a1b000eb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 36 --
+S fn f(Map<Int, Int>) -> Int
+S     1
+S end
+S
+T ok main.nomi
+T
+C type_only_param_006@cd43bf42
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn f(Vector<Int>, i: Int) -> Int
+S     i
+S end
+S
+T ok main.nomi
+T
+C type_only_param_007@d2dc2e0e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 35 --
+S fn f((Int) -> Int) -> Int
+S     1
+S end
+S
+T ok main.nomi
+T
+C type_only_param_008@d34c7c94
+A check main.nomi
+E 1
+N 0
+H 9b996baee9d6fa30870517600c36b558d43035897fa543ce5bb0089a740ffe30
+S -- main.nomi 35 --
+S fn f(mod.Box<Int>) -> Int
+S     1
+S end
+S
+T --- stderr ---
+T error: unknown type "mod.Box"
+T  --> main.nomi:1:10
+T   |
+T 1 | fn f(mod.Box<Int>) -> Int
+T   |          ^^^^^^^
+T
+C type_only_param_009@dad55c3f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 31 --
+S fn f({x: Int}) -> Int
+S     1
+S end
+S
+T ok main.nomi
+T
+C type_only_param_010@fa4a86d8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S fn f(
+S     Vector<Int>
+S ) -> Int
+S     1
+S end
+S
+T ok main.nomi
+T
+C type_only_param_011@17a8c91f
+A check main.nomi
+E 1
+N 0
+H 530c94b238b5646236e1a18001f36a4a0f68f055703b7969996de4d71f1e0dda
+S -- main.nomi 35 --
+S fn f(Shape.Circle) -> Int
+S     1
+S end
+S
+T --- stderr ---
+T error: unknown type "Shape"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(Shape.Circle) -> Int
+T   |      ^^^^^
+T
+C type_only_param_012@7279eb6d
+A check main.nomi
+E 1
+N 0
+H 7db44117d7027cb8003b23be6a6078e98fafb50787240bdbc7eb2447a78094f2
+S -- main.nomi 45 --
+S fn f((Int, Int): (Int, Int)) -> Int
+S     1
+S end
+S
+T --- stderr ---
+T error: enum pattern requires an enum type, got Int
+T  --> main.nomi:1:7
+T   |
+T 1 | fn f((Int, Int): (Int, Int)) -> Int
+T   |       ^^^
+T
+T error: enum pattern requires an enum type, got Int
+T  --> main.nomi:1:12
+T   |
+T 1 | fn f((Int, Int): (Int, Int)) -> Int
+T   |            ^^^
+T
+C type_only_param_013@a9f56811
+A check main.nomi
+E 1
+N 0
+H 0fda6830b1e421fd71b161f60f0177111fe163b62e258395647e8771c9173579
+S -- main.nomi 30 --
+S fn f({x:}: P) -> Int
+S     x
+S end
+S
+T --- stderr ---
+T error: unknown type "P"
+T  --> main.nomi:1:12
+T   |
+T 1 | fn f({x:}: P) -> Int
+T   |            ^
+T
+C type_only_param_014@ae5446cf
+A check main.nomi
+E 1
+N 0
+H cca6446b0942dd793dbc524c4f8d8e14c2ce8455bdbdf658cf9ed0641b6d434a
+S -- main.nomi 30 --
+S fn f(Request) -> Int
+S     1
+S end
+S
+T --- stderr ---
+T error: unknown type "Request"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(Request) -> Int
+T   |      ^^^^^^^
+T   = help: import `std::http.Request`
+T
+C type_only_param_015@b5dc6527
+A check main.nomi
+E 1
+N 0
+H 3934ed466d487e87fb6dbda7f58fae17240000aa15d69608281b2c3afedcb32a
+S -- main.nomi 39 --
+S fn f(geo.Shape.Circle) -> Int
+S     1
+S end
+S
+T --- stderr ---
+T error: unknown type "geo.Shape"
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(geo.Shape.Circle) -> Int
+T   |      ^^^^^^^^^
+T
+C type_only_param_016@e3c88537
+A check main.nomi
+E 1
+N 0
+H dbbf1d938c7616fe17ceedf2cef01150c755b5ca0f657d840de7036301d08a39
+S -- main.nomi 41 --
+S fn f((a, b): (Int, Int)) -> Int
+S     a
+S end
+S
+T --- stderr ---
+T error: parameter 'b' is never read
+T  --> main.nomi:1:10
+T   |
+T 1 | fn f((a, b): (Int, Int)) -> Int
+T   |          ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T

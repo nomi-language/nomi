@@ -1,0 +1,835 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C constructor_type_args_001@329bfb38
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 308 --
+S type Ids<T> List<T> end
+S
+S struct Box<T>
+S     v: List<T>
+S end
+S
+S enum Holder<T>
+S     Rec {value: List<T>}
+S end
+S
+S fn run() -> (Ids<Int>, Ids<String>, Box<Int>, Holder<Int>)
+S     ids = Ids<Int>([])
+S     piped = [] |> Ids<String>()
+S     b = Box<Int>({v: []})
+S     h = Holder.Rec<Int>({value: []})
+S     (ids, piped, b, h)
+S end
+S
+S
+T ok main.nomi
+T
+C constructor_type_args_002@01d9a217
+A check main.nomi
+E 1
+N 0
+H d6909a3d1e77a5afc69a201b5bb5c0bea1971091df3a358112c32804caae5c43
+S -- main.nomi 305 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Point<Nope>({x: 1})
+S end
+S
+S
+T --- stderr ---
+T error: expected 0 type argument(s), got 1
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = Point<Nope>({x: 1})
+T    |         ^^^^^^^^^^^^^^^^^^^
+T
+T error: unknown type "Nope"
+T   --> main.nomi:30:15
+T    |
+T 30 |     _ = Point<Nope>({x: 1})
+T    |               ^^^^
+T
+C constructor_type_args_003@01d9de99
+A check main.nomi
+E 1
+N 0
+H 29323110e284107f62b97818edf00d70773b5bf499302e4935aab24a28175ec3
+S -- main.nomi 309 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Res.Bad<Int, String>(1)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected String, got Int
+T   --> main.nomi:30:30
+T    |
+T 30 |     _ = Res.Bad<Int, String>(1)
+T    |                              ^
+T
+C constructor_type_args_004@06a5d309
+A check main.nomi
+E 1
+N 0
+H 7fda645b8d807242c4e3750038d1bf1dec988541d8c0a81e80e5b5f27800777e
+S -- main.nomi 314 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = ("n", 5) |> Tagged<String>()
+S end
+S
+S
+T --- stderr ---
+T error: Tagged wraps (String, String), so Tagged(...) takes a (String, String); got (String, Int)
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = ("n", 5) |> Tagged<String>()
+T    |         ^^^^^^^^
+T
+C constructor_type_args_005@06ffd95f
+A check main.nomi
+E 1
+N 0
+H 486a23ede0a2cffaa07b51dcb1e3049871877d990c916aa2b847a788cbd5a3da
+S -- main.nomi 305 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Box<String>({v: 1})
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of Box: expected String, got Int
+T   --> main.nomi:30:25
+T    |
+T 30 |     _ = Box<String>({v: 1})
+T    |                         ^
+T
+C constructor_type_args_006@50d8e6ec
+A check main.nomi
+E 1
+N 0
+H 4f67106b8d95f9725f421fd7d9990fd28fb6aa58725179651f64f3a3af3d2cd6
+S -- main.nomi 320 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = {value: 1} |> Holder.Rec<String>()
+S end
+S
+S
+T --- stderr ---
+T error: field 'value' of Holder.Rec: expected String, got Int
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = {value: 1} |> Holder.Rec<String>()
+T    |         ^^^^^^^^^^
+T
+C constructor_type_args_007@5dfb4e7f
+A check main.nomi
+E 1
+N 0
+H 44c16548437410c3f83996cc881ee7b136d48a0537195c4a337ce66ef45ece3e
+S -- main.nomi 324 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Pair<Int, String, Int>({a: 1, b: "x"})
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 to 2 type argument(s), got 3
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = Pair<Int, String, Int>({a: 1, b: "x"})
+T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C constructor_type_args_008@696fd025
+A check main.nomi
+E 1
+N 0
+H 18a7ddc66c0aaefd2f6eac9de5dc78892d71d2959990bd564873397361860f6b
+S -- main.nomi 309 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Pair<Int>({a: 1, b: 2})
+S end
+S
+S
+T --- stderr ---
+T error: field 'b' of Pair: expected String, got Int
+T   --> main.nomi:30:29
+T    |
+T 30 |     _ = Pair<Int>({a: 1, b: 2})
+T    |                             ^
+T
+C constructor_type_args_009@6a3f26c1
+A check main.nomi
+E 1
+N 0
+H 589b5da0856cf1a618111f569293dab2a97bf35a77881a8eeddd91017c73e1d9
+S -- main.nomi 314 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Holder.Rec<Nope>({value: 1})
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Nope"
+T   --> main.nomi:30:20
+T    |
+T 30 |     _ = Holder.Rec<Nope>({value: 1})
+T    |                    ^^^^
+T
+C constructor_type_args_010@7c2818a4
+A check main.nomi
+E 1
+N 0
+H 882403e9dae71c0ca2f85f5cbaec59d5ec61a49538b494ec050fdc5993233313
+S -- main.nomi 310 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Tagged<String>(("n", 5))
+S end
+S
+S
+T --- stderr ---
+T error: cannot unify String with Int
+T   --> main.nomi:30:24
+T    |
+T 30 |     _ = Tagged<String>(("n", 5))
+T    |                        ^^^^^^^^
+T
+C constructor_type_args_011@8268b6a1
+A check main.nomi
+E 1
+N 0
+H bc7c85007aef88017e6b0509dbb50a4b24e0b32a90deb5850b2d650ddd7dcaca
+S -- main.nomi 308 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Holder.Of<Int, Int>(1)
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 type argument(s), got 2
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = Holder.Of<Int, Int>(1)
+T    |         ^^^^^^^^^^^^^^^^^^^^^^
+T
+C constructor_type_args_012@884db2be
+A check main.nomi
+E 1
+N 0
+H ac40a6146c9b727ac05d705a6a6afd39d3342ca1f8b6b7ede942967dffb84207
+S -- main.nomi 316 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Holder.Rec<String>({value: 1})
+S end
+S
+S
+T --- stderr ---
+T error: field 'value' type mismatch: expected String, got Int
+T   --> main.nomi:30:29
+T    |
+T 30 |     _ = Holder.Rec<String>({value: 1})
+T    |                             ^^^^^
+T
+C constructor_type_args_013@9199c76b
+A check main.nomi
+E 1
+N 0
+H b6ff81594d3ff0e1359d5c978d0224184dca8cfe52a6f5cf2a43b608486a99b1
+S -- main.nomi 300 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = UserId<Int>(5)
+S end
+S
+S
+T --- stderr ---
+T error: expected 0 type argument(s), got 1
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = UserId<Int>(5)
+T    |         ^^^^^^^^^^^^^^
+T
+C constructor_type_args_014@92ef3d0d
+A check main.nomi
+E 1
+N 0
+H ef16b49750ecc5df840540f6438c4108cbf2ce81408c4124bb9080c1f4fd9b3f
+S -- main.nomi 308 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = {x: 1} |> Point<Int>()
+S end
+S
+S
+T --- stderr ---
+T error: expected 0 type argument(s), got 1
+T   --> main.nomi:30:19
+T    |
+T 30 |     _ = {x: 1} |> Point<Int>()
+T    |                   ^^^^^^^^^^^^
+T
+C constructor_type_args_015@b8745beb
+A check main.nomi
+E 1
+N 0
+H 61df069811ab1f0fe86e98c22ee2bcf4a971a55e745b337976a0f4668e46df0d
+S -- main.nomi 305 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = 5 |> UserId<Nope>()
+S end
+S
+S
+T --- stderr ---
+T error: expected 0 type argument(s), got 1
+T   --> main.nomi:30:14
+T    |
+T 30 |     _ = 5 |> UserId<Nope>()
+T    |              ^^^^^^^^^^^^^^
+T
+T error: unknown type "Nope"
+T   --> main.nomi:30:21
+T    |
+T 30 |     _ = 5 |> UserId<Nope>()
+T    |                     ^^^^
+T
+C constructor_type_args_016@d18acf3a
+A check main.nomi
+E 1
+N 0
+H 355900aa1cda1788c051a87851e6a3a00915b2bf046c6f6b0afe641e06a57e89
+S -- main.nomi 309 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = {v: 1} |> Box<String>()
+S end
+S
+S
+T --- stderr ---
+T error: field 'v' of Box: expected String, got Int
+T   --> main.nomi:30:13
+T    |
+T 30 |     _ = {v: 1} |> Box<String>()
+T    |             ^
+T
+C constructor_type_args_017@db6919c9
+A check main.nomi
+E 1
+N 0
+H 6ea88f9c55888b251dd174f879e4d2d36eac8d55ef66e8112d978fdc0aab1900
+S -- main.nomi 317 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = Tagged<String, Int>(("n", "x"))
+S end
+S
+S
+T --- stderr ---
+T error: expected 1 type argument(s), got 2
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = Tagged<String, Int>(("n", "x"))
+T    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C constructor_type_args_018@e06a631a
+A check main.nomi
+E 1
+N 0
+H c7eb1f09718e4de593a543e71805fa403bc576091e7bbbcae5926e9c42e66894
+S -- main.nomi 301 --
+S type UserId Int end
+S
+S struct Point
+S     x: Int
+S end
+S
+S type Tagged<T> (String, T) end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S struct Pair<A, B = String>
+S     a: A
+S     b: B
+S end
+S
+S enum Holder<T>
+S     Of T
+S     Two (T, T)
+S     Rec {value: T}
+S end
+S
+S enum Res<T, E>
+S     Good T
+S     Bad E
+S end
+S
+S fn run()
+S     _ = UserId<Nope>(5)
+S end
+S
+S
+T --- stderr ---
+T error: expected 0 type argument(s), got 1
+T   --> main.nomi:30:9
+T    |
+T 30 |     _ = UserId<Nope>(5)
+T    |         ^^^^^^^^^^^^^^^
+T
+T error: unknown type "Nope"
+T   --> main.nomi:30:16
+T    |
+T 30 |     _ = UserId<Nope>(5)
+T    |                ^^^^
+T

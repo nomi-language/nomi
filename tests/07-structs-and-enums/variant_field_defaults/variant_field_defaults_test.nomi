@@ -4,9 +4,9 @@
 //# A variant like `Exponential {max_restarts: Int = 10}` is one
 //# of the few places a default has to travel: the defaults live with the
 //# declaration, but the construction happens wherever the enum is
-//# imported. Both halves of that used to be broken in the same silent
-//# way — the construction produced a value that matched no `case` branch
-//# and reported nothing, rather than failing where the mistake was.
+//# imported. A variant constructed there has all of its fields, so it
+//# matches the `case` branches of its enum, and one that leaves out a
+//# field with no default is an error where it is constructed.
 
 import
     std::compiler
@@ -47,10 +47,10 @@ test "a variant declared in a sibling file keeps its defaults too"
 end
 
 test "the dot-shorthand constructs a variant, not a bare struct"
-    // `.Exponential{...}` resolves against the expected type. It reached
-    // the evaluator as a struct literal whose type name happened to be a
-    // dot-variant, and the evaluator had no branch for that shape, so it
-    // built a plain struct that no branch below could match.
+    // `.Exponential{...}` resolves against the expected type, which is the
+    // parameter's. So it is the variant `Backoff.Exponential` with its
+    // default for the field that is left out, and a branch of `describe`
+    // matches it.
     assert describe(.Exponential{max_restarts: 2}) == "2/900"
     assert describe(.Off) == "off"
 end

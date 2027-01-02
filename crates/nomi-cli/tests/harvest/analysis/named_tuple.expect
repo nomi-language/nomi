@@ -1,0 +1,55 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C named_tuple_001@8bd3ab82
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 185 --
+S type Pair (Int, String) end
+S
+S fn run() -> Int
+S     p = Pair(1, "x")
+S     q = Pair((2, "y"))
+S     Pair(a, _) = q
+S     case p
+S         Pair(n, "x") -> n + a
+S         Pair(n, _) -> n
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C named_tuple_002@4262b425
+A check main.nomi
+E 1
+N 0
+H e5a18a6e3586b91035c0a62588c6238a42e058ad6eeaf4b8c0ac9622dba9ac3a
+S -- main.nomi 67 --
+S type Pair (Int, String) end
+S
+S fn run() -> Pair
+S     Pair("x", 1)
+S end
+S
+S
+T --- stderr ---
+T error: element 1 of Pair: expected Int, got String
+T  --> main.nomi:4:10
+T   |
+T 4 |     Pair("x", 1)
+T   |          ^^^
+T
+T error: element 2 of Pair: expected String, got Int
+T  --> main.nomi:4:15
+T   |
+T 4 |     Pair("x", 1)
+T   |               ^
+T

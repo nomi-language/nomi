@@ -1,11 +1,11 @@
 //# A generic type's parameter is bound by its own type arguments.
 //#
 //# `Chan<Int>` means the same thing wherever it appears, including nested
-//# inside a value whose type is still being inferred. Reaching it through an
-//# inferred scrutinee used to rewrite its fields with the *scrutinee's* type
-//# argument while leaving `<Int>` in place, so `reply.sender` came back as
-//# `Half<Request>` — the type's own arguments and its fields disagreeing
-//# about the same parameter.
+//# inside a value whose type is still being inferred. Its fields keep its own
+//# type argument when it is reached through an inferred scrutinee: in a
+//# scrutinee that is a `Request` from a `Chan<Request>`, `reply.sender` is a
+//# `Half<Int>` and not a `Half<Request>`, as the `Chan<Int>` of its
+//# declaration says.
 
 pub struct Half<T>
     slot: T

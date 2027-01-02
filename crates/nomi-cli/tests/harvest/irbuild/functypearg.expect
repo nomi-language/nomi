@@ -1,0 +1,300 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 1
+failing 0
+C functypearg_001@447634ca
+A run main.nomi
+E 0
+N 0
+H 00d11055c358b639f933aa313cbdc596058ab146b969c28cbdca200f62874b5a
+S -- main.nomi 414 --
+S import std::io
+S
+S fn run<M>(h: (Int, M) -> Int, m: M) -> Int
+S     h(1, m)
+S end
+S
+S fn fold<S, M>(state: S, h: (S, M) -> S, m: M) -> S
+S     h(state, m)
+S end
+S
+S fn main()
+S     xs: List<(Int) -> String> = [fn n -> "${n}", fn n -> "#${n}"]
+S     io.print("${Iter.map(xs, fn g -> g(1)) |> Iter.to_list()}")
+S     io.print("${run(fn s, f -> f(s), fn n -> n * 2)}")
+S     io.print(fold("a", fn s, f -> f(s, 3), fn s, n -> "${s}${n}"))
+S end
+S
+S
+T [1, #1]
+T 2
+T a3
+T
+C functypearg_002@869c23d5
+A run main.nomi
+E 0
+N 0
+H f4ccd05b3271c386ee55d9876c7450012a3b361e5065c09dc22075e38b3cc35c
+S -- main.nomi 480 --
+S import std::io
+S
+S // Folds each message it is given into its state.
+S struct Folder<S, M>
+S     state:  S
+S     handle: (S, M) -> S
+S
+S     fn new(state: S, handle: (S, M) -> S) -> Folder<S, M>
+S         Folder{state:, handle:}
+S     end
+S
+S     fn give(folder: Folder<S, M>, message: M) -> Folder<S, M>
+S         {..folder, state: folder.handle(folder.state, message)}
+S     end
+S end
+S
+S fn main()
+S     local = Folder.new(10, fn s, f -> f(s))
+S     io.print("${Folder.give(local, fn n -> n * 3).state}")
+S end
+S
+S
+T 30
+T
+C functypearg_003@86c19775
+A test --all --timeout 0 counter_test.nomi
+E 0
+N 1
+H 6575a9bcee53a9cb9fe306619ecd736a911ebe55b465ed58f58498330f5ef111
+S -- counter_test.nomi 695 --
+S import std::actors.Actor
+S
+S pub struct App
+S     workers: ConcurrentScope
+S     counter: Actor<(Int) -> Int>
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S     counter: Actor<(Int) -> Int> = Actor.new(Startup.scope(startup), initial_state: fn n -> n)
+S     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
+S     Ok(App{workers: Startup.scope(startup), counter:})
+S end
+S
+S fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
+S     Actor.get(actor, fn f -> f(0)) |> Result.to_option()
+S end
+S
+S fn main() end
+S
+S group "counter"
+S     boot boot(Startup.new())
+S
+S     test "applies each function"
+S         _ = Actor.send(App.counter, fn f -> fn n -> f(n) * 5)
+S         assert read(App.counter) == Some(5)
+S     end
+S end
+S
+S
+T ok counter_test.nomi :: counter / applies each function
+T test result: ok. 1 passed, 0 failed
+T
+C functypearg_004@0e453599
+A run main.nomi
+E 0
+N 0
+H 917df3320d778ddbaa5c5c7742bc4046bf803c36ed2b050f30844ed206783469
+S -- main.nomi 192 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S fn main()
+S     g = concurrent scope
+S         t = Task.spawn(scope, fn -> fn n: Int -> n + 9)
+S         Task.await(t)
+S     end
+S     io.print("${g(1)}")
+S end
+S
+S
+T 10
+T
+C functypearg_005@0f5cc167
+A run main.nomi
+E 0
+N 0
+H 518f922c2f0ac0c33fc1b1fbc74d0981a549aaa7f54d84fb3f9421595c4eb227
+S -- main.nomi 687 --
+S import
+S     std::actors.Actor
+S     std::io
+S end
+S
+S pub struct App
+S     workers: ConcurrentScope
+S     counter: Actor<(Int) -> Int>
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S     counter: Actor<(Int) -> Int> = Actor.new(Startup.scope(startup), initial_state: fn n -> n)
+S     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
+S     Ok(App{workers: Startup.scope(startup), counter:})
+S end
+S
+S fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
+S     Actor.get(actor, fn f -> f(0)) |> Result.to_option()
+S end
+S
+S fn main()
+S     local: Actor<(Int) -> Int> = Actor.new(App.workers, initial_state: fn n -> n + 10)
+S     _ = Actor.send(local, fn f -> fn n -> f(n) * 3)
+S     io.print("${read(local)}")
+S end
+S
+S
+T Some(30)
+T
+C functypearg_006@1569e9d4
+A run main.nomi
+E 0
+N 0
+H 927c5bc37e23161320567487fa2b365ed5f47749e581bd280df3ea8e8b5027da
+S -- main.nomi 495 --
+S import std::io
+S fn main()
+S     mf: Option<(Int) -> Int> = Some(fn n -> n + 7)
+S     rf: Result<(Int) -> Int, String> = Ok(fn n -> n + 8)
+S     lf: List<(Int) -> Int> = [fn n -> n + 1, fn n -> n * 2]
+S     mp: Map<String, (Int) -> Int> = {"inc" => fn n: Int -> n + 1}
+S     io.print("${mf |> Option.map(fn f -> f(1))}")
+S     io.print("${rf |> Result.map(fn f -> f(1))}")
+S     io.print("${lf |> Iter.map(fn f -> f(5)) |> Iter.to_list()}")
+S     io.print("${Map.get(mp, "inc") |> Option.map(fn f -> f(1))}")
+S end
+S
+S
+T Some(8)
+T Ok(9)
+T [6, 10]
+T Some(2)
+T
+C functypearg_007@191d30f7
+A run main.nomi
+E 0
+N 0
+H 4eb728ec174476fa4e4360c3a0cbac4d85630ef99f1f5e82af2a8656127e8429
+S -- main.nomi 505 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S enum Msg
+S     Run (Int) -> Int
+S     Back {reply: Emitter<(Int) -> Int>}
+S end
+S
+S fn answer(m: Msg) -> Unit
+S     case m
+S         .Back{reply:} -> Emitter.emit(reply, fn n -> n * 100)
+S         .Run(_)       -> Unit
+S     end
+S end
+S
+S fn main()
+S     got = concurrent scope
+S         replies: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> answer(Msg.Back{reply: emit}))
+S         Stream.next(replies) |> Option.map(fn f -> f(2))
+S     end
+S     io.print("${got}")
+S end
+S
+S
+T Some(200)
+T
+C functypearg_008@37687e84
+A run main.nomi
+E 0
+N 0
+H 20dc3038a68d7ede68925db7ee0bef288d414a26ab1a71922e5f37b8fd51ab00
+S -- main.nomi 612 --
+S import
+S     std::actors.Actor
+S     std::io
+S end
+S
+S pub struct App
+S     workers: ConcurrentScope
+S     counter: Actor<(Int) -> Int>
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S     counter: Actor<(Int) -> Int> = Actor.new(Startup.scope(startup), initial_state: fn n -> n)
+S     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
+S     Ok(App{workers: Startup.scope(startup), counter:})
+S end
+S
+S fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
+S     Actor.get(actor, fn f -> f(0)) |> Result.to_option()
+S end
+S
+S fn main()
+S     _ = Actor.send(App.counter, fn f -> fn n -> f(n) + 2)
+S     io.print("${read(App.counter)}")
+S end
+S
+S
+T Some(3)
+T
+C functypearg_009@493d32ba
+A run main.nomi
+E 0
+N 0
+H 14c6c1f6d360a280fc1c561869a366773d3c748937c0871c8b996a73692e4e17
+S -- main.nomi 280 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S fn main()
+S     got = concurrent scope
+S         s: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> Emitter.emit(emit, fn n -> n + 5))
+S         Stream.next(s) |> Option.map(fn f -> f(1))
+S     end
+S     io.print("${got}")
+S end
+S
+S
+T Some(6)
+T
+C functypearg_010@594b57e4
+A run main.nomi
+E 0
+N 0
+H 774ad46afbf3502437859454be63f09af14a87e1d26d68f70c696eabb8131f38
+S -- main.nomi 325 --
+S import
+S     std::io
+S     std::streams.{Emitter, Stream}
+S end
+S
+S struct Box
+S     inbox: Stream<(Int) -> Int>
+S end
+S
+S fn main()
+S     got = concurrent scope
+S         b = Box{inbox: Stream.new(scope, fn emit -> Emitter.emit(emit, fn n -> n - 1))}
+S         Stream.next(b.inbox) |> Option.map(fn f -> f(10))
+S     end
+S     io.print("${got}")
+S end
+S
+S
+T Some(9)
+T

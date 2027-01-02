@@ -1,0 +1,70 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C irembedsiter_001@28ea581d
+A run entry.nomi
+E 0
+N 0
+H f0fdeb76f13d8e95d9ccb69dcef3655428791a26910fa785bd6e7ba2a026fedf
+S -- entry.nomi 862 --
+S import std::io
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S type P (Iter<Shape>, Int) end
+S
+S struct H
+S     it: Iter<Shape> = [Circle{r: 1}]
+S     n: Int = 0
+S end
+S
+S fn total(it: Iter<Shape>) -> Int
+S     it
+S         |> Iter.map(fn s -> case s
+S             Shape.Circle{r:} -> r
+S             Shape.Dot -> 100
+S         end)
+S         |> Iter.reduce(0, fn acc, n -> acc + n)
+S end
+S
+S fn main()
+S     c = Circle{r: 2}
+S     it: Iter<Shape> = [c, Shape.Dot]
+S     io.print(total(it))
+S     xs = [c, c]
+S     io.print(total(xs))
+S     io.print(total(Vector[c]))
+S     P(pi, pn) = P([c], 1)
+S     io.print(total(pi) + pn)
+S     h = H{}
+S     io.print(total(h.it))
+S     h2 = {..h, it: [c, c, c]}
+S     io.print(total(h2.it))
+S     h3 = Struct.update(updates: {it: [c]}, original: h)
+S     io.print(total(h3.it))
+S     m: Iter<Option<Shape>> = [Some(c), None]
+S     io.print(Iter.count(m))
+S end
+S
+S
+T 102
+T 4
+T 2
+T 3
+T 1
+T 6
+T 2
+T 2
+T

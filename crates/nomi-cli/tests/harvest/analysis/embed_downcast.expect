@@ -1,0 +1,5718 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 76
+declared-cases 0
+failing 0
+C embed_downcast_001@44c3301b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 695 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = {c => c} == {s => Shape.Point}
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_002@556f17ea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 691 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = [s, Shape.Point] != [c, c]
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_003@7841d038
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 701 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   m = Some(c)
+S   _ = m == Some(Shape.Point)
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_004@80954dfb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 701 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = (c, Shape.Point) == (s, Shape.Point)
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_005@a111d074
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 701 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = (s, Shape.Point) == (c, Shape.Point)
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_006@a47c2461
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 706 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = [Some(c)] == [Some(s), Some(Shape.Point)]
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_007@c7896131
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 695 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   cs = [c]
+S   _ = cs == [Shape.Point]
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_008@d96b1e0a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 691 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = [c, c] == [s, Shape.Point]
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_009@e7f89dfe
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 701 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   m = Some(c)
+S   _ = Some(Shape.Point) != m
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_010@fcb9125f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 695 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = {s => Shape.Point} == {c => c}
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_011@587b7471
+A check main.nomi
+E 1
+N 0
+H 5c724d0dad934f7ed4ec99bec05b4214f4d4db7e640882e23051093cbab5b8dd
+S -- main.nomi 693 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = [1] == [Shape.Point]
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:57:3
+T    |
+T 57 |   c = Circle{radius: 1.0}
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: list element type mismatch: expected Int, got Shape
+T   --> main.nomi:58:15
+T    |
+T 58 |   _ = [1] == [Shape.Point]
+T    |               ^^^^^^^^^^^
+T
+C embed_downcast_012@59217d56
+A check main.nomi
+E 1
+N 0
+H 0f84fe1a3f69613e6008f6936fe5dc9d414538c8f94b0b0456535fe1da287e4b
+S -- main.nomi 696 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = [c] == [Shape.Point, 1]
+S   _ = s
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Circle, got Shape
+T   --> main.nomi:58:15
+T    |
+T 58 |   _ = [c] == [Shape.Point, 1]
+T    |               ^^^^^^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+T error: list element type mismatch: expected Circle, got Int
+T   --> main.nomi:58:28
+T    |
+T 58 |   _ = [c] == [Shape.Point, 1]
+T    |                            ^
+T
+C embed_downcast_013@23c5f718
+A check main.nomi
+E 1
+N 0
+H f013bc81b18526b9d1503242b17610d5002ff33951f0bb93b18adbaa4ad92052
+S -- main.nomi 697 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = ss
+S   _ = Option.map(Some(s), take)
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: `take` takes a Circle, but `Option.map` calls it with a Shape, and a Shape may hold a variant other than Circle
+T   --> main.nomi:59:27
+T    |
+T 59 |   _ = Option.map(Some(s), take)
+T    |                           ^^^^
+T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
+T
+C embed_downcast_014@2c620b06
+A check main.nomi
+E 1
+N 0
+H ae836c9e8eebd1def5aac45cd5afb0fdc8547ffb7ba2f0a03fdcfd9a19df138a
+S -- main.nomi 726 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = ss
+S   _ = Iter.map(ss, fn c: Circle -> c.radius) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: the lambda takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle
+T   --> main.nomi:59:20
+T    |
+T 59 |   _ = Iter.map(ss, fn c: Circle -> c.radius) |> Iter.count()
+T    |                    ^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> ...`
+T
+C embed_downcast_015@44caa3d5
+A check main.nomi
+E 1
+N 0
+H 7cfad25f9d16d25331976b7064e1536fa5cfaef7a06338493b4a25428f09a32c
+S -- main.nomi 718 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = ss
+S   xs = Iter.map(ss, take) |> Iter.to_list()
+S   _ = xs
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: `take` takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle
+T   --> main.nomi:59:21
+T    |
+T 59 |   xs = Iter.map(ss, take) |> Iter.to_list()
+T    |                     ^^^^
+T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
+T
+C embed_downcast_016@63b8c0b3
+A check main.nomi
+E 1
+N 0
+H daa7ad9538e965178978ec17fc5458c94bdcd0bbfd465d6a7f2cd92baa41184e
+S -- main.nomi 747 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = ss
+S   nested: List<List<Shape>> = [[s]]
+S   _ = Iter.map(nested, takes) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: `takes` takes a List<Circle>, but `Iter.map` calls it with a List<Shape>, and a Shape may hold a variant other than Circle
+T   --> main.nomi:60:24
+T    |
+T 60 |   _ = Iter.map(nested, takes) |> Iter.count()
+T    |                        ^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_017@6ddce90f
+A check main.nomi
+E 1
+N 0
+H 7ea7e8cee49ac84be2c8223f6dceb81f4a46b92ca1114d49d9a44cb51ef008a7
+S -- main.nomi 719 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = ss
+S   _ = Iter.map([Who.Nobody], take_id) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: `take_id` takes an Id, but `Iter.map` calls it with a Who, and a Who may hold a variant other than Id
+T   --> main.nomi:59:30
+T    |
+T 59 |   _ = Iter.map([Who.Nobody], take_id) |> Iter.count()
+T    |                              ^^^^^^^
+T    = help: pass a function that takes a Who and matches it first, with `case value` and the arm `.Id(_) -> take_id(value) ...`
+T
+C embed_downcast_018@b4b323b2
+A check main.nomi
+E 1
+N 0
+H bf8cf7cfbe317989c56e6ef32c7a06024faa3e1d47bcd422a767d0804f682e25
+S -- main.nomi 708 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = ss
+S   _ = ss |> Iter.map(take) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: `take` takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle
+T   --> main.nomi:59:22
+T    |
+T 59 |   _ = ss |> Iter.map(take) |> Iter.count()
+T    |                      ^^^^
+T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
+T
+C embed_downcast_019@e48bc1bc
+A check main.nomi
+E 1
+N 0
+H 2088adc5a9daabcc91edd04785e4d56fef1b3c42d0a401ab6f8368a0be6f2cb9
+S -- main.nomi 706 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = ss
+S   _ = Iter.map(ss, take) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: `take` takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle
+T   --> main.nomi:59:20
+T    |
+T 59 |   _ = Iter.map(ss, take) |> Iter.count()
+T    |                    ^^^^
+T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
+T
+C embed_downcast_020@407f40ee
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 785 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   cs = [Circle{radius: 1.0}]
+S   _ = Iter.map(cs, wants?) |> Iter.to_list()
+S   _ = cs |> Iter.map(wants?) |> Iter.count()
+S   _ = Option.map(Some(Circle{radius: 1.0}), wants?)
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_021@15c6cf52
+A check main.nomi
+E 1
+N 0
+H bbcd15d54c8c4d5e9f3b849d6be50ee8efb64d967167b7d6c30fc88bb1b7a987
+S -- main.nomi 716 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S interface Make
+S   fn make(a: self) -> Circle
+S end
+S
+S impl Make for Circle
+S   fn make(c: Circle) -> Shape
+S     c
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'make': return type Shape does not match interface 'Make' return type Circle, and Shape may hold a variant other than Circle
+T   --> main.nomi:60:6
+T    |
+T 60 |   fn make(c: Circle) -> Shape
+T    |      ^^^^
+T    = help: interface 'Make' requires `fn make(a: Circle) -> Circle`
+T
+C embed_downcast_022@188cd527
+A check main.nomi
+E 1
+N 0
+H 912a79973e39329bc79acca1bafc78fa01a19937aa81338dfa84603deee4aba1
+S -- main.nomi 766 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S interface Edge
+S   fn edge(a: self, other: Shape) -> Float
+S end
+S
+S impl Edge for Circle
+S   fn edge(c: Circle, other: Circle) -> Float
+S     c.radius + other.radius
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'edge': parameter 2 has type Circle, but interface 'Edge' declares Shape, and Shape may hold a variant other than Circle
+T   --> main.nomi:60:6
+T    |
+T 60 |   fn edge(c: Circle, other: Circle) -> Float
+T    |      ^^^^
+T    = help: interface 'Edge' requires `fn edge(a: Circle, other: Shape) -> Float`
+T
+C embed_downcast_023@2f23e4da
+A check main.nomi
+E 1
+N 0
+H 58e96b473c7c46f6ad7b542498b4678897fbf8df9762ab04ac5c7d10983f537d
+S -- main.nomi 655 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn get(s: Shape) -> Result<Circle, String>
+S   Ok(s)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Result<Circle, String>, got Result<Shape, _>
+T   --> main.nomi:56:3
+T    |
+T 56 |   Ok(s)
+T    |   ^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T    = note: the return type is declared here: main.nomi:55:21
+T
+C embed_downcast_024@4068af5c
+A check main.nomi
+E 1
+N 0
+H bde82dc56d0d99556e691739925ee8362e5db6ac6e828eb4b10c5b316f1fe6d4
+S -- main.nomi 721 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn inner() -> Result<Int, Shape>
+S   Err(Shape.Point)
+S end
+S
+S fn outer() -> Result<Int, Circle>
+S   n = try inner()
+S   Ok(n)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected Circle, got Shape (the enclosing function returns Result<Int, Circle>); convert the error before the `try`, for example with Result.map_err
+T   --> main.nomi:60:7
+T    |
+T 60 |   n = try inner()
+T    |       ^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_025@8aa1cdb5
+A check main.nomi
+E 1
+N 0
+H 3369acf6bbdd6ce9a6e9b9f9cc8327ba7036428a8422ddc8fe8e4c18ea252470
+S -- main.nomi 743 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S interface Size
+S   fn size(a: self) -> Float
+S end
+S
+S impl Size for Circle
+S   fn size(c: Shape) -> Float
+S     if wants?(c) then 1.0 else 2.0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'size': parameter 1 has type Shape, but it stands for `self`, which this block implements for Circle
+T   --> main.nomi:60:6
+T    |
+T 60 |   fn size(c: Shape) -> Float
+T    |      ^^^^
+T    = help: interface 'Size' requires `fn size(a: Circle) -> Float`
+T
+C embed_downcast_026@a3bdb0b2
+A check main.nomi
+E 1
+N 0
+H 6e5b99d03dda34e75a230435810234d81d120fb9e0e082fb8d15ad48d3a11fc4
+S -- main.nomi 635 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn get(s: Shape) -> Circle
+S   s
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Circle, got Shape
+T   --> main.nomi:56:3
+T    |
+T 56 |   s
+T    |   ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T    = note: the return type is declared here: main.nomi:55:21
+T
+C embed_downcast_027@ca0753e0
+A check main.nomi
+E 1
+N 0
+H b34919496fa3f85e415c8ff45bfc537bc6337bea3469a75d8e41056c96058103
+S -- main.nomi 692 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn get(s: Shape) -> Circle
+S   if wants?(s) then
+S     return s
+S   end
+S   Circle{radius: 1.0}
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Circle, got Shape
+T   --> main.nomi:57:12
+T    |
+T 57 |     return s
+T    |            ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_028@05f39f90
+A check main.nomi
+E 1
+N 0
+H 3e9c1eb9c57caad7d239502063de5c400623f4290519ff3ebc18172dd37fa4ab
+S -- main.nomi 707 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   m = {Circle{radius: 1.0} => 1, s => 2}
+S   n: Map<Circle, Int> = m
+S   _ = n
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Map<Circle, Int>, got Map<Shape, Int>
+T   --> main.nomi:58:25
+T    |
+T 58 |   n: Map<Circle, Int> = m
+T    |                         ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_029@115393f2
+A check main.nomi
+E 1
+N 0
+H d20dc459148736cc61269d1a09ca97d980c4280d998f970c55b93512414cc9a5
+S -- main.nomi 668 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   f: () -> Circle = fn -> s
+S   _ = f
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected () -> Circle, got () -> Shape
+T   --> main.nomi:57:21
+T    |
+T 57 |   f: () -> Circle = fn -> s
+T    |                     ^^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_030@1285892f
+A check main.nomi
+E 1
+N 0
+H 69f536a94eaa81cd70c39bd0abb280f593a1b2f8df9b2658109fff72e90310f7
+S -- main.nomi 707 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   xs = [[Circle{radius: 1.0}], [s]]
+S   ys: List<List<Circle>> = xs
+S   _ = ys
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected List<List<Circle>>, got List<List<Shape>>
+T   --> main.nomi:58:28
+T    |
+T 58 |   ys: List<List<Circle>> = xs
+T    |                            ^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_031@1828ad5a
+A check main.nomi
+E 1
+N 0
+H 79bcd97541fd45478c14c625b0f1dcff5216afddcd38fd5ae6605272ca60b44e
+S -- main.nomi 672 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = take(two(Circle{radius: 1.0}, s))
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:57:12
+T    |
+T 57 |   _ = take(two(Circle{radius: 1.0}, s))
+T    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_032@3199e634
+A check main.nomi
+E 1
+N 0
+H a6516761b94200dcc00f70bd24c0436f9f40afc6293f5c20442b412d494cc852
+S -- main.nomi 653 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = Circle.area(s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:57:19
+T    |
+T 57 |   _ = Circle.area(s)
+T    |                   ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_033@3b6cc460
+A check main.nomi
+E 1
+N 0
+H bd49c2f0cb08bcaf6d7c130c8925e42a1e2dc56ac60b519b252027b57be9c91c
+S -- main.nomi 710 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   x = case s
+S     .Point -> Circle{radius: 1.0}
+S     _ -> s
+S   end
+S   _ = take(x)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:61:12
+T    |
+T 61 |   _ = take(x)
+T    |            ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_034@4d94e090
+A check main.nomi
+E 1
+N 0
+H d7a08874a2b79c961464e16123158d922a45eac0d20fbfc6d9faec7708411727
+S -- main.nomi 673 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   m: Map<Int, Circle> = {1 => s}
+S   _ = m
+S end
+S
+S
+T --- stderr ---
+T error: map value type mismatch: expected Circle, got Shape
+T   --> main.nomi:57:31
+T    |
+T 57 |   m: Map<Int, Circle> = {1 => s}
+T    |                               ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_035@511ae8fa
+A check main.nomi
+E 1
+N 0
+H 10319d4d6b9f6681ba9f06e5d8cf98267d4ad8cfb168e5e4859fa5b2fc5d97e3
+S -- main.nomi 682 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   x: Circle = two(Circle{radius: 1.0}, s)
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Circle, got Shape
+T   --> main.nomi:57:15
+T    |
+T 57 |   x: Circle = two(Circle{radius: 1.0}, s)
+T    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_036@5aba2c71
+A check main.nomi
+E 1
+N 0
+H aa69bfcb541490e947a8df8c9a12c21ffbdcb41afeb8bb99353dad45553670d3
+S -- main.nomi 661 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = take_named(n: 1, c: s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 'c': expected Circle, got Shape
+T   --> main.nomi:57:27
+T    |
+T 57 |   _ = take_named(n: 1, c: s)
+T    |                           ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_037@6bafcb48
+A check main.nomi
+E 1
+N 0
+H 962fae6cb8c5aff72816113d6cdf53f15a855af45c7b1fd5fd636646817b1c65
+S -- main.nomi 670 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   m: Option<Circle> = Some(s)
+S   _ = m
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Option<Circle>, got Option<Shape>
+T   --> main.nomi:57:23
+T    |
+T 57 |   m: Option<Circle> = Some(s)
+T    |                       ^^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_038@7a3e5375
+A check main.nomi
+E 1
+N 0
+H 893d151bd74f510f60bacf14f48e8b82284536d44277d72b854ae2fb15e51fd1
+S -- main.nomi 656 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c: Circle = s
+S   _ = c
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected Circle, got Shape
+T   --> main.nomi:57:15
+T    |
+T 57 |   c: Circle = s
+T    |               ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_039@86560bf7
+A check main.nomi
+E 1
+N 0
+H dae4394b3b4982714aac64a85d75ab182a9c5846e98ad129879f1dd10a53bc6d
+S -- main.nomi 714 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   xs = [(1, Circle{radius: 1.0}), (2, s)]
+S   ys: List<(Int, Circle)> = xs
+S   _ = ys
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected List<(Int, Circle)>, got List<(Int, Shape)>
+T   --> main.nomi:58:29
+T    |
+T 58 |   ys: List<(Int, Circle)> = xs
+T    |                             ^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_040@87d5eea0
+A check main.nomi
+E 1
+N 0
+H 629099e7b8c585f970f64e5a750e7c0de4607fc533431ba192aa090a147dffd4
+S -- main.nomi 697 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn d(c: Circle = Shape.Point) -> Float
+S   c.radius
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = d()
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:60:3
+T    |
+T 60 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: default value for parameter 'c' is Shape, expected Circle
+T   --> main.nomi:55:6
+T    |
+T 55 | fn d(c: Circle = Shape.Point) -> Float
+T    |      ^
+T
+C embed_downcast_041@906357a3
+A check main.nomi
+E 1
+N 0
+H 25ffe9f15e2f465b9f774b253e94911a8e6e02c22628ee8c45698ecf3e3c0b1a
+S -- main.nomi 697 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   x = if wants?(s) then Circle{radius: 1.0} else s
+S   _ = take(x)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:58:12
+T    |
+T 58 |   _ = take(x)
+T    |            ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_042@95c2984f
+A check main.nomi
+E 1
+N 0
+H 74a1c422719e310e49ac7e2e025d1fa033833fa519740c332ea9a9ab796cc4ed
+S -- main.nomi 666 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   cs: List<Circle> = [s]
+S   _ = cs
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Circle, got Shape
+T   --> main.nomi:57:23
+T    |
+T 57 |   cs: List<Circle> = [s]
+T    |                       ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_043@9c7f7bb4
+A check main.nomi
+E 1
+N 0
+H 857968570cd9a631b5365c6e4457331666679b541faa35728ce52d9e9d7c4312
+S -- main.nomi 666 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   w = Who.Nobody
+S   _ = take_id(w)
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected Id, got Who
+T   --> main.nomi:58:15
+T    |
+T 58 |   _ = take_id(w)
+T    |               ^
+T    = help: Who may hold a variant other than Id, and only a match narrows it: `case value` with the arm `.Id(_) -> ...`
+T
+C embed_downcast_044@aceb71f4
+A check main.nomi
+E 1
+N 0
+H a32ff0d44d7aefc019933bce2746b5695b81a02dd222243ff8ea14910d4383fa
+S -- main.nomi 700 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   m: Option<Circle> = None
+S   Some(c) = m else
+S       s
+S   end
+S   _ = c
+S end
+S
+S
+T --- stderr ---
+T error: the fallback stands in for Some's payload of type Circle, got Shape
+T   --> main.nomi:59:7
+T    |
+T 59 |       s
+T    |       ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_045@cff9a73b
+A check main.nomi
+E 1
+N 0
+H 57b05fe93915535890e7c9b968cade81c38133b23c794e0ae9031a1de31c9506
+S -- main.nomi 650 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = s |> take()
+S end
+S
+S
+T --- stderr ---
+T error: `take` takes a Circle as its first argument, but the pipe passes a Shape
+T   --> main.nomi:57:12
+T    |
+T 57 |   _ = s |> take()
+T    |            ^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T    = note: the piped value is a Shape: main.nomi:57:7
+T
+C embed_downcast_046@d6559a12
+A check main.nomi
+E 1
+N 0
+H d3cef59d0a64765f0734cb92144803aff19bb04e64ed46a41b4ce2f855f75db6
+S -- main.nomi 672 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   ss: List<Shape> = [s]
+S   _ = takes(ss)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected List<Circle>, got List<Shape>
+T   --> main.nomi:58:13
+T    |
+T 58 |   _ = takes(ss)
+T    |             ^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_047@d9bcdb61
+A check main.nomi
+E 1
+N 0
+H e3d67605401cd48adf8f8fe6b1f8160d9d5c0a23e5c534ab92878849b284f36a
+S -- main.nomi 668 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   p: (Circle, Int) = (s, 1)
+S   _ = p
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected (Circle, Int), got (Shape, Int)
+T   --> main.nomi:57:22
+T    |
+T 57 |   p: (Circle, Int) = (s, 1)
+T    |                      ^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_048@defff977
+A check main.nomi
+E 1
+N 0
+H 1ea6299d0638196a93435e89f6de4786a141c0318b989b99ff4fb6b3f3143b07
+S -- main.nomi 659 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   h = Holder{c: s}
+S   _ = h
+S end
+S
+S
+T --- stderr ---
+T error: field 'c' of Holder: expected Circle, got Shape
+T   --> main.nomi:57:17
+T    |
+T 57 |   h = Holder{c: s}
+T    |                 ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_049@e481058c
+A check main.nomi
+E 1
+N 0
+H b7777cd877fc5f74861091bef93b4de7a205c49b40a30588c1b0bbfb45ef8615
+S -- main.nomi 668 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   xs: Set<Circle> = Set[s]
+S   _ = xs
+S end
+S
+S
+T --- stderr ---
+T error: set element type mismatch: expected Circle, got Shape
+T   --> main.nomi:57:25
+T    |
+T 57 |   xs: Set<Circle> = Set[s]
+T    |                         ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_050@eaf837c9
+A check main.nomi
+E 1
+N 0
+H 03f992547aa898af2b0a6cebfe5106228b77bdcf8948061d04a6f08f3415479d
+S -- main.nomi 691 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = [(Circle{radius: 1.0}, s), (s, Circle{radius: 1.0})]
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected (Circle, Shape), got (Shape, Circle)
+T   --> main.nomi:57:34
+T    |
+T 57 |   _ = [(Circle{radius: 1.0}, s), (s, Circle{radius: 1.0})]
+T    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_051@f24148f3
+A check main.nomi
+E 1
+N 0
+H be85ca9e3eebfa5aa5b444d95c2fb0a65c64c3f24382b9d8a763eaafbd2df6c0
+S -- main.nomi 646 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = take(s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:57:12
+T    |
+T 57 |   _ = take(s)
+T    |            ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_052@f2ba19a7
+A check main.nomi
+E 1
+N 0
+H c087297404256283b831935a30dae6054a5b64c03a34246d969cf81b14ed92aa
+S -- main.nomi 674 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   f = fn c: Circle -> c.radius
+S   _ = f(s)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:58:9
+T    |
+T 58 |   _ = f(s)
+T    |         ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_053@f3997539
+A check main.nomi
+E 1
+N 0
+H c96241ada5c7801a29ee15c4bca9aa74c582955bce4022369a368921bf305de4
+S -- main.nomi 682 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S struct H
+S   c: Circle = Shape.Point
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   _ = H{}
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:60:3
+T    |
+T 60 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: field 'c' of H: expected Circle, got Shape
+T   --> main.nomi:56:15
+T    |
+T 56 |   c: Circle = Shape.Point
+T    |               ^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_054@f3c8b18c
+A check main.nomi
+E 1
+N 0
+H 18b7881c8815408baa5924013db41dd9f03ba85e5c1974f80d54fbe2a9ab0032
+S -- main.nomi 700 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   h = Holder{c: Circle{radius: 1.0}}
+S   _ = Struct.update(h, {c: s})
+S end
+S
+S
+T --- stderr ---
+T error: field 'c' of Holder: expected Circle, got Shape
+T   --> main.nomi:58:28
+T    |
+T 58 |   _ = Struct.update(h, {c: s})
+T    |                            ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_055@f52e16c8
+A check main.nomi
+E 1
+N 0
+H 9aeca58c04d3de5e4c02021b914ee8b4ed565522b2e02799a10fffce631147d4
+S -- main.nomi 666 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   r: {c: Circle} = {c: s}
+S   _ = r
+S end
+S
+S
+T --- stderr ---
+T error: type mismatch: expected {c: Circle}, got {c: Shape}
+T   --> main.nomi:57:20
+T    |
+T 57 |   r: {c: Circle} = {c: s}
+T    |                    ^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_056@f8600399
+A check main.nomi
+E 1
+N 0
+H ff3577c8c3972bdd91819eda95bb9c5d3d972d6f4c16d51e5ab694de172d8f61
+S -- main.nomi 714 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   x = if wants?(s) then (1, Circle{radius: 1.0}) else (2, s)
+S   _ = take(x.second)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:58:12
+T    |
+T 58 |   _ = take(x.second)
+T    |            ^^^^^^^^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_057@3c314350
+A check main.nomi
+E 1
+N 0
+H 605f076810097a1b968c46af20f54c9db8f393ce96a81b44d6fb1fd0ac574069
+S -- main.nomi 691 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   w = Who.Nobody
+S   _ = Iter.map([s], take) |> Iter.count()
+S end
+S
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T   --> main.nomi:57:3
+T    |
+T 57 |   w = Who.Nobody
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: `take` takes a Circle, but `Iter.map` calls it with a Shape, and a Shape may hold a variant other than Circle
+T   --> main.nomi:58:21
+T    |
+T 58 |   _ = Iter.map([s], take) |> Iter.count()
+T    |                     ^^^^
+T    = help: pass a function that takes a Shape and matches it first, with `case value` and the arm `.Circle{..} -> take(value) ...`
+T
+C embed_downcast_058@9f848a65
+A check main.nomi
+E 1
+N 0
+H e2fdd9664860ede1715955c8308c8ba4c057996ffcfab78ace4899f8884e1a72
+S -- main.nomi 700 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   w = Who.Nobody
+S   _ = case s
+S     .Circle{..} -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T   --> main.nomi:57:3
+T    |
+T 57 |   w = Who.Nobody
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_059@a8f20a1c
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 695 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   w = Who.Nobody
+S   _ = case w
+S     .Id(_) -> 1
+S     _ -> 0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_060@b96d7c01
+A check main.nomi
+E 1
+N 0
+H f297263edff2b2c39338ab7c1f82fc163e785962a9dba9493fe53d4781ddcf28
+S -- main.nomi 663 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   w = Who.Nobody
+S   _ = take(s)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'w' is never read
+T   --> main.nomi:57:3
+T    |
+T 57 |   w = Who.Nobody
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 1: expected Circle, got Shape
+T   --> main.nomi:58:12
+T    |
+T 58 |   _ = take(s)
+T    |            ^
+T    = help: Shape may hold a variant other than Circle, and only a match narrows it: `case value` with the arm `.Circle{..} -> ...`
+T
+C embed_downcast_061@0238d59a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 683 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = Iter.count([c, s])
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_062@2c2d972c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 716 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   m = {1 => c, 2 => s}
+S   ss: Map<Int, Shape> = m
+S   _ = ss
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_063@38c7b3e4
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 674 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = wants?(c)
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_064@3a99d20b
+A check main.nomi
+E 1
+N 0
+H 28cf2e9487204b19defa1a9cb276665b1011610e7225ca4aeb48b197a181f0bb
+S -- main.nomi 728 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = if .Circle{radius: _} = s then
+S     take(s)
+S   else
+S     0.0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:57:3
+T    |
+T 57 |   c = Circle{radius: 1.0}
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_065@52aaf95e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 707 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   x = if wants?(s) then c else s
+S   _ = wants?(x)
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_066@635b85e9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 731 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   m = {1 => (1, s), 2 => (2, c)}
+S   n: Map<Int, (Int, Shape)> = m
+S   _ = n
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_067@6714805b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 706 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = wants?(two(c, s))
+S   _ = wants?(two(s, c))
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_068@9243a9b2
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 681 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   x: Shape = c
+S   _ = x
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_069@9b3c0aa3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 684 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = c == s
+S   _ = s == c
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_070@bb3668d7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 722 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   xs = Vector[[c], [s]]
+S   ys: Vector<List<Shape>> = xs
+S   _ = ys
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_071@bd418aa5
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 704 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   xs: List<Shape> = [c, Shape.Point]
+S   _ = xs
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_072@c0825ef4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 720 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   x = case s
+S     .Point -> c
+S     _ -> s
+S   end
+S   _ = wants?(x)
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_073@d487b974
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 721 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   xs = [(1, c), (2, s)]
+S   ys: List<(Int, Shape)> = xs
+S   _ = ys
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_074@d7b810a9
+A check main.nomi
+E 1
+N 0
+H 73121710711c8c1db8a2100d020306222b626c98839b0112dd982f1a7ffaf428
+S -- main.nomi 695 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   m: Option<Shape> = Some(c)
+S   _ = m
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T   --> main.nomi:56:3
+T    |
+T 56 |   s = Shape.Point
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C embed_downcast_075@e61daa28
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 687 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn back(c: Circle) -> Shape
+S   c
+S end
+S
+S fn back_return(c: Circle) -> Shape
+S   return c
+S end
+S
+S
+T ok main.nomi
+T
+C embed_downcast_076@e627164a
+A check main.nomi
+E 1
+N 0
+H 28cf2e9487204b19defa1a9cb276665b1011610e7225ca4aeb48b197a181f0bb
+S -- main.nomi 729 --
+S struct Circle
+S   radius: Float
+S end
+S
+S type Id Int end
+S
+S enum Shape
+S   embeds Circle
+S   Point
+S end
+S
+S enum Who
+S   embeds Id
+S   Nobody
+S end
+S
+S struct Holder
+S   c: Circle
+S end
+S
+S interface Area
+S   fn area(a: self) -> Float
+S end
+S
+S impl Area for Circle
+S   fn area(c: Circle) -> Float
+S     c.radius
+S   end
+S end
+S
+S fn take(c: Circle) -> Float
+S   c.radius
+S end
+S
+S fn take_named(c: Circle, n: Int) -> Float
+S   c.radius + Int.to_float(n)
+S end
+S
+S fn take_id(i: Id) -> Id
+S   i
+S end
+S
+S fn takes(cs: List<Circle>) -> Int
+S   Iter.count(cs)
+S end
+S
+S fn wants?(s: Shape) -> Bool
+S   s == Shape.Point
+S end
+S
+S fn two<T>(a: T, b: T) -> T
+S   if a == b then a else b
+S end
+S
+S fn main()
+S   s = Shape.Point
+S   c = Circle{radius: 1.0}
+S   _ = case s
+S     .Circle{radius: _} -> take(s)
+S     .Point -> 0.0
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: binding 'c' is never read
+T   --> main.nomi:57:3
+T    |
+T 57 |   c = Circle{radius: 1.0}
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T

@@ -1,0 +1,29 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C question_name_001@b0e56304
+A run main.nomi
+E 0
+N 0
+H 182da02ff57ef18236e782084f488441811553159ac7d83b6c1bc2336080ca93
+S -- main.nomi 198 --
+S import std::io
+S
+S fn apply(handler: Option<(Int) -> Int>, x: Int) -> Option<Int>
+S     Some((try handler)(x))
+S end
+S
+S fn main()
+S     io.print(apply(Some(fn n -> n + 1), 4))
+S     io.print(apply(None, 4))
+S end
+S
+S
+T Some(5)
+T None
+T

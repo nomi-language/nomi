@@ -1,0 +1,25 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C stditerseq_001@a5ddc14f
+A run main.nomi
+E 0
+N 0
+H e01deba5d41ff2d573deee13717051765fbf6f62bca962b0e667b650ed42a584
+S -- main.nomi 206 --
+S import std::io
+S
+S fn main()
+S     io.inspect([1, 1, 2, 2, 1] |> Iter.chunk_equal() |> Iter.to_list())
+S     io.inspect(String.graphemes("aab") |> Iter.chunk_equal() |> Iter.map(Iter.count) |> Iter.to_list())
+S end
+S
+S
+T [[1, 1], [2, 2], [1]]
+T [2, 1]
+T

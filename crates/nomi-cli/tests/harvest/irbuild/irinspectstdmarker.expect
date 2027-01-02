@@ -1,0 +1,35 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C irinspectstdmarker_001@cd0970b8
+A run entry.nomi
+E 0
+N 0
+H 3da5837d275b666d1f56d85a3dedc83f97c9e26ccfd7451457ae9e4a7d93659c
+S -- entry.nomi 295 --
+S import std::io
+S import std::tasks.TimedOut
+S
+S fn main()
+S     io.inspect(TimedOut)
+S     m: Option<TimedOut> = Some(TimedOut)
+S     io.inspect(m)
+S     r: Result<Unit, TimedOut> = Ok(Unit)
+S     io.inspect(r)
+S     e: Result<Unit, TimedOut> = Err(TimedOut)
+S     io.inspect(e)
+S     io.print(Debug.inspect(e))
+S end
+S
+S
+T TimedOut
+T Some(TimedOut)
+T Ok(Unit)
+T Err(TimedOut)
+T Err(TimedOut)
+T

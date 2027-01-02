@@ -1,0 +1,35 @@
+// A test that FAILS on purpose, so the whole failure REPORT of a shape-subject
+// `testing.check` is compared byte for byte.
+//
+// # Why a deliberately red fixture exists at all
+//
+// `tests/` contains no program that fails an assertion, so the corpus checks
+// only what a passing case prints. The only way to check failure output is to
+// produce some.
+//
+// This file is NOT in the corpus and is never run by `nomi test tests`.
+// Its record holds the whole report and the exit status, which is that of a
+// run with a failed test.
+//
+// # What it compares that check_shape.nomi cannot
+//
+// check_shape.nomi reads the failure's FIELDS, which pins each value. This one
+// pins the whole rendered object: the second case destructures a failing check
+// with `assert Ok(_) = …`, so the report's `actual:` row renders
+// the entire `AssertionFailure` value: eight fields including two `Option`s and
+// two `List`s, in the order of the fields' names. That is the widest
+// rendering in the family, and no assertion on one field reaches it.
+import std::testing
+
+fn find_name(id: Int) -> Option<String>
+    if id == 1 then Some("Ada") else None
+end
+
+test "a shape check that holds keeps the whole file honest"
+    assert Ok(found) = testing.check(find_name(1))
+    assert found
+end
+
+test "a failing shape check renders its own failure value"
+    assert Ok(_) = testing.check(find_name(2))
+end

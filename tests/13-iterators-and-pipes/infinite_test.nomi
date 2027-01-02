@@ -1,7 +1,7 @@
 // `Iter.infinite?`: which sources never end, which adapters keep that
 // answer, and the terminals that still finish on an infinite source. A user
 // source that writes `infinite?`, whose `each_while?` never returns, is in
-// rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi, among the
+// crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi, among the
 // fixtures that fail on purpose. This file has no program that ends in a
 // trap.
 struct Countdown

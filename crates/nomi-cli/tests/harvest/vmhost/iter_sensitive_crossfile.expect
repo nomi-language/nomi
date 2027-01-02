@@ -1,0 +1,159 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C iter_sensitive_crossfile_001@7ee1d56a
+A run main.nomi
+E 0
+N 0
+H 7a896d41e20cdf2edeb7f3d186445982d820e6d5ab17b93527b7278ce8e1cda8
+S -- lib.nomi 167 --
+S pub fn keep(n: Int) -> Int
+S   if n < 0 then continue
+S   if n > 100 then break n
+S   n * 2
+S end
+S
+S pub fn add(acc: Int, n: Int) -> Int
+S   if n < 0 then continue
+S   acc + n
+S end
+S
+S
+S -- main.nomi 163 --
+S import
+S   std::io
+S   lib
+S end
+S
+S fn main()
+S   io.inspect(Iter.map([3, -1, 4, 500, 6], lib.keep) |> Iter.to_list())
+S   io.inspect(Iter.reduce([1, -5, 2], 0, lib.add))
+S end
+S
+S
+T [6, 8, 500]
+T 3
+T
+C iter_sensitive_crossfile_002@13a56678
+A run main.nomi
+E 1
+N 0
+H 06d70bc1cd542872b83c5a80f05311ea34524af1c3628230528a95c255cefab7
+S -- lib.nomi 167 --
+S pub fn keep(n: Int) -> Int
+S   if n < 0 then continue
+S   if n > 100 then break n
+S   n * 2
+S end
+S
+S pub fn add(acc: Int, n: Int) -> Int
+S   if n < 0 then continue
+S   acc + n
+S end
+S
+S
+S -- main.nomi 73 --
+S import
+S   std::io
+S   other
+S end
+S
+S fn main()
+S   io.inspect(other.twice(1))
+S end
+S
+S -- other.nomi 63 --
+S import lib
+S
+S pub fn twice(n: Int) -> Int
+S   lib.keep(n) * 2
+S end
+S
+S
+S
+T --- stderr ---
+T error: `lib.keep` uses `break` and `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, lib.keep)`
+T  --> other.nomi:4:3
+T   |
+T 4 |   lib.keep(n) * 2
+T   |   ^^^^^^^^
+T
+C iter_sensitive_crossfile_003@5762a726
+A run main.nomi
+E 1
+N 0
+H bf466a602ec6e125b8084cff4de1ee1511d807f359ecaef6d0f0bcf493c86a7a
+S -- lib.nomi 167 --
+S pub fn keep(n: Int) -> Int
+S   if n < 0 then continue
+S   if n > 100 then break n
+S   n * 2
+S end
+S
+S pub fn add(acc: Int, n: Int) -> Int
+S   if n < 0 then continue
+S   acc + n
+S end
+S
+S
+S -- main.nomi 116 --
+S import
+S   std::io
+S   lib
+S end
+S
+S fn main()
+S   io.inspect(Iter.map([1, 2], fn x -> lib.keep(x) + 1) |> Iter.to_list())
+S end
+S
+S
+T --- stderr ---
+T error: `lib.keep` uses `break` and `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, lib.keep)`
+T  --> main.nomi:7:39
+T   |
+T 7 |   io.inspect(Iter.map([1, 2], fn x -> lib.keep(x) + 1) |> Iter.to_list())
+T   |                                       ^^^^^^^^
+T   = help: to decide in this callback instead, return an `Option` or an enum from `lib.keep` and write `break` and `continue` here
+T
+C iter_sensitive_crossfile_004@e6d3b54a
+A run main.nomi
+E 1
+N 0
+H ed09efbcf8b8195d3c5e1871de215cdec20fc8ee91a0d1d53a9d4ef343622be9
+S -- lib.nomi 167 --
+S pub fn keep(n: Int) -> Int
+S   if n < 0 then continue
+S   if n > 100 then break n
+S   n * 2
+S end
+S
+S pub fn add(acc: Int, n: Int) -> Int
+S   if n < 0 then continue
+S   acc + n
+S end
+S
+S
+S -- main.nomi 112 --
+S import
+S   std::io
+S   lib
+S end
+S
+S fn main()
+S   io.inspect(Iter.map([1, 2], fn x -> lib.keep(x)) |> Iter.to_list())
+S end
+S
+S
+T --- stderr ---
+T error: `lib.keep` uses `break` and `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, lib.keep)`
+T  --> main.nomi:7:39
+T   |
+T 7 |   io.inspect(Iter.map([1, 2], fn x -> lib.keep(x)) |> Iter.to_list())
+T   |                                       ^^^^^^^^
+T   = help: to decide in this callback instead, return an `Option` or an enum from `lib.keep` and write `break` and `continue` here
+T

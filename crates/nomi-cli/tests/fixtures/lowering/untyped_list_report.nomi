@@ -1,0 +1,52 @@
+// A test that FAILS on purpose, so a `List.` call over the untyped `[]` has its
+// whole failure REPORT compared byte for byte.
+//
+// # Why this is not in untyped_list_calls.nomi
+//
+// A failed assertion writes the operands of its comparison under `values:`.
+// `List.first([])` answers a `None` whose payload type nothing in the program
+// says, and it has its row all the same. `untyped_list_calls.nomi` has only the
+// answers of such calls, which would be right without the row.
+//
+// # Why it fails
+//
+// An assertion that passes writes none of its operands. No program in `tests/`
+// fails an assertion, and `nomi test tests` does not run this file:
+// `failure.expect` has its report and its exit status, which is not zero.
+//
+// The report names the line of each assertion, so a line that is added or taken
+// away above one moves the record.
+//
+// # What is compared
+//
+// Each failing assertion has the `List.` call on the left. The report leaves out
+// an operand whose value reads as its source text does, so the `None` and the
+// `[]` on the right have no row of their own.
+//
+// The call has one, since `List.first([])` does not read as `None` does. The
+// last case compares an `Ordering`, whose literal has its row too.
+//
+// The first case passes. It has the same four calls, and holds their answers.
+//
+test "an untyped List call that holds"
+    assert List.first([]) == None
+    assert List.tail([]) == None
+    assert List.concat([], []) == []
+    assert List.compare([], []) == Ordering.Equal
+end
+
+test "a failing head renders the untyped call"
+    assert List.first([]) != None
+end
+
+test "a failing tail renders the untyped call"
+    assert List.tail([]) != None
+end
+
+test "a failing concat renders the untyped call"
+    assert List.concat([], []) != []
+end
+
+test "a failing compare renders the untyped call"
+    refute List.compare([], []) == Ordering.Equal
+end

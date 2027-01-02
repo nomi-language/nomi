@@ -1,0 +1,68 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C typealias_imported_001@2c20b93b
+A run main.nomi
+E 0
+N 0
+H e2216a9f554c1d09a424297d34ecf6fcd32061e65a0df06fda07c6e50a6c1e6d
+S -- main.nomi 958 --
+S import
+S     std::io
+S     shapes.{self, Board}
+S end
+S
+S // An alias named through its file's qualifier.
+S fn flat_size(cells: shapes.Flat) -> Int
+S     Set.size(cells)
+S end
+S
+S // The same, over an alias whose target names another alias.
+S fn board_size(cells: shapes.Board) -> Int
+S     Set.size(cells)
+S end
+S
+S // An imported alias whose target names `Cell`, which this file never imports.
+S fn weight(cells: Board) -> Int
+S     Iter.reduce(cells, 0, fn sum: Int, (x, y) -> sum + x * y)
+S end
+S
+S // A qualified alias over a struct the declaring file owns.
+S fn total_x(points: shapes.Points) -> Int
+S     Iter.reduce(points, 0, fn sum: Int, p -> sum + p.x)
+S end
+S
+S fn main()
+S     cells = Set[(1, 2), (3, 4)]
+S     io.print(flat_size(cells))
+S     io.print(board_size(cells))
+S     io.print(weight(cells))
+S     io.print(total_x([shapes.Point{x: 1, y: 2}, shapes.Point{x: 5, y: 0}]))
+S     // A struct literal through a qualified alias builds its target.
+S     io.print(total_x([shapes.Pt{x: 7, y: 0}]))
+S end
+S
+S -- shapes.nomi 195 --
+S pub struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S pub typealias Cell (Int, Int)
+S pub typealias Board Set<Cell>
+S pub typealias Flat Set<(Int, Int)>
+S pub typealias Points List<Point>
+S pub typealias Pt Point
+S
+S
+T 2
+T 2
+T 14
+T 6
+T 7
+T

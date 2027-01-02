@@ -1,0 +1,111 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C spec_programs_001@075ab2fd
+A run main.nomi
+E 0
+N 0
+H 7aad63fc3e0e3d41b68d16835817d342a72955044b5568ae2bac9bffe536c104
+S -- main.nomi 262 --
+S fn main()
+S     team = {"home" => {"city" => "Atlanta"}}
+S     moved = {..team, "home" => {.., "arena" => "State Farm"}, "away" => {.., "city" => "Leeds"}}
+S     dbg moved // {"home" => {"city" => "Atlanta", "arena" => "State Farm"}, "away" => {"city" => "Leeds"}}
+S end
+S
+T dbg line 4: moved = {"home" => {"city" => "Atlanta", "arena" => "State Farm"}, "away" => {"city" => "Leeds"}}
+T
+C spec_programs_002@29b225f0
+A run main.nomi
+E 0
+N 0
+H 100eb255c368faaadf7b3e6050397f68e3c8f807103a41c20f2618e5bec99acb
+S -- main.nomi 61 --
+S fn main()
+S     x = 1
+S     y = 1
+S     dbg Set[x, y] // Set[1]
+S end
+S
+T dbg line 4: Set[x, y] = Set[1]
+T
+C spec_programs_003@6226c766
+A run main.nomi
+E 0
+N 0
+H dacd839b3f56a507a2967c57e01f05c52fdd172f0cf0aacdef97b9f5fd0ad121
+S -- main.nomi 66 --
+S fn main()
+S     x = 5
+S     (a, b) = (1, 2)
+S     dbg x + a + b // 8
+S end
+S
+T dbg line 4: x + a + b = 8
+T
+C spec_programs_004@67b9b66d
+A run main.nomi
+E 0
+N 0
+H 6a2bc8942cb10d7ff516d62ba5c4decf426341dd79588bc1b0f4b8e7b4579cfd
+S -- main.nomi 248 --
+S fn main()
+S     dbg 9_223_372_036_854_775_807 + 1                  // 9223372036854775808
+S     dbg -(-9_223_372_036_854_775_808)                  // 9223372036854775808
+S     dbg Int.wrapping_add(9_223_372_036_854_775_807, 1) // -9223372036854775808
+S end
+S
+T dbg line 2: 9_223_372_036_854_775_807 + 1 = 9223372036854775808
+T dbg line 3: -(-9_223_372_036_854_775_808) = 9223372036854775808
+T dbg line 4: Int.wrapping_add(9_223_372_036_854_775_807, 1) = -9223372036854775808
+T
+C spec_programs_005@a4cd202c
+A run main.nomi
+E 0
+N 0
+H dc4ae5ebe9e46ccce0b9d23c3741aac73149fe01d498c93b51abda2051fc97a5
+S -- main.nomi 127 --
+S fn main()
+S     dbg 1.0 / 0.0             // +Inf
+S     dbg -1.0 / 0.0            // -Inf
+S     dbg Float.nan?(0.0 / 0.0) // True
+S end
+S
+T dbg line 2: 1.0 / 0.0 = +Inf
+T dbg line 3: -1.0 / 0.0 = -Inf
+T dbg line 4: Float.nan?(0.0 / 0.0) = True
+T
+C spec_programs_006@c48f87ae
+A run main.nomi
+E 0
+N 0
+H 74bc32e8a66063328b850cd43a8f43b35d88a56303d9c9081cd6d799074f8074
+S -- main.nomi 96 --
+S fn main()
+S     x = 1
+S     y = 1
+S     dbg {x => "a", 2 => "c", y => "b"} // {1 => "b", 2 => "c"}
+S end
+S
+T dbg line 4: {x => "a", 2 => "c", y => "b"} = {1 => "b", 2 => "c"}
+T
+C spec_programs_007@d356c51a
+A run main.nomi
+E 0
+N 0
+H 194299bfa7c0147aa8ce79dc417a1c544e3b0a7a3e2fe273d053451ff20c9a26
+S -- main.nomi 216 --
+S fn main()
+S     note = Some("b")
+S     Iter.concat(["a"], Option.to_list(note)) |> Iter.to_list() |> dbg          // ["a", "b"]
+S     ["1", "x", "3"] |> Iter.filter_map(String.to_int) |> Iter.to_list() |> dbg // [1, 3]
+S end
+S
+T dbg line 3: Iter.concat(["a"], Option.to_list(note)) |> Iter.to_list() = ["a", "b"]
+T dbg line 4: ["1", "x", "3"] |> Iter.filter_map(String.to_int) |> Iter.to_list() = [1, 3]
+T

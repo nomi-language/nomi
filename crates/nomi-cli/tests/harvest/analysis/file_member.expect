@@ -1,0 +1,280 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C file_member_001@15c9ed91
+A check main.nomi
+E 1
+N 0
+H 8db89f0e1e0e06a621c54c14df25b5158f1d35664b751169a59a494cf505ad0f
+S -- main.nomi 44 --
+S import std::io
+S
+S fn main()
+S   io.bogus(1)
+S end
+S
+S
+T --- stderr ---
+T error: file 'io' has no member 'bogus'
+T  --> main.nomi:4:6
+T   |
+T 4 |   io.bogus(1)
+T   |      ^^^^^
+T
+C file_member_002@168652f0
+A check main.nomi
+E 1
+N 0
+H c08573b1f419cab92247e741e6b9e2fcc2294b2d67fedeb685eb6a526b2ac5dc
+S -- main.nomi 48 --
+S import std::float
+S
+S fn main()
+S   n = float.pi
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   n = float.pi
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'float' has no member 'pi'
+T  --> main.nomi:4:13
+T   |
+T 4 |   n = float.pi
+T   |             ^^
+T   = help: it belongs to Float, so read it as Float.pi
+T
+C file_member_003@2768bc19
+A check main.nomi
+E 1
+N 0
+H abb444c91c5773cbe714ae2c2b39a7b668a4310771adfbf4ad6fe2dabd14f60f
+S -- main.nomi 57 --
+S import std::iter
+S
+S fn main()
+S   n = iter.count([1, 2])
+S end
+S
+S
+T --- stderr ---
+T error: binding 'n' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   n = iter.count([1, 2])
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'iter' has no member 'count'
+T  --> main.nomi:4:12
+T   |
+T 4 |   n = iter.count([1, 2])
+T   |            ^^^^^
+T   = help: it belongs to Iter, so call it as Iter.count(...)
+T
+C file_member_004@975a974a
+A check main.nomi
+E 1
+N 0
+H 277897e184b3b3c6d731bec89d9e6783665195858138c5fc91d359e000ead757
+S -- main.nomi 61 --
+S import std::strings
+S
+S fn main()
+S   s = strings.trim(" a ")
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   s = strings.trim(" a ")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'strings' has no member 'trim'
+T  --> main.nomi:4:15
+T   |
+T 4 |   s = strings.trim(" a ")
+T   |               ^^^^
+T   = help: it belongs to String, so call it as String.trim(...)
+T
+C file_member_005@99a065b8
+A check main.nomi
+E 1
+N 0
+H 7c18f9226b0d12620bb156ced6dc8d609e9a0346d75449da4ecfb32b91ca8ea1
+S -- main.nomi 65 --
+S import std::strings
+S
+S fn main()
+S   s = " a " |> strings.trim()
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   s = " a " |> strings.trim()
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'strings' has no member 'trim'
+T  --> main.nomi:4:24
+T   |
+T 4 |   s = " a " |> strings.trim()
+T   |                        ^^^^
+T   = help: it belongs to String, so call it as String.trim(...)
+T
+C file_member_006@e1a9b29e
+A check main.nomi
+E 1
+N 0
+H b00ccf8a7dc16b7badf39f1b2e61dcc6fad9f302b690afd58689cd71f0771e1c
+S -- main.nomi 62 --
+S import std::duration
+S
+S fn main()
+S   d = duration.seconds(1)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'd' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   d = duration.seconds(1)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'duration' has no member 'seconds'
+T  --> main.nomi:4:16
+T   |
+T 4 |   d = duration.seconds(1)
+T   |                ^^^^^^^
+T   = help: it belongs to Duration, so call it as Duration.seconds(...)
+T
+C file_member_007@e658dc9b
+A check main.nomi
+E 1
+N 0
+H b958dfd97396a48991702f5a72c2e3a56188debbc4d1b0f5e3aee379fba06b60
+S -- main.nomi 59 --
+S import std::duration
+S
+S fn main()
+S   f = duration.seconds
+S end
+S
+S
+T --- stderr ---
+T error: binding 'f' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   f = duration.seconds
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'duration' has no member 'seconds'
+T  --> main.nomi:4:16
+T   |
+T 4 |   f = duration.seconds
+T   |                ^^^^^^^
+T   = help: it belongs to Duration, so call it as Duration.seconds(...)
+T
+C file_member_008@f04e525b
+A check main.nomi
+E 1
+N 0
+H 8f771013fd3e378ffb4a59fed10aa7fd90416c0b163e06c58ce410a0cda36b32
+S -- main.nomi 55 --
+S import std::int
+S
+S fn main()
+S   s = int.to_string(42)
+S end
+S
+S
+T --- stderr ---
+T error: binding 's' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   s = int.to_string(42)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: file 'int' has no member 'to_string'
+T  --> main.nomi:4:11
+T   |
+T 4 |   s = int.to_string(42)
+T   |           ^^^^^^^^^
+T   = help: it implements Display for Int, so call it as Int.to_string(...) or Display.to_string(...)
+T
+C file_member_009@e5326f1e
+A check main.nomi
+E 1
+N 0
+H 4287ec6ad7038afc6f568832b8fc61755aef984801c8f02ccfa1b02e72ef29bd
+S -- main.nomi 217 --
+S import std::io
+S import std::duration.Duration
+S
+S fn main()
+S   d = Duration.seconds(1)
+S   s = String.trim(" a ")
+S   t = Int.to_string(42)
+S   u = Display.to_string(42)
+S   n = Float.pi
+S   c = Iter.count([1, 2])
+S   io.print(s)
+S end
+S
+S
+T --- stderr ---
+T error: binding 'd' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   d = Duration.seconds(1)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 't' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   t = Int.to_string(42)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'u' is never read
+T  --> main.nomi:8:3
+T   |
+T 8 |   u = Display.to_string(42)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'n' is never read
+T  --> main.nomi:9:3
+T   |
+T 9 |   n = Float.pi
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'c' is never read
+T   --> main.nomi:10:3
+T    |
+T 10 |   c = Iter.count([1, 2])
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T

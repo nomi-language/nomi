@@ -1,0 +1,73 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 8
+failing 0
+C stdlib_backlog_001@d0b022ab
+A test --all --timeout 0 backlog_test.nomi
+E 0
+N 8
+H c10eede52cecbba156e0bf29f9744de5af21a3ad98d0dc6208e826318f21acf8
+S -- backlog_test.nomi 1444 --
+S import std::duration.Duration
+S import std::tasks.{Task, TimedOut}
+S import std::timer
+S
+S test "Option.None as a field access"
+S   assert Option.none?(Option.None)
+S   refute Option.some?(Option.None)
+S end
+S
+S test "a bare variant typed by the call"
+S   assert Option.with_default(Option.None, 4) == 4
+S   assert Option.to_result(None, "missing") == Result.Err("missing")
+S end
+S
+S test "an unconstrained type argument"
+S   assert Result.map(Result.Ok(3), fn x -> x * 2) == Result.Ok(6)
+S   assert Result.to_option(Result.Ok(3)) == Some(3)
+S end
+S
+S test "untyped empty lists"
+S   assert List.first([]) == None
+S   assert String.join([], ", ") == ""
+S end
+S
+S test "lists of Byte and Bytes equality"
+S   a = try Int.to_byte(97)
+S   b = try Int.to_byte(98)
+S   assert Bytes.from_list([a, b]) |> Bytes.to_list() == [a, b]
+S   refute Bytes.from_list([a]) == Bytes.from_list([b])
+S   assert Display.to_string(Bytes.from_list([a, b])) == "Bytes(2)"
+S end
+S
+S test "a std marker value"
+S   refute Task.with_timeout(Duration.seconds(5), fn -> 7) == Result.Err(TimedOut)
+S   assert Task.with_timeout(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
+S end
+S
+S test "Task.map over a List"
+S   results = [1, 2, 3] |> Task.map(fn n: Int -> n * 2, max_running: 2) |> Iter.to_list()
+S   assert results == [2, 4, 6]
+S end
+S
+S test "Decimal Range.contains?"
+S   assert Range.contains?(1.25d..=2.50d, 2.50d)
+S   refute Range.contains?(1.25d..2.50d, 2.50d)
+S   refute Range.contains?(1.25d..2.50d, 1.2d)
+S end
+S
+S
+T ok backlog_test.nomi :: Option.None as a field access
+T ok backlog_test.nomi :: a bare variant typed by the call
+T ok backlog_test.nomi :: an unconstrained type argument
+T ok backlog_test.nomi :: untyped empty lists
+T ok backlog_test.nomi :: lists of Byte and Bytes equality
+T ok backlog_test.nomi :: a std marker value
+T ok backlog_test.nomi :: Task.map over a List
+T ok backlog_test.nomi :: Decimal Range.contains?
+T test result: ok. 8 passed, 0 failed
+T

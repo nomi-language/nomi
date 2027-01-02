@@ -1,0 +1,27 @@
+import
+    std::instant.Instant
+    std::io
+end
+
+// A std module that the program reaches only through another one.
+//
+// Every name in this program belongs to std/instant. The Duration that
+// `Instant.between` returns is made by std/duration and taken by std/instant's
+// own `impl Add<Duration, Instant>`, and nothing here names a function of
+// `Duration`.
+//
+// The program needs the functions of std/duration all the same. This is a file of
+// its own, since a test beside it that called `Duration.seconds` would bring
+// std/duration into the program by name.
+fn shift(base: Instant, from: Instant, to: Instant) -> Instant
+    base + Instant.between(from, to)
+end
+
+fn main()
+    base = Instant.from_seconds(100)
+    a = Instant.from_seconds(10)
+    b = Instant.from_seconds(15)
+    io.print("forward = ${Int.to_string(Instant.to_seconds(shift(base, a, b)))}")
+    io.print("backward = ${Int.to_string(Instant.to_seconds(shift(base, b, a)))}")
+    io.print("zero = ${Int.to_string(Instant.to_seconds(shift(base, a, a)))}")
+end

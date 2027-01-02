@@ -1,0 +1,66 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C failure_display_001@cff67454
+A check main.nomi
+E 1
+N 0
+H b2d329ac84c5bff2d42d65eed4a444524ef7957a66620b59990f99aac74530ff
+S -- main.nomi 802 --
+S import
+S     std::bits.Bits
+S     std::literals.{Fragment, Literal}
+S end
+S
+S struct Bad
+S     why: String
+S end
+S
+S impl Display for Bad
+S     fn to_string(b: Bad) -> String
+S         "bad: ${b.why}"
+S     end
+S end
+S
+S struct Word
+S     text: String
+S end
+S
+S impl Literal for Word
+S     fn from_fragments(_fragments: List<Fragment<String>>) -> Result<Word, Bad>
+S         Err(Bad{why: "no"})
+S     end
+S end
+S
+S fn half(n: Int) -> Result<Int, Bad>
+S     if Int.remainder(n, 2) == 0 then Ok(n / 2) else Err(Bad{why: "odd"})
+S end
+S
+S fn coded(n: Int) -> Result<Int, (Int, Bad)>
+S     if n > 0 then Ok(n) else Err((n, Bad{why: "neg"}))
+S end
+S
+S fn force<E>(r: Result<Int, E>) -> Int where E: Display
+S     must r
+S end
+S
+S fn total() -> Int
+S     _ = Word"x"
+S     _ = Bits"10"
+S     m: Option<Int> = Some(1)
+S     must half(4) + must coded(1) + force(half(2)) + must m
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Word"x" is invalid: bad: no
+T   --> main.nomi:39:9
+T    |
+T 39 |     _ = Word"x"
+T    |         ^^^^^^^
+T

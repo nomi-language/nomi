@@ -1,0 +1,46 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C lambdaseqresult_001@922fec61
+A run entry.nomi
+E 0
+N 0
+H 87d761eb059f8cece49722af99f115a318b46d3fb41c3194b50260542bb6048b
+S -- entry.nomi 778 --
+S import std::io
+S
+S fn main()
+S     fn cb1(xs: List<Int>) -> List<Int>
+S         xs
+S     end
+S     io.inspect(cb1(Iter.filter(Option.map(Some(Some(0.5)), fn _ -> [20]) |> Option.with_default([4]), fn y -> y == y) |> Iter.to_list()))
+S     io.inspect(cb1(Iter.to_list(Option.with_default(Option.map(Some(1), fn n -> [n, n]), [4]))))
+S     io.inspect(cb1(Iter.to_list(Option.with_default(Option.map(None, fn n: Int -> [n]), [4]))))
+S     f: (Int) -> Iter<Int> = fn _ -> [20]
+S     io.inspect(Iter.to_list(f(1)))
+S     g: (Int) -> Iter<Int> = fn n -> if n > 0 then [n] else []
+S     io.inspect(Iter.to_list(g(0)))
+S     h: (Int) -> Iter<Int> = fn n ->
+S         if n > 5 then
+S             return [5]
+S         end
+S         [n, n]
+S     end
+S     io.inspect(Iter.to_list(h(9)))
+S     io.inspect(Iter.to_list(h(1)))
+S end
+S
+S
+T [20]
+T [1, 1]
+T [4]
+T [20]
+T []
+T [5]
+T [1, 1]
+T

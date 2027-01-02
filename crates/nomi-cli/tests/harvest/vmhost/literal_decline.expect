@@ -1,0 +1,76 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C literal_decline_001@941cccdb
+A run main.nomi
+E 0
+N 0
+H 6f5801c590c0c43164bb99deb522f4e5cbe55b8a1797bfbcd9daac6fc967101b
+S -- helper.nomi 142 --
+S import std::regex.Regex
+S
+S pub fn planted_decline() -> Int
+S     1
+S end
+S
+S pub fn digits() -> List<String>
+S     String.find_all("a1", Regex`\d+`)
+S end
+S
+S -- main.nomi 140 --
+S import
+S     helper
+S     helper.planted_decline
+S     std::io
+S end
+S
+S fn main()
+S     io.print(helper.digits())
+S     io.inspect(planted_decline())
+S end
+S
+S
+T [1]
+T 1
+T
+C literal_decline_002@dcc65880
+A run main.nomi
+E 1
+N 0
+H d9401a612a5237ef2a6e1acd00278c576661a5248fad4ab89ca3dd08964f2527
+S -- helper.nomi 140 --
+S import std::regex.Regex
+S
+S pub fn planted_decline() -> Int
+S     1
+S end
+S
+S pub fn digits() -> List<String>
+S     String.find_all("a1", Regex`[`)
+S end
+S
+S -- main.nomi 140 --
+S import
+S     helper
+S     helper.planted_decline
+S     std::io
+S end
+S
+S fn main()
+S     io.print(helper.digits())
+S     io.inspect(planted_decline())
+S end
+S
+S
+T --- stderr ---
+T error: typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[`
+T  --> helper.nomi:8:27
+T   |
+T 8 |     String.find_all("a1", Regex`[`)
+T   |                           ^^^^^^^^
+T

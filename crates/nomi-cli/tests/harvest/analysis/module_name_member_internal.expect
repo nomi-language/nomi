@@ -1,0 +1,271 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C module_name_member_internal_001@16ff682c
+A check main.nomi
+E 1
+N 0
+H 72713831fff57f1be2bb68637647b94d07a178d7e477a5762b04c3f71e7b40e6
+S -- main.nomi 60 --
+S import shapes
+S
+S fn main()
+S   x = shapes.other.thing()
+S   x
+S end
+S
+S -- other.nomi 32 --
+S pub fn thing() -> Int
+S     0
+S end
+S
+S -- shapes.nomi 93 --
+S import other
+S
+S pub enum Shape
+S   Dot(Int)
+S   Empty
+S end
+S
+S pub fn f() -> Int
+S     other.thing()
+S end
+S
+S
+T --- stderr ---
+T error: file 'shapes' has no member 'other'
+T  --> main.nomi:4:14
+T   |
+T 4 |   x = shapes.other.thing()
+T   |              ^^^^^
+T
+C module_name_member_internal_002@2cfa6799
+A check main.nomi
+E 1
+N 0
+H ce9ec53aca308c2b9b2ac7222df391726ab048991a409d4744c6ffdbe46f31c9
+S -- main.nomi 55 --
+S import shapes
+S
+S fn main()
+S   x = shapes.shapes.f
+S   x
+S end
+S
+S -- other.nomi 32 --
+S pub fn thing() -> Int
+S     0
+S end
+S
+S -- shapes.nomi 93 --
+S import other
+S
+S pub enum Shape
+S   Dot(Int)
+S   Empty
+S end
+S
+S pub fn f() -> Int
+S     other.thing()
+S end
+S
+S
+T --- stderr ---
+T error: file 'shapes' has no member 'shapes'
+T  --> main.nomi:4:14
+T   |
+T 4 |   x = shapes.shapes.f
+T   |              ^^^^^^
+T   = help: did you mean 'Shape'?
+T
+C module_name_member_internal_003@50e7478b
+A check main.nomi
+E 1
+N 0
+H ac6e5c095705650f3d8b5e8bba1f9e63f5ac6d132e2b191410f32a3641dd08c4
+S -- main.nomi 57 --
+S import shapes
+S
+S fn main()
+S   x = shapes.shapes.f()
+S   x
+S end
+S
+S -- other.nomi 32 --
+S pub fn thing() -> Int
+S     0
+S end
+S
+S -- shapes.nomi 93 --
+S import other
+S
+S pub enum Shape
+S   Dot(Int)
+S   Empty
+S end
+S
+S pub fn f() -> Int
+S     other.thing()
+S end
+S
+S
+T --- stderr ---
+T error: file 'shapes' has no member 'shapes'
+T  --> main.nomi:4:14
+T   |
+T 4 |   x = shapes.shapes.f()
+T   |              ^^^^^^
+T   = help: did you mean 'Shape'?
+T
+C module_name_member_internal_004@6d4617a4
+A check main.nomi
+E 1
+N 0
+H 150ff3dcc9921f3f626af99d03e9b77f361fe8329b7e27e97122a2fd7da4d10a
+S -- main.nomi 64 --
+S import shapes
+S
+S fn main()
+S   x = shapes.Shape.Shape.Empty
+S   x
+S end
+S
+S -- other.nomi 32 --
+S pub fn thing() -> Int
+S     0
+S end
+S
+S -- shapes.nomi 93 --
+S import other
+S
+S pub enum Shape
+S   Dot(Int)
+S   Empty
+S end
+S
+S pub fn f() -> Int
+S     other.thing()
+S end
+S
+S
+T --- stderr ---
+T error: type 'shapes.Shape' has no member 'Shape'
+T  --> main.nomi:4:20
+T   |
+T 4 |   x = shapes.Shape.Shape.Empty
+T   |                    ^^^^^
+T
+C module_name_member_internal_005@c1ff6444
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 84 --
+S import shapes
+S
+S fn make() -> shapes.Shape
+S   x = shapes.f()
+S   shapes.Shape.Dot(x)
+S end
+S
+S -- other.nomi 32 --
+S pub fn thing() -> Int
+S     0
+S end
+S
+S -- shapes.nomi 93 --
+S import other
+S
+S pub enum Shape
+S   Dot(Int)
+S   Empty
+S end
+S
+S pub fn f() -> Int
+S     other.thing()
+S end
+S
+S
+T ok main.nomi
+T
+C module_name_member_internal_006@dc8bd374
+A check main.nomi
+E 1
+N 0
+H 715e238301e46b3dda4d53c9cbf79428fdcb7650f77fa715f379dad1a01e3b91
+S -- main.nomi 52 --
+S import shapes
+S
+S fn main()
+S   x = shapes.other
+S   x
+S end
+S
+S -- other.nomi 32 --
+S pub fn thing() -> Int
+S     0
+S end
+S
+S -- shapes.nomi 93 --
+S import other
+S
+S pub enum Shape
+S   Dot(Int)
+S   Empty
+S end
+S
+S pub fn f() -> Int
+S     other.thing()
+S end
+S
+S
+T --- stderr ---
+T error: file 'shapes' has no member 'other'
+T  --> main.nomi:4:14
+T   |
+T 4 |   x = shapes.other
+T   |              ^^^^^
+T
+C module_name_member_internal_007@e86add86
+A check main.nomi
+E 1
+N 0
+H 6f687e866de95795afc7758e1c74336668f9165e49f650084ff84418d7578727
+S -- main.nomi 65 --
+S import shapes
+S
+S fn main()
+S   x = shapes.Shape.Shape.Dot(1)
+S   x
+S end
+S
+S -- other.nomi 32 --
+S pub fn thing() -> Int
+S     0
+S end
+S
+S -- shapes.nomi 93 --
+S import other
+S
+S pub enum Shape
+S   Dot(Int)
+S   Empty
+S end
+S
+S pub fn f() -> Int
+S     other.thing()
+S end
+S
+S
+T --- stderr ---
+T error: type 'shapes.Shape' has no member 'Shape'
+T  --> main.nomi:4:20
+T   |
+T 4 |   x = shapes.Shape.Shape.Dot(1)
+T   |                    ^^^^^
+T

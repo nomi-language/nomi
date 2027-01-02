@@ -1,0 +1,258 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C in_001@25ee1b3d
+A check main.nomi
+E 1
+N 0
+H 0b8787a88d3acc00a6a6d83dc8684e43aa7458cc1752d0a000bde0e5bf4a2f59
+S -- main.nomi 9 --
+S y = in s
+S
+S
+T --- stderr ---
+T error: `in` needs an operand before it
+T  --> main.nomi:1:5
+T   |
+T 1 | y = in s
+T   |     ^^
+T
+C in_002@324df497
+A check main.nomi
+E 1
+N 0
+H 01f10f89ea30a4ce5302937776fde0abd8f0641ab7dafe68a272a3b1d8019fbf
+S -- main.nomi 19 --
+S y = x in s is True
+S
+S
+T --- stderr ---
+T error: `in` does not chain with `is`
+T  --> main.nomi:1:12
+T   |
+T 1 | y = x in s is True
+T   |            ^^
+T   = help: put the test in parentheses: `(x in xs) is ...`
+T
+C in_003@3eaa29c5
+A check main.nomi
+E 1
+N 0
+H 539bd051d392ec49ede91f6a1b18202f760373755a03b1a6f89e40ef1274f87c
+S -- main.nomi 16 --
+S y = x in s == b
+S
+S
+T --- stderr ---
+T error: `in` does not chain with `==`
+T  --> main.nomi:1:12
+T   |
+T 1 | y = x in s == b
+T   |            ^^
+T   = help: put the test in parentheses: `(x in xs) == ...`
+T
+C in_004@3f04972c
+A check main.nomi
+E 1
+N 0
+H f52153bd22595462a972c732edea18850b681b6692c4f6fa532ea77e4ce935aa
+S -- main.nomi 16 --
+S y = a == b in s
+S
+S
+T --- stderr ---
+T error: `in` does not chain with a comparison
+T  --> main.nomi:1:12
+T   |
+T 1 | y = a == b in s
+T   |            ^^
+T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
+T
+C in_005@49418a46
+A check main.nomi
+E 1
+N 0
+H cb2a353ad7e56bfa47db6ccab418043ff7c6372bb65caf21a56be539c60b44fb
+S -- main.nomi 16 --
+S y = x in a in b
+S
+S
+T --- stderr ---
+T error: `in` does not chain with another `in`
+T  --> main.nomi:1:12
+T   |
+T 1 | y = x in a in b
+T   |            ^^
+T   = help: join two tests with `and`: `x in xs and x in ys`
+T
+C in_006@619ef2ef
+A check main.nomi
+E 1
+N 0
+H 0b34b3b30e294da6286f5109a5d7d55dce50d6de22b96e17ea6f68e105c0f454
+S -- main.nomi 16 --
+S y = x in a >= b
+S
+S
+T --- stderr ---
+T error: `in` does not chain with `>=`
+T  --> main.nomi:1:12
+T   |
+T 1 | y = x in a >= b
+T   |            ^^
+T   = help: put the test in parentheses: `(x in xs) >= ...`
+T
+C in_007@878b0eae
+A check main.nomi
+E 1
+N 0
+H 86be743d76adf2c1e404b2d7cfa4007e00724214529d4279c3c80f1414729c8d
+S -- main.nomi 15 --
+S y = x not in s
+S
+S
+T --- stderr ---
+T error: `not in` is not an operator
+T  --> main.nomi:1:7
+T   |
+T 1 | y = x not in s
+T   |       ^^^
+T   = help: to test that a collection does not hold a value, write `not x in xs`
+T
+C in_008@8dacb1ef
+A check main.nomi
+E 1
+N 0
+H 987c3998fb10439017ff514fe82f43687bf465e71c97bda018a3767d3f9cbed9
+S -- main.nomi 9 --
+S y = x in
+S
+S
+T --- stderr ---
+T error: expected a collection after `in`: `x in xs`
+T  --> main.nomi:1:7
+T   |
+T 1 | y = x in
+T   |       ^^
+T
+C in_009@932f69e1
+A check main.nomi
+E 1
+N 0
+H b3ee8218125247d7a996355ea541394b72c1c59f3ff1b9b472e804677e3bfbe7
+S -- main.nomi 15 --
+S y = x in a < b
+S
+S
+T --- stderr ---
+T error: `in` does not chain with `<`
+T  --> main.nomi:1:12
+T   |
+T 1 | y = x in a < b
+T   |            ^
+T   = help: put the test in parentheses: `(x in xs) < ...`
+T
+C in_010@a332126d
+A check main.nomi
+E 1
+N 0
+H fb5027cd1c3bc00a3030c6f3d44028776baae5e973d39493e2c76da16470ef02
+S -- main.nomi 16 --
+S y = x in s != b
+S
+S
+T --- stderr ---
+T error: `in` does not chain with `!=`
+T  --> main.nomi:1:12
+T   |
+T 1 | y = x in s != b
+T   |            ^^
+T   = help: put the test in parentheses: `(x in xs) != ...`
+T
+C in_011@a4e8f893
+A check main.nomi
+E 1
+N 0
+H 97e280f426ced04ff45e6567006c13e28d7ab4dd34d51556528c2303ca9431db
+S -- main.nomi 17 --
+S y = x is .A in s
+S
+S
+T --- stderr ---
+T error: `is` does not chain with `in`
+T  --> main.nomi:1:13
+T   |
+T 1 | y = x is .A in s
+T   |             ^^
+T   = help: put the test in parentheses: `(x is P) in flags`
+T
+C in_012@e94621a0
+A check main.nomi
+E 1
+N 0
+H a21c8033ba79ded7893df49ec7002304e083971f8de537ca0273804e60024678
+S -- main.nomi 15 --
+S y = a < b in s
+S
+S
+T --- stderr ---
+T error: `in` does not chain with a comparison
+T  --> main.nomi:1:11
+T   |
+T 1 | y = a < b in s
+T   |           ^^
+T   = help: put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`
+T
+C in_013@7cfc6bbe
+A check main.nomi
+E 1
+N 0
+H 10900a9654cd98fac32762a8c3c68a7f883835557e7458b6992f59177a160d24
+S -- main.nomi 28 --
+S fn f(in: Int) -> Int { in }
+S
+S
+T --- stderr ---
+T error: `in` is a keyword (tests membership, `x in collection`), so it can't name a parameter; name it something else, such as `input`
+T  --> main.nomi:1:6
+T   |
+T 1 | fn f(in: Int) -> Int { in }
+T   |      ^^
+T
+C in_014@92d1b374
+A check main.nomi
+E 1
+N 0
+H b79a0a5c7eea9426dde3456ab3f6a87b5476ef78aadc8951f34ddb79805f8083
+S -- main.nomi 15 --
+S import std::in
+S
+S
+T --- stderr ---
+T error: no module `std::in`: the standard library has no in.nomi
+T  --> main.nomi:1:8
+T   |
+T 1 | import std::in
+T   |        ^^^^^^^
+T
+C in_015@9f3bc331
+A check main.nomi
+E 1
+N 0
+H 9809544218ebedcf343c035ce30f5e2a6b7f805ecf03a6cba1a06ce4aa097655
+S -- main.nomi 7 --
+S in = 1
+S
+S
+T --- stderr ---
+T error: `in` is a keyword (tests membership, `x in collection`), so it can't name a binding; name it something else, such as `input`
+T  --> main.nomi:1:1
+T   |
+T 1 | in = 1
+T   | ^^
+T

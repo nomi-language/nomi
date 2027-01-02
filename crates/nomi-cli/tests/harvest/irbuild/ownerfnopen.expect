@@ -1,0 +1,168 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 2
+failing 0
+C ownerfnopen_001@341990e5
+A run main.nomi
+E 0
+N 0
+H bf6a84216d0f6e9bc5fb7d8c31bbe69f56ffe7827049d689b2327d1dcfe9c19b
+S -- main.nomi 429 --
+S import std::io
+S
+S enum Box<T>
+S     Empty
+S     Full T
+S
+S     fn flat(b: Box<Option<T>>) -> Option<T>
+S         case b
+S             .Full(inner) -> inner
+S             .Empty -> Option.None
+S         end
+S     end
+S end
+S
+S fn main()
+S     io.print("${Box.flat(Box.Full(Option.None)) == Option.None}")
+S     empty: Box<Option<String>> = Box.Empty
+S     io.print("${Box.flat(empty) == Option.None}")
+S     io.print("${Box.flat(Box.Full(Option.Some(2)))}")
+S end
+S
+S
+T True
+T True
+T Some(2)
+T
+C ownerfnopen_002@bb78dde8
+A run main.nomi
+E 0
+N 0
+H e6f1da3af325112c7934748f7dfe80dcd29355ad4dd49066dd759a28cc9431e2
+S -- main.nomi 365 --
+S import std::io
+S
+S enum Box<T>
+S     Full(T)
+S     Empty
+S
+S     fn shown<T>(b: Box<Option<T>>) -> String where T: Display
+S         case b
+S             .Full(Some(v)) -> Display.to_string(v)
+S             .Full(None) -> "none"
+S             .Empty -> "empty"
+S         end
+S     end
+S end
+S
+S fn main()
+S     io.print(Box.shown(Box.Full(None)))
+S     io.print(Box.shown(Box.Full(Some(3))))
+S end
+S
+S
+T none
+T 3
+T
+C ownerfnopen_003@13e7da4d
+A run main.nomi
+E 0
+N 0
+H bf6a84216d0f6e9bc5fb7d8c31bbe69f56ffe7827049d689b2327d1dcfe9c19b
+S -- boxes.nomi 696 --
+S // An owner function generic over its own T, whose parameter nests it
+S // (`Box<Option<T>>`), called where nothing determines T: the checker leaves
+S // it open, as std/presence's `Presence.flatten(Presence.Present(None))`.
+S pub enum Box<T>
+S     Empty
+S     Full T
+S
+S     pub fn flat<T>(b: Box<Option<T>>) -> Option<T>
+S         case b
+S             .Full(inner) -> inner
+S             .Empty       -> Option.None
+S         end
+S     end
+S end
+S
+S test "same file, T open"
+S     assert Box.flat(Box.Full(Option.None)) == Option.None
+S     empty: Box<Option<String>> = Box.Empty
+S     assert Box.flat(empty) == Option.None
+S end
+S
+S test "same file, T solved"
+S     assert Box.flat(Box.Full(Option.Some("a"))) == Option.Some("a")
+S end
+S
+S -- main.nomi 260 --
+S import
+S     std::io
+S     boxes
+S     boxes.Box
+S end
+S
+S fn main()
+S     io.print("${Box.flat(Box.Full(Option.None)) == Option.None}")
+S     io.print("${boxes.Box.flat(boxes.Box.Full(Option.None)) == Option.None}")
+S     io.print("${Box.flat(Box.Full(Option.Some(2)))}")
+S end
+S
+S
+T True
+T True
+T Some(2)
+T
+C ownerfnopen_004@5cc95cc3
+A test --all --timeout 0 boxes.nomi
+E 0
+N 2
+H 1b1921cfd7c028fc64bc84227a37d026e88dfa5c5e73f9769bbfb041fc2231d9
+S -- boxes.nomi 696 --
+S // An owner function generic over its own T, whose parameter nests it
+S // (`Box<Option<T>>`), called where nothing determines T: the checker leaves
+S // it open, as std/presence's `Presence.flatten(Presence.Present(None))`.
+S pub enum Box<T>
+S     Empty
+S     Full T
+S
+S     pub fn flat<T>(b: Box<Option<T>>) -> Option<T>
+S         case b
+S             .Full(inner) -> inner
+S             .Empty       -> Option.None
+S         end
+S     end
+S end
+S
+S test "same file, T open"
+S     assert Box.flat(Box.Full(Option.None)) == Option.None
+S     empty: Box<Option<String>> = Box.Empty
+S     assert Box.flat(empty) == Option.None
+S end
+S
+S test "same file, T solved"
+S     assert Box.flat(Box.Full(Option.Some("a"))) == Option.Some("a")
+S end
+S
+S -- main.nomi 260 --
+S import
+S     std::io
+S     boxes
+S     boxes.Box
+S end
+S
+S fn main()
+S     io.print("${Box.flat(Box.Full(Option.None)) == Option.None}")
+S     io.print("${boxes.Box.flat(boxes.Box.Full(Option.None)) == Option.None}")
+S     io.print("${Box.flat(Box.Full(Option.Some(2)))}")
+S end
+S
+S
+T ok boxes.nomi :: same file, T open
+T ok boxes.nomi :: same file, T solved
+T test result: ok. 2 passed, 0 failed
+T

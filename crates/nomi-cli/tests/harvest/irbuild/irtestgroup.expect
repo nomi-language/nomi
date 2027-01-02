@@ -1,0 +1,422 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 21
+failing 3
+C irtestgroup_001@f14c31c5
+A test --all --timeout 0 group_test.nomi
+E 1
+N 1
+H 170f91d049b6795e08832b9f95d9bec01a7df6c608cef4ece399da761dc5a258
+S -- group_test.nomi 291 --
+S pub struct App
+S   n: Int
+S end
+S
+S fn zero() -> Int
+S   0
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{n: 10 / must NonZeroInt.option_from(zero())})
+S end
+S
+S fn main() end
+S
+S group "group"
+S   boot boot(Startup.new())
+S
+S   test "never reaches its body"
+S     assert App.n == 10
+S   end
+S end
+S
+S
+T FAIL group_test.nomi :: group / never reaches its body
+T   line 10: `NonZeroInt.option_from(zero())` found nothing
+T test result: FAILED. 0 passed, 1 failed
+T
+C irtestgroup_002@f5f49aa0
+A test --all --timeout 0 group_test.nomi
+E 0
+N 6
+H 635e67428aab9dd88cc789b7ac9177ada7dff9dfb69e1e6f95d31bb81e9e03f2
+S -- group_test.nomi 1314 --
+S import std::io
+S
+S fn main() end
+S
+S group "plain return"
+S   setup begin
+S     x = 1
+S     return x + 1
+S   end
+S
+S   test "binds the returned value", v
+S     assert v == 2
+S   end
+S end
+S
+S group "early return"
+S   setup begin
+S     flag = True
+S     if flag then
+S       io.print("early")
+S       return "early"
+S     end
+S     io.print("late")
+S     "late"
+S   end
+S
+S   test "binds the early value", v
+S     io.print("body sees ${v}")
+S     assert v == "early"
+S   end
+S end
+S
+S group "falls past an early return"
+S   setup begin
+S     flag = False
+S     if flag then
+S       return (1, "one")
+S     end
+S     (2, "two")
+S   end
+S
+S   test "binds the tail value", (n, s)
+S     assert n == 2
+S     assert s == "two"
+S   end
+S end
+S
+S group "return in a case arm"
+S   setup begin
+S     case Some(3)
+S       Some(n) -> return n * 10
+S       None -> Unit
+S     end
+S     0
+S   end
+S
+S   test "binds the arm's value", v
+S     assert v == 30
+S   end
+S end
+S
+S group "return from a block"
+S   setup begin
+S     begin
+S       defer io.print("block closed")
+S       io.print("in block")
+S       return 7
+S     end
+S   end
+S
+S   test "runs the block's defer first", v
+S     io.print("body")
+S     assert v == 7
+S   end
+S end
+S
+S group "bare return in a Unit setup"
+S   setup begin
+S     io.print("before")
+S     if True then
+S       return
+S     end
+S     io.print("never")
+S   end
+S
+S   test "runs the body"
+S     io.print("body after a bare return")
+S     assert True
+S   end
+S end
+S
+S
+T ok group_test.nomi :: plain return / binds the returned value
+T ok group_test.nomi :: early return / binds the early value
+T   early
+T   body sees early
+T ok group_test.nomi :: falls past an early return / binds the tail value
+T ok group_test.nomi :: return in a case arm / binds the arm's value
+T ok group_test.nomi :: return from a block / runs the block's defer first
+T   in block
+T   block closed
+T   body
+T ok group_test.nomi :: bare return in a Unit setup / runs the body
+T   before
+T   body after a bare return
+T test result: ok. 6 passed, 0 failed
+T
+C irtestgroup_003@12e94248
+A test --all --timeout 0 group_test.nomi
+E 0
+N 3
+H 30b94ffe05ed4792e4e2a529141053b47f3564fd3b62a6edf03734277f2c1b93
+S -- group_test.nomi 577 --
+S pub struct App
+S   label: String
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "booted"})
+S end
+S
+S fn main() end
+S
+S fn label() -> String
+S   App.label
+S end
+S
+S group "group"
+S   boot boot(Startup.new())
+S
+S   test "plain"
+S     assert App.label == "booted"
+S   end
+S end
+S
+S group "overridden"
+S   boot boot(Startup.new())
+S   setup begin
+S     with App.label = "set up"
+S   end
+S
+S   test "reads the setup's override"
+S     assert App.label == "set up"
+S     assert label() == "set up"
+S   end
+S
+S   test "reads its own override"
+S     with App.label = "own"
+S     assert label() == "own"
+S   end
+S end
+S
+S
+T ok group_test.nomi :: group / plain
+T ok group_test.nomi :: overridden / reads the setup's override
+T ok group_test.nomi :: overridden / reads its own override
+T test result: ok. 3 passed, 0 failed
+T
+C irtestgroup_004@821a9aad
+A test --all --timeout 0 group_test.nomi
+E 1
+N 4
+H dd98f5f39a322ed22360ae41f53a648fed0e3cb23d2caa457e3d15946c3930ae
+S -- group_test.nomi 482 --
+S import std::testing
+S
+S fn main() end
+S
+S group "expression"
+S   setup testing.check(1 == 2)
+S
+S   test "fails", _r
+S     assert True
+S   end
+S end
+S
+S group "block tail"
+S   setup begin
+S     n = 3
+S     testing.check(n == 4)
+S   end
+S
+S   test "fails too", _r
+S     assert True
+S   end
+S end
+S
+S group "return"
+S   setup begin
+S     return testing.check(5 == 6)
+S   end
+S
+S   test "fails as well", _r
+S     assert True
+S   end
+S end
+S
+S group "ok"
+S   setup testing.check(5 > 1)
+S
+S   test "binds the Ok", r
+S     assert r == Ok(True)
+S   end
+S end
+S
+S
+T FAIL group_test.nomi :: expression / fails
+T   line 6: check failed
+T     check 1 == 2
+T FAIL group_test.nomi :: block tail / fails too
+T   line 16: check failed
+T     check n == 4
+T     values:
+T       n
+T         = 3
+T FAIL group_test.nomi :: return / fails as well
+T   line 26: check failed
+T     check 5 == 6
+T ok group_test.nomi :: ok / binds the Ok
+T test result: FAILED. 1 passed, 3 failed
+T
+C irtestgroup_005@a615bf16
+A test --all --timeout 0 group_test.nomi
+E 0
+N 3
+H bcc55752f66e2419410a99373cf85622fdcf77593c0920d09b7973abb8f1c013
+S -- group_test.nomi 702 --
+S import std::io
+S
+S pub struct App
+S   label: String
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S   io.print("boot ${Startup.args(startup)}")
+S   Ok(App{label: "booted"})
+S end
+S
+S fn main() end
+S
+S fn show(suffix: String) -> String
+S   App.label + suffix
+S end
+S
+S group "group"
+S   boot boot(Startup.new(args: ["group"]))
+S   setup {n: 1, word: "one"}
+S
+S   test "reads the app and the setup value", {n:, word:}
+S     io.print(show("!"))
+S     assert App.label == "booted"
+S     assert n == 1
+S     assert word == "one"
+S   end
+S
+S   test "binds the value with a name", value
+S     assert value.n == 1
+S   end
+S
+S   test "binds the value with a nested pattern", {n: count, word:}
+S     assert count == 1
+S     assert word == "one"
+S   end
+S end
+S
+S
+T ok group_test.nomi :: group / reads the app and the setup value
+T   boot [group]
+T   booted!
+T ok group_test.nomi :: group / binds the value with a name
+T   boot [group]
+T ok group_test.nomi :: group / binds the value with a nested pattern
+T   boot [group]
+T test result: ok. 3 passed, 0 failed
+T
+C irtestgroup_006@10cf0899
+A test --all --timeout 0 group_test.nomi
+E 1
+N 2
+H 1390ab3080cfed30cc2491b7451a684fcd37a6ff02f2dfbcfef397bece33b8b3
+S -- group_test.nomi 378 --
+S pub struct App
+S   label: String
+S end
+S
+S pub fn boot(_startup: Startup) -> Result<App, String>
+S   Ok(App{label: "booted"})
+S end
+S
+S fn main() end
+S
+S group "group"
+S   boot boot(Startup.new())
+S   setup {word: "one"}
+S
+S   test "a failing qualified call shows its rows", {word:}
+S     assert String.length(word) == 5
+S   end
+S
+S   test "a failing app read", {word:}
+S     assert App.label == word
+S   end
+S end
+S
+S
+T FAIL group_test.nomi :: group / a failing qualified call shows its rows
+T   line 16: assertion failed
+T     assert String.length(word) == 5
+T     values:
+T       word
+T         = "one"
+T       String.length(word)
+T         = 3
+T FAIL group_test.nomi :: group / a failing app read
+T   line 20: assertion failed
+T     assert App.label == word
+T     values:
+T       App.label
+T         = "booted"
+T       word
+T         = "one"
+T test result: FAILED. 0 passed, 2 failed
+T
+C irtestgroup_007@e2aabd5f
+A test --all --timeout 0 group_test.nomi
+E 0
+N 2
+H c34d0c6d4f5da417d049361b581345a5836214319274ecf248f79e87ad25ae5f
+S -- group_test.nomi 664 --
+S import
+S   std::duration.Duration
+S   std::io
+S   std::tasks.Task
+S   std::testing.Clock
+S   std::timer
+S end
+S
+S pub struct App
+S   work: ConcurrentScope
+S end
+S
+S pub fn boot(startup: Startup) -> Result<App, String>
+S   Ok(App{work: Startup.scope(startup)})
+S end
+S
+S fn main() end
+S
+S fn slow() -> Unit
+S   timer.sleep(Duration.minutes(10))
+S   io.print("slow work done")
+S end
+S
+S group "virtual"
+S   clock Clock.Virtual
+S
+S   boot boot(Startup.new())
+S
+S   test "an hour passes at once"
+S     timer.sleep(Duration.minutes(60))
+S     assert 1 == 1
+S   end
+S
+S   test "a group's work is flushed in virtual time"
+S     _ = Task.spawn(App.work, fn -> slow())
+S     ConcurrentScope.flush(App.work)
+S     assert 2 == 2
+S   end
+S end
+S
+S
+T ok group_test.nomi :: virtual / an hour passes at once
+T ok group_test.nomi :: virtual / a group's work is flushed in virtual time
+T   slow work done
+T test result: ok. 2 passed, 0 failed
+T

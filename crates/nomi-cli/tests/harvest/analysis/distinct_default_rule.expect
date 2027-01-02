@@ -1,0 +1,726 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 10
+declared-cases 0
+failing 0
+C distinct_default_rule_001@7beafe0d
+A check main.nomi
+E 1
+N 0
+H 04e4b62d16b0b0de44a00e4f91ecd867e580cf6336271b079bdf60a4b9da2e12
+S -- main.nomi 1001 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Scaled for Percent
+S end
+S
+S
+T --- stderr ---
+T error: `Percent` has a rule, so it can't use `Scaled.scale`'s default, which builds one with `self(...)` and checks no rule; write `fn scale` in this impl
+T   --> main.nomi:57:1
+T    |
+T 57 | impl Scaled for Percent
+T    | ^^^^^^^^^^^^^^^^^^^^^^^
+T    = note: 'scale' is declared here: main.nomi:2:8
+T
+C distinct_default_rule_002@80770670
+A check main.nomi
+E 1
+N 0
+H 4f44710a24acbfc1ca8e2adb0dc09df595952b94b7d0fe9dbba83adf248722de
+S -- main.nomi 1008 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Rebuilt<Percent> for Half
+S end
+S
+S
+T --- stderr ---
+T error: `Half` has a rule, so it can't use `Rebuilt.again`'s default, which builds one with `self(...)` and checks no rule; write `fn again` in this impl
+T   --> main.nomi:57:1
+T    |
+T 57 | impl Rebuilt<Percent> for Half
+T    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T    = note: 'again' is declared here: main.nomi:30:8
+T
+C distinct_default_rule_003@c7b00737
+A check main.nomi
+E 1
+N 0
+H 72d38da31817781d78094dee5b3f09ec578f9aa980c33f587a3f4aa6a0d7843e
+S -- main.nomi 1001 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Mapped for Percent
+S end
+S
+S
+T --- stderr ---
+T error: `Percent` has a rule, so it can't use `Mapped.all`'s default, which builds one with `self(...)` and checks no rule; write `fn all` in this impl
+T   --> main.nomi:57:1
+T    |
+T 57 | impl Mapped for Percent
+T    | ^^^^^^^^^^^^^^^^^^^^^^^
+T    = note: 'all' is declared here: main.nomi:18:8
+T
+C distinct_default_rule_004@18b63ee9
+A check main.nomi
+E 1
+N 0
+H 30e26a8bccba7b4b17f6d52a7432a011606877e9c44ee5ac8596799672a3ea42
+S -- main.nomi 998 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Scaled for Port
+S end
+S
+S
+T --- stderr ---
+T error: a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls
+T   --> main.nomi:57:1
+T    |
+T 57 | impl Scaled for Port
+T    | ^^^^
+T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Scaled`, declare a distinct type, `type Port Int`, and check values in its constructor
+T
+C distinct_default_rule_005@a14b0f89
+A check main.nomi
+E 1
+N 0
+H 6f6812dfdea680fc6a4e54af119935bb902fdef3bcdf643fde84473f15aae04d
+S -- main.nomi 1052 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Scaled for Meters
+S end
+S
+S fn f(s: Short) -> Short
+S     Scaled.scale(s, 2)
+S end
+S
+S
+T --- stderr ---
+T error: return type mismatch: expected Short, got Meters
+T   --> main.nomi:61:5
+T    |
+T 61 |     Scaled.scale(s, 2)
+T    |     ^^^^^^^^^^^^^^^^^^
+T    = help: Short is a subtype of Meters; check the value with `Short.option_from(...)`, which is `Some` when it satisfies `fn Meters(n) -> n < 30` and `None` when not
+T    = note: the return type is declared here: main.nomi:60:19
+T
+C distinct_default_rule_006@0e6015a0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1136 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Scaled for Percent
+S     fn scale(Percent(n): Percent, by: Int) -> Percent
+S         Percent.option_from(n * by) |> Option.with_default(Percent(100))
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C distinct_default_rule_007@437816e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1002 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Labeled for Percent
+S end
+S
+S
+T ok main.nomi
+T
+C distinct_default_rule_008@4a8aaf39
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1000 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Counted for Count
+S end
+S
+S
+T ok main.nomi
+T
+C distinct_default_rule_009@8902f804
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1009 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Rebuilt<Percent> for Share
+S end
+S
+S
+T ok main.nomi
+T
+C distinct_default_rule_010@fa12eeca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1000 --
+S interface Scaled
+S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
+S         self(n * by)
+S     end
+S
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Labeled
+S     fn label(self(n)) -> String where self: Distinct<Int>
+S         "${n} units"
+S     end
+S end
+S
+S interface Mapped
+S     fn all(_x: self, ns: List<Int>) -> List<self> where self: Distinct<Int>
+S         ns |> Iter.map(self) |> Iter.to_list()
+S     end
+S end
+S
+S interface Counted
+S     fn next(self(x)) -> self where self: Distinct<PositiveInt>
+S         self(x)
+S     end
+S end
+S
+S interface Rebuilt<T>
+S     fn again(self(x)) -> self where self: Distinct<T>
+S         self(x)
+S     end
+S end
+S
+S type Percent Int
+S     when fn n -> n >= 0 and n <= 100
+S end
+S
+S type Half Percent
+S     when fn Percent(n) -> n <= 50
+S end
+S
+S type Count PositiveInt end
+S
+S type Share Percent end
+S
+S type Meters Int end
+S
+S subtype Port Int
+S     when fn p -> p > 0
+S end
+S
+S subtype Short Meters
+S     when fn Meters(n) -> n < 30
+S end
+S
+S impl Scaled for Meters
+S end
+S
+S
+T ok main.nomi
+T

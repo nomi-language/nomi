@@ -1,0 +1,2905 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 128
+declared-cases 0
+failing 0
+C collection_spreads_001@044306fc
+A check main.nomi
+E 1
+N 0
+H 9bcfc151dbc4288cf8a19f475a3a09a6ea98831514c18fe0ba9ec841759b732c
+S -- main.nomi 105 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = Set[1]
+S   _a: Set<Int> = [..base]
+S end
+S
+S
+T --- stderr ---
+T error: a set spread with no elements is its base value; write `base`
+T  --> main.nomi:7:19
+T   |
+T 7 |   _a: Set<Int> = [..base]
+T   |                   ^^^^^^
+T
+C collection_spreads_002@168d6ae4
+A check main.nomi
+E 1
+N 0
+H 6e93a66b9b7f8ae3e6d8e748f45dd4c109d550f1c16c2784a23a4d573549e0b7
+S -- main.nomi 103 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = [1]
+S   _a: List<Int> = [..base]
+S end
+S
+S
+T --- stderr ---
+T error: a list spread with no elements is its base value; write `base`
+T  --> main.nomi:7:20
+T   |
+T 7 |   _a: List<Int> = [..base]
+T   |                    ^^^^^^
+T
+C collection_spreads_003@19ab6a0e
+A check main.nomi
+E 1
+N 0
+H e45b0035b670b7c15bad3d823eb01a5b6770b11c03f800365866dd61ed08d752
+S -- main.nomi 130 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base: NonEmptyList<Int> = [1]
+S   _a: NonEmptyList<Int> = [..base]
+S end
+S
+S
+T --- stderr ---
+T error: a list spread with no elements is its base value; write `base`
+T  --> main.nomi:7:28
+T   |
+T 7 |   _a: NonEmptyList<Int> = [..base]
+T   |                            ^^^^^^
+T
+C collection_spreads_004@4cd95d7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 105 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = [1]
+S   _a: Vector<Int> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_005@4d12d962
+A check main.nomi
+E 1
+N 0
+H d2622f2dc7c83b16f1a5bf1a0a0772394298892b3f04d43bf97aae5e3fea69ae
+S -- main.nomi 111 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = Vector[1]
+S   _a: Vector<Int> = [..base]
+S end
+S
+S
+T --- stderr ---
+T error: a vector spread with no elements is its base value; write `base`
+T  --> main.nomi:7:22
+T   |
+T 7 |   _a: Vector<Int> = [..base]
+T   |                      ^^^^^^
+T
+C collection_spreads_006@606a6c89
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 106 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = Set[1]
+S   _a: List<Int> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_007@62683be1
+A check main.nomi
+E 1
+N 0
+H d04de60516f79596af84e9720255f48dafdfaf596398633a2d2b3623d9c7fa22
+S -- main.nomi 92 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = [1]
+S   _a = [..base]
+S end
+S
+S
+T --- stderr ---
+T error: a list spread with no elements is its base value; write `base`
+T  --> main.nomi:7:9
+T   |
+T 7 |   _a = [..base]
+T   |         ^^^^^^
+T
+C collection_spreads_008@80eb492b
+A check main.nomi
+E 1
+N 0
+H 26015af365aa1bb1a45d8fa24392b76363d4dd0a7b91b59df0f181cd31c553fe
+S -- main.nomi 104 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = Vector[1]
+S   _a = Vector[..base]
+S end
+S
+S
+T --- stderr ---
+T error: a vector spread with no elements is its base value; write `base`
+T  --> main.nomi:7:15
+T   |
+T 7 |   _a = Vector[..base]
+T   |               ^^^^^^
+T
+C collection_spreads_009@9ff0d687
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 109 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = Vector[1]
+S   _a: List<Int> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_010@bb4bac97
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 122 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base: List<PositiveInt> = [1]
+S   _a: List<Int> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_011@cbc516e7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 97 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = [1]
+S   _a: Ids = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_012@d089148a
+A check main.nomi
+E 1
+N 0
+H 6e93a66b9b7f8ae3e6d8e748f45dd4c109d550f1c16c2784a23a4d573549e0b7
+S -- main.nomi 122 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base: NonEmptyList<Int> = [1]
+S   _a: List<Int> = [..base]
+S end
+S
+S
+T --- stderr ---
+T error: a list spread with no elements is its base value; write `base`
+T  --> main.nomi:7:20
+T   |
+T 7 |   _a: List<Int> = [..base]
+T   |                    ^^^^^^
+T
+C collection_spreads_013@e6c6f9e9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 102 --
+S type Ids List<Int> end
+S
+S type Vs Vector<Int> end
+S
+S fn main()
+S   base = Vector[1]
+S   _a: Vs = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_014@2328a543
+A check main.nomi
+E 1
+N 0
+H 359f67e93242f5b271f96791fbaaf5ecb5a0b47640db9f46e71364ee755330d8
+S -- main.nomi 57 --
+S fn main()
+S   n = 1
+S   _a: Vector<Int> = Vector[0, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: vector spread `..` requires an Iter of the vector's elements, got Int
+T  --> main.nomi:3:31
+T   |
+T 3 |   _a: Vector<Int> = Vector[0, ..n]
+T   |                               ^^^
+T
+C collection_spreads_015@3dc8c2aa
+A check main.nomi
+E 1
+N 0
+H 0f11e54e63ca21759bad5ea539c4ac037df7980e3ed561a72d5c0a01c087a463
+S -- main.nomi 41 --
+S fn main()
+S   n = 1
+S   _a = Set[0, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: set spread `..` requires an Iter of the set's elements, got Int
+T  --> main.nomi:3:15
+T   |
+T 3 |   _a = Set[0, ..n]
+T   |               ^^^
+T
+C collection_spreads_016@456dd692
+A check main.nomi
+E 1
+N 0
+H c382c99157ac18a8526b25c5fe5b092daf27b9c434fd2a0ef656a99684908b32
+S -- main.nomi 38 --
+S fn main()
+S   n = 1
+S   _a = [0, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: list spread `..` requires an Iter of the list's elements, got Int
+T  --> main.nomi:3:12
+T   |
+T 3 |   _a = [0, ..n]
+T   |            ^^^
+T
+C collection_spreads_017@71b2390f
+A check main.nomi
+E 1
+N 0
+H 691fc7a8f690d34f49b93544d739f12117688eec60f0b4dc93376b80e8db2e2c
+S -- main.nomi 44 --
+S fn main()
+S   n = 1
+S   _a = Vector[0, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: vector spread `..` requires an Iter of the vector's elements, got Int
+T  --> main.nomi:3:18
+T   |
+T 3 |   _a = Vector[0, ..n]
+T   |                  ^^^
+T
+C collection_spreads_018@851d612b
+A check main.nomi
+E 1
+N 0
+H ea510ed2f09e86be73d26a31b09a82808afe1ad3ed822859922f136da888032b
+S -- main.nomi 49 --
+S fn main()
+S   n = 1
+S   _a: List<Int> = [0, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: list spread `..` requires an Iter of the list's elements, got Int
+T  --> main.nomi:3:23
+T   |
+T 3 |   _a: List<Int> = [0, ..n]
+T   |                       ^^^
+T
+C collection_spreads_019@eed0da17
+A check main.nomi
+E 1
+N 0
+H 6aea4d7ca9fcde8b288479daf0f37341164e55eb544bda4a0f71cca8779e69f4
+S -- main.nomi 51 --
+S fn main()
+S   n = 1
+S   _a: Set<Int> = Set[0, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: set spread `..` requires an Iter of the set's elements, got Int
+T  --> main.nomi:3:25
+T   |
+T 3 |   _a: Set<Int> = Set[0, ..n]
+T   |                         ^^^
+T
+C collection_spreads_020@086cd590
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 118 --
+S fn main()
+S   m = {"a" => {"x" => 1}}
+S   _a: Map<String, Map<String, Int>> = {"b" => {}, ..m, "a" => {.., "y" => 2}}
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_021@11273efe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 55 --
+S fn main()
+S   _a = Vector[..Option.to_list(Some(1))]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_022@2a64e3bd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S fn main()
+S   m = {"a" => 1}
+S   _a: Map<String, Int> = {..m, ..{"b" => 2}}
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_023@4381a13b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn main()
+S   v = Vector[1]
+S   _a: Vector<Int> = Vector[..v, 2, ..v]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_024@6a16f594
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S fn main()
+S   s = Set[1]
+S   _a: Set<Int> = Set[0, ..s]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_025@6e628e0d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 73 --
+S fn main()
+S   _a: List<Int> = [0, ..[1, 2] |> Iter.map(fn x -> x * 2)]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_026@8593b86d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S fn main()
+S   s = Set[1]
+S   _a: Set<Int> = Set[..s, ..Set[2]]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_027@929d0e92
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S fn main()
+S   m = {"a" => 1}
+S   _a: Map<String, Int> = {"a" => 0, ..m}
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_028@9d416644
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 35 --
+S fn main()
+S   _a = [0, ..Set[1]]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_029@a631c5d6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 54 --
+S fn main()
+S   _a: Vector<Int> = Vector[1, ..[2], 3]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_030@a7bffc7d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn main()
+S   m = {"a" => 1}
+S   _a: Map<String, Int> = {..{}, ..m}
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_031@bb7041a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 62 --
+S fn main()
+S   _a = Set[..Option.to_list(Some(1)), ..Set[2]]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_032@c13194be
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S fn main()
+S   xs = [1]
+S   _a: List<Int> = [..xs, ..xs]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_033@c262328a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 56 --
+S fn main()
+S   xs = [1]
+S   _a: List<Int> = [0, ..xs, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_034@c6eea9a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 53 --
+S fn main()
+S   xs = [1]
+S   _a: List<Int> = [..xs, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_035@dc4c479e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 95 --
+S fn main()
+S   m = Some(1)
+S   _a: List<Int> = [0, ..Option.to_list(m), ..Option.to_list(None)]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_036@e3892346
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 68 --
+S fn main()
+S   v = Vector[1]
+S   _a: Vector<Int> = Vector[0, ..v, 2]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_037@f0a4121d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 45 --
+S fn main()
+S   _a: Set<Int> = Set[1, ..[2]]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_038@f659b953
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 49 --
+S fn main()
+S   _a: List<Int> = [..[], 1, ..[2]]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_039@2240f8d1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn main()
+S   ds: Vector<Display> = [1]
+S   r = Vector["a", ..ds]
+S   _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_040@485de0fe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S fn main()
+S   ds: List<Display> = [1]
+S   r = ["a", ..ds]
+S   _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_041@dc001e59
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 74 --
+S fn main()
+S   ds: Vector<Display> = [1]
+S   r = Vector[..ds, "a"]
+S   _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_042@e4147b04
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S fn main()
+S   ds: List<Display> = [1]
+S   r = [..ds, "a"]
+S   _ = r
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_043@00eede48
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 172 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = [List.length([1])]
+S   _a: List<Int> = [..base, -1]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_044@06cfd303
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Set[1, 2]
+S   _a: Set<Display> = [..base, "a"]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_045@0daa11c0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 174 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Set[List.length([1])]
+S   _a: Set<Int> = [..base, -1]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_046@13d85856
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 165 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = [1, 2]
+S   _a: List<Display> = ["a", ..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_047@1889157c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 168 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Set[Circle{r: 1}]
+S   _a: Set<Shape> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_048@26a6afb8
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 174 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Vector[Circle{r: 1}]
+S   _a: Vector<Shape> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_049@272e079d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 160 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = [1, 2]
+S   _a: List<Display> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_050@327384a9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 186 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Vector[Circle{r: 1}]
+S   _a: Vector<Shape> = [..base, Dot{at: 1}]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_051@41f4a4f3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 176 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Vector[List.length([1])]
+S   _a: Vector<Int> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_052@4c4775df
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 180 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Set[Circle{r: 1}]
+S   _a: Set<Shape> = [..base, Dot{at: 1}]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_053@6d51d3b5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 170 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Set[List.length([1])]
+S   _a: Set<Int> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_054@6dc03239
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 168 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = [List.length([1])]
+S   _a: List<Int> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_055@8354b6a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 173 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Vector[1, 2]
+S   _a: Vector<Display> = [..base, "a"]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_056@8a5e8655
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Set[1, 2]
+S   _a: Set<Display> = ["a", ..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_057@915c6e97
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 173 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Vector[1, 2]
+S   _a: Vector<Display> = ["a", ..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_058@920b627a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 178 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = [Circle{r: 1}]
+S   _a: List<Shape> = [..base, Dot{at: 1}]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_059@a489abb7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 166 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = [Circle{r: 1}]
+S   _a: List<Shape> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_060@b3f5f32f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 168 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Vector[1, 2]
+S   _a: Vector<Display> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_061@bc6f9dff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 165 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = [1, 2]
+S   _a: List<Display> = [..base, "a"]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_062@bdff622d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 162 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Set[1, 2]
+S   _a: Set<Display> = [..base]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_063@e48f1175
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 180 --
+S struct Circle
+S   r: Int
+S end
+S
+S struct Dot
+S   at: Int
+S end
+S
+S enum Shape
+S   embeds Circle
+S   embeds Dot
+S end
+S
+S fn main()
+S   base = Vector[List.length([1])]
+S   _a: Vector<Int> = [..base, -1]
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_064@053b14df
+A check main.nomi
+E 1
+N 0
+H 3acfa9fadd468167ec8ae82513033f0969c96fae8574104230807e43f824eaa1
+S -- main.nomi 59 --
+S fn main()
+S   base = ["a"]
+S   _a: List<Int> = [..base, 1]
+S end
+S
+S
+T --- stderr ---
+T error: list spread element type mismatch: expected Int, got String
+T  --> main.nomi:3:20
+T   |
+T 3 |   _a: List<Int> = [..base, 1]
+T   |                    ^^^^^^
+T
+C collection_spreads_065@5437724b
+A check main.nomi
+E 1
+N 0
+H 0950ffb570a93fc6483ac71062b6e13e9d27b817e131728e86db14a25197e31e
+S -- main.nomi 67 --
+S fn main()
+S   base = Vector["a"]
+S   _a: Vector<Int> = [..base, 1]
+S end
+S
+S
+T --- stderr ---
+T error: vector spread element type mismatch: expected Int, got String
+T  --> main.nomi:3:22
+T   |
+T 3 |   _a: Vector<Int> = [..base, 1]
+T   |                      ^^^^^^
+T
+C collection_spreads_066@69d343ad
+A check main.nomi
+E 1
+N 0
+H 930b19d9f79ad9c637f2bf9504fe75f3fb85d70d2f1691e3dc012d4eec8484bf
+S -- main.nomi 61 --
+S fn main()
+S   base = Set["a"]
+S   _a: Set<Int> = [..base, 1]
+S end
+S
+S
+T --- stderr ---
+T error: set spread element type mismatch: expected Int, got String
+T  --> main.nomi:3:19
+T   |
+T 3 |   _a: Set<Int> = [..base, 1]
+T   |                   ^^^^^^
+T
+C collection_spreads_067@a44d0334
+A check main.nomi
+E 1
+N 0
+H 84e99788cbb2864f8648780059f5c319e37141b08d0e52cd5c5b2f2384f7c8d3
+S -- main.nomi 67 --
+S fn main()
+S   base = Vector[1]
+S   _a: Vector<Int> = [..base, "a"]
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T  --> main.nomi:3:30
+T   |
+T 3 |   _a: Vector<Int> = [..base, "a"]
+T   |                              ^^^
+T
+C collection_spreads_068@c1e5ec68
+A check main.nomi
+E 1
+N 0
+H 271e158eede0a751cf39f7475f9a459d4b32e0a838ad8adb7fdff3bbb9540770
+S -- main.nomi 61 --
+S fn main()
+S   base = Set[1]
+S   _a: Set<Int> = [..base, "a"]
+S end
+S
+S
+T --- stderr ---
+T error: set element type mismatch: expected Int, got String
+T  --> main.nomi:3:27
+T   |
+T 3 |   _a: Set<Int> = [..base, "a"]
+T   |                           ^^^
+T
+C collection_spreads_069@fb89d2cc
+A check main.nomi
+E 1
+N 0
+H 8cc5fff9561b82450bd3868f6a2baf63271e5fb81fb18d9fbb38b53d589e8c7c
+S -- main.nomi 59 --
+S fn main()
+S   base = [1]
+S   _a: List<Int> = [..base, "a"]
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:3:28
+T   |
+T 3 |   _a: List<Int> = [..base, "a"]
+T   |                            ^^^
+T
+C collection_spreads_070@161537ac
+A check main.nomi
+E 1
+N 0
+H 9caac418e7f5b59d0f37a0cb59fb154cd97e405b69a94fac7d6f8244dced9093
+S -- main.nomi 71 --
+S fn main()
+S   v = Vector[1]
+S   xs = ["b"]
+S   _a = Vector[1, ..v, ..xs]
+S end
+S
+S
+T --- stderr ---
+T error: vector spread element type mismatch: expected Int, got String
+T  --> main.nomi:4:23
+T   |
+T 4 |   _a = Vector[1, ..v, ..xs]
+T   |                       ^^^^
+T
+C collection_spreads_071@274bcb92
+A check main.nomi
+E 1
+N 0
+H d227d7655135f5602409bc5af586f164ec8f0e8cb7db500e5b809d177e0f3a3c
+S -- main.nomi 76 --
+S fn main()
+S   m = {"a" => {"x" => 1}}
+S   _a = {"a" => {.., "y" => 2}, ..m}
+S end
+S
+S
+T --- stderr ---
+T error: a bare `..` has no value to update here
+T  --> main.nomi:3:17
+T   |
+T 3 |   _a = {"a" => {.., "y" => 2}, ..m}
+T   |                 ^^
+T   = help: a bare `..` stands for the value already at a field or key of an update, as in `{..user, address: {.., city: "NYC"}}`; anywhere else, name the base: `{..base, field: value}`
+T
+C collection_spreads_072@3e840eed
+A check main.nomi
+E 1
+N 0
+H a9c53828c0ef7d2f8c3cd923c3680d24dd559d155339a73402da0fddb8a734da
+S -- main.nomi 64 --
+S fn main()
+S   m = {"a" => 1}
+S   o = {1 => 2}
+S   _a = {..m, ..o}
+S end
+S
+S
+T --- stderr ---
+T error: map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>
+T  --> main.nomi:4:14
+T   |
+T 4 |   _a = {..m, ..o}
+T   |              ^^^
+T
+C collection_spreads_073@446416bf
+A check main.nomi
+E 1
+N 0
+H bea9128adf6e3fdddedaccc5c43930826456ca5ab296376e15f50db74b3da391
+S -- main.nomi 41 --
+S fn main()
+S   n = 1
+S   _a = Set[1, ..n]
+S end
+S
+S
+T --- stderr ---
+T error: set spread `..` requires an Iter of the set's elements, got Int
+T  --> main.nomi:3:15
+T   |
+T 3 |   _a = Set[1, ..n]
+T   |               ^^^
+T
+C collection_spreads_074@4b5e2e14
+A check main.nomi
+E 1
+N 0
+H ba67c7285963dcb2fd1676ebaed5a40d17e259c3b65b0fc64d052b391aa1e497
+S -- main.nomi 43 --
+S fn main()
+S   s = Set[1]
+S   _a = Set[..s]
+S end
+S
+S
+T --- stderr ---
+T error: a set spread with no elements is its base value; write `s`
+T  --> main.nomi:3:12
+T   |
+T 3 |   _a = Set[..s]
+T   |            ^^^
+T
+C collection_spreads_075@55781fa8
+A check main.nomi
+E 1
+N 0
+H 092a1b8ca372eb9953c71f7617843cc5ac1df297e4270329a077b92ab527f15f
+S -- main.nomi 44 --
+S fn main()
+S   m = Some(1)
+S   _a = [0, ..m]
+S end
+S
+S
+T --- stderr ---
+T error: list spread `..` requires an Iter of the list's elements, got Option<Int>
+T  --> main.nomi:3:12
+T   |
+T 3 |   _a = [0, ..m]
+T   |            ^^^
+T
+C collection_spreads_076@89683917
+A check main.nomi
+E 1
+N 0
+H 81868a4abd063bae51db4dc303d061df45681c3aaae8a15a49f81180a433a2d4
+S -- main.nomi 54 --
+S fn main()
+S   _a = [0, ..Option.to_list(Some("b"))]
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected String, got Int
+T  --> main.nomi:2:9
+T   |
+T 2 |   _a = [0, ..Option.to_list(Some("b"))]
+T   |         ^
+T
+C collection_spreads_077@8cb14ba5
+A check main.nomi
+E 1
+N 0
+H fdd3f63f749e7adfb1148918f1f3f5d13d6ac1a37628b47c4f663b01bfabe038
+S -- main.nomi 48 --
+S fn main()
+S   xs = [1]
+S   _a = [..xs, ..["b"]]
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:3:18
+T   |
+T 3 |   _a = [..xs, ..["b"]]
+T   |                  ^^^
+T
+C collection_spreads_078@be4c6206
+A check main.nomi
+E 1
+N 0
+H e9efd94bc11687a2d754945346610eff7501d0abd3edab763aafab88968d977b
+S -- main.nomi 57 --
+S fn main()
+S   v = Vector[1]
+S   _a = Vector[1, ..v, ..2]
+S end
+S
+S
+T --- stderr ---
+T error: vector spread `..` requires an Iter of the vector's elements, got Int
+T  --> main.nomi:3:23
+T   |
+T 3 |   _a = Vector[1, ..v, ..2]
+T   |                       ^^^
+T
+C collection_spreads_079@d1a46fdb
+A check main.nomi
+E 1
+N 0
+H 4c103019b001cdc20e16be5ddae2c029ad2c0ce8d12fbfbbe8e951ae8f0d8ca2
+S -- main.nomi 61 --
+S fn main()
+S   v = Vector[1]
+S   _a = Vector[1, ..v, ..["b"]]
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T  --> main.nomi:3:26
+T   |
+T 3 |   _a = Vector[1, ..v, ..["b"]]
+T   |                          ^^^
+T
+C collection_spreads_080@d6a086ce
+A check main.nomi
+E 1
+N 0
+H 3de3b35bfd7bb09e321e0624260b2e6ba91d3260859e5df31e5ec475c68f5aaf
+S -- main.nomi 58 --
+S fn main()
+S   xs = [1]
+S   ys = ["b"]
+S   _a = [..xs, ..ys]
+S end
+S
+S
+T --- stderr ---
+T error: list spread element type mismatch: expected Int, got String
+T  --> main.nomi:4:15
+T   |
+T 4 |   _a = [..xs, ..ys]
+T   |               ^^^^
+T
+C collection_spreads_081@0c892822
+A check main.nomi
+E 1
+N 0
+H 31cb22148d6662192eac357db7ffaf0fbe78f03049c737aa859544df0ecd54cd
+S -- main.nomi 290 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..xs, ..words]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: vector spread element type mismatch: expected Int, got String
+T   --> main.nomi:14:20
+T    |
+T 14 |   r = Vector[..xs, ..words]
+T    |                    ^^^^^^^
+T
+C collection_spreads_082@3e65394b
+A check main.nomi
+E 1
+N 0
+H e84235396ab94aad17c32d3d55777e64c187497010d4a6ef1a60b61979373c81
+S -- main.nomi 290 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..words, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: vector spread element type mismatch: expected String, got Int
+T   --> main.nomi:14:23
+T    |
+T 14 |   r = Vector[..words, ..xs]
+T    |                       ^^^^
+T
+C collection_spreads_083@405832ae
+A check main.nomi
+E 1
+N 0
+H b6b124b3cd219fdbda616d643710eba15598b60899b12cf8329aae0ffca26a28
+S -- main.nomi 270 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = ["s", ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T   --> main.nomi:14:8
+T    |
+T 14 |   r = ["s", ..xs]
+T    |        ^^^
+T
+C collection_spreads_084@56a4650a
+A check main.nomi
+E 1
+N 0
+H 7fa45968668e1d6a2715da815a70393b305143655d6e13ccb5cd1e9a9c375aaf
+S -- main.nomi 268 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set["s", ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: set element type mismatch: expected Int, got String
+T   --> main.nomi:14:11
+T    |
+T 14 |   r = Set["s", ..xs]
+T    |           ^^^
+T
+C collection_spreads_085@5f127866
+A check main.nomi
+E 1
+N 0
+H 0806be050be56beff002b6a87f91eb364b8813f49dd66a93efebaac2a6e73026
+S -- main.nomi 286 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector["s", ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:14:14
+T    |
+T 14 |   r = Vector["s", ..xs]
+T    |              ^^^
+T
+C collection_spreads_086@60dda231
+A check main.nomi
+E 1
+N 0
+H 63096b09895e6030834ac9a0d020027491ae060135748900fb838e68b7c5cc04
+S -- main.nomi 275 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..xs, 1, ..words]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: set spread element type mismatch: expected Int, got String
+T   --> main.nomi:14:20
+T    |
+T 14 |   r = Set[..xs, 1, ..words]
+T    |                    ^^^^^^^
+T
+C collection_spreads_087@73f333f9
+A check main.nomi
+E 1
+N 0
+H 7d0bf9b95c211e40040b5e5766fb38d29842867021de3a4eca58374ab5f5b736
+S -- main.nomi 274 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..xs, ..words]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: list spread element type mismatch: expected Int, got String
+T   --> main.nomi:14:14
+T    |
+T 14 |   r = [..xs, ..words]
+T    |              ^^^^^^^
+T
+C collection_spreads_088@88ff1a54
+A check main.nomi
+E 1
+N 0
+H 282cd585516624d104f3f70b29a48b596fc826620c3c93693b0053e71814070f
+S -- main.nomi 272 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..words, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: set spread element type mismatch: expected String, got Int
+T   --> main.nomi:14:20
+T    |
+T 14 |   r = Set[..words, ..xs]
+T    |                    ^^^^
+T
+C collection_spreads_089@99133b67
+A check main.nomi
+E 1
+N 0
+H af006c8dd8e1e22f29ba60578dd193c862c14f7354544229d7db74cf3f959d2a
+S -- main.nomi 286 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..xs, "s"]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T   --> main.nomi:14:20
+T    |
+T 14 |   r = Vector[..xs, "s"]
+T    |                    ^^^
+T
+C collection_spreads_090@9cfaa0be
+A check main.nomi
+E 1
+N 0
+H 47b087983d5e01cfcc9b5d3de74ca16996550646278f578d9258cefe28b95962
+S -- main.nomi 270 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..xs, "s"]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T   --> main.nomi:14:14
+T    |
+T 14 |   r = [..xs, "s"]
+T    |              ^^^
+T
+C collection_spreads_091@9f65a28d
+A check main.nomi
+E 1
+N 0
+H 141f5aa3ca91e1c1406eb02f2cf7d02bfc0e9e882a161aaf873bb722bfe3f392
+S -- main.nomi 268 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..xs, "s"]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: set element type mismatch: expected Int, got String
+T   --> main.nomi:14:17
+T    |
+T 14 |   r = Set[..xs, "s"]
+T    |                 ^^^
+T
+C collection_spreads_092@b75aab8e
+A check main.nomi
+E 1
+N 0
+H 50934f2cc6505b51dd5b26ee730d1da54bf151e3ab600c55a4d2eb4af9672fc9
+S -- main.nomi 272 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..xs, ..words]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: set spread element type mismatch: expected Int, got String
+T   --> main.nomi:14:17
+T    |
+T 14 |   r = Set[..xs, ..words]
+T    |                 ^^^^^^^
+T
+C collection_spreads_093@d7507f27
+A check main.nomi
+E 1
+N 0
+H bc6c748afa3ad7dc9de1ebda14a21498d3251aea11676155ff19597bb6f827e2
+S -- main.nomi 274 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..words, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: list spread element type mismatch: expected String, got Int
+T   --> main.nomi:14:17
+T    |
+T 14 |   r = [..words, ..xs]
+T    |                 ^^^^
+T
+C collection_spreads_094@e0fd3fc8
+A check main.nomi
+E 1
+N 0
+H 9a102eaf14551fa11ee8aa75de6511e34d2b137f8ac6507c9953cab6d20ef41b
+S -- main.nomi 277 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..xs, 1, ..words]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: list spread element type mismatch: expected Int, got String
+T   --> main.nomi:14:17
+T    |
+T 14 |   r = [..xs, 1, ..words]
+T    |                 ^^^^^^^
+T
+C collection_spreads_095@f8b28872
+A check main.nomi
+E 1
+N 0
+H dfd2fed292b1bff6fd3e151c0dc4eb68532ce3f0a87d68a579bb880a6414d3aa
+S -- main.nomi 293 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..xs, 1, ..words]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T --- stderr ---
+T error: vector spread element type mismatch: expected Int, got String
+T   --> main.nomi:14:23
+T    |
+T 14 |   r = Vector[..xs, 1, ..words]
+T    |                       ^^^^^^^
+T
+C collection_spreads_096@07f40bdc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 272 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [66, ..bytes]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_097@0f585619
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 289 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[.Green, ..cs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_098@12acc760
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 271 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..xs, ..ps]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_099@1ecdafca
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 289 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..cs, .Green]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_100@2654cdd4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 284 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[n, ..ps]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_101@424b2b24
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 266 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[p, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_102@4445533e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 268 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..ps, n]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_103@5305db6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 268 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [p, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_104@54aeb44a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 266 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..ps, n]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_105@59d82d46
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 288 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[66, ..bytes]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_106@61acb97b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 284 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..ps, n]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_107@62dbe8f5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 266 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[n, ..ps]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_108@6f3b494f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 273 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..cs, .Green]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_109@75d6056e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 266 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..xs, p]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_110@7fa103f2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 287 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..ps, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_111@8c79594c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 273 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [.Green, ..cs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_112@97a2a23f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 271 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..ps, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_113@990c3967
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 284 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[p, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_114@9d0f5cbe
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 284 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..xs, p]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_115@a8a89ad4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 270 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..bytes, 66]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_116@a9eff454
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 271 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[.Green, ..cs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_117@b78d4b53
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 270 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[66, ..bytes]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_118@c51caefb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 268 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..xs, p]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_119@c7ea5154
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 269 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..ps, ..xs]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_120@c81ee971
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 269 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..xs, ..ps]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_121@de3adce5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 268 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [n, ..ps]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_122@ebe95439
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 272 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: List<Int> = [1]
+S   words: List<String> = ["w"]
+S   ps: List<PositiveInt> = [1]
+S   bytes: List<Byte> = [65]
+S   cs: List<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = [..bytes, 66]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_123@f6615d43
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 287 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..xs, ..ps]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_124@fc20563d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 271 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Set<Int> = [1]
+S   words: Set<String> = ["w"]
+S   ps: Set<PositiveInt> = [1]
+S   bytes: Set<Byte> = [65]
+S   cs: Set<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Set[..cs, .Green]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_125@ff65fd2d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 288 --
+S enum Color
+S   Red
+S   Green
+S end
+S
+S fn main()
+S   xs: Vector<Int> = [1]
+S   words: Vector<String> = ["w"]
+S   ps: Vector<PositiveInt> = [1]
+S   bytes: Vector<Byte> = [65]
+S   cs: Vector<Color> = [.Red]
+S   n = -1
+S   p: PositiveInt = 1
+S   r = Vector[..bytes, 66]
+S   _ = (r, xs, words, ps, bytes, cs, n, p)
+S end
+S
+S
+T ok main.nomi
+T
+C collection_spreads_126@0686b1e9
+A check main.nomi
+E 1
+N 0
+H f94b050867510a1da6ca52cfff06f75b0b5e7692ea1268b78c0885e3bc5ad0b8
+S -- main.nomi 40 --
+S fn main()
+S   r = Set[1, "s"]
+S   _ = r
+S end
+S
+S
+T --- stderr ---
+T error: set element type mismatch: expected Int, got String
+T  --> main.nomi:2:14
+T   |
+T 2 |   r = Set[1, "s"]
+T   |              ^^^
+T
+C collection_spreads_127@9617464e
+A check main.nomi
+E 1
+N 0
+H 5c461323ac81b010fc87588e2c126f8264caa302f7cfb149f32be76266084259
+S -- main.nomi 43 --
+S fn main()
+S   r = Vector[1, "s"]
+S   _ = r
+S end
+S
+S
+T --- stderr ---
+T error: vector element type mismatch: expected Int, got String
+T  --> main.nomi:2:17
+T   |
+T 2 |   r = Vector[1, "s"]
+T   |                 ^^^
+T
+C collection_spreads_128@c7a4cb67
+A check main.nomi
+E 1
+N 0
+H d7d2ff2107ae56b41abb0e312f5c4217e1d439d84b28d41efa8231a108e23d09
+S -- main.nomi 37 --
+S fn main()
+S   r = [1, "s"]
+S   _ = r
+S end
+S
+S
+T --- stderr ---
+T error: list element type mismatch: expected Int, got String
+T  --> main.nomi:2:11
+T   |
+T 2 |   r = [1, "s"]
+T   |           ^^^
+T

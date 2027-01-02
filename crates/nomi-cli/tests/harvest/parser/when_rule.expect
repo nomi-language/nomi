@@ -1,0 +1,271 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 15
+declared-cases 0
+failing 0
+C when_rule_001@eb82eee3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 40 --
+S type Id Int end
+S struct P
+S     x: Int
+S end
+S
+S
+T ok main.nomi
+T
+C when_rule_002@2766f46e
+A check main.nomi
+E 1
+N 0
+H c32414855980466202b6740d2194d215f2a1aa83f08f07d515b4afb36d499d9a
+S -- main.nomi 33 --
+S type Port Int when fn p -> p > 0
+S
+S
+T --- stderr ---
+T error: a `when` rule is the first line of its type's body: write `type Port Int` on its own line, the rule on the line below it and `end` after the body
+T  --> main.nomi:1:15
+T   |
+T 1 | type Port Int when fn p -> p > 0
+T   |               ^^^^
+T
+C when_rule_003@2e9e1c83
+A check main.nomi
+E 1
+N 0
+H 7aeceaeb90ed3e5a3bae839b22c6ea9fe6472cbd2a18b0e9d52efd1c517b8ecb
+S -- main.nomi 34 --
+S struct Span end when fn s -> True
+S
+S
+T --- stderr ---
+T error: a struct's `when` rule goes inside its body, after its fields
+T  --> main.nomi:1:17
+T   |
+T 1 | struct Span end when fn s -> True
+T   |                 ^^^^
+T
+C when_rule_004@2eb435e0
+A check main.nomi
+E 1
+N 0
+H 3223a8dda22d6693410b858775dcbed7cf1fd8d3cba0d9674324b6baebdb4ea9
+S -- main.nomi 74 --
+S struct Span
+S     low: Int
+S     when fn s -> True
+S     when fn s -> False
+S end
+S
+S
+T --- stderr ---
+T error: a struct has one `when` rule
+T  --> main.nomi:4:5
+T   |
+T 4 |     when fn s -> False
+T   |     ^^^^
+T
+T error: unexpected `end`
+T  --> main.nomi:5:1
+T   |
+T 5 | end
+T   | ^^^
+T
+C when_rule_005@560642c1
+A check main.nomi
+E 1
+N 0
+H 18eb378c933b30442ddf69f6aa5d09f5b5ac334492a8caf0db1af66d4898e6d9
+S -- main.nomi 51 --
+S struct Span
+S     when fn s -> True
+S     low: Int
+S end
+S
+S
+T --- stderr ---
+T error: a struct's `when` rule comes after every field
+T  --> main.nomi:2:5
+T   |
+T 2 |     when fn s -> True
+T   |     ^^^^
+T
+C when_rule_006@7d927aae
+A check main.nomi
+E 1
+N 0
+H 415b1ae562dfb85dcd4ee7e744d39cc68f000feb6e665217f47cd81d6c11c91a
+S -- main.nomi 38 --
+S struct Span
+S     low: Int
+S     when
+S end
+S
+S
+T --- stderr ---
+T error: `when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when valid?`
+T  --> main.nomi:3:5
+T   |
+T 3 |     when
+T   |     ^^^^
+T
+C when_rule_007@b2d746b4
+A check main.nomi
+E 1
+N 0
+H c61d83df116229809a6fd8d15790618533ec0258a6949bbe611826d2627b0838
+S -- main.nomi 38 --
+S type Marker
+S     when fn x -> True
+S end
+S
+S
+T --- stderr ---
+T error: zero-sized `type Marker` has no value for a `when` rule to check: a validated type names the type it wraps, `type Marker String`
+T  --> main.nomi:2:5
+T   |
+T 2 |     when fn x -> True
+T   |     ^^^^
+T
+C when_rule_008@b58a26bc
+A check main.nomi
+E 1
+N 0
+H 40e56e15d3df87862585ba33104b932818b1f710f69efb80e8c5f41b515bd271
+S -- main.nomi 27 --
+S type Port Int
+S     when
+S end
+S
+S
+T --- stderr ---
+T error: `when` on a type declaration takes the rule its values satisfy, a function to Bool: `when fn x -> x > 0` or `when valid?`
+T  --> main.nomi:2:5
+T   |
+T 2 |     when
+T   |     ^^^^
+T
+C when_rule_009@ee3e377b
+A check main.nomi
+E 1
+N 0
+H de0f944f87775c978a6c2eef7149d72843de9dc5a570637c162075cab8c21040
+S -- main.nomi 47 --
+S struct Span
+S     low: Int
+S end when fn s -> True
+S
+S
+T --- stderr ---
+T error: a struct's `when` rule goes inside its body, after its fields
+T  --> main.nomi:3:5
+T   |
+T 3 | end when fn s -> True
+T   |     ^^^^
+T
+C when_rule_010@7fa91d5c
+A check main.nomi
+E 1
+N 0
+H 4da34092623f1189b52d0a92b6610e8135f1d74f31eff036563c8bd95a12e4d9
+S -- main.nomi 33 --
+S type Shape Priced and Costed end
+S
+S
+T --- stderr ---
+T error: unknown type "Priced"
+T  --> main.nomi:1:12
+T   |
+T 1 | type Shape Priced and Costed end
+T   |            ^^^^^^
+T
+C when_rule_011@9d872388
+A check main.nomi
+E 1
+N 0
+H b98ac6c80dbb8b6bb3417f76a13cb509b27b5bf9037e3caaf098a6b0a48c110f
+S -- main.nomi 81 --
+S pub subtype PositiveInt NonNegativeInt and NonZeroInt
+S     when fn n -> n > 0
+S end
+S
+S
+T --- stderr ---
+T error: type name 'PositiveInt' is reserved by the language and cannot be redeclared as a distinct type; pick a different name (e.g. `type MyPositiveInt ...`)
+T  --> main.nomi:1:13
+T   |
+T 1 | pub subtype PositiveInt NonNegativeInt and NonZeroInt
+T   |             ^^^^^^^^^^^
+T
+C when_rule_012@ff78187f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 76 --
+S struct Span
+S     low: Int
+S     high: Int
+S     when fn s -> s.low <= s.high
+S end
+S
+S
+T ok main.nomi
+T
+C when_rule_013@df9cba4c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 129 --
+S struct Span
+S     low: Int
+S     high: Int
+S
+S     // the order
+S     when fn s ->
+S         s.low <= s.high
+S     end // closes the rule
+S end
+S
+S
+T ok main.nomi
+T
+C when_rule_014@f1cb495d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 73 --
+S pub subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S
+T ok main.nomi
+T
+C when_rule_015@39f2acae
+A check main.nomi
+E 1
+N 0
+H 033f25574d510017e3ed17c5ec9fd53f2f762b899941cc3f3cb4407fb7a935f9
+S -- main.nomi 49 --
+S subtype Username String
+S     when is_username
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'is_username'
+T  --> main.nomi:2:10
+T   |
+T 2 |     when is_username
+T   |          ^^^^^^^^^^^
+T

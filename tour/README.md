@@ -39,7 +39,7 @@ Astro/Starlight HTML, the generated stdlib reference, the `/nomi/` runtime
 assets, and the `_headers` file copied from `public/_headers`, plus
 `sitemap-index.xml` / `sitemap-0.xml`.
 
-The module that compiles and runs Nomi (`rust/nomi-web`) ships gzipped, as
+The module that compiles and runs Nomi (`crates/nomi-web`) ships gzipped, as
 `/nomi/nomi-web.wasm.gz` (about 8 MiB), and `run-worker.js` decompresses it in
 the browser with `DecompressionStream`. The uncompressed module is about 24
 MiB, and Cloudflare Pages refuses any file over 25 MiB. The site does not
@@ -63,45 +63,43 @@ grammar source changes before pushing.
 
 A ` ```nomi-run ` block becomes a live editor. The authoring rules (fence
 words, expect blocks, the Examples pages) are in the repository's
-`docs/contributing/tour.md`. What runs a block is `rust/nomi-web`: `src/block.rs` has its files, data
-files, packages and sibling projects, `src/run.rs` its run, its tests and its `tool:`
-steps, `src/packages.rs` the `lib/` packages the tour links, and
-`src/reference.rs` the stdlib reference's editors. This section is the
-browser side.
+`docs/contributing/tour.md`. What runs a block is `crates/nomi-web`:
+`src/block.rs` has its files, data files, packages and sibling projects,
+`src/run.rs` its run, its tests and its `tool:` steps, `src/packages.rs` the
+`lib/` packages the tour links, and `src/reference.rs` the stdlib reference's
+editors. This section is the browser side.
 
-**Recorded output.** A page runs nothing when it loads. Until a block's
-first run its output panel shows its expect block, over the files as the
-block holds them, and its editor shows the checker's tokens the build
-staged for it (below, "Staged tokens"). The build carries the expect text in the page beside the block's
-code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect block).
-The reader's first edit runs the block. A `manual` block runs only on its
-Run button, labeled "Recorded output. Press Run to run it." until then, and
-a block that draws runs only on its picture's button, Play for an
-animation. A
+**Recorded output.** A page runs nothing when it loads. Until a block's first
+run its output panel shows its expect block, over the files as the block holds
+them, and its editor shows the checker's tokens the build staged for it (below,
+"Staged tokens"). The build carries the expect text in the page beside the
+block's code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect
+block). The reader's first edit runs the block. A `manual` block runs only on
+its Run button, labeled "Recorded output. Press Run to run it." until then, and
+a block that draws runs only on its picture's button, Play for an animation. A
 `no-run` block runs when it scrolls into view, as a stdlib reference example
-does. A `predict` block (`data-nomi-predict`) holds its panel, the record
-and a block's picture, behind "What will this do? Decide, then look." and
-a Show me button, with its editors read-only, until the reader presses the
-button (`holdForPrediction`); then it is an ordinary block, and a block
-that draws draws its recorded frame only then. What the page says after
-a predict block, up to the next heading, gives the answer, so the build
-holds it in a `.nomi-predict-answer` (`holdAnswer` in `rehype-shiki.mjs`)
-that the page hides until Show me. The panel shows the record
-as a run's output. An error block's record
-whose first line names a file, line and column is a compile error, shown
+does. A `predict` block (`data-nomi-predict`) holds its panel, the record and a
+block's picture, behind "What will this do? Decide, then look." and a Show me
+button, with its editors read-only, until the reader presses the button
+(`holdForPrediction`); then it is an ordinary block, and a block that draws
+draws its recorded frame only then. What the page says after a predict block,
+up to the next heading, gives the answer, so the build holds it in a
+`.nomi-predict-answer` (`holdAnswer` in `rehype-shiki.mjs`) that the page hides
+until Show me. The panel shows the record as a run's output. An error block's
+record whose first line names a file, line and column is a compile error, shown
 under the heading "Didn't compile" with no output. Any other is a run that
-stopped: its failure is its last line, or its last two when the last is
-`exit status N`, and closes the output as a line of its own ("Stopped at line
-9: ..."). That split is `showRecorded` in `src/lib/tour-client.mjs`, which
-`rust/nomi-cli/tests/expect/pages/shown.rs` mirrors. After an edit, the run's answer names
-the stage that failed (`compile`, `run` or `tests`, from `rust/nomi-web`),
-and the panel shows it the same way; `rust/nomi-cli/tests/expect/bundle.rs`
-holds each error block's stage to its record's shape.
-A run that printed nothing and did not fail marks the panel `is-silent`
-(`showOutput`, and the static view for an empty record), and under a
-picture a silent panel shows no Output section (`tour.css`).
-`astro.config.mjs` passes a hash of `rehype-shiki.mjs` as the plugin's
-option, so an edit to it clears Astro's cache of rendered pages.
+stopped: its failure is its last line, or its last two when the last is `exit
+status N`, and closes the output as a line of its own ("Stopped at line 9:
+..."). That split is `showRecorded` in `src/lib/tour-client.mjs`, which
+`crates/nomi-cli/tests/expect/pages/shown.rs` mirrors. After an edit, the run's
+answer names the stage that failed (`compile`, `run` or `tests`, from
+`crates/nomi-web`), and the panel shows it the same way;
+`crates/nomi-cli/tests/expect/bundle.rs` holds each error block's stage to its
+record's shape. A run that printed nothing and did not fail marks the panel
+`is-silent` (`showOutput`, and the static view for an empty record), and under
+a picture a silent panel shows no Output section (`tour.css`).
+`astro.config.mjs` passes a hash of `rehype-shiki.mjs` as the plugin's option,
+so an edit to it clears Astro's cache of rendered pages.
 
 **Frame lines.** A `frame` block (`data-nomi-framed`) mutes the lines
 every program has: its imports, the line that opens `fn main` and the line
@@ -510,16 +508,15 @@ shows the next one under those already shown; after the last it reads
 shown, and each hint stays shown. `test/lesson-hints.test.mjs` holds the
 client to this.
 
-**Packages.** A block that imports a package the tour links (`play`,
-`sqlite`) names it in its `nomi.toml` tab with a `dir` entry,
-`play = { dir = "tour_packages/play" }`, and the wasm puts the package's
-files there (`rust/nomi-web/src/packages.rs`). A block that imports one with no
-entry does not compile, on any page, and the message gives the lines to
-add. That tab has a table besides `[package]`, so `readOnlyReason` leaves
-it editable.
+**Packages.** A block that imports a package the tour links (`play`, `sqlite`)
+names it in its `nomi.toml` tab with a `dir` entry, `play = { dir =
+"tour_packages/play" }`, and the wasm puts the package's files there
+(`crates/nomi-web/src/packages.rs`). A block that imports one with no entry
+does not compile, on any page, and the message gives the lines to add. That tab
+has a table besides `[package]`, so `readOnlyReason` leaves it editable.
 
 **The worker.** `src/lib/run-worker.js` runs the Nomi wasm, one instance of
-`rust/nomi-web`, which it loads with `src/lib/engine/page.mjs`. That is the
+`crates/nomi-web`, which it loads with `src/lib/engine/page.mjs`. That is the
 WASI host the module runs on (`wasi.mjs`), the display its pictures draw on
 (`display.mjs`), and the functions the worker calls (`page.mjs`). The module's
 crate doc says how a request reaches it. The worker is a module worker. It has
@@ -592,25 +589,24 @@ browser that will not let the page write the clipboard shows no button.
 In the install page's steps and the home page's install box the command
 box is larger and its button always shows.
 
-**Tab groups.** `docs/install.md`, `docs/tooling.md` and `docs/style.md`
-may hold a tab group: `<!-- tabs: <key> -->` on a line of its own, a
-`**Label**` paragraph opening each tab, and `<!-- end tabs -->`. GitHub
-shows the tabs one after another, each under its label. `nomi-docgen`
-(`rust/nomi-docgen/src/tabs.rs`, which states the rules and refuses a malformed group) writes
-each group as a `div.nomi-tabgroup` with its key in `data-tabs` and a
-`div.nomi-tabpanel` per tab with its label in `data-tab`; the home page
-writes the same markup by hand for its install box. Without JavaScript
-every panel shows under its label. With it, `tabGroup` in
-`src/lib/tour-client.mjs` gives the group the tab strip a multi-file
-editor has (`tabsNav`: arrow keys, Home and End). A choice is kept per key
-in `localStorage` and every group with that key follows it, on this page
-and later ones; with none kept, an `os` group opens on the reader's system
-(`detectOS`), so its labels are `macOS`, `Linux` and `Windows`. The panels
-share one grid cell and the strip's row is held from first paint, so
-choosing a tab moves nothing below the group. The install page's numbered
-steps are `## 1. Install` headings in `docs/install.md`, which docgen
-writes as an ordered list. `test/tab-groups.test.mjs` holds the client to
-this in headless Chrome.
+**Tab groups.** `docs/install.md`, `docs/tooling.md` and `docs/style.md` may
+hold a tab group: `<!-- tabs: <key> -->` on a line of its own, a `**Label**`
+paragraph opening each tab, and `<!-- end tabs -->`. GitHub shows the tabs one
+after another, each under its label. `nomi-docgen`
+(`crates/nomi-docgen/src/tabs.rs`, which states the rules and refuses a
+malformed group) writes each group as a `div.nomi-tabgroup` with its key in
+`data-tabs` and a `div.nomi-tabpanel` per tab with its label in `data-tab`; the
+home page writes the same markup by hand for its install box. Without
+JavaScript every panel shows under its label. With it, `tabGroup` in
+`src/lib/tour-client.mjs` gives the group the tab strip a multi-file editor has
+(`tabsNav`: arrow keys, Home and End). A choice is kept per key in
+`localStorage` and every group with that key follows it, on this page and later
+ones; with none kept, an `os` group opens on the reader's system (`detectOS`),
+so its labels are `macOS`, `Linux` and `Windows`. The panels share one grid
+cell and the strip's row is held from first paint, so choosing a tab moves
+nothing below the group. The install page's numbered steps are `## 1. Install`
+headings in `docs/install.md`, which docgen writes as an ordered list.
+`test/tab-groups.test.mjs` holds the client to this in headless Chrome.
 
 **Tests.** `npm --prefix tour test` loads recorded, manual, unrecorded, predict
 and build blocks into headless Chrome with a fake worker and holds them to the rules
@@ -639,10 +635,10 @@ NODE_VERSION=22
 ```
 
 The image has no Rust, so `make deploy-tour` installs it with rustup when there is
-no `cargo`, with the target `wasm32-wasip1` that `rust/nomi-web` is built for.
+no `cargo`, with the target `wasm32-wasip1` that `crates/nomi-web` is built for.
 
 The build command runs from the repository root because it needs the Cargo
-workspace in `rust/` and the Astro site under `tour/`.
+workspace there and the Astro site under `tour/`.
 
 ### Site origin
 

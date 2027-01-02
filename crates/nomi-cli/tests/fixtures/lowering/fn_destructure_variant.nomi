@@ -1,0 +1,116 @@
+import std::io
+
+// The only variant of an enum taken apart in a parameter.
+//
+// A variant's payload is written in parentheses or in braces, and a parameter
+// takes either apart: `Distance.Meters(m)` and `Box.Extent{wide, tall}`.
+// `fn_destructure.nomi` has more of the first form. Both are here, one beside the
+// other, so that the two forms are seen to answer alike.
+//
+// What the cases here tell apart:
+//
+//   - `embeds` and a struct-shaped variant that is written out. The fields of an
+//     `embeds` variant are those of the embedded struct, one level below the
+//     enum, and the fields of a written one are the enum's own. So
+//     `Box.Extent{...}` and `Cell.Span{...}` are both here.
+//
+//   - A field's name and its place. Each payload of several fields is read back
+//     through an expression in which their order counts, and both patterns of
+//     several fields name them in another order than the declaration does:
+//     `ratio` for an `embeds` variant, `span` for a written one. With
+//     `wide * tall` a mix-up of the two would not show; with
+//     `wide * 100 + tall` it is 607 against 706. A `span` that named its fields
+//     in the declared order would answer 7 either way.
+//
+//   - A value written as the variant and one written as the embedded struct.
+//     `Box.Extent{...}` is an enum value from the start, and a bare `Extent{...}`
+//     becomes one where it is passed. The pattern reads the same fields of both,
+//     so `extent_code` is called with each.
+struct Extent
+    wide: Int
+    tall: Int
+end
+
+enum Box
+    embeds Extent
+end
+
+type Meters Int end
+
+enum Distance
+    embeds Meters
+end
+
+struct Origin
+    x: Int
+    y: Int
+end
+
+struct Frame
+    at:    Origin
+    scale: Int
+end
+
+enum Window
+    embeds Frame
+end
+
+// A WRITTEN struct-shaped variant rather than an `embeds`, and the only variant,
+// which is what makes the pattern irrefutable.
+enum Cell
+    Span {lo: Int, hi: Int}
+end
+
+// The form in parentheses, beside the one in braces.
+fn stretch(Distance.Meters(m)) -> Int
+    m * 3
+end
+
+// Punned brace-shaped `embeds`, read back non-commutatively.
+fn extent_code(Box.Extent{wide:, tall:}) -> Int
+    wide * 100 + tall
+end
+
+// Renamed AND permuted against the declaration order.
+fn ratio(Box.Extent{tall: a, wide: b}) -> String
+    "${a}/${b}"
+end
+
+// Nested one level below the embedded struct, with a wildcard beside it.
+fn originx(Window.Frame{at: Origin{x:, y: _}, scale: _}) -> Int
+    x
+end
+
+// A written struct-shaped variant: the fields are the enum's own. The pattern is
+// `{hi, lo}` and the declaration `{lo, hi}`, so fields read by their place would
+// answer -7 and not 7.
+fn span(Cell.Span{hi:, lo:}) -> Int
+    hi - lo
+end
+
+// The pattern is the second of three parameters.
+fn scaled(k: Int, Box.Extent{wide:, tall:}, bias: Int) -> Int
+    k * (wide + tall) + bias
+end
+
+fn main()
+    io.print("stretch = ${stretch(Distance.Meters(14))}")
+    io.print("extent_code = ${extent_code(Box.Extent{wide: 6, tall: 7})}")
+    io.print("ratio = ${ratio(Box.Extent{wide: 3, tall: 8})}")
+    io.print("originx = ${originx(Window.Frame{at: Origin{x: 5, y: 9}, scale: 2})}")
+    io.print("span = ${span(Cell.Span{lo: 4, hi: 11})}")
+    io.print("scaled = ${scaled(10, Box.Extent{wide: 1, tall: 2}, 5)}")
+
+    // The coerced-bare spelling of the same call.
+    io.print("coerced = ${extent_code(Extent{wide: 4, tall: 9})}")
+
+    // A lambda's parameter takes the same pattern.
+    boxes = [Box.Extent{wide: 2, tall: 5}, Box.Extent{wide: 3, tall: 4}]
+
+    sums =
+        boxes
+        |> Iter.map(fn Box.Extent{wide:, tall:} -> wide * 100 + tall)
+        |> Iter.to_list()
+
+    io.print("sums = ${sums}")
+end

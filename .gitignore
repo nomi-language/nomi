@@ -7,6 +7,5 @@
 # scripts/release.sh output: per-platform archives and their checksum manifest.
 /dist
 
-
-# Cargo build output of the Rust engine.
-/rust/target
+# Cargo's build output.
+/target

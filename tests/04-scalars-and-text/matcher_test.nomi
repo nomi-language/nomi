@@ -35,6 +35,17 @@ test "starts_with and ends_with anchor a regex to that end"
     assert "x.PDF" |> String.ends_with?(Regex`(?i)\.pdf`)
 
     assert "x.pdf" |> String.ends_with?(".pdf")
+
+    // The quotation is left open.
+    open = Regex`\Qa.b`
+
+    assert String.starts_with?("a.b c", open)
+    assert String.ends_with?("c a.b", open)
+    refute String.ends_with?("a.b c", open)
+    refute String.ends_with?("axb", open)
+    assert String.contains?("c a.b", open)
+    assert String.split("1a.b2", open) == ["1", "2"]
+    assert String.replace("1a.b2", open, "-") == "1-2"
 end
 
 test "ends_with finds a match ending at the end, not only the leftmost one"

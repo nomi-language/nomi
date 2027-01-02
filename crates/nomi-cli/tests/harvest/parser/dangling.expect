@@ -1,0 +1,72 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C dangling_001@15b88774
+A check main.nomi
+E 1
+N 0
+H efa505011b15d7b20bb85b6405da3f7bb0713b6b37f2b5840b6ae1afa0b19837
+S -- main.nomi 112 --
+S fn main()
+S     t = [1, .. // after one
+S         [2]]
+S     with App.logger = // after the target
+S         Silent
+S end
+S
+S
+T --- stderr ---
+T error: binding 't' is never read
+T  --> main.nomi:2:5
+T   |
+T 2 |     t = [1, .. // after one
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: `with` replaces an application field, such as `MyApp.logger`; `App.logger` is not one
+T  --> main.nomi:4:14
+T   |
+T 4 |     with App.logger = // after the target
+T   |              ^^^^^^
+T
+T error: undefined type or variant 'Silent'
+T  --> main.nomi:5:9
+T   |
+T 5 |         Silent
+T   |         ^^^^^^
+T
+T error: this `with` has nothing after it in its block to apply to
+T  --> main.nomi:4:5
+T   |
+T 4 |     with App.logger = // after the target
+T   |     ^^^^
+T   = help: a `with` replaces the field until the end of its block: put the code that needs it after the `with`, in the same block
+T
+C dangling_002@1996daa3
+A check main.nomi
+E 1
+N 0
+H 8a7bab0bcb3d308412cfa14fcb02f12a402363e416eb83d57d8a5972fdb38718
+S -- main.nomi 56 --
+S // lead
+S fn f()
+S     x = 1 // trailing
+S     //
+S end
+S
+S // end
+S
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:3:5
+T   |
+T 3 |     x = 1 // trailing
+T   |     ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T

@@ -1,0 +1,60 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C occurs_typevar_001@ad51c2aa
+A check main.nomi
+E 1
+N 0
+H fe4dd71bb399bafd303f33443475a2b503f5c7a29db87ac99ee2e2e2f70ac6b6
+S -- main.nomi 155 --
+S fn f(input: Int) -> Int
+S   (_, acc) = Iter.loop(fn n, acc: (Int, Int) = input, 1 ->
+S     if n <= 1 then break (n, acc)
+S     (n - 1, n * acc)
+S   end)
+S   acc
+S end
+S
+S
+T --- stderr ---
+T error: expected 2 arguments, got 1: missing 'from'
+T  --> main.nomi:2:14
+T   |
+T 2 |   (_, acc) = Iter.loop(fn n, acc: (Int, Int) = input, 1 ->
+T   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 5)
+T
+T error: default value for parameter 'acc' is Int, expected (Int, Int)
+T  --> main.nomi:2:30
+T   |
+T 2 |   (_, acc) = Iter.loop(fn n, acc: (Int, Int) = input, 1 ->
+T   |                              ^^^
+T
+T error: break value type mismatch: expected Int, got (Int, (Int, Int))
+T  --> main.nomi:3:20
+T   |
+T 3 |     if n <= 1 then break (n, acc)
+T   |                    ^^^^^
+T
+T error: `*` needs two values of one type, and these are Int and (Int, Int)
+T  --> main.nomi:4:15
+T   |
+T 4 |     (n - 1, n * acc)
+T   |               ^
+T
+T error: argument 1: expected (S) -> S, got (Int, _) -> (PositiveInt, Int)
+T  --> main.nomi:2:24
+T   |
+T 2 |   (_, acc) = Iter.loop(fn n, acc: (Int, Int) = input, 1 ->
+T   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 5)
+T
+T error: tuple pattern requires a tuple type, got _
+T  --> main.nomi:2:3
+T   |
+T 2 |   (_, acc) = Iter.loop(fn n, acc: (Int, Int) = input, 1 ->
+T   |   ^
+T

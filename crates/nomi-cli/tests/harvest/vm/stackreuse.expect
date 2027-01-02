@@ -1,0 +1,44 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C stackreuse_001@30bb32d6
+A run main.nomi
+E 0
+N 0
+H e1c2ca634a2adb7dce78a7b49dc5cf8132b8910f9765c227525965533666712a
+S -- main.nomi 449 --
+S import std::io
+S import std::tasks.Task
+S
+S fn pair(n: Int) -> (Int, Int)
+S     (n, n + 1)
+S end
+S
+S fn noted()
+S end
+S
+S fn guarded() -> Int
+S     defer noted()
+S     must Iter.find([1], fn x -> x > 5)
+S end
+S
+S fn main()
+S     ended =
+S         concurrent scope
+S             first = Task.spawn(scope, fn -> pair(1))
+S             _ = Task.await(first)
+S             second = Task.spawn(scope, fn -> guarded())
+S             Task.outcome(second)
+S         end
+S
+S     io.inspect(ended)
+S end
+S
+S
+T Failed(Trapped("line 13: `Iter.find([1], fn x -> x > 5)` found nothing"))
+T

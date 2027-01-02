@@ -2,7 +2,7 @@
 # Build every WASM/asset the language-tour runtime needs into
 # tour/.wasm-build/ (gitignored), then stages them into tour/public/nomi/:
 #
-#   nomi-web.wasm        the compiler and the engine (rust/nomi-web, a program of
+#   nomi-web.wasm        the compiler and the engine (crates/nomi-web, a program of
 #                        wasm32-wasip1), staged for the site as nomi-web.wasm.gz;
 #                        src/lib/engine/ is what loads it
 #   tree-sitter-nomi.wasm  the grammar (parser + scanner), via the tree-sitter CLI
@@ -13,7 +13,7 @@
 # with the analyzer's semantic tokens overlaid — no separate highlight definition.
 #
 # It needs Rust's wasm32-wasip1 target (rustup target add wasm32-wasip1), and it
-# builds rust/nomi-docgen for this machine, which generates pages of the site.
+# builds crates/nomi-docgen for this machine, which generates pages of the site.
 # With --module it builds and stages the module alone.
 set -euo pipefail
 
@@ -38,15 +38,14 @@ FLAGS="-C link-arg=-zstack-size=16777216 -C link-arg=--max-memory=1073741824"
 FLAGS="$FLAGS --remap-path-prefix=$ROOT=nomi --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo"
 FLAGS="$FLAGS --remap-path-prefix=$(rustc --print sysroot)=rust"
 CARGO_PROFILE_RELEASE_STRIP=symbols RUSTFLAGS="${RUSTFLAGS:-} $FLAGS" cargo build \
-  --release --manifest-path "$ROOT/rust/Cargo.toml" --target wasm32-wasip1 --package nomi-web
-cp "${CARGO_TARGET_DIR:-$ROOT/rust/target}/wasm32-wasip1/release/nomi-web.wasm" "$OUT/"
+  --release --manifest-path "$ROOT/Cargo.toml" --target wasm32-wasip1 --package nomi-web
+cp "${CARGO_TARGET_DIR:-$ROOT/target}/wasm32-wasip1/release/nomi-web.wasm" "$OUT/"
 # It ships gzipped, a third of its size, under the 25 MiB that Cloudflare Pages
 # takes of one file. The browser decompresses it itself (run-worker.js), so
 # nothing depends on the host setting Content-Encoding. -n drops the name and
 # mtime from the header, so the same wasm always gives the same .gz. `npm run
 # build` (check-dist.mjs) fails on any file over 25 MiB and on an uncompressed
 # nomi-web.wasm in dist/.
-rm -f "$SITE_NOMI"/{nomi.wasm,nomi-draw.wasm,nomi-web.wasm}{,.gz} "$SITE_NOMI"/{wasm_exec,go-memfs}.js
 gzip -9 -n -c "$OUT/nomi-web.wasm" > "$SITE_NOMI/nomi-web.wasm.gz"
 rm -rf "$SITE_NOMI/engine"
 cp -R "$SITE_LIB/engine" "$SITE_NOMI/engine"
@@ -75,11 +74,11 @@ cp "$VENDOR/node_modules/web-tree-sitter/web-tree-sitter.wasm" "$OUT/"
 cp "$VENDOR/node_modules/marked/lib/marked.esm.js" "$OUT/marked.esm.js"
 cp "$VENDOR/node_modules/dompurify/dist/purify.es.mjs" "$OUT/purify.es.mjs"
 
-# docgen ARG...: run rust/nomi-docgen. It is linked without the whole-program
+# docgen ARG...: run crates/nomi-docgen. It is linked without the whole-program
 # optimization of a release, which takes longer than the pages do.
 docgen() {
   CARGO_PROFILE_RELEASE_LTO=off cargo run --quiet --release \
-    --manifest-path "$ROOT/rust/Cargo.toml" -p nomi-docgen -- "$@"
+    --manifest-path "$ROOT/Cargo.toml" -p nomi-docgen -- "$@"
 }
 
 # Generate the stdlib API reference (tour/src/content/docs/reference/) from
@@ -110,7 +109,7 @@ docgen -tooling "$ROOT/docs/tooling.md" "$ROOT/tour/src/content/docs/tooling"
 # The Examples pages (tour/src/content/docs/examples/), from the Exercism
 # solutions in tests/exercism. They are committed, since the doctests and
 # tour.expect read them; this keeps a build current with the exercises, and
-# the_examples_are_those_in_the_repository (rust/nomi-docgen/tests/pages.rs)
+# the_examples_are_those_in_the_repository (crates/nomi-docgen/tests/pages.rs)
 # fails while the committed pages are stale.
 echo "==> generate examples (nomi-docgen -examples)"
 docgen -examples "$ROOT/tests/exercism" "$ROOT/tour/src/content/docs/examples"

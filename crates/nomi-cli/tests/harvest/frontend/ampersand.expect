@@ -1,0 +1,46 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C ampersand_001@adcbf874
+A check main.nomi
+E 1
+N 0
+H b22d3cebb96caef010264d1d73357dbd2ae95f8e772d65b88598c01d0e235069
+S -- main.nomi 223 --
+S fn add(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn main()
+S     xs = [1, 2, 3]
+S     ys = Iter.map(xs, &add(&1, 1)) |> Iter.to_list()
+S     zs = Iter.map(xs, &(&1 * 2)) |> Iter.to_list()
+S     f = &add(1, 2)
+S     dbg (ys, zs, f())
+S end
+S
+S
+T --- stderr ---
+T error: Nomi has no `&` operator: to pass a function, write its name or a lambda such as `fn x -> f(x)`
+T  --> main.nomi:7:23
+T   |
+T 7 |     ys = Iter.map(xs, &add(&1, 1)) |> Iter.to_list()
+T   |                       ^
+T
+T error: Nomi has no `&` operator: to pass a function, write its name or a lambda such as `fn x -> f(x)`
+T  --> main.nomi:8:23
+T   |
+T 8 |     zs = Iter.map(xs, &(&1 * 2)) |> Iter.to_list()
+T   |                       ^
+T
+T error: Nomi has no `&` operator: to pass a function, write its name or a lambda such as `fn x -> f(x)`
+T  --> main.nomi:9:9
+T   |
+T 9 |     f = &add(1, 2)
+T   |         ^
+T

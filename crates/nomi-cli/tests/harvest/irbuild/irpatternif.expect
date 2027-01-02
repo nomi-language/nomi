@@ -1,0 +1,37 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C irpatternif_001@2bb3302f
+A run main.nomi
+E 0
+N 0
+H 1d9948d7b02811e64694ae5bd8839661254c8c693c5f83df138fb161b04558de
+S -- main.nomi 292 --
+S import std::io
+S fn lookup(id: Int) -> Option<String>
+S   io.print(id)
+S   case id
+S     1 -> Some("Alice")
+S     _ -> None
+S   end
+S end
+S fn label_for(id: Int) -> String
+S   name = "unknown"
+S   if Some(name) = lookup(id) then name else name
+S end
+S fn main()
+S   io.print(label_for(1))
+S   io.print(label_for(9))
+S end
+S
+S
+T 1
+T Alice
+T 9
+T unknown
+T

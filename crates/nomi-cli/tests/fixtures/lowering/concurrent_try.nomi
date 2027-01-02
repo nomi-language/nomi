@@ -1,0 +1,105 @@
+// A `try` inside a `concurrent` block, in a test.
+//
+// A `try` ends what is around it, and here that is one of three, which are next
+// to each other and make three different programs:
+//
+//   - in the block       it ends the function around the block, so neither the
+//                        rest of the block nor what follows it runs.
+//   - in a lambda        it ends the lambda, and the block goes on.
+//   - in the test        it ends the case, which fails.
+//
+// The functions print where they got to, so an end at the wrong place shows in
+// the output and not only in the tally. If a `try` ended only the block, the
+// `after ...` lines would be there.
+//
+// There is no task and no stream: a task would make the order of the lines a
+// question of scheduling.
+import std::io
+
+fn fails() -> Result<Int, String>
+    Err("nope")
+end
+
+fn works() -> Result<Int, String>
+    Ok(3)
+end
+
+fn spell(r: Result<Int, String>) -> String
+    case r
+        Ok(n)  -> "ok ${n}"
+        Err(e) -> "err ${e}"
+    end
+end
+
+// The `try` ends the function, so `after block` is not printed.
+fn block_boundary() -> Result<Int, String>
+    n =
+        concurrent _scope
+            v = try fails()
+            v + 1
+        end
+
+    io.print("after block")
+    Ok(n)
+end
+
+// The same with an operand that is `Ok`: the block and the function go on.
+fn block_boundary_ok() -> Result<Int, String>
+    n =
+        concurrent _scope
+            v = try works()
+            v + 1
+        end
+
+    io.print("after block")
+    Ok(n)
+end
+
+// A `try` in a lambda inside the block is the lambda's. Its `Err` is an ordinary
+// value there, and the block goes on.
+fn lambda_boundary() -> String
+    inner =
+        concurrent _scope
+            f =
+                fn n: Int ->
+                    v = try fails()
+
+                    Ok(v + n)
+                end
+
+            r = f(10)
+
+            io.print("after lambda call")
+
+            r
+        end
+
+    case inner
+        Ok(n)  -> "ok ${n}"
+        Err(e) -> "err ${e}"
+    end
+end
+
+test "a `try` in a concurrent block ends the function"
+    assert spell(block_boundary()) == "err nope"
+end
+
+test "a `try` in a concurrent block with an Ok operand runs on"
+    assert spell(block_boundary_ok()) == "ok 4"
+end
+
+test "a `try` in a lambda inside a block ends only the lambda"
+    assert lambda_boundary() == "err nope"
+end
+
+// The block's value is its last expression, in a block with no `try` too.
+test "a concurrent block with no `try` answers its last expression"
+    value =
+        concurrent _scope
+            io.print("in block")
+
+            7
+        end
+
+    assert value == 7
+end

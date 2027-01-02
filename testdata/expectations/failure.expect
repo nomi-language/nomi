@@ -1,6 +1,6 @@
 # nomi golden outputs: do not hand-edit
 #
-# What the engine prints is held to this file by rust/nomi-cli/tests/expect,
+# What the engine prints is held to this file by crates/nomi-cli/tests/expect,
 # whose doc comments say what is masked and why. Written again with
 # NOMI_REGENERATE_EXPECTATIONS=1; the commit message names the reason for
 # every moved record.
@@ -9,15 +9,15 @@
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population failure
-what one record per deliberately-red fixture under rust/nomi-cli/tests/fixtures/lowering, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. The records are the list of the fixtures.
+what one record per deliberately-red fixture under crates/nomi-cli/tests/fixtures/lowering, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. The records are the list of the fixtures.
 records 52
 declared-cases 282
 failing 52
 C anon_struct.nomi
 E 1
 N 1
-H 397e7eaaefcf00d99bce37fa0a223bf4fd4fdf58c308706a21a1b39f69715d6b
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/anon_struct.nomi :: records are structural, ordered by nothing the programmer wrote
+H ae71fab8b13783e6ec665aff3206de4c78ccffdbfc3cd4c518eea5169c45e488
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/anon_struct.nomi :: records are structural, ordered by nothing the programmer wrote
 T   30
 T   Hi Bob, you are 42
 T   Hi Carol, you are 30
@@ -36,8 +36,8 @@ T
 C anon_vs_nominal.nomi
 E 1
 N 2
-H af48164e02f3a565d493a917f42aad0884289aaec58c2fcd4a807d74b747d08b
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/anon_vs_nominal.nomi :: a record and a same-shaped nominal struct stay apart
+H 9ee0aaca0ab92f1ce4f37d25d5fa5e50e14ae47c5dbbb6a8d84a5b69d51b278c
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/anon_vs_nominal.nomi :: a record and a same-shaped nominal struct stay apart
 T   3
 T   3
 T   line 38: assertion failed
@@ -45,7 +45,7 @@ T     assert no_nominal?(nom)
 T     values:
 T       nom
 T         = Point{x: 1, y: 2}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/anon_vs_nominal.nomi :: and they render apart
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/anon_vs_nominal.nomi :: and they render apart
 T   line 43: assertion failed
 T     assert no_record?(rec)
 T     values:
@@ -56,12 +56,12 @@ T
 C assert_boundary.nomi
 E 1
 N 6
-H 0abe405767163efa50125c554e74ac839b2e7cf3d660f7c342a6339a7ed29608
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing assertion in a plain fn is that fn's Err
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing pattern assertion in a plain fn is that fn's Err
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a passing assertion in a plain fn falls through to Ok
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: an assertion is an expression whose value is its subject
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing assertion renders its operands
+H 5750c5e0c71f863b886e5aafa900a64d02bd55f95a4f24b4868157c8c44e2fb9
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing assertion in a plain fn is that fn's Err
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing pattern assertion in a plain fn is that fn's Err
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a passing assertion in a plain fn falls through to Ok
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: an assertion is an expression whose value is its subject
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing assertion renders its operands
 T   line 89: assertion failed
 T     assert left == right
 T     values:
@@ -69,7 +69,7 @@ T       left
 T         = 41
 T       right
 T         = 42
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing assertion on a name an assertion defined shows its source
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assert_boundary.nomi :: a failing assertion on a name an assertion defined shows its source
 T   line 95: refute failed
 T     refute truth
 T     defined as:
@@ -79,27 +79,27 @@ T
 C assert_shape.nomi
 E 1
 N 8
-H 270b7053d18fc28afe9fc4d0ec5a72970ac11afc74017cba5ce8feddfae2764c
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: an Option subject that is None fails
+H f5071bc202928e401638369b27b174ff923c3ef1ffc616009146d9973b58499c
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: an Option subject that is None fails
 T   line 37: assertion failed
 T     assert find(2)
 T     actual: None
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: an Option subject that is Some passes and carries the variant through
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting a Some fails in its own words
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: an Option subject that is Some passes and carries the variant through
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting a Some fails in its own words
 T   line 47: refute failed
 T     refute find(1)
 T     actual: Some("Ada")
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting a None passes and carries the None through
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a Result subject that is Err fails
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting a None passes and carries the None through
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a Result subject that is Err fails
 T   line 65: assertion failed
 T     assert parse("wat")
 T     actual: Err("not a number")
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a Result subject that is Ok passes and carries the variant through
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting an Ok fails in its own words
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a Result subject that is Ok passes and carries the variant through
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: refuting an Ok fails in its own words
 T   line 75: refute failed
 T     refute parse("42")
 T     actual: Ok(42)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a bound shape subject shows its defining expression above its value
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assert_shape.nomi :: a bound shape subject shows its defining expression above its value
 T   line 81: assertion failed
 T     assert looked_up
 T     defined as:
@@ -110,9 +110,9 @@ T
 C assertable_subject_report.nomi
 E 1
 N 4
-H c928c0a6f7ec14bdfe509198fc33c74e76097d1a0d3de707cf822fc8fc4bf000
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: an Assertable that holds keeps the whole file honest
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: a failing Assertable assertion renders the rows it authored
+H f2f8bf34736c211b2c522012074f009e9eee5a0109dcb3b5a486532bf331d236
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: an Assertable that holds keeps the whole file honest
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: a failing Assertable assertion renders the rows it authored
 T   line 68: values were not equal
 T     assert equals(left, right)
 T     values:
@@ -126,10 +126,10 @@ T         = 41
 T       expected
 T         = 42
 T     actual: 41
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: a failing refutation of an Assertable says so in its own words
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: a failing refutation of an Assertable says so in its own words
 T   line 72: refute failed
 T     refute equals(9, 9)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: a failing Assertable assertion on a bound name shows where it came from
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/assertable_subject_report.nomi :: a failing Assertable assertion on a bound name shows where it came from
 T   line 86: values were not equal
 T     assert comparison
 T     defined as:
@@ -145,9 +145,9 @@ T
 C check_shape_report.nomi
 E 1
 N 2
-H adf3ad97ce958e6ef5c65284a6f9dfe1062d57b2d3b83516038074fc2ca2d16e
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/check_shape_report.nomi :: a shape check that holds keeps the whole file honest
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/check_shape_report.nomi :: a failing shape check renders its own failure value
+H 02b54103c760661dd3727aa38009fa162a2174f3c929d80c060f5d932682e935
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/check_shape_report.nomi :: a shape check that holds keeps the whole file honest
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/check_shape_report.nomi :: a failing shape check renders its own failure value
 T   line 34: pattern did not match
 T     assert Ok(_) = testing.check(find_name(2))
 T     actual: Err(AssertionFailure{actual: Some("None"), binding: None, details: [], expression: "find_name(2)", keyword: "check", line: 34, reason: "check failed", subtests: [], values: []})
@@ -156,42 +156,42 @@ T
 C dbg_surfaces.nomi
 E 1
 N 9
-H 29ac5189d4e72d092ddf47834551aed83c213414cc5f01d1c4684a70f866fef0
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg renders a struct in declaration order
+H 4bc9203fef1d0a165454fff591b36bf967e0f0ea01669da9ebfe534cb2cbd1ce
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg renders a struct in declaration order
 T   dbg line 76: Rev{zeta: 1, alpha: 2} = Rev{zeta: 1, alpha: 2}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: the values row for the same struct sorts it
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: the values row for the same struct sorts it
 T   line 82: assertion failed
 T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg honors a hand-written impl Debug
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg honors a hand-written impl Debug
 T   dbg line 86: Custom{zeta: 1, alpha: 2} = CUSTOM-DEBUG
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: the values row for the same value honors that impl
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: the values row for the same value honors that impl
 T   line 92: assertion failed
 T     assert no_custom?(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg shows an opaque type name-only
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg shows an opaque type name-only
 T   dbg line 96: Meters(7) = <opaque Meters>
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: the values row for the same opaque value shows the payload
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: the values row for the same opaque value shows the payload
 T   line 102: assertion failed
 T     assert no_meters?(m)
 T     values:
 T       m
 T         = Meters(7)
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg over containers and prelude instances
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: dbg over containers and prelude instances
 T   dbg line 106: [Rev{zeta: 1, alpha: 2}] = [Rev{zeta: 1, alpha: 2}]
 T   dbg line 107: (1, "two") = (1, "two")
 T   dbg line 108: Some(42) = Some(42)
 T   dbg line 109: None = None
 T   dbg line 110: {a: 1, a0: 2} = {a: 1, a0: 2}
 T   dbg line 111: double = <function>
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: a dbg in a test body prints above its own result line
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: a dbg in a test body prints above its own result line
 T   dbg line 116: 7 = 7
 T   after the dbg, before the report
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: a dbg above a FAILING assertion, so all three interleave
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/dbg_surfaces.nomi :: a dbg above a FAILING assertion, so all three interleave
 T   dbg line 122: Rev{zeta: 3, alpha: 4} = Rev{zeta: 3, alpha: 4}
 T   printed before the failure
 T   line 124: assertion failed
@@ -204,8 +204,8 @@ T
 C debug_display_surfaces.nomi
 E 1
 N 7
-H 5a76ce8a916e549abe51e16f080990e21f9165619338ba2346dd1092eeeb474b
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: the four renderings of one value
+H b0acfe3a9fe63a4028f0286bf15e659ef1b2831835f1fb98c06dccf97e6e3b0e
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: the four renderings of one value
 T   1 Display.to_string(r) = REV-DISPLAY
 T   2 interpolated r       = REV-DISPLAY
 T   3 Display.to_string(c) = CUSTOM-DISPLAY
@@ -218,37 +218,37 @@ T   9 Debug.inspect(True)  = True
 T   10 Debug.inspect(b)    = False
 T   11 Debug.inspect(list) = [True, False]
 T   12 materialized payload = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a struct with an impl Display
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a struct with an impl Display
 T   line 179: assertion failed
 T     assert no_rev?(r)
 T     values:
 T       r
 T         = Rev{alpha: 2, zeta: 1}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row honors a hand-written impl Debug
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row honors a hand-written impl Debug
 T   line 184: assertion failed
 T     assert no_custom?(c)
 T     values:
 T       c
 T         = CUSTOM-DEBUG
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a struct with no impls at all
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a struct with no impls at all
 T   line 189: assertion failed
 T     assert no_plain?(p)
 T     values:
 T       p
 T         = Plain{alpha: 2, zeta: 1}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a Bool
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a Bool
 T   line 194: assertion failed
 T     assert no_bool?(b)
 T     values:
 T       b
 T         = True
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a list of Bool
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row for a list of Bool
 T   line 199: assertion failed
 T     assert no_bools?(bs)
 T     values:
 T       bs
 T         = [True, False]
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row shows an opaque payload Debug hides
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_display_surfaces.nomi :: values row shows an opaque payload Debug hides
 T   line 204: assertion failed
 T     assert no_meters?(m)
 T     values:
@@ -259,8 +259,8 @@ T
 C debug_embeds.nomi
 E 1
 N 6
-H 1e05841c076e3386cff3d3ee0b02e2a55076bfdd4456385cdc88f0c4654d3784
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: an embeds variant's Debug delegates to the embedded value, unwrapped
+H d749f4c8452d8f3ef76a41b287a25a01c7fb7fbd7d0cca0330d93734f303a02b
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: an embeds variant's Debug delegates to the embedded value, unwrapped
 T   1  Debug.inspect(w)         = Worker{zeta: 1, alpha: 2}
 T   2  Debug.inspect(n_worker)  = Worker{zeta: 1, alpha: 2}
 T   3  Debug.inspect(n_qual)    = Worker{zeta: 1, alpha: 2}
@@ -271,31 +271,31 @@ T   7  Debug.inspect(o_worker)  = Worker{zeta: 1, alpha: 2}
 T   8  Debug.inspect(Node.Origin) = Origin
 T   9  Debug.inspect(Node.Ready(7)) = Ready(7)
 T   10 Debug.inspect(Other.Blank) = Blank
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row sorts and ignores the hand-written impl
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row sorts and ignores the hand-written impl
 T   line 196: assertion failed
 T     assert no_worker?(w)
 T     values:
 T       w
 T         = Worker{alpha: 2, zeta: 1}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row for a qualified embeds variant
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row for a qualified embeds variant
 T   line 204: assertion failed
 T     assert no_node?(n)
 T     values:
 T       n
 T         = Worker{alpha: 2, zeta: 1}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row for a zero-sized embed
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row for a zero-sized embed
 T   line 209: assertion failed
 T     assert no_node?(n)
 T     values:
 T       n
 T         = Expired
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row for a wrapping-distinct embed
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row for a wrapping-distinct embed
 T   line 216: assertion failed
 T     assert no_node?(n)
 T     values:
 T       n
 T         = UserId("ada")
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row shows an opaque payload Debug hides
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_embeds.nomi :: values row shows an opaque payload Debug hides
 T   line 221: assertion failed
 T     assert no_meters?(m)
 T     values:
@@ -306,8 +306,8 @@ T
 C debug_erased.nomi
 E 1
 N 2
-H cc2989c4244c0b5e667b45b754516f1db1ffddd579547666b911cfa08477e3d4
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/debug_erased.nomi :: the four renderings of one value survive erasure
+H fcf691942f065f21190a86a332b338cd3e2e0482d12900feb32f36276c1c01c4
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/debug_erased.nomi :: the four renderings of one value survive erasure
 T   1 param  Rev    = Rev{zeta: 1, alpha: 2}
 T   2 param  Custom = CUSTOM-DEBUG
 T   3 param  Meters = <opaque Meters>
@@ -320,7 +320,7 @@ T   9 direct Custom = CUSTOM-DEBUG
 T   10 direct Meters = <opaque Meters>
 T   11 direct Int    = 42
 T   12 direct String = "hi"
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/debug_erased.nomi :: the values row is a different renderer from Debug
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/debug_erased.nomi :: the values row is a different renderer from Debug
 T   line 116: assertion failed
 T     assert no_rev?(r)
 T     values:
@@ -331,21 +331,21 @@ T
 C decimal.nomi
 E 1
 N 14
-H b7f7181c8b17bccd8c77623fadebf0668c010a6fc4a8d798a3e7ed8d3ec339d4
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: literals keep their scale and render it
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: arithmetic is exact, which is what a Float cannot be
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: equality is scale-insensitive while scale is significant
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: ordering agrees with equality across scales, in both directions
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: Debug appends d where Display does not, and that is the point
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: sign, abs and negate preserve scale in both directions
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: normalize strips fractional zeros only
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: every rounding mode, on a tie and on both signs
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: divide rounds at a named scale
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: conversions are explicit and total only where they can be
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: Int64's boundary round-trips, and so does a step past it
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: min and max pick by value, not by scale
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: a decimal literal pattern matches by value, not by scale
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/decimal.nomi :: a failing Decimal comparison renders both operands
+H 9eb88a68c022b1dad4248cc6d7986ac2c166de1479490262d0849f88172be225
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: literals keep their scale and render it
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: arithmetic is exact, which is what a Float cannot be
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: equality is scale-insensitive while scale is significant
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: ordering agrees with equality across scales, in both directions
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: Debug appends d where Display does not, and that is the point
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: sign, abs and negate preserve scale in both directions
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: normalize strips fractional zeros only
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: every rounding mode, on a tie and on both signs
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: divide rounds at a named scale
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: conversions are explicit and total only where they can be
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: Int64's boundary round-trips, and so does a step past it
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: min and max pick by value, not by scale
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: a decimal literal pattern matches by value, not by scale
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/decimal.nomi :: a failing Decimal comparison renders both operands
 T   line 248: assertion failed
 T     assert left == right
 T     values:
@@ -358,9 +358,9 @@ T
 C erased_operand.nomi
 E 1
 N 3
-H e3e2667166ce1fa09eb048457c4e75072874ef952de33e7f76de04dabbdab4df
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand.nomi :: a value of a distinct-over-function type is callable
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand.nomi :: an existential-position argument renders as its concrete type
+H 0987c47b540eea4f337f92d668b4e40014f38a7a4dce9d126f164f35f2feee8c
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand.nomi :: a value of a distinct-over-function type is callable
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand.nomi :: an existential-position argument renders as its concrete type
 T   line 79: assertion failed
 T     assert announce(d) == "not what Rex says"
 T     values:
@@ -368,7 +368,7 @@ T       d
 T         = Dog{age: 3, name: "Rex"}
 T       announce(d)
 T         = "Rex says woof"
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand.nomi :: the row sorts by field name and not by composed string
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand.nomi :: the row sorts by field name and not by composed string
 T   line 85: assertion failed
 T     assert announce(c) == "not what the cat says"
 T     values:
@@ -381,8 +381,8 @@ T
 C erased_operand_row.nomi
 E 1
 N 6
-H e4fbede5f059eaf6918882a2ee3fbdc6180dbc1a752f4fade6b99ba82cd76729
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: the erasure IS in view: an argument widened at the call site
+H 3718dd0d788e0eb44f93d95cc8c7fe3f5359e5229d3fff8002969216cb376a50
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: the erasure IS in view: an argument widened at the call site
 T   line 78: assertion failed
 T     assert announce(d) == "NOPE"
 T     values:
@@ -390,31 +390,31 @@ T       d
 T         = Dog{name: "Rex"}
 T       announce(d)
 T         = "Rex says woof"
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: a BINDING declared at the interface type
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: a BINDING declared at the interface type
 T   line 83: assertion failed
 T     assert no_speech?(d)
 T     values:
 T       d
 T         = Dog{name: "Rex"}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: the OTHER implementor, through the same binding shape
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: the OTHER implementor, through the same binding shape
 T   line 88: assertion failed
 T     assert no_speech?(c)
 T     values:
 T       c
 T         = Cat{lives: 9}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: an interface-typed FIELD, two levels down from the operand
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: an interface-typed FIELD, two levels down from the operand
 T   line 93: assertion failed
 T     assert no_kennel?(k)
 T     values:
 T       k
 T         = Kennel{pet: Dog{name: "Ada"}}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: the same field holding the other implementor
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: the same field holding the other implementor
 T   line 98: assertion failed
 T     assert no_kennel?(k)
 T     values:
 T       k
 T         = Kennel{pet: Cat{lives: 7}}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: a value crossing a function boundary as a parameter
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/erased_operand_row.nomi :: a value crossing a function boundary as a parameter
 T   Bo says woof
 T   line 106: assertion failed
 T     assert no_speech?(d)
@@ -426,20 +426,20 @@ T
 C func_operand_row.nomi
 E 1
 N 6
-H ba17f72a03a038abceda3ed43ff081130d974a897820cafcaebbe7e886ed1860
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a module function reference has no row, since it would only name itself
+H e7b23dea3bc2465dc09c104679ba0dd167045b30ff93417f08472ecd471bbffa
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a module function reference has no row, since it would only name itself
 T   line 71: assertion failed
 T     assert apply(double, 7) == 99
 T     values:
 T       apply(double, 7)
 T         = 14
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a lambda literal argument is not recorded at all
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a lambda literal argument is not recorded at all
 T   line 77: assertion failed
 T     assert apply(fn x -> x + 1, 7) == 99
 T     values:
 T       apply(fn x -> x + 1, 7)
 T         = 8
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a binding holding a function names the VALUE, not the binding
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a binding holding a function names the VALUE, not the binding
 T   line 82: assertion failed
 T     assert apply(g, 7) == 99
 T     values:
@@ -447,7 +447,7 @@ T       g
 T         = <func: double>
 T       apply(g, 7)
 T         = 14
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a stdlib method reference renders under builtin, not func
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a stdlib method reference renders under builtin, not func
 T   line 86: assertion failed
 T     assert takes_s(String.trim, " a ") == "NOPE"
 T     values:
@@ -455,7 +455,7 @@ T       String.trim
 T         = <builtin: strings.String.trim>
 T       takes_s(String.trim, " a ")
 T         = "a"
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a function inside a runtime enum payload carries its name
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a function inside a runtime enum payload carries its name
 T   line 91: assertion failed
 T     assert run(t) == 99
 T     values:
@@ -463,7 +463,7 @@ T       t
 T         = Computation(<func: double>)
 T       run(t)
 T         = 10
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a lambda inside a runtime enum payload is the registry MISS
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/func_operand_row.nomi :: a lambda inside a runtime enum payload is the registry MISS
 T   line 96: assertion failed
 T     assert run(t) == 99
 T     values:
@@ -476,14 +476,14 @@ T
 C generic_struct.nomi
 E 1
 N 7
-H 9c97733415ef51e3970646f8978f28a9c41277b3efb6e55153dcf96e88edc282
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: a second instantiation of one template renders as the same Nomi type
+H 633ddb34ef3f9c22c081f3e6d205c4bf9a43a457d3ccbf5485e9a980b97f1b67
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: a second instantiation of one template renders as the same Nomi type
 T   line 88: assertion failed
 T     assert no_box_text?(Box{item: "s"})
 T     values:
 T       Box{item: "s"}
 T         = Box{item: "s"}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: and a nested instantiation renders as its own declaration
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: and a nested instantiation renders as its own declaration
 T   line 92: assertion failed
 T     assert no_crate?(Crate{
 T         box: Box{item: Inner{value: 7}},
@@ -493,23 +493,23 @@ T       Crate{
 T           box: Box{item: Inner{value: 7}},
 T       }
 T         = Crate{box: Box{item: Inner{value: 7}}}
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: a nested instantiation resolves through an annotation
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: a nested instantiation resolves through an annotation
 T   41
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: the argument keeps its own dispatch through the instance
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: the argument keeps its own dispatch through the instance
 T   inner:7
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: type arguments come from field names and not from field order
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: type arguments come from field names and not from field order
 T   line 114: assertion failed
 T     assert no_pair?(p)
 T     values:
 T       p
 T         = Pair{first: 7, second: "s"}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: a same-shaped monomorphic twin stays a different type
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: a same-shaped monomorphic twin stays a different type
 T   line 118: assertion failed
 T     assert no_box?(Box{item: 1})
 T     values:
 T       Box{item: 1}
 T         = Box{item: 1}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: and the twin says so too
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/generic_struct.nomi :: and the twin says so too
 T   line 122: assertion failed
 T     assert no_twin?(Twin{item: 1})
 T     values:
@@ -520,8 +520,8 @@ T
 C impl_call_operand_row.nomi
 E 1
 N 7
-H c9b7f8b0ed23bd15f6457596450c8ace8a04ba0919b05f3ce547e901c1a44aa8
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: a type-qualified impl call records its arguments
+H 969489d02798c6e1f012cfc66d065cb77b9b0a9fd3aa7f329b48766a5507fd3d
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: a type-qualified impl call records its arguments
 T   line 79: assertion failed
 T     assert Counter.bump(c, step()) == 99
 T     values:
@@ -531,7 +531,7 @@ T       step()
 T         = 2
 T       Counter.bump(c, step())
 T         = 7
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: an interface-qualified impl call records its arguments
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: an interface-qualified impl call records its arguments
 T   line 84: assertion failed
 T     assert Bumper.bump(c, step()) == 99
 T     values:
@@ -541,7 +541,7 @@ T       step()
 T         = 2
 T       Bumper.bump(c, step())
 T         = 7
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: a Bool-returning impl call records its LITERAL arguments too
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: a Bool-returning impl call records its LITERAL arguments too
 T   line 89: assertion failed
 T     assert Bumper.has_even_sum?(c, 2)
 T     values:
@@ -549,7 +549,7 @@ T       c
 T         = Counter{n: 5}
 T       2
 T         = 2
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: an Int-returning impl call drops its literal argument
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: an Int-returning impl call drops its literal argument
 T   line 94: assertion failed
 T     assert Counter.bump(c, 3) == 99
 T     values:
@@ -557,7 +557,7 @@ T       c
 T         = Counter{n: 5}
 T       Counter.bump(c, 3)
 T         = 8
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: a generic impl template's call records its arguments
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: a generic impl template's call records its arguments
 T   line 99: assertion failed
 T     assert Boxer.wrap(b, step()) == 99
 T     values:
@@ -567,7 +567,7 @@ T       step()
 T         = 2
 T       Boxer.wrap(b, step())
 T         = 8
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: the operator interface written as a call records its arguments
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: the operator interface written as a call records its arguments
 T   line 140: assertion failed
 T     assert day_value(Add.add(ten, four)) == 99
 T     values:
@@ -579,7 +579,7 @@ T       Add.add(ten, four)
 T         = Day(14)
 T       day_value(Add.add(ten, four))
 T         = 14
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: the operator impl named by its type records its arguments
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/impl_call_operand_row.nomi :: the operator impl named by its type records its arguments
 T   line 146: assertion failed
 T     assert day_value(Day.add(ten, four)) == 99
 T     values:
@@ -596,87 +596,87 @@ T
 C infinite_iter_traps.nomi
 E 1
 N 34
-H aa8d71ec894b025de99cdbb41003c36d3bf79f6a5ae4b171849ca539db2cf08e
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: a user source that says it is infinite
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of repeat
+H e2a303dd1383e94ec9ed8a26a6d39b2bc59b7446f65e630b09cd2e08fb5da2ba
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: a user source that says it is infinite
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of repeat
 T   line 46: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of from
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of from
 T   line 50: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: count of iterate
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: count of iterate
 T   line 54: `Iter.count` of an infinite iterator (`Iter.iterate`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_set of a cycle
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_set of a cycle
 T   line 62: `Iter.to_set` of an infinite iterator (`Iter.cycle`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of an unbounded range
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of an unbounded range
 T   line 66: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: count of naturals
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: count of naturals
 T   line 70: `Iter.count` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of an unbounded step_by
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of an unbounded step_by
 T   line 78: `Iter.to_list` of an infinite iterator (`Range.step_by`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of a user source that says it is infinite
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of a user source that says it is infinite
 T   line 82: `Iter.to_list` of an infinite iterator (`Ticks`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: through a program function
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: through a program function
 T   line 34: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: reduce
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: reduce
 T   line 90: `Iter.reduce` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: each
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: each
 T   line 94: `Iter.each` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: last
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: last
 T   line 99: `Iter.last` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sum
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sum
 T   line 103: `Iter.sum` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: max
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: max
 T   line 107: `Iter.max` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: min_by
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: min_by
 T   line 111: `Iter.min_by` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: frequencies
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: frequencies
 T   line 115: `Iter.frequencies` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sort
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sort
 T   line 119: `Iter.sort` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sort_by
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sort_by
 T   line 123: `Iter.sort_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_vector
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_vector
 T   line 127: `Iter.to_vector` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_map
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_map
 T   line 131: `Iter.to_map` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: partition
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: partition
 T   line 135: `Iter.partition` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: group_by
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: group_by
 T   line 139: `Iter.group_by` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: reverse
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: reverse
 T   line 143: `Iter.reverse` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: map_reduce
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: map_reduce
 T   line 147: `Iter.map_reduce` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: String.join
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: String.join
 T   line 151: `String.join` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: Result.partition
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: Result.partition
 T   line 156: `Result.partition` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: Task.map_ok
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: Task.map_ok
 T   line 160: `Task.map_ok` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: Task.map
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: Task.map
 T   line 172: `Iter.to_list` of an infinite iterator (`Spawned`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: through adapters that keep it infinite
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: through adapters that keep it infinite
 T   line 187: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: zip of two infinite sources
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: zip of two infinite sources
 T   line 191: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: concat with an infinite source
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: concat with an infinite source
 T   line 195: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sort_with
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: sort_with
 T   line 199: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of an unbounded range from a negative start
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/infinite_iter_traps.nomi :: to_list of an unbounded range from a negative start
 T   line 203: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T test result: FAILED. 1 passed, 33 failed
 T
 C inspect_through_list.nomi
 E 1
 N 3
-H c0816f39bca08afc0ec85cdf3bf0f957f12cacb083bae3d3cd510df09c8f3444
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi :: a List of a user struct renders in a failure row
+H 016bd38eccca5085fa896d2d77049cb489e8b36415f1b80ff8d7438f6e661bb5
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi :: a List of a user struct renders in a failure row
 T   line 35: assertion failed
 T     assert b.label == "right"
 T     values:
 T       b.label
 T         = "left"
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi :: the operand itself is the struct carrying the list
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi :: the operand itself is the struct carrying the list
 T   line 46: assertion failed
 T     assert b == other
 T     values:
@@ -684,7 +684,7 @@ T       b
 T         = Bag{items: [Point{x: 7}], label: "solo"}
 T       other
 T         = Bag{items: [], label: "empty"}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi :: nesting a list inside a list inside a struct
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/inspect_through_list.nomi :: nesting a list inside a list inside a struct
 T   line 63: assertion failed
 T     assert d == empty
 T     values:
@@ -697,8 +697,8 @@ T
 C iter_operand_report.nomi
 E 1
 N 3
-H 568d9ecc93bb901540600ae076c4a4ef488bb764eb4088627b10deedb0a81948
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi :: an Iter operand renders
+H 771ad308aa270fbaf61c344d220c209d7ecbb4caa97b614f2aad456a1eb6baac
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi :: an Iter operand renders
 T   line 37: assertion failed
 T     assert Iter.to_list(x) == [3, 4, 5, 9]
 T     values:
@@ -706,7 +706,7 @@ T       x
 T         = <iter>
 T       Iter.to_list(x)
 T         = [3, 4, 5]
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi :: an unbounded Iter operand renders without being consumed
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi :: an unbounded Iter operand renders without being consumed
 T   line 43: assertion failed
 T     assert Iter.count(Iter.take(endless, 3)) == 99
 T     values:
@@ -716,7 +716,7 @@ T       Iter.take(endless, 3)
 T         = <iter>
 T       Iter.count(Iter.take(endless, 3))
 T         = 3
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi :: an Iter nested in a List renders
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/iter_operand_report.nomi :: an Iter nested in a List renders
 T   line 51: assertion failed
 T     assert Iter.count(pair) == 99
 T     values:
@@ -729,13 +729,13 @@ T
 C ordering.nomi
 E 1
 N 6
-H 44ca5b8d20fa37fde9f2cb1fdeebad24bd7a9f88dc82c97c7d090534a97d033f
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/ordering.nomi :: the three variants are distinct values
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/ordering.nomi :: Int.compare answers all three
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/ordering.nomi :: String.compare is byte-lexicographic
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/ordering.nomi :: the ordering operators dispatch to a user Comparable impl
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/ordering.nomi :: Float compare is a total order and the operators are not
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/ordering.nomi :: a failing ordering comparison renders its operands
+H 6b9bbfeedde3032bd4fa668aced2024368eefc91dcabbd5e92ab757c54739639
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/ordering.nomi :: the three variants are distinct values
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/ordering.nomi :: Int.compare answers all three
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/ordering.nomi :: String.compare is byte-lexicographic
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/ordering.nomi :: the ordering operators dispatch to a user Comparable impl
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/ordering.nomi :: Float compare is a total order and the operators are not
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/ordering.nomi :: a failing ordering comparison renders its operands
 T   line 104: assertion failed
 T     assert Priority{level: 9} < Priority{level: 1}
 T test result: FAILED. 5 passed, 1 failed
@@ -743,23 +743,23 @@ T
 C pattern_assert.nomi
 E 1
 N 7
-H c6eba3e46c9ee51673b0c5a263f5735621380e59ab6ff90ab5f0b63056339d4c
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: an identifier pattern always matches and binds into the enclosing scope
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a bound name survives several statements and a rebinding
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: literal patterns that match bind nothing and hold
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a literal pattern that does not match reports the value it saw
+H f43489bcd4bc10ec44fbd8fb8b08ac19e0eb855d167071d7664f305494410b8a
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: an identifier pattern always matches and binds into the enclosing scope
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a bound name survives several statements and a rebinding
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: literal patterns that match bind nothing and hold
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a literal pattern that does not match reports the value it saw
 T   line 52: pattern did not match
 T     assert 3 = compute()
 T     actual: 7
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a String that does not match shows its quotes in the report
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a String that does not match shows its quotes in the report
 T   line 56: pattern did not match
 T     assert "no" = label()
 T     actual: "ok"
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a prelude-enum pattern that does not match shows the value it saw
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a prelude-enum pattern that does not match shows the value it saw
 T   line 64: pattern did not match
 T     assert Ok(d) = parse("x")
 T     actual: Err("not a number: x")
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a List pattern that does not match shows the whole list
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pattern_assert.nomi :: a List pattern that does not match shows the whole list
 T   line 69: pattern did not match
 T     assert [a, b] = ["one"]
 T     actual: ["one"]
@@ -768,8 +768,8 @@ T
 C pipe_assert_report.nomi
 E 1
 N 4
-H 467b047c3f6aaebe93031a749e86cca2cf11125cd6115b0dd9c335ad0cd441de
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: a directly written call shows its arguments
+H 29132f89bc190044ab14e5903a12cd97bbd84b8faa5213853b3fad45ffaca988
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: a directly written call shows its arguments
 T   line 34: assertion failed
 T     assert double(1 + 2) == 7
 T     values:
@@ -777,19 +777,19 @@ T       1 + 2
 T         = 3
 T       double(1 + 2)
 T         = 6
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: the same call through a pipe shows none
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: the same call through a pipe shows none
 T   line 38: assertion failed
 T     assert (1 + 2) |> double() == 7
 T     values:
 T       (1 + 2) |> double()
 T         = 6
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: a piped stage's own extra arguments are not shown either
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: a piped stage's own extra arguments are not shown either
 T   line 42: assertion failed
 T     assert 3 |> scaled(2 + 3) == 7
 T     values:
 T       3 |> scaled(2 + 3)
 T         = 15
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: a call nested inside a piped stage's argument still shows its own
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_assert_report.nomi :: a call nested inside a piped stage's argument still shows its own
 T   line 46: assertion failed
 T     assert 3 |> scaled(double(2 + 3)) == 7
 T     values:
@@ -802,8 +802,8 @@ T
 C pipe_stage_keyword_report.nomi
 E 1
 N 5
-H d93c1dcb34aa7c685c9bc9e195749df2c71ae0fa8cc2b5f4184d291ebe180b79
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a keyword-prefixed if stage reports three pipeline rows
+H 0e2c669e775db7335de054a4750f2801280366db61b501c722e6368ff9c7d045
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a keyword-prefixed if stage reports three pipeline rows
 T   line 48: assertion failed
 T     assert flag
 T     defined as:
@@ -818,7 +818,7 @@ T         = True
 T       12
 T       |> if Int.equal?(12) then False else True
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a bare case stage reports two pipeline rows
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a bare case stage reports two pipeline rows
 T   line 59: assertion failed
 T     assert flag
 T     defined as:
@@ -836,7 +836,7 @@ T           Some(_) -> False
 T           None    -> True
 T       end
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a call stage before a keyword stage reports cumulative prefixes
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a call stage before a keyword stage reports cumulative prefixes
 T   line 68: assertion failed
 T     assert flag
 T     defined as:
@@ -857,7 +857,7 @@ T       [1, 2, 3]
 T       |> Iter.count()
 T       |> if Int.equal?(3) then False else True
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a piped case scrutinee contributes no values row
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a piped case scrutinee contributes no values row
 T   line 72: assertion failed
 T     assert (wrap(3) |> case
 T         Some(n) -> n
@@ -869,7 +869,7 @@ T           Some(n) -> n
 T           None    -> 0
 T       end)
 T         = 3
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a directly written case scrutinee does contribute one
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stage_keyword_report.nomi :: a directly written case scrutinee does contribute one
 T   line 79: assertion failed
 T     assert (case wrap(3)
 T         Some(n) -> n
@@ -888,8 +888,8 @@ T
 C pipe_stages.nomi
 E 1
 N 4
-H 5f9e6943fd5a7d4d4298f016a1f1cf0633ead8b101adec2d8a00d9fc9bc56f75
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: a pipeline-bound name prints its stages uncompacted
+H 371f41da1af7e6ab807aa017e113befcb923ae6712be9120ca95a5bde6e98c64
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: a pipeline-bound name prints its stages uncompacted
 T   line 62: assertion failed
 T     assert found
 T     defined as:
@@ -901,7 +901,7 @@ T         = "Ada Lovelace"
 T       "Ada Lovelace"
 T       |> String.contains?("Grace")
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: a three-stage binding prints one row per cumulative prefix
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: a three-stage binding prints one row per cumulative prefix
 T   line 71: assertion failed
 T     assert shouted
 T     defined as:
@@ -918,11 +918,11 @@ T       "ada"
 T       |> shout()
 T       |> String.contains?("GRACE")
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: a piped check carries its stages on the whole-subject row
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: a piped check carries its stages on the whole-subject row
 T   line 75: pattern did not match
 T     assert Ok(True) = piped_check()
 T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", keyword: "check", line: 43, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", pipeline: [AssertionPipelineStage{expression: "\"Ada Lovelace\"", value: "\"Ada Lovelace\""}, AssertionPipelineStage{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", value: "False"}], value: "False"}]})
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: an unpiped check beside it carries no pipeline at all
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/pipe_stages.nomi :: an unpiped check beside it carries no pipeline at all
 T   line 79: pattern did not match
 T     assert Ok(True) = unpiped_check()
 T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains?(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
@@ -931,38 +931,38 @@ T
 C sibimpl/report_test.nomi
 E 1
 N 2
-H ad04a1d235cf7c92f7aa99fc1145531e2e59d20adf4793938aaf5f7697592793
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/sibimpl/report_test.nomi :: a type-qualified sibling call shows its arguments
+H fe3e9b9bd1e9988664f4ee9a20b6a60dadc5a39ec999f52f74cea19dcdd2e484
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/sibimpl/report_test.nomi :: a type-qualified sibling call shows its arguments
 T   line 12: assertion failed
 T     assert Status.active?(Status.inactive("holiday"))
 T     values:
 T       Status.inactive("holiday")
 T         = Inactive("holiday")
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/sibimpl/report_test.nomi :: a passing type-qualified sibling call reports nothing extra
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/sibimpl/report_test.nomi :: a passing type-qualified sibling call reports nothing extra
 T test result: FAILED. 1 passed, 1 failed
 T
 C siblings/report_test.nomi
 E 1
 N 2
-H 4298c580a4ddec6e8e547a2fbd16e9332398f0e1c5447902573cfe78173cf39e
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/siblings/report_test.nomi :: a call into a sibling file shows its arguments
+H 8162163ccb352f5fb432e2f059c3b61bda02ff03ad18e630118ed9c4adf9ccac
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/siblings/report_test.nomi :: a call into a sibling file shows its arguments
 T   line 10: assertion failed
 T     assert helpers.double(3) == 7
 T     values:
 T       helpers.double(3)
 T         = 6
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/siblings/report_test.nomi :: a passing cross-file call reports nothing extra
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/siblings/report_test.nomi :: a passing cross-file call reports nothing extra
 T test result: FAILED. 1 passed, 1 failed
 T
 C std_enum_modes.nomi
 E 1
 N 5
-H 1779ae4231162f5fb2cecfdf051500df9379d3043378de9a18d3ee60c84f1d69
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: a variant-only import names every rounding mode
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: rounding modes are equal only to themselves
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: every normal form has its own tag
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: derived Display and Debug render the variant name
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: a failing comparison renders both modes
+H d02416f07181336ffee90762e8d37876662b570aae7b77b0fe9827fce1abecbb
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: a variant-only import names every rounding mode
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: rounding modes are equal only to themselves
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: every normal form has its own tag
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: derived Display and Debug render the variant name
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/std_enum_modes.nomi :: a failing comparison renders both modes
 T   line 78: assertion failed
 T     assert chosen() == Up
 T     values:
@@ -973,23 +973,23 @@ T
 C stdlib_trap_tests.nomi
 E 1
 N 5
-H b9612eb5a44e3522fd1e27c773e0eedb49181909132863b159d6a970d945a2f0
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a stdlib trap in a test body
+H 41a72381b0644d9890373f277eb27062f329df8777f30e9e7a79d57627de3920
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a stdlib trap in a test body
 T   line 13: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a stdlib trap through a program function
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a stdlib trap through a program function
 T   line 9: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a lambda the stdlib runs
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a lambda the stdlib runs
 T   line 21: `NonZeroInt.option_from(x)` found nothing
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a host function's trap
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: a host function's trap
 T   line 26: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: the next case still runs
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_trap_tests.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 4 failed
 T
 C string_literal_report.nomi
 E 1
 N 4
-H e483fc0d1570f5f92711859f8f78aae8a89a5425f6f3f57c31deb9e7d84bb470
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: dbg of a multi-line string reads on one line
+H 8be534e0a8837f591a45f96aaa3ed1c8fac6971d5e08f3be4d4dc76895d2a6e8
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: dbg of a multi-line string reads on one line
 T   dbg line 10: poem() = "roses\tred\nviolets \"blue\""
 T   dbg line 11: ["a\nb", "\${x}"] = ["a\nb", "\${x}"]
 T   line 12: assertion failed
@@ -998,7 +998,7 @@ T     expected "" (-) and actual poem() (+) differ
 T
 T         + │ roses	red
 T         + │ violets "blue"
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: two multi-line strings show a line diff
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: two multi-line strings show a line diff
 T   line 18: assertion failed
 T     assert actual == expected
 T     expected expected (-) and actual actual (+) differ
@@ -1006,7 +1006,7 @@ T
 T           │ one
 T         - │ three
 T         + │ two
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: two multi-line strings beside another check show both rows escaped
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: two multi-line strings beside another check show both rows escaped
 T   line 24: assertion failed
 T     assert actual == expected and String.length(actual) > 0
 T     values:
@@ -1016,7 +1016,7 @@ T       expected
 T         = "one\nthree"
 T       actual == expected
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: lists of multi-line strings show their rows escaped
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/string_literal_report.nomi :: lists of multi-line strings show their rows escaped
 T   line 30: assertion failed
 T     assert actual == expected
 T     values:
@@ -1029,8 +1029,8 @@ T
 C subtests_names_report.nomi
 E 1
 N 12
-H b9d01898711d307b2e5bb7697b764985eb891fa56b3b667b17810b60ee6663c1
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a failed row reports its name
+H 29dfb70ce91f3fe69963cd7a2a0e958e2196f18d0d6e317024d4f6a3bc3bf10c
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a failed row reports its name
 T   subtest "year divisible by 400 is leap year": line 20: assertion failed
 T     assert leap_year?(year) == expected
 T     values:
@@ -1041,7 +1041,7 @@ T         = False
 T       expected
 T         = True
 T   1 of 3 subtests failed
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a built name, shared by two rows
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a built name, shared by two rows
 T   subtest "3 == 4": line 26: assertion failed
 T     assert a + b == sum
 T     values:
@@ -1057,7 +1057,7 @@ T         = 3
 T       sum
 T         = 4
 T   2 of 3 subtests failed
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a name that traps fails its row without running it
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a name that traps fails its row without running it
 T   subtest 0: line 31: its name trapped: `NonZeroInt.option_from(n)` found nothing
 T     "${10 / must NonZeroInt.option_from(n)}"
 T   subtest "10": line 32: assertion failed
@@ -1066,18 +1066,18 @@ T     values:
 T       n
 T         = 1
 T   2 of 3 subtests failed
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a name that traps in a function it calls
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: a name that traps in a function it calls
 T   subtest 0: line 37: its name trapped: line 9: `NonZeroInt.option_from(n)` found nothing
 T     label(n)
 T   1 of 1 subtest failed
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: every named row passes (2 cases)
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_names_report.nomi :: every named row passes (2 cases)
 T test result: FAILED. 6 passed, 6 failed
 T
 C subtests_report.nomi
 E 1
 N 14
-H 9423be852462b2ee18d03f3cfa9b25cde2f26f3c75b5d8ece4d20b746f3560cf
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: two of four rows fail
+H 58d185714dc39a565ed36a407836591ddcc71ec7041dae6bc0ef08f496773fe3
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: two of four rows fail
 T   subtest ("abc", True): line 18: assertion failed
 T     assert palindrome?(line) == known_palindrome
 T     values:
@@ -1097,7 +1097,7 @@ T         = False
 T       known_palindrome
 T         = True
 T   2 of 4 subtests failed
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: a row ends at its first failed assertion
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: a row ends at its first failed assertion
 T   subtest 2: line 26: assertion failed
 T     assert n < 2
 T     values:
@@ -1109,7 +1109,7 @@ T     values:
 T       n
 T         = 3
 T   2 of 3 subtests failed
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: a helper's failed rows fail the test that calls it
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: a helper's failed rows fail the test that calls it
 T   subtest Point{x: 4, y: 3}: line 32: assertion failed
 T     assert x < y
 T     values:
@@ -1118,19 +1118,19 @@ T         = 4
 T       y
 T         = 3
 T   1 of 2 subtests failed
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: a trap in a row fails the test as a trap
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: a trap in a row fails the test as a trap
 T   line 46: `NonZeroInt.option_from(n)` found nothing
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: every row passes (2 cases)
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/subtests_report.nomi :: every row passes (2 cases)
 T test result: FAILED. 8 passed, 6 failed
 T
 C tests_attached.nomi
 E 1
 N 4
-H 7a5dadceda03a177a03d30ddbb99503f1f2527e0789ab5e4478b211bee5c960a
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: doubled //! test lines 18-19
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: a file-scope case is collected in declaration order with the prompts
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: tagged //! test lines 29-31
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: failing //! test line 37
+H d8edac191069d63eb731273b7744915febe4e4aa0d2d02e5467bab6ea10f5cf6
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: doubled //! test lines 18-19
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: a file-scope case is collected in declaration order with the prompts
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: tagged //! test lines 29-31
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_attached.nomi :: failing //! test line 37
 T   line 37: assertion failed
 T     assert failing() == 1
 T     values:
@@ -1141,8 +1141,8 @@ T
 C tests_call_boundary.nomi
 E 1
 N 1
-H d739c908ec330574f6c673d20c6a81a1ea4f06610ef2294e8420fae004b05502
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_call_boundary.nomi :: a callee's comparisons stay inside it
+H 9ddc87a40951af26dfb54cbe96628634d2923cf7704a156d6ac15651d838f14d
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_call_boundary.nomi :: a callee's comparisons stay inside it
 T   line 12: assertion failed
 T     assert holds?(3, 4)
 T     values:
@@ -1155,8 +1155,8 @@ T
 C tests_case_subject.nomi
 E 1
 N 3
-H 2634f013cf9983db6768cc9f145e276109e7e07751bbdfe6f9f642f98e31c91d
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_case_subject.nomi :: a case in a subject shows its scrutinee
+H 47d2b9a9c9303d4b11ad8dc0b8c5bbc01d891eaca3485fe2288c0b04bd3be668
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_case_subject.nomi :: a case in a subject shows its scrutinee
 T   line 19: assertion failed
 T     assert case n
 T         1 -> True
@@ -1165,7 +1165,7 @@ T     end
 T     values:
 T       n
 T         = 2
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_case_subject.nomi :: an arm's own comparison is part of the same activation
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_case_subject.nomi :: an arm's own comparison is part of the same activation
 T   line 28: assertion failed
 T     assert case n
 T         1 -> False
@@ -1176,7 +1176,7 @@ T       n
 T         = 3
 T       n
 T         = 3
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_case_subject.nomi :: a callee's case scrutinee stays inside it
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_case_subject.nomi :: a callee's case scrutinee stays inside it
 T   line 38: assertion failed
 T     assert classify(4) == 10
 T     values:
@@ -1187,8 +1187,8 @@ T
 C tests_defined_as.nomi
 E 1
 N 1
-H ae7f508058d8f6428a1d33c959d83ac582c4be37561241c347c0ce2daa22e8c9
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_defined_as.nomi :: a bare binding as the subject
+H eb69fe4778df5a450eb2043bd170f815ad3fb6503e67651f86446841f0ceaa34
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_defined_as.nomi :: a bare binding as the subject
 T   line 6: assertion failed
 T     assert holds
 T     defined as:
@@ -1198,8 +1198,8 @@ T
 C tests_fail.nomi
 E 1
 N 1
-H 38bee594a18c335ab1d997dde59dd95f608569a2eb92ee0365595eb2fb0e0d26
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_fail.nomi :: a comparison that does not hold
+H 68477219ed62a4210070a422cde4f1270e96628a2af230cb4476625c514ae81a
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_fail.nomi :: a comparison that does not hold
 T   line 9: assertion failed
 T     assert double(3) == 7
 T     values:
@@ -1210,15 +1210,15 @@ T
 C tests_group_boot_failure.nomi
 E 1
 N 2
-H 26c4fbde78837ce502ded609068238505327e095e3e514608612cda549f24b7f
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_group_boot_failure.nomi :: a boot that fails / never runs its body
+H 2d4b3399920237312a67826bd90c325a8bc391eecff7aa868baf27c93e245cd1
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_group_boot_failure.nomi :: a boot that fails / never runs its body
 T   second cleanup
 T   first cleanup
 T   line 23: test returned early
 T     boot boot(Startup.new())
 T     returned:
 T       Err("no name was passed")
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_group_boot_failure.nomi :: a boot that works / reads the app
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_group_boot_failure.nomi :: a boot that works / reads the app
 T   second cleanup
 T   first cleanup
 T test result: FAILED. 1 passed, 1 failed
@@ -1226,8 +1226,8 @@ T
 C tests_group_failure.nomi
 E 1
 N 5
-H 276f1597888e6981f4fac96c87fddb2bceb99f15b70e81500a73dc599c0ed25c
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / a failure names its group and its own line
+H 15a0dbf01a7eb706d924c84f15a4ca33e079310a7b715abfaeee343282aa436c
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / a failure names its group and its own line
 T   line 22: assertion failed
 T     assert (3 + 3) == want
 T     values:
@@ -1235,19 +1235,19 @@ T       (3 + 3)
 T         = 6
 T       want
 T         = 7
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / an operand bound from the setup is rendered like any other
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / an operand bound from the setup is rendered like any other
 T   line 27: assertion failed
 T     assert got == 15
 T     values:
 T       got
 T         = 14
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / a bare name shows how it was defined
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / a bare name shows how it was defined
 T   line 32: assertion failed
 T     assert is_enough
 T     defined as:
 T       want > 100
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / a passing case beside a failing one still reports ok
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: inner / a failure names the group of a name pattern
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: totals / a passing case beside a failing one still reports ok
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_group_failure.nomi :: inner / a failure names the group of a name pattern
 T   line 44: assertion failed
 T     assert (2 * 3) == want
 T     values:
@@ -1260,8 +1260,8 @@ T
 C tests_inspect_vs_display.nomi
 E 1
 N 1
-H 65bcf2a59302e8d0aa0f12aa8e01a0f57c61a467cdde548ae2ec0c5ced05393f
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_inspect_vs_display.nomi :: the same list, two renderings
+H 13957164da2b736e3f8b1c08028c41b2226fa016e91ffcbee90936abce853091
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_inspect_vs_display.nomi :: the same list, two renderings
 T   [a, b]
 T   line 15: assertion failed
 T     assert no?(xs)
@@ -1273,26 +1273,26 @@ T
 C tests_lambda_boundary.nomi
 E 1
 N 5
-H ae8ff900ab6032078ad267b89e8aaf09d6114a112a49b2d29cb494c0b19fb04c
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a lambda body's comparison stays out of the report
+H d4d3d0f484313b6b6d3c1b405c9fa36e1f3abcce9f647db6c506f23fbdb9909e
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a lambda body's comparison stays out of the report
 T   line 22: assertion failed
 T     assert applies?(2, fn x -> x * 5 > 90)
 T     values:
 T       2
 T         = 2
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: the enclosing comparison is still recorded
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: the enclosing comparison is still recorded
 T   line 26: assertion failed
 T     assert count_if(7, fn x -> x * 5 > 90) == 1
 T     values:
 T       count_if(7, fn x -> x * 5 > 90)
 T         = 0
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a lambda that ran contributes nothing
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a lambda that ran contributes nothing
 T   line 31: assertion failed
 T     assert seen and 2 > 3
 T     values:
 T       2 > 3
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a case scrutinee inside a lambda body stays out too
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a case scrutinee inside a lambda body stays out too
 T   line 39: assertion failed
 T     assert applies?(2, fn v ->
 T         case v
@@ -1303,7 +1303,7 @@ T     end)
 T     values:
 T       2
 T         = 2
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a call through a function value records its arguments
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_lambda_boundary.nomi :: a call through a function value records its arguments
 T   line 53: assertion failed
 T     assert is_small(w)
 T     values:
@@ -1314,140 +1314,140 @@ T
 C tests_mixed.nomi
 E 1
 N 3
-H 970004003a2c43230b5d8270944b5b0ea3a10544f9961058ac35ac50c83453b3
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_mixed.nomi :: first passes
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_mixed.nomi :: second fails partway
+H 9d8c4c36a7cb20bfea564bcef51c03d0d22bae8eeec1234a5bea1230a42b8678
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_mixed.nomi :: first passes
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_mixed.nomi :: second fails partway
 T   before the failure
 T   line 12: assertion failed
 T     assert 1 == 2
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_mixed.nomi :: third still runs
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_mixed.nomi :: third still runs
 T test result: FAILED. 2 passed, 1 failed
 T
 C tests_operands.nomi
 E 1
 N 21
-H 7935d27216a76eb30bf00cbdf6a0d65f2e27b412f0b6547bfa9b570c274b0d58
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a list of Int
+H 8f74907008885ca6d7006ee2908f8b8e53d615d5a3117c83443bd9c9fcf21681
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a list of Int
 T   line 103: assertion failed
 T     assert no_list?(xs)
 T     values:
 T       xs
 T         = [1, 2, 3]
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a list of String keeps its quotes
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a list of String keeps its quotes
 T   line 108: assertion failed
 T     assert no_strings?(xs)
 T     values:
 T       xs
 T         = ["a", "b"]
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an empty list
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an empty list
 T   line 113: assertion failed
 T     assert no_list?(xs)
 T     values:
 T       xs
 T         = []
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a nested list
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a nested list
 T   line 118: assertion failed
 T     assert no_nested?(xs)
 T     values:
 T       xs
 T         = [[1, 2], [3]]
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a tuple
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a tuple
 T   line 123: assertion failed
 T     assert no_pair?(p)
 T     values:
 T       p
 T         = (1, "two")
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a map
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a map
 T   line 128: assertion failed
 T     assert no_map?(m)
 T     values:
 T       m
 T         = {"a" => 1, "b" => 2}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an empty map
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an empty map
 T   line 133: assertion failed
 T     assert no_map?(m)
 T     values:
 T       m
 T         = {}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a struct renders every field
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a struct renders every field
 T   line 148: assertion failed
 T     assert no_point?(p)
 T     values:
 T       p
 T         = Point{x: 1, y: "two"}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a struct with no fields
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a struct with no fields
 T   line 153: assertion failed
 T     assert no_nothing?(n)
 T     values:
 T       n
 T         = Nothing{}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a nested struct
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a nested struct
 T   line 158: assertion failed
 T     assert no_outer?(o)
 T     values:
 T       o
 T         = Outer{p: Point{x: 1, y: "two"}, tag: 9}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a distinct type
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a distinct type
 T   line 163: assertion failed
 T     assert no_user?(u)
 T     values:
 T       u
 T         = UserId(42)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a bare enum variant
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a bare enum variant
 T   line 168: assertion failed
 T     assert no_shape?(s)
 T     values:
 T       s
 T         = Dot
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a positional enum variant
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a positional enum variant
 T   line 173: assertion failed
 T     assert no_shape?(s)
 T     values:
 T       s
 T         = Sized(7)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a struct-shaped enum variant
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a struct-shaped enum variant
 T   line 178: assertion failed
 T     assert no_shape?(s)
 T     values:
 T       s
 T         = Box{h: "tall", w: 1}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an embedded struct variant
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an embedded struct variant
 T   line 183: assertion failed
 T     assert no_shape?(s)
 T     values:
 T       s
 T         = Wrapped{n: 4}
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an embedded marker variant carries nothing
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: an embedded marker variant carries nothing
 T   line 188: assertion failed
 T     assert no_shape?(s)
 T     values:
 T       s
 T         = Expired
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: Some
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: Some
 T   line 193: assertion failed
 T     assert no_option?(m)
 T     values:
 T       m
 T         = Some(5)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: None
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: None
 T   line 198: assertion failed
 T     assert no_option?(m)
 T     values:
 T       m
 T         = None
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: Ok
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: Ok
 T   line 203: assertion failed
 T     assert no_result?(r)
 T     values:
 T       r
 T         = Ok(3)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: Err
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: Err
 T   line 208: assertion failed
 T     assert no_result?(r)
 T     values:
 T       r
 T         = Err("bad")
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a prelude enum over a struct
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_operands.nomi :: a prelude enum over a struct
 T   line 213: assertion failed
 T     assert no_option_point?(m)
 T     values:
@@ -1458,9 +1458,9 @@ T
 C tests_refute.nomi
 E 1
 N 2
-H c182807234aa705005f2efd126822408b21e4f6193290e679415ade0254275b0
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_refute.nomi :: refuting something false
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_refute.nomi :: refuting something true
+H bd74a751d2e14e2f944bfcc765ae077991914f9c7abbc95b29b7afed1e1fffe1
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_refute.nomi :: refuting something false
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_refute.nomi :: refuting something true
 T   line 8: refute failed
 T     refute 2 > 1
 T test result: FAILED. 1 passed, 1 failed
@@ -1468,14 +1468,14 @@ T
 C tests_short_circuit.nomi
 E 1
 N 2
-H 486eaf4a9aa91e870dc81336a919f9c86270eda6c021c5119c7bb0cc3cbb650e
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_short_circuit.nomi :: and hides a left that did not decide
+H bf4af9563572035bc9fa33811d6b0ddb7667b2e1bd7f59241364352ce4b546cc
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_short_circuit.nomi :: and hides a left that did not decide
 T   line 4: assertion failed
 T     assert 1 < 2 and 3 < 2
 T     values:
 T       3 < 2
 T         = False
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_short_circuit.nomi :: or shows both
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_short_circuit.nomi :: or shows both
 T   line 8: assertion failed
 T     assert 1 > 2 or 3 < 2
 T     values:
@@ -1488,85 +1488,85 @@ T
 C tests_trap.nomi
 E 1
 N 2
-H 49c2c907a46fe6ad414767e066d563ddd479ab38392264bc09162ef32fc09539
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/tests_trap.nomi :: a fault inside a test
+H 2a33c83d05e4247290fecca3731662f8a39435e1672684964a74c01b838c3165
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/tests_trap.nomi :: a fault inside a test
 T   line 6: `NonZeroInt.option_from(zero)` found nothing
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/tests_trap.nomi :: the next case still runs
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/tests_trap.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
 C try_attached.nomi
 E 1
 N 3
-H adde2586786303ea0c49418ba74436b29e4a4143058f49c03a5440e39f33e846
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/try_attached.nomi :: passing //! test lines 26-27
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_attached.nomi :: propagating //! test lines 33-34
+H d747e5c78d61c4313d0f1cc0b4ea77c7fdf7c8315b54ecf5d3e1fc28aa26120a
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/try_attached.nomi :: passing //! test lines 26-27
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_attached.nomi :: propagating //! test lines 33-34
 T   line 33: test returned early
 T     try parse(-1)
 T     returned:
 T       Err("negative")
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/try_attached.nomi :: an ordinary test declaration is the other test boundary spelling
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/try_attached.nomi :: an ordinary test declaration is the other test boundary spelling
 T test result: FAILED. 2 passed, 1 failed
 T
 C try_check_in_test.nomi
 E 1
 N 5
-H b4c340ced3b8e5559b15fb0f1b154cb6e3729f93b4b8a92cb2e433fd369f4b78
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: a passing check unwraps and the case runs on
+H 91c75044dcb8a7ca2356a0541985ed895e9fbb8eb13b1650c6c5b284d3d5f86e
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: a passing check unwraps and the case runs on
 T   after the passing check
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: a failing check reports the check and not an early return
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: a failing check reports the check and not an early return
 T   before the failing check
 T   line 60: check failed
 T     check 1 == 2
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: a failing check over a shape subject reports the check
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: a failing check over a shape subject reports the check
 T   line 68: check failed
 T     check shape(-3)
 T     actual: Err("bad -3")
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: an ordinary `?` still reports test returned early
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: an ordinary `?` still reports test returned early
 T   line 76: test returned early
 T     try parse(-1)
 T     returned:
 T       Err("negative -1")
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: the case after a propagating one still runs
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/try_check_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 2 passed, 3 failed
 T
 C try_in_test.nomi
 E 1
 N 7
-H d3bba40a8b38574801b6e7fc5d75764c42acfe7015ba50b59e9a07e2462d0ab9
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: succeeds?
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: propagates?
+H b81ab414e640582fe9047ce79e7a87e580f88d56817ca588eaf8e21fd92b6b01
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: succeeds?
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: propagates?
 T   before the ?
 T   line 46: test returned early
 T     try parse(-1)
 T     returned:
 T       Err("negative -1")
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: propagates? None
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: propagates? None
 T   line 53: test returned early
 T     try find(4)
 T     returned:
 T       None
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: `?` inside a nested construct
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: `?` inside a nested construct
 T   line 62: test returned early
 T     try parse(-7)
 T     returned:
 T       Err("negative -7")
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: `?` in pipe position
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: `?` in pipe position
 T   line 71: test returned early
 T     -1 |> try parse()
 T     returned:
 T       Err("negative -1")
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: `?` inside a lambda
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: `?` inside a lambda
 T   after the lambda
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: the case after a propagating one still runs
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/try_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 3 passed, 4 failed
 T
 C unit_value.nomi
 E 1
 N 3
-H e56c62fceec594964a85c7e72886ab4bb3fa5d9c4659f7fa66a291c4aad4323e
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/unit_value.nomi :: Unit is the value of a branch with no else
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/unit_value.nomi :: Unit crosses a function boundary
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/unit_value.nomi :: a failing Unit comparison renders its operands
+H 40e07abdc7fd3467f2ee9d05b2e0df57da5cee1ebdf592f99ce577405fc05b74
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/unit_value.nomi :: Unit is the value of a branch with no else
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/unit_value.nomi :: Unit crosses a function boundary
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/unit_value.nomi :: a failing Unit comparison renders its operands
 T   line 27: refute failed
 T     refute nothing() == Unit
 T     values:
@@ -1577,21 +1577,21 @@ T
 C untyped_equality_report.nomi
 E 1
 N 4
-H 27cae8ae3c7bfbba382af14dc3791c74bb771b4e473170c822768c2778417357
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: an equality against an untyped literal that holds
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: a failing equality renders the untyped operand on the right
+H 0e6fbb0d45a57ad33e30a6839d15bd7417cc496a6ffd89c76a3b784f05ba343e
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: an equality against an untyped literal that holds
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: a failing equality renders the untyped operand on the right
 T   line 43: assertion failed
 T     assert present == None
 T     values:
 T       present
 T         = Some(7)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: a failing equality renders the untyped operand on the left
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: a failing equality renders the untyped operand on the left
 T   line 48: assertion failed
 T     assert None == present
 T     values:
 T       present
 T         = Some(7)
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: a failing list equality renders the untyped operand
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_equality_report.nomi :: a failing list equality renders the untyped operand
 T   line 53: assertion failed
 T     assert xs == []
 T     values:
@@ -1602,27 +1602,27 @@ T
 C untyped_list_report.nomi
 E 1
 N 5
-H 5d59061d0b747b83baf65330c5a66bb0fe7b17928b9204e60ea0102c14f124fd
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: an untyped List call that holds
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing head renders the untyped call
+H fd864dd3eaf7666eeabfe78f4f25da77cb1828b9f8003683e977d3ea500936df
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: an untyped List call that holds
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing head renders the untyped call
 T   line 39: assertion failed
 T     assert List.first([]) != None
 T     values:
 T       List.first([])
 T         = None
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing tail renders the untyped call
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing tail renders the untyped call
 T   line 43: assertion failed
 T     assert List.tail([]) != None
 T     values:
 T       List.tail([])
 T         = None
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing concat renders the untyped call
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing concat renders the untyped call
 T   line 47: assertion failed
 T     assert List.concat([], []) != []
 T     values:
 T       List.concat([], [])
 T         = []
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing compare renders the untyped call
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_report.nomi :: a failing compare renders the untyped call
 T   line 51: refute failed
 T     refute List.compare([], []) == Ordering.Equal
 T     values:
@@ -1635,9 +1635,9 @@ T
 C virtual_clock_trap.nomi
 E 1
 N 2
-H 31151aabf01d3dcba560a97d6309d54b77be7bafa6daff2ec72a924e28e74e52
-T FAIL <root>/rust/nomi-cli/tests/fixtures/lowering/virtual_clock_trap.nomi :: a fault under a virtual clock / the trap's own text survives the bubble
+H 31bb09640210d5255736666af74ecd435acf211720d3ab8747edad9ffb5faa82
+T FAIL <root>/crates/nomi-cli/tests/fixtures/lowering/virtual_clock_trap.nomi :: a fault under a virtual clock / the trap's own text survives the bubble
 T   line 27: `NonZeroInt.option_from(n)` found nothing
-T ok <root>/rust/nomi-cli/tests/fixtures/lowering/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
+T ok <root>/crates/nomi-cli/tests/fixtures/lowering/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T

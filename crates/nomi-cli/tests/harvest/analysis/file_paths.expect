@@ -1,0 +1,4309 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 38
+declared-cases 0
+failing 0
+C file_paths_001@2c870f44
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 115 --
+S import
+S     app
+S     pages
+S end
+S
+S fn main()
+S     _ = (pages.title(), pages::about.text(), app::pages::about.text())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_002@3bf01db4
+A check app/main.nomi
+E 1
+N 0
+H 106794a326840c2cbdb940adc943ef88cefbba27e69ed20b691766e27d509165
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 85 --
+S import pages
+S
+S fn main()
+S     _ = pages::abut.text()
+S     _ = pages::about.nosuch()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `pages::abut` names no file: pages has no abut.nomi below it
+T  --> app/main.nomi:4:9
+T   |
+T 4 |     _ = pages::abut.text()
+T   |         ^^^^^^^^^^^
+T   = help: did you mean `pages::about`?
+T
+T error: file 'pages::about' has no member 'nosuch'
+T  --> app/main.nomi:5:22
+T   |
+T 5 |     _ = pages::about.nosuch()
+T   |                      ^^^^^^
+T
+C file_paths_003@7beedc4d
+A check app/main.nomi
+E 1
+N 0
+H ca748788915b52e19493afed9cc9f97494fdfb9b72d9c17fe99a365451b71396
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 158 --
+S import views::admin
+S
+S fn show(admin: Int) -> Int
+S     admin + admin::reports::daily.total()
+S end
+S
+S fn main()
+S     _ = (show(1), admin::reports::daily.total())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `admin` here is the parameter on line 3, not the directory views::admin
+T  --> app/main.nomi:4:13
+T   |
+T 4 |     admin + admin::reports::daily.total()
+T   |             ^^^^^^^^^^^^^^^^^^^^^
+T   = help: rename the parameter, or import the directory under another name with `as`
+T
+C file_paths_004@2ce8e003
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 118 --
+S import views::admin as a
+S
+S fn main()
+S     import db
+S
+S     _ = (a::reports::daily.total(), db::notifications.count())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_005@632953aa
+A check app/main.nomi
+E 1
+N 0
+H f982690d4b60823722cff6dd43577c8a66d40c3d82cea7206432c8894cc79326
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 127 --
+S fn other() -> Int
+S     db::notifications.count()
+S end
+S
+S fn main()
+S     import db
+S
+S     _ = (db::notifications.count(), other())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `db::notifications` is not imported
+T  --> app/main.nomi:2:5
+T   |
+T 2 |     db::notifications.count()
+T   |     ^^^^^^^^^^^^^^^^^
+T   = help: import the file (`import db::notifications`) and write `notifications.count`, or import its directory (`import db`) and keep `db::notifications.count`
+T
+C file_paths_006@1c241cc0
+A check app/main.nomi
+E 1
+N 0
+H 886aae48d2f6c016e93fafb952e4eebc472d80d8cc5ef031cdb5e088f6f38585
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 69 --
+S import plugins
+S
+S fn main()
+S     _ = plugins::billing::pay.amount()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `plugins::billing::pay` is in another package's directory: plugins/billing/ holds a nomi.toml
+T  --> app/main.nomi:4:9
+T   |
+T 4 |     _ = plugins::billing::pay.amount()
+T   |         ^^^^^^^^^^^^^^^^^^^^^
+T
+C file_paths_007@d7559c6d
+A check app/main.nomi
+E 1
+N 0
+H 5fbee170437af397383334a81742f2ee0f21b2755770e690d01fe79ed94c64be
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 69 --
+S import plugins::billing
+S
+S fn main()
+S     _ = billing::pay.amount()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `plugins::billing` is another package's directory: it holds a nomi.toml
+T  --> app/main.nomi:1:8
+T   |
+T 1 | import plugins::billing
+T   |        ^^^^^^^^^^^^^^^^
+T   = help: a package is reached by its own name: run `nomi add ./plugins/billing` and import it by that name
+T
+C file_paths_008@178193f3
+A check app/main.nomi
+E 1
+N 0
+H 0c11e17851bc51019ce1aa475a0a65dd2375ef6bbd037780a1ccea718065e2c6
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 90 --
+S import std
+S
+S fn main()
+S     _ = std::phrase::format.variant_name(1)
+S     std::nosuch.f()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `std::nosuch` names no file: std has no nosuch.nomi
+T  --> app/main.nomi:5:5
+T   |
+T 5 |     std::nosuch.f()
+T   |     ^^^^^^^^^^^
+T   = help: std holds `std::actors`, `std::add`, `std::angle`, `std::assertions`, `std::averageable`, `std::base64` and more
+T
+T error: `variant_name` is internal to package `std`
+T  --> app/main.nomi:4:29
+T   |
+T 4 |     _ = std::phrase::format.variant_name(1)
+T   |                             ^^^^^^^^^^^^
+T   = help: `variant_name` is not part of std's public surface
+T
+C file_paths_009@2bb99fae
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 115 --
+S import
+S     app
+S     std
+S end
+S
+S fn users() -> Int
+S     app::users.count()
+S end
+S
+S fn main()
+S     std::io.print(users())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_010@ae652882
+A check app/main.nomi
+E 1
+N 0
+H 93be6a74abcf99efe5643976aa59c13c03684da55435cb252b884f9c168471d4
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 195 --
+S import views::admin
+S
+S fn main()
+S     _ = admin::user.render(1)
+S     _ = admin::nosuch.f()
+S     _ = admin::reports.total()
+S     _ = admin::reports::monthly.total()
+S     _ = admin::missing::deep.f()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `admin::user` names no file: views::admin has no user.nomi
+T  --> app/main.nomi:4:9
+T   |
+T 4 |     _ = admin::user.render(1)
+T   |         ^^^^^^^^^^^
+T   = help: did you mean `admin::users`?
+T
+T error: `admin::nosuch` names no file: views::admin has no nosuch.nomi
+T  --> app/main.nomi:5:9
+T   |
+T 5 |     _ = admin::nosuch.f()
+T   |         ^^^^^^^^^^^^^
+T   = help: views::admin holds `admin::users`, the directory `admin::internal` and the directory `admin::reports`
+T
+T error: `admin::reports` is a directory, not a file
+T  --> app/main.nomi:6:9
+T   |
+T 6 |     _ = admin::reports.total()
+T   |         ^^^^^^^^^^^^^^
+T   = help: name a file in it, as in `admin::reports::daily.name`
+T
+T error: `admin::reports::monthly` names no file: views::admin::reports has no monthly.nomi
+T  --> app/main.nomi:7:9
+T   |
+T 7 |     _ = admin::reports::monthly.total()
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: views::admin::reports holds `admin::reports::daily` and `admin::reports::weekly`
+T
+T error: `admin::missing::deep` names no file: there is no directory views/admin/missing/
+T  --> app/main.nomi:8:9
+T   |
+T 8 |     _ = admin::missing::deep.f()
+T   |         ^^^^^^^^^^^^^^^^^^^^
+T
+C file_paths_011@8e318bfc
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 707 --
+S import
+S     db
+S     jobs
+S     views::admin
+S end
+S
+S fn kind(k: db::schema.Kind) -> Int
+S     case k
+S         db::schema.Kind.Draft -> 0
+S         db::schema.Kind.Shown(n) -> n
+S     end
+S end
+S
+S fn id(p: db::schema.Post) -> Int
+S     case p
+S         db::schema.Post{id:} -> id
+S     end
+S end
+S
+S fn main()
+S     a: db::schema.Post = db::schema.post(1)
+S     b = db::schema.Post{id: 2}
+S     c = db::schema.Post.blank()
+S     d = kind(db::schema.Kind.Shown(4))
+S     e = db::notifications.count() + jobs::notifications.count()
+S     f = jobs::notifications.EmailArgs{to: "x"}
+S     u: admin::users.UserDetail = admin::users.UserDetail{name: "ada"}
+S     _ = (id(a), id(b), id(c), d, e, f.to, admin::users.render(u), admin::reports::daily.total())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_012@6d2d747b
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/main.nomi 47 --
+S import std
+S
+S fn main()
+S     std::io.print(1)
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T ok app/main.nomi
+T
+C file_paths_013@fd908fc1
+A check app/main.nomi
+E 1
+N 0
+H 413e33751f01e0093c7d648b0b1ae5ec4bc4bc1e153f265862d3075322ea0cd2
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 76 --
+S import std
+S
+S fn main()
+S     std::storage_testing.f()
+S     std::fs_host.f()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `std::storage_testing` names no file: std has no storage_testing.nomi
+T  --> app/main.nomi:4:5
+T   |
+T 4 |     std::storage_testing.f()
+T   |     ^^^^^^^^^^^^^^^^^^^^
+T   = help: did you mean `std::storage::testing`?
+T
+T error: `std::fs_host` names no file: std has no fs_host.nomi
+T  --> app/main.nomi:5:5
+T   |
+T 5 |     std::fs_host.f()
+T   |     ^^^^^^^^^^^^
+T   = help: std holds `std::actors`, `std::add`, `std::angle`, `std::assertions`, `std::averageable`, `std::base64` and more
+T
+C file_paths_014@b10c0295
+A check app/main.nomi
+E 1
+N 0
+H b4564586b8b85bc003c7568f1fbc8440791d29e3345cc585185b3f64319067a6
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 137 --
+S import views::admin
+S
+S fn main()
+S     _ = admin.users
+S     x = admin
+S     _ = (x, admin::users.render(admin::users.UserDetail{name: ""}))
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `admin` is a directory, not a file
+T  --> app/main.nomi:4:9
+T   |
+T 4 |     _ = admin.users
+T   |         ^^^^^
+T   = help: reach a file in it with `::`, as in `admin::users.name`
+T
+T error: `admin` is a directory, not a value
+T  --> app/main.nomi:5:9
+T   |
+T 5 |     x = admin
+T   |         ^^^^^
+T   = help: name a member of a file in it, as in `admin::users.name`
+T
+C file_paths_015@d61a1045
+A check app/main.nomi
+E 1
+N 0
+H 2b69c966f9353b19b0f302754a07ef094a8b7b55bb73f0150503a1955d97e7c1
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 84 --
+S import
+S     db
+S     views::admin
+S end
+S
+S fn main()
+S     _ = db::notifications.count()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: imported directory 'admin' is unused — remove the import
+T  --> app/main.nomi:3:12
+T   |
+T 3 |     views::admin
+T   |            ^^^^^
+T
+C file_paths_016@90a82712
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 503 --
+S import
+S     std::http
+S     std::jobs
+S     std::log
+S end
+S
+S fn running?(state: jobs::testing.JobState) -> Bool
+S     case state
+S         jobs::testing.JobState.Running -> True
+S         _ -> False
+S     end
+S end
+S
+S fn message(record: log::testing.Record) -> String
+S     record.message
+S end
+S
+S fn main()
+S     _ = running?(jobs::testing.JobState.Running)
+S     _ = http::testing.request(http.Method.Get, "/")
+S     _ = message
+S     concurrent scope
+S         _ = jobs::testing.Memory.jobs(jobs::testing.Memory.new(scope))
+S     end
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_017@a4198630
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 274 --
+S import
+S     std::http as web
+S     std::jobs.{self, JobStore}
+S end
+S
+S fn first<S>(stores: List<S>) -> Option<S> where S: JobStore
+S     List.first(stores)
+S end
+S
+S fn main()
+S     _ = (jobs::testing.rules(), web::testing.request(web.Method.Get, "/"), first<jobs::testing.Memory>([]))
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_018@28a67c57
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 117 --
+S import
+S     std::jobs
+S     pages
+S end
+S
+S fn main()
+S     _ = jobs::testing.JobState.Running
+S     _ = pages::about.text()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_019@940a82c8
+A check app/main.nomi
+E 1
+N 0
+H 37b20d8dd893e49a5ddae8697061ccedf1102ee51ef41e0ed4231b5effd0e104
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 55 --
+S import pages
+S
+S fn main()
+S     _ = pages::abut.text()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `pages::abut` names no file: pages has no abut.nomi below it
+T  --> app/main.nomi:4:9
+T   |
+T 4 |     _ = pages::abut.text()
+T   |         ^^^^^^^^^^^
+T   = help: did you mean `pages::about`?
+T
+C file_paths_020@efd60265
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 273 --
+S import
+S     std::io
+S     std::http.{self, Method}
+S     views::admin::users
+S     db::notifications
+S     pages
+S end
+S
+S fn main()
+S     io.print("${notifications.count()}${pages.title()}")
+S     _ = users.render(users.UserDetail{name: "a"})
+S     _ = http.Method.Get
+S     _ = Method.Get
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_021@96e4e032
+A check app/main.nomi
+E 1
+N 0
+H b40d6022f3646d0d5d724bebcd741bf2333c4c7d618ed04a0c09959f06f8d448
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 135 --
+S fn other() -> List<String>
+S     jobs::testing.rules()
+S end
+S
+S fn main()
+S     import std::jobs
+S
+S     _ = (jobs::testing.rules(), other())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `jobs::testing` is not imported
+T  --> app/main.nomi:2:5
+T   |
+T 2 |     jobs::testing.rules()
+T   |     ^^^^^^^^^^^^^
+T   = help: import the file (`import jobs::testing`) and write `testing.rules`, or import its directory (`import jobs`) and keep `jobs::testing.rules`
+T
+C file_paths_022@9da76970
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 66 --
+S fn main()
+S     import std::jobs
+S
+S     _ = jobs::testing.rules()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_023@64b617fd
+A check app/main.nomi
+E 1
+N 0
+H fb1e6b47e09e89563dabf1d6b5fd005be80b22b50512d791c8bf97a24ebb2452
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 77 --
+S import
+S     pages
+S     std::jobs
+S end
+S
+S fn main()
+S     _ = pages::abut.text()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `pages::abut` names no file: pages has no abut.nomi below it
+T  --> app/main.nomi:7:9
+T   |
+T 7 |     _ = pages::abut.text()
+T   |         ^^^^^^^^^^^
+T   = help: did you mean `pages::about`?
+T
+T error: imported module 'jobs' is unused — remove the import
+T  --> app/main.nomi:3:10
+T   |
+T 3 |     std::jobs
+T   |          ^^^^
+T
+C file_paths_024@8d15941e
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 110 --
+S import
+S     pages
+S     std::jobs.{self}
+S end
+S
+S fn main()
+S     _ = (pages::about.text(), jobs::testing.rules())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_025@3027c4bd
+A check app/main.nomi
+E 1
+N 0
+H dda15294703f6cd2ce00eeb7cf1a555c23c14681c0db9359cd37d145d5fcf1cc
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 189 --
+S import
+S     std::http
+S     std::io
+S     std::jobs
+S end
+S
+S fn main()
+S     _ = io::nosuch.f()
+S     _ = jobs::tsting.rules()
+S     _ = http::host.default_client()
+S     _ = std::jobs::testing.rules()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `io::nosuch` names no file: std::io has no nosuch.nomi below it
+T  --> app/main.nomi:8:9
+T   |
+T 8 |     _ = io::nosuch.f()
+T   |         ^^^^^^^^^^
+T   = help: no file is below std::io
+T
+T error: `jobs::tsting` names no file: std::jobs has no tsting.nomi below it
+T  --> app/main.nomi:9:9
+T   |
+T 9 |     _ = jobs::tsting.rules()
+T   |         ^^^^^^^^^^^^
+T   = help: did you mean `jobs::testing`?
+T
+T error: `std::jobs::testing` is not a name in this file: `import std::jobs` binds the file as `jobs`
+T   --> app/main.nomi:11:9
+T    |
+T 11 |     _ = std::jobs::testing.rules()
+T    |         ^^^^^^^^^^^^^^^^^^
+T    = help: write `jobs::testing.rules`
+T
+T error: `default_client` is internal to package `std`
+T   --> app/main.nomi:10:20
+T    |
+T 10 |     _ = http::host.default_client()
+T    |                    ^^^^^^^^^^^^^^
+T    = help: `default_client` is not part of std's public surface
+T
+C file_paths_026@baf56c35
+A check app/main.nomi
+E 1
+N 0
+H 7f04690e44fb69ff6789c50a8a6d0a671ee8c236be4b20274b4783f6097a594a
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 77 --
+S import pages
+S
+S fn main()
+S     _ = (pages.title(), pages::nosuch::deep.f())
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `pages::nosuch::deep` names no file: there is no directory pages/nosuch/
+T  --> app/main.nomi:4:25
+T   |
+T 4 |     _ = (pages.title(), pages::nosuch::deep.f())
+T   |                         ^^^^^^^^^^^^^^^^^^^
+T
+C file_paths_027@d4c9f26e
+A check app/main.nomi
+E 1
+N 0
+H 5cdfb132d94ec3ca3dabca69b7029e2a275aebcccf26ea9e483839fd05b04c8f
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 135 --
+S import std::jobs.JobStore
+S
+S fn rules<S>(stores: List<S>) -> List<String> where S: JobStore
+S     jobs::testing.rules()
+S end
+S
+S fn main()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `jobs::testing` is not imported
+T  --> app/main.nomi:4:5
+T   |
+T 4 |     jobs::testing.rules()
+T   |     ^^^^^^^^^^^^^
+T   = help: import the file (`import jobs::testing`) and write `testing.rules`, or import its directory (`import jobs`) and keep `jobs::testing.rules`
+T
+T error: parameter 'stores' is never read
+T  --> app/main.nomi:3:13
+T   |
+T 3 | fn rules<S>(stores: List<S>) -> List<String> where S: JobStore
+T   |             ^^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C file_paths_028@6056a0e8
+A check app/main.nomi
+E 1
+N 0
+H 5017577babb3e6960395ed382baae8ee65e8ade265e8faf3b2bbfc0113327158
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 73 --
+S import users
+S
+S fn users() -> Int
+S     1
+S end
+S
+S fn main()
+S     _ = users()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: 'users' is already defined in this scope as a function on line 3, so `import users` cannot bind it
+T  --> app/main.nomi:1:8
+T   |
+T 1 | import users
+T   |        ^^^^^
+T   = help: import `app` in place of `users` and write `app::users`
+T
+C file_paths_029@f0cc5389
+A check app/main.nomi
+E 1
+N 0
+H b008ee6eba697545fe372a30fe40924657cb9ffad11f6af751e3faa281a112cf
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 87 --
+S import views::admin::users
+S
+S fn users() -> Int
+S     1
+S end
+S
+S fn main()
+S     _ = users()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: 'users' is already defined in this scope as a function on line 3, so `import views::admin::users` cannot bind it
+T  --> app/main.nomi:1:22
+T   |
+T 1 | import views::admin::users
+T   |                      ^^^^^
+T   = help: import `views::admin` in place of `views::admin::users` and write `admin::users`
+T
+C file_paths_030@e5f0dda1
+A check app/main.nomi
+E 1
+N 0
+H c7089fe2ba85ba8dcb1fe022f6480de71d0983e9f12f9c0a50c3025efc70a3e2
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 192 --
+S import
+S     db::schema
+S     views
+S end
+S
+S fn main()
+S     _ = (schema.post(1), db::schema.post(2), views::admin::users.render(views::admin::users.UserDetail{name: ""}))
+S     _ = views::nosuch.f()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `db::schema` is not a name in this file: `import db::schema` binds the file as `schema`
+T  --> app/main.nomi:7:26
+T   |
+T 7 |     _ = (schema.post(1), db::schema.post(2), views::admin::users.render(views::admin::users.UserDetail{name: ""}))
+T   |                          ^^^^^^^^^^
+T   = help: write `schema.post`, or import its directory (`import db`) and keep `db::schema.post`
+T
+T error: `views::nosuch` names no file: views has no nosuch.nomi
+T  --> app/main.nomi:8:9
+T   |
+T 8 |     _ = views::nosuch.f()
+T   |         ^^^^^^^^^^^^^
+T   = help: views holds the directory `views::admin`
+T
+C file_paths_031@f7723160
+A check app/main.nomi
+E 1
+N 0
+H eb66a45b82d615f2b8ede955481799e513fd4532db622f3c5fea636dccf6972f
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 80 --
+S import views::admin
+S
+S fn main()
+S     _ = views::admin::reports::daily.total()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: `views::admin::reports::daily` is not a name in this file: `import views::admin` binds the directory as `admin`
+T  --> app/main.nomi:4:9
+T   |
+T 4 |     _ = views::admin::reports::daily.total()
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T   = help: write `admin::reports::daily.total`
+T
+T error: imported directory 'admin' is unused — remove the import
+T  --> app/main.nomi:1:15
+T   |
+T 1 | import views::admin
+T   |               ^^^^^
+T
+C file_paths_032@46e1a658
+A check app/main.nomi
+E 1
+N 0
+H 5d2989bdaa19cf5de953e2831cea61f6526d5a0479c26144f4395ec6e187f1d9
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 71 --
+S import db::schema
+S
+S fn main()
+S     schema = 3
+S     _ = schema.post(1)
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: Int has no field 'post'
+T  --> app/main.nomi:5:16
+T   |
+T 5 |     _ = schema.post(1)
+T   |                ^^^^
+T   = help: `schema` here is the binding on line 4, not the file db::schema; import `db` in place of `db::schema` and write `db::schema.post`
+T
+C file_paths_033@66b28b22
+A check app/main.nomi
+E 1
+N 0
+H 18306a93905c3603e58f3b8d00e881366f05ce0e647827bb70810d0147dff029
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 102 --
+S import
+S     db::notifications
+S     jobs::notifications
+S end
+S
+S fn main()
+S     _ = notifications.count()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: 'notifications' is already imported on line 2 from db::notifications; two imports cannot bind one name
+T  --> app/main.nomi:3:11
+T   |
+T 3 |     jobs::notifications
+T   |           ^^^^^^^^^^^^^
+T   = help: import `db` and `jobs` and write `db::notifications` and `jobs::notifications`
+T
+C file_paths_034@69e17679
+A check app/main.nomi
+E 1
+N 0
+H b3c7626dbaaac9e89bc805ae95ffa849af7abe228f4f95e654a548d0dfa9b432
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 122 --
+S import
+S     views::admin
+S     jobs::admin
+S end
+S
+S fn main()
+S     _ = admin::users.render(admin::users.UserDetail{name: ""})
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: 'admin' is already imported on line 2 from views::admin; two imports cannot bind one name
+T  --> app/main.nomi:3:11
+T   |
+T 3 |     jobs::admin
+T   |           ^^^^^
+T   = help: import `views` and `jobs` and write `views::admin` and `jobs::admin`
+T
+C file_paths_035@d5b2d867
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 151 --
+S import
+S     db::notifications
+S     jobs::notifications as job_notifications
+S end
+S
+S fn main()
+S     _ = notifications.count() + job_notifications.count()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T
+C file_paths_036@0c913111
+A check app/main.nomi
+E 1
+N 0
+H 97994f4a8b796fb5112e9dd24befae8c8fa748d7ec637fda0401ab7e2ba27994
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 99 --
+S import
+S     std::fs::testing
+S     std::process::testing
+S end
+S
+S fn main()
+S     _ = testing.Sandbox{}
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: 'testing' is already imported on line 2 from std::fs::testing; two imports cannot bind one name
+T  --> app/main.nomi:3:19
+T   |
+T 3 |     std::process::testing
+T   |                   ^^^^^^^
+T   = help: import `std::fs` and `std::process` and write `fs::testing` and `process::testing`
+T
+C file_paths_037@cc5dd09c
+A check app/main.nomi
+E 1
+N 0
+H 53e825de81685e7b106d1c08f9698ca7549bb9dbcf84ce2290d2d3bf4dd15830
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 85 --
+S import
+S     std::jobs
+S     jobs
+S end
+S
+S fn main()
+S     _ = jobs::notifications.count()
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T --- stderr ---
+T error: 'jobs' is already imported on line 2 from std::jobs; two imports cannot bind one name
+T  --> app/main.nomi:3:5
+T   |
+T 3 |     jobs
+T   |     ^^^^
+T   = help: import `app` in place of `jobs` and write `app::jobs`
+T
+C file_paths_038@da6de749
+A check app/main.nomi
+E 0
+N 0
+H 5a8915a43e961e92d2515fc3a29802641519cedeb527a06ac596498ab9098582
+S -- app/db/notifications.nomi 32 --
+S pub fn count() -> Int
+S     1
+S end
+S
+S -- app/db/schema.nomi 180 --
+S pub struct Post
+S     id: Int
+S
+S     pub fn blank() -> Post
+S         Post{id: 0}
+S     end
+S end
+S
+S pub enum Kind
+S     Draft
+S     Shown(Int)
+S end
+S
+S pub fn post(id: Int) -> Post
+S     Post{id:}
+S end
+S
+S -- app/jobs/admin.nomi 32 --
+S pub fn count() -> Int
+S     8
+S end
+S
+S -- app/jobs/notifications.nomi 73 --
+S pub struct EmailArgs
+S     to: String
+S end
+S
+S pub fn count() -> Int
+S     2
+S end
+S
+S -- app/main.nomi 166 --
+S import
+S     std::fs
+S     std::process
+S end
+S
+S fn main()
+S     _ = fs::testing.run(fs::testing.Sandbox{}, fn -> fs.exists("a"))
+S     _ = process::testing.run([], fn -> 1)
+S end
+S
+S -- app/nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S -- app/pages.nomi 41 --
+S pub fn title() -> String
+S     "pages"
+S end
+S
+S -- app/pages/about.nomi 40 --
+S pub fn text() -> String
+S     "about"
+S end
+S
+S -- app/plugins/billing/nomi.toml 27 --
+S [package]
+S name = "billing"
+S
+S -- app/plugins/billing/pay.nomi 33 --
+S pub fn amount() -> Int
+S     5
+S end
+S
+S -- app/users.nomi 32 --
+S pub fn count() -> Int
+S     6
+S end
+S
+S -- app/views/admin/internal/keys.nomi 30 --
+S pub fn key() -> Int
+S     4
+S end
+S
+S -- app/views/admin/reports/daily.nomi 32 --
+S pub fn total() -> Int
+S     3
+S end
+S
+S -- app/views/admin/reports/weekly.nomi 32 --
+S pub fn total() -> Int
+S     7
+S end
+S
+S -- app/views/admin/users.nomi 98 --
+S pub struct UserDetail
+S     name: String
+S end
+S
+S pub fn render(u: UserDetail) -> String
+S     u.name
+S end
+S
+S
+T ok app/main.nomi
+T

@@ -1,0 +1,216 @@
+import
+    std::comparable.Direction
+    std::io
+end
+
+fn note(label: String, n: Int) -> Int
+    io.print("${label} ${n}")
+    n
+end
+
+// `Option<Int>` has no `Display`, so an interpolation does not take it. Writing
+// the two arms out keeps this file about the iteration.
+fn show(m: Option<Int>) -> String
+    case m
+        Some(n) -> "Some(${n})"
+        None    -> "None"
+    end
+end
+
+fn main()
+    // --- String.graphemes as a push source -------------------------------------
+    // Grapheme clusters, not bytes and not codepoints: "e" plus U+0301 is one
+    // element. Codepoints would be six here and bytes seven.
+    io.print("${String.graphemes("héllo") |> Iter.to_list()}")
+    io.print("${String.graphemes("héllo") |> Iter.count()}")
+
+    // A chain over a String's graphemes: three lazy stages that read the String
+    // once, and the type of the elements changes on the way.
+    labeled =
+        String.graphemes("abcde")
+        |> Iter.drop(1)
+        |> Iter.with_index()
+        |> Iter.map(fn pair ->
+            (i, c) = pair
+            "${i}${c}"
+        end)
+        |> Iter.to_list()
+
+    io.print("${labeled}")
+
+    // The empty String yields nothing rather than one empty element.
+    io.print("${String.graphemes("") |> Iter.to_list()}")
+
+    // --- Map as a push source --------------------------------------------------
+    // Insertion order, which is what a Map's iteration promises.
+    scores: Map<String, Int> = {"b" => 2, "a" => 1, "c" => 3}
+    io.print("${scores |> Iter.to_list()}")
+    io.print("${scores |> Iter.count()}")
+
+    rendered =
+        scores
+        |> Iter.map(fn pair ->
+            (k, v) = pair
+            "${k}=${v}"
+        end)
+        |> Iter.to_list()
+
+    io.print("${rendered}")
+
+    // --- known_count: the O(1) protocol, and where it answers None -------------
+    io.print(
+        show(
+            [1, 2, 3]
+            |> Iter.known_count()
+        )
+    )
+
+    io.print(
+        show(
+            scores
+            |> Iter.known_count()
+        )
+    )
+
+    io.print(
+        show(
+            String.graphemes("abc")
+            |> Iter.known_count()
+        )
+    )
+
+    io.print(
+        show(
+            [1, 2, 3]
+            |> Iter.map(fn x -> x)
+            |> Iter.known_count()
+        )
+    )
+
+    // --- each_while: the protocol primitive ------------------------------------
+    io.print("${Iter.each_while?([1, 2, 3], fn x -> x < 9)}")
+    io.print("${Iter.each_while?([1, 2, 3], fn x -> x < 2)}")
+
+    // --- positional terminals --------------------------------------------------
+    io.print(
+        show(
+            [10, 20, 30]
+            |> Iter.last()
+        )
+    )
+
+    io.print(
+        show(
+            [10, 20, 30]
+            |> Iter.get(1)
+        )
+    )
+
+    io.print(
+        show(
+            [10, 20, 30]
+            |> Iter.get(9)
+        )
+    )
+
+    io.print(
+        show(
+            [10, 20, 30]
+            |> Iter.get(-1)
+        )
+    )
+
+    // --- the lazy adapters, each over a source that ends ------------------------
+    io.print("${[1, 2, 3, 4] |> Iter.drop(2) |> Iter.to_list()}")
+    io.print("${[1, 2] |> Iter.drop(9) |> Iter.to_list()}")
+    io.print("${Iter.concat([1, 2], [3, 4]) |> Iter.to_list()}")
+    io.print("${[1, 2, 3] |> Iter.cycle() |> Iter.take(7) |> Iter.to_list()}")
+    io.print("${Iter.repeat("ha") |> Iter.take(3) |> Iter.to_list()}")
+    io.print("${Iter.iterate(1, fn x -> x * 2) |> Iter.take(4) |> Iter.to_list()}")
+    io.print("${[1, 2, 3] |> Iter.flat_map(fn x -> [x, x * 10]) |> Iter.to_list()}")
+    io.print("${[1, 2, 3, 4, 5] |> Iter.chunks(2) |> Iter.to_list()}")
+    io.print("${[1, 1, 2, 2, 1] |> Iter.chunk_by(fn x -> x) |> Iter.to_list()}")
+
+    io.print(
+        "${["ant", "ape", "bee"]
+        |> Iter.chunk_by(String.length)
+        |> Iter.to_list()}"
+    )
+
+    // --- the three whose declaration carries a `where` bound -------------------
+    // The element's own `Comparable.compare` says what comes first, and each call
+    // has its own element type. So there are four kinds of element here and a key
+    // that a function makes, since one of them says nothing about the others.
+    io.print("${Iter.sort([3, 1, 2])}")
+    io.print("${Iter.sort([3.5, 1.5, 2.5])}")
+    io.print("${Iter.sort(["c", "a", "b"])}")
+    io.print("${Iter.sort([[2], [1]])}")
+    io.print("${Iter.sort([3, 1, 2], Direction.Descending)}")
+    io.print("${Iter.sort([3, 1, 2], Direction.Ascending)}")
+    // STABILITY, and it is only observable through a projection that collides:
+    // three distinct strings with two distinct lengths. A non-stable sort may
+    // print `[a, cc, bb]`, which is correctly ordered by key and wrong.
+    io.print("${Iter.sort_by(["bb", "a", "cc"], String.length)}")
+    io.print("${Iter.sort_by(["bb", "a", "cc"], Direction.Descending, String.length)}")
+
+    // --- materializers ---------------------------------------------------------
+    io.print("${[1, 2, 3] |> Iter.reverse()}")
+    io.print("${["he", "llo"] |> String.join()}")
+    io.print("${Iter.to_list(Iter.flatten([[1, 2], [3], [4, 5]]))}")
+    io.print("${[1, 2, 3, 4] |> Iter.partition(fn x -> x > 2)}")
+    io.print("${[3, 1, 2] |> Iter.sort_with(Int.compare)}")
+    descending = Iter.map([3, 1, 2], fn x -> x * 2)
+    io.print("${descending |> Iter.sort_with(fn a, b -> Int.compare(b, a))}")
+
+    // --- fusion, which takes more than one stage to see -----------------------
+    // Four lazy stages over a source with no end. This ends only when each stage
+    // passes on that the consumer has enough; one that did not would run
+    // forever.
+    bounded =
+        Iter.from(1)
+        |> Iter.drop(2)
+        |> Iter.with_index()
+        |> Iter.map(fn pair ->
+            (i, n) = pair
+            i + n
+        end)
+        |> Iter.take(4)
+        |> Iter.to_list()
+
+    io.print("${bounded}")
+
+    // One element goes through every stage before the next one starts. A chain
+    // that made a whole list between stages would answer the same list and print
+    // the notes in another order.
+    fused =
+        [1, 2, 3]
+        |> Iter.map(fn x -> note("outer", x))
+        |> Iter.flat_map(fn x -> [x, x * 10])
+        |> Iter.with_index()
+        |> Iter.map(fn pair ->
+            (i, n) = pair
+            note("inner", i * 1000 + n)
+        end)
+        |> Iter.take(3)
+        |> Iter.to_list()
+
+    io.print("${fused}")
+
+    // A pipeline that is bound to a name and consumed twice gives the same
+    // elements twice, so what a stage counts or keeps belongs to one run and not
+    // to the sequence. `drop`, `with_index`, `chunks` and `cycle` each keep
+    // something.
+    replayable =
+        [1, 2, 3, 4, 5]
+        |> Iter.drop(1)
+        |> Iter.with_index()
+        |> Iter.chunks(2)
+
+    io.print("${replayable |> Iter.to_list()}")
+    io.print("${replayable |> Iter.to_list()}")
+
+    cycled = [1, 2] |> Iter.cycle() |> Iter.take(3)
+
+    io.print("${cycled |> Iter.to_list()}")
+    io.print("${cycled |> Iter.to_list()}")
+end

@@ -1,0 +1,422 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 18
+declared-cases 0
+failing 0
+C import_group_001@0243fbb8
+A check main.nomi
+E 1
+N 0
+H 7b0e28f9c03a725ee52b38390f2f9cf4faea15ff513dad4abaca722b292f4f0a
+S -- main.nomi 31 --
+S import
+S     std::{io, iter}
+S end
+S
+S
+T --- stderr ---
+T error: braces select names from one file, as in `std::regex.{Regex, Match}`
+T  --> main.nomi:2:10
+T   |
+T 2 |     std::{io, iter}
+T   |          ^
+T   = help: to import several files, list each in an import block:
+T           import
+T               std::io
+T               std::iter
+T           end
+T
+C import_group_002@240151c8
+A check main.nomi
+E 1
+N 0
+H c6c44504df3608accf28bab449f8d248640b0bbabad88d6812f3fb8214845549
+S -- main.nomi 40 --
+S import http::{request as req, response}
+S
+S
+T --- stderr ---
+T error: braces select names from one file, as in `std::regex.{Regex, Match}`
+T  --> main.nomi:1:14
+T   |
+T 1 | import http::{request as req, response}
+T   |              ^
+T   = help: to import several files, list each in an import block:
+T           import
+T               http::request as req
+T               http::response
+T           end
+T
+C import_group_003@4225214e
+A check main.nomi
+E 1
+N 0
+H ab15475e8df2ae613900889672471c2080ed25c60f07f399bf2652d1958835a4
+S -- main.nomi 32 --
+S import a::b::{
+S     c
+S     d::e
+S }
+S
+S
+T --- stderr ---
+T error: braces select names from one file, as in `std::regex.{Regex, Match}`
+T  --> main.nomi:1:14
+T   |
+T 1 | import a::b::{
+T   |              ^
+T   = help: to import several files, list each in an import block:
+T           import
+T               a::b::c
+T               a::b::d::e
+T           end
+T
+C import_group_004@56090ee8
+A check main.nomi
+E 1
+N 0
+H c847073b99103eaf019936ec692a79f4d2b02e80ebf204c91c03a0a3356b31bf
+S -- main.nomi 42 --
+S import std::{calendar.{Date, Months}, io}
+S
+S
+T --- stderr ---
+T error: braces select names from one file, as in `std::regex.{Regex, Match}`
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::{calendar.{Date, Months}, io}
+T   |             ^
+T   = help: to import several files, list each in an import block:
+T           import
+T               std::calendar.{Date, Months}
+T               std::io
+T           end
+T
+C import_group_005@57a47c11
+A check main.nomi
+E 1
+N 0
+H a7bb68bb17daad79c637713cb20b3aeb59ccc9bb0b1b8c5b8d359a4795a29d24
+S -- main.nomi 20 --
+S import std::{io, 1}
+S
+S
+T --- stderr ---
+T error: braces select names from one file, as in `std::regex.{Regex, Match}`
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::{io, 1}
+T   |             ^
+T   = help: to import several files, list each in an import block:
+T           import
+T               std::io
+T               std::regex.Regex
+T           end
+T
+C import_group_006@89e8ad98
+A check main.nomi
+E 1
+N 0
+H 1350252ac17147a5c69baacc0345ab61b2bb4097037d3804533f6fe30ddb36c1
+S -- main.nomi 30 --
+S import std::{io, regex.Regex}
+S
+S
+T --- stderr ---
+T error: braces select names from one file, as in `std::regex.{Regex, Match}`
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::{io, regex.Regex}
+T   |             ^
+T   = help: to import several files, list each in an import block:
+T           import
+T               std::io
+T               std::regex.Regex
+T           end
+T
+C import_group_007@f9de01ff
+A check main.nomi
+E 1
+N 0
+H e012b27f83851ef2d8b5c6eeb272fcc40541cad80895d5b53c2c9d0c5ff4956f
+S -- main.nomi 65 --
+S import std::{
+S     calendar.{
+S         Date
+S         Months
+S     }
+S }
+S
+S
+T --- stderr ---
+T error: braces select names from one file, as in `std::regex.{Regex, Match}`
+T  --> main.nomi:1:13
+T   |
+T 1 | import std::{
+T   |             ^
+T   = help: to import several files, list each in an import block:
+T           import
+T               std::calendar.{Date, Months}
+T           end
+T
+C import_group_008@02844f37
+A check main.nomi
+E 1
+N 0
+H 448d5ba9c21366d833eb18a33b660c6eb36192fd496f0fea9923819d35a856b6
+S -- main.nomi 52 --
+S import std::calendar.Disambiguation.{self, Earlier}
+S
+S
+T --- stderr ---
+T error: imported name 'Earlier' is unused — remove it from the import
+T  --> main.nomi:1:44
+T   |
+T 1 | import std::calendar.Disambiguation.{self, Earlier}
+T   |                                            ^^^^^^^
+T
+T error: imported name 'self' (binding 'Disambiguation') is unused — remove it from the import
+T  --> main.nomi:1:38
+T   |
+T 1 | import std::calendar.Disambiguation.{self, Earlier}
+T   |                                      ^^^^
+T
+C import_group_009@478327db
+A check main.nomi
+E 1
+N 0
+H 2f3af5868cc44954f387171030f9ce3b8bac1ac92d06fe7e24f8206725132f01
+S -- main.nomi 44 --
+S import
+S     std::io
+S     std::regex.Regex
+S end
+S
+S
+T --- stderr ---
+T error: imported module 'io' is unused — remove the import
+T  --> main.nomi:2:10
+T   |
+T 2 |     std::io
+T   |          ^^
+T
+T error: imported name 'Regex' is unused — remove it from the import
+T  --> main.nomi:3:16
+T   |
+T 3 |     std::regex.Regex
+T   |                ^^^^^
+T
+C import_group_010@b336217d
+A check main.nomi
+E 1
+N 0
+H a1b8395a84c68c353ee0d1e04454b6589debc6530e64eb1a50edab4e4d0b56f0
+S -- main.nomi 36 --
+S import std::calendar.{Date, Months}
+S
+S
+T --- stderr ---
+T error: imported name 'Date' is unused — remove it from the import
+T  --> main.nomi:1:23
+T   |
+T 1 | import std::calendar.{Date, Months}
+T   |                       ^^^^
+T
+T error: imported name 'Months' is unused — remove it from the import
+T  --> main.nomi:1:29
+T   |
+T 1 | import std::calendar.{Date, Months}
+T   |                             ^^^^^^
+T
+C import_group_011@097c7b18
+A check main.nomi
+E 1
+N 0
+H 475616c940c627543d18ed9da540a3fb058bee622cedc1c86cf25759f54bbe0c
+S -- main.nomi 56 --
+S import
+S     shapes
+S     shapes.Shape.{Circle, Square}
+S end
+S
+S
+T --- stderr ---
+T error: no module `shapes`: no file shapes.nomi in this file's directory
+T  --> main.nomi:2:5
+T   |
+T 2 |     shapes
+T   |     ^^^^^^
+T
+T error: no module `shapes`: no file shapes.nomi in this file's directory
+T  --> main.nomi:3:5
+T   |
+T 3 |     shapes.Shape.{Circle, Square}
+T   |     ^^^^^^
+T
+C import_group_012@0c6399d7
+A check main.nomi
+E 1
+N 0
+H 5a5a679fd0d551f2bde5bb38a21587aa38f30f7db7fba6c711abc8071d173c39
+S -- main.nomi 39 --
+S import
+S     a::b.C
+S     a::b.C.D.{E}
+S end
+S
+S
+T --- stderr ---
+T error: no module `a::b`: no file b.nomi in a/
+T  --> main.nomi:2:5
+T   |
+T 2 |     a::b.C
+T   |     ^^^^
+T
+T error: no module `a::b`: no file b.nomi in a/
+T  --> main.nomi:3:5
+T   |
+T 3 |     a::b.C.D.{E}
+T   |     ^^^^
+T
+C import_group_013@1f73e10a
+A check main.nomi
+E 1
+N 0
+H 62c0a74a9362b1cbe36a5e68a57815ca2497ffcd427c98c5e12b8a635051fff2
+S -- main.nomi 28 --
+S import a::b.C.{self, D.{E}}
+S
+S
+T --- stderr ---
+T error: a selector list cannot hold another list
+T  --> main.nomi:1:24
+T   |
+T 1 | import a::b.C.{self, D.{E}}
+T   |                        ^
+T   = help: give each entry its own line in an import block:
+T           import
+T               a::b.C
+T               a::b.C.D.{E}
+T           end
+T
+C import_group_014@a18594c5
+A check main.nomi
+E 1
+N 0
+H d7fe682569d91b3a4bf350100a76483996c4a0056432390123f0f3fbd9e829c5
+S -- main.nomi 56 --
+S import nucleotide_count.{self, Nucleotide.{A, C, G, T}}
+S
+S
+T --- stderr ---
+T error: a selector list cannot hold another list
+T  --> main.nomi:1:43
+T   |
+T 1 | import nucleotide_count.{self, Nucleotide.{A, C, G, T}}
+T   |                                           ^
+T   = help: give each entry its own line in an import block:
+T           import
+T               nucleotide_count
+T               nucleotide_count.Nucleotide.{A, C, G, T}
+T           end
+T
+C import_group_015@bb994f47
+A check main.nomi
+E 1
+N 0
+H c3c0a578944b0adc4990aca838c040be9007b270e19c07ddc0b36255ac6bec3f
+S -- main.nomi 75 --
+S import
+S     shapes.{
+S         self,
+S         Shape.{Circle, Square}
+S     }
+S end
+S
+S
+T --- stderr ---
+T error: a selector list cannot hold another list
+T  --> main.nomi:4:15
+T   |
+T 4 |         Shape.{Circle, Square}
+T   |               ^
+T   = help: give each entry its own line in an import block:
+T           import
+T               shapes
+T               shapes.Shape.{Circle, Square}
+T           end
+T
+C import_group_016@c3455ef3
+A check main.nomi
+E 1
+N 0
+H 9d1bc29217128d64fd3ac810bb90b46fd4abe7f17a9e7a27db57a7d82c519a11
+S -- main.nomi 76 --
+S import
+S     std::calendar.Date
+S     std::calendar.Weekday.{Monday as Mon}
+S end
+S
+S
+T --- stderr ---
+T error: imported name 'Date' is unused — remove it from the import
+T  --> main.nomi:2:19
+T   |
+T 2 |     std::calendar.Date
+T   |                   ^^^^
+T
+T error: imported name 'Monday' (bound as 'Mon') is unused — remove it from the import
+T  --> main.nomi:3:28
+T   |
+T 3 |     std::calendar.Weekday.{Monday as Mon}
+T   |                            ^^^^^^
+T
+C import_group_017@d46df6c8
+A check main.nomi
+E 1
+N 0
+H c1d01686ac8db456c997345ca0a2ab51454f0c33cb367198b7d79d07b4fc8393
+S -- main.nomi 53 --
+S import std::calendar.{Date, Weekday.{Monday as Mon}}
+S
+S
+T --- stderr ---
+T error: a selector list cannot hold another list
+T  --> main.nomi:1:37
+T   |
+T 1 | import std::calendar.{Date, Weekday.{Monday as Mon}}
+T   |                                     ^
+T   = help: give each entry its own line in an import block:
+T           import
+T               std::calendar.Date
+T               std::calendar.Weekday.{Monday as Mon}
+T           end
+T
+C import_group_018@d5b71535
+A check main.nomi
+E 1
+N 0
+H 8a06bff42825478d8c5311cef7b3049c4735105d410cab74dc83ee24dbc79901
+S -- main.nomi 77 --
+S import
+S     nucleotide_count
+S     nucleotide_count.Nucleotide.{A, C, G, T}
+S end
+S
+S
+T --- stderr ---
+T error: no module `nucleotide_count`: no file nucleotide_count.nomi in this file's directory
+T  --> main.nomi:2:5
+T   |
+T 2 |     nucleotide_count
+T   |     ^^^^^^^^^^^^^^^^
+T
+T error: no module `nucleotide_count`: no file nucleotide_count.nomi in this file's directory
+T  --> main.nomi:3:5
+T   |
+T 3 |     nucleotide_count.Nucleotide.{A, C, G, T}
+T   |     ^^^^^^^^^^^^^^^^
+T

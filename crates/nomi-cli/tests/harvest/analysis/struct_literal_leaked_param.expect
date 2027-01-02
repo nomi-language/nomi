@@ -1,0 +1,96 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C struct_literal_leaked_param_001@002d9c77
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 618 --
+S struct B<T>
+S     v: Option<List<T>>
+S end
+S
+S struct Outer<T>
+S     inner: B<T>
+S end
+S
+S struct Back<T>
+S     give: Option<(T) -> Int>
+S end
+S
+S fn returned() -> B<Int>
+S     B{v: None}
+S end
+S
+S fn bound() -> B<String>
+S     b: B<String> = B{v: None}
+S     b
+S end
+S
+S fn take(b: B<Int>) -> B<Int>
+S     b
+S end
+S
+S fn pass<T>(b: B<T>, _x: T) -> B<T>
+S     b
+S end
+S
+S fn argument() -> B<Int>
+S     take(B{v: None})
+S end
+S
+S fn generic_argument() -> B<Int>
+S     pass(B{v: None}, 3)
+S end
+S
+S fn element() -> List<B<Int>>
+S     [B{v: None}, B{v: Some([1])}]
+S end
+S
+S fn nested() -> Outer<Int>
+S     Outer{inner: B{v: None}}
+S end
+S
+S fn function_field() -> Back<Int>
+S     Back{give: None}
+S end
+S
+S
+T ok main.nomi
+T
+C struct_literal_leaked_param_002@c9a8d6d4
+A check main.nomi
+E 1
+N 0
+H e1082079e2b8fda4e36c54db45d08e5f9e64205a7eb5a533225f79bb4b3ad13f
+S -- main.nomi 93 --
+S struct B<T>
+S     v: Option<List<T>>
+S end
+S
+S fn later() -> Bool
+S     x = B{v: None}
+S     x == x
+S end
+S
+S
+T --- stderr ---
+T error: a function that returns Bool is named with a `?`: `later` is `later?`
+T  --> main.nomi:5:4
+T   |
+T 5 | fn later() -> Bool
+T   |    ^^^^^
+T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T
+T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     x = B{v: None}
+T   |     ^
+T

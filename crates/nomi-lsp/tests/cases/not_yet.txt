@@ -1,0 +1,102 @@
+== snippets hover, imported file struct field reference/01
+source
+|{"base": "", "document": "main.nomi", "no_create": true, "no_related": true, "snippets": false, "not_yet": "an import of a document that is on no disk"}
+|// OPEN: api.nomi
+|import std::results.Result
+|
+|pub struct RunResult
+|  output: String
+|end
+|
+|pub fn run() -> Result<RunResult, String>
+|  Ok(RunResult{output: "hi"})
+|end
+|// OPEN: main.nomi
+|import
+|  api
+|end
+|
+|fn main()
+|  case api.run()
+|    Ok(result) ->
+|      _ = dbg result.output
+|    Err(_) -> Unit
+|  end
+|end
+|
+definition
+|6:12 => ["api.nomi:7:8-7:11"]
+|8:22 => ["api.nomi:4:3-4:9"]
+|
+highlight
+|2:3 => ["2:3-2:6=","6:8-6:11"]
+|6:8 => ["2:3-2:6=","6:8-6:11"]
+|
+prepare_rename
+|6:12 => {"name":"run","range":"6:12-6:15"}
+|8:22 => {"name":"output","range":"8:22-8:28"}
+|
+type_definition
+|6:12 => ["<std>/results.nomi:51:10-51:16"]
+|7:8 => ["api.nomi:3:12-3:21"]
+|8:15 => ["api.nomi:3:12-3:21"]
+|8:22 => ["<std>/strings.nomi:78:15-78:21"]
+|
+== snippets hover, self marker drill through/01
+source
+|{"base": "", "document": "main.nomi", "no_create": true, "no_related": true, "snippets": false, "not_yet": "an import of a document that is on no disk"}
+|// OPEN: main.nomi
+|import palette.Color.{self, Red}
+|// OPEN: palette.nomi
+|pub enum Color
+|    Red
+|    Green
+|    Blue
+|end
+|
+prepare_rename
+|1:29 => {"name":"Red","range":"1:29-1:32"}
+|
+== snippets typed literal, goto definition on tag/01
+source
+|{"base": "", "document": "main.nomi", "no_create": true, "no_related": true, "snippets": false, "not_yet": "an import of a document that is on no disk"}
+|// OPEN: joiner.nomi
+|import std::literals.{Fragment, Literal}
+|
+|pub type Joiner end
+|
+|impl Literal for Joiner
+|  fn from_fragments(fragments: List<Fragment<Display>>) -> String
+|    Iter.reduce(fragments, "", fn acc, frag ->
+|      case frag
+|        .Static(s) -> acc + s
+|        .Dynamic(v) -> acc + Display.to_string(v)
+|      end
+|    end
+|    )
+|  end
+|end
+|
+|// OPEN: main.nomi
+|import
+|  std::io
+|  joiner: Joiner
+|end
+|
+|fn main()
+|  name = "Alice"
+|  msg = Joiner"hi ${name}"
+|  io.print(msg)
+|end
+|
+definition
+|3:11 => ["joiner.nomi:3:10-3:16"]
+|
+prepare_rename
+|3:11 => {"name":"Joiner","range":"3:11-3:17"}
+|
+type_definition
+|3:11 => ["joiner.nomi:3:10-3:16"]
+|8:3 => ["<std>/strings.nomi:78:15-78:21"]
+|9:12 => ["<std>/strings.nomi:78:15-78:21"]
+|

@@ -23,7 +23,7 @@ pnpm-debug.log*
 # Staged Nomi wasm/highlighting assets (from scripts/build-tour-wasm.sh)
 /public/nomi/
 
-# Generated stdlib API reference (rust/nomi-docgen, via build-tour-wasm.sh)
+# Generated stdlib API reference (crates/nomi-docgen, via build-tour-wasm.sh)
 /src/content/docs/reference/
 
 # Generated language specification pages (nomi-docgen -spec, from

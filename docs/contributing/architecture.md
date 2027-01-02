@@ -9,119 +9,122 @@ which crate to read.
 
 ## From source to image
 
-[`nomi-compile`](../../rust/nomi-compile/src/lib.rs) takes a program's files to
-an image: it loads and parses them beside std, has them checked, lowers what the
-program reaches, and refuses it or hands the image on. Every command goes
+[`nomi-compile`](../../crates/nomi-compile/src/lib.rs) takes a program's files
+to an image: it loads and parses them beside std, has them checked, lowers what
+the program reaches, and refuses it or hands the image on. Every command goes
 through it.
 
-- **Syntax.** [`nomi-syntax`](../../rust/nomi-syntax/src/lib.rs) holds the lexer,
-  the tokens, the tree and the parser. The tree's types are declared in
-  `rust/nomi-syntax/src/ast.rs`, and the walk over them is made from those
+- **Syntax.** [`nomi-syntax`](../../crates/nomi-syntax/src/lib.rs) holds the
+  lexer, the tokens, the tree and the parser. The tree's types are declared in
+  `crates/nomi-syntax/src/ast.rs`, and the walk over them is made from those
   declarations. The parser reads a broken text too, for an editor.
-- **The checker.** [`nomi-check`](../../rust/nomi-check/src/lib.rs) says what
+- **The checker.** [`nomi-check`](../../crates/nomi-check/src/lib.rs) says what
   each name means, what each type is and what a program does wrong, and records
   for the builder what each call, conversion and operator resolved to. Imports
   may be cyclic. Nomi has no macros; a library that generates code ships a
   `nomi tool`.
-- **The builder.** [`nomi-build`](../../rust/nomi-build/src/lib.rs) lowers a
+- **The builder.** [`nomi-build`](../../crates/nomi-build/src/lib.rs) lowers a
   checked program to the IR. It asks the checker's side through the trait
-  `nomi_build::input::Checker`, which `rust/nomi-compile/src/world.rs` answers.
-  It lowers what a program reaches, one function at a time. What it cannot lower
-  is a gap with a reason.
-- **The image.** [`nomi-image`](../../rust/nomi-image/src/lib.rs) is what the
+  `nomi_build::input::Checker`, which `crates/nomi-compile/src/world.rs`
+  answers. It lowers what a program reaches, one function at a time. What it
+  cannot lower is a gap with a reason.
+- **The image.** [`nomi-image`](../../crates/nomi-image/src/lib.rs) is what the
   builder makes and the engine runs, as data and as bytes. It holds graphs of
   instructions and no machine code.
-- **Projects.** [`nomi-project`](../../rust/nomi-project/src/lib.rs) finds the
+- **Projects.** [`nomi-project`](../../crates/nomi-project/src/lib.rs) finds the
   package a file is in, reads `nomi.toml`, `nomi-workspace.toml` and `nomi.lock`,
   and answers the file that each import names. A load fetches nothing. `nomi
   add` and its like are its module `packages`, which fetches each repository's
   tag from its host, or through git, into the package cache.
-- **Effects.** [`nomi-effects`](../../rust/nomi-effects/src/lib.rs) walks an
+- **Effects.** [`nomi-effects`](../../crates/nomi-effects/src/lib.rs) walks an
   image for what the program can do and holds it to the lists of `nomi.toml`, in
   `run`, `test`, `check` and `build` alike.
-- **Formatting.** [`nomi-format`](../../rust/nomi-format/src/lib.rs) lays out a
-  tree of `nomi-syntax`, and checks nothing.
+- **Formatting.** [`nomi-format`](../../crates/nomi-format/src/lib.rs) lays out
+  a tree of `nomi-syntax`, and checks nothing.
 
 ## Running
 
-- **The engine.** [`nomi-vm`](../../rust/nomi-vm/src/lib.rs) interprets an
+- **The engine.** [`nomi-vm`](../../crates/nomi-vm/src/lib.rs) interprets an
   image. It holds the machine, the scheduler of tasks and actors, the tests'
   runner, the debugger and the profiler. Its binary `nomi-engine` runs an image,
   and has no compiler. `nomi-engine-compiler`, a binary of `nomi-compile`, is the
   engine with the compiler in it, for a program that uses `std::compiler`.
-- **Embedding.** [`nomi-embed`](../../rust/nomi-embed/src/lib.rs) loads a program
-  for a Rust program, which calls what it exports with JSON and answers its
-  `host fn`s. [`nomi-reactor`](../../rust/nomi-reactor/src/lib.rs) gives that to
-  the host of a WASI module.
-- **Values.** [`nomi-rt`](../../rust/nomi-rt/src/lib.rs) says what a value is,
+- **Embedding.** [`nomi-embed`](../../crates/nomi-embed/src/lib.rs) loads a
+  program for a Rust program, which calls what it exports with JSON and answers
+  its `host fn`s. [`nomi-reactor`](../../crates/nomi-reactor/src/lib.rs) gives
+  that to the host of a WASI module.
+- **Values.** [`nomi-rt`](../../crates/nomi-rt/src/lib.rs) says what a value is,
   with the one definition each of equality, ordering, hashing and rendering.
-  [`nomi-num`](../../rust/nomi-num/src/lib.rs) has the rules about numbers and
-  [`nomi-text`](../../rust/nomi-text/src/lib.rs) those about text.
+  [`nomi-num`](../../crates/nomi-num/src/lib.rs) has the rules about numbers and
+  [`nomi-text`](../../crates/nomi-text/src/lib.rs) those about text.
 - **Host functions.** What std cannot say in Nomi is a `host fn`, and
-  [`nomi-host`](../../rust/nomi-host/src/lib.rs) answers it: files, programs,
+  [`nomi-host`](../../crates/nomi-host/src/lib.rs) answers it: files, programs,
   sockets, TLS, HTTP, terminals, dates and more. [stdlib.md](stdlib.md) has how to
   add one. It stands on crates of their own for
-  [regular expressions](../../rust/nomi-regex/src/lib.rs),
-  [locales](../../rust/nomi-locale/src/lib.rs),
-  [time zones](../../rust/nomi-zones/src/lib.rs),
-  [phrases](../../rust/nomi-phrase/src/lib.rs),
-  [cryptography and compression](../../rust/nomi-crypto/src/lib.rs) and
-  [WebAssembly modules](../../rust/nomi-wasm/src/lib.rs).
+  [regular expressions](../../crates/nomi-regex/src/lib.rs),
+  [locales](../../crates/nomi-locale/src/lib.rs),
+  [time zones](../../crates/nomi-zones/src/lib.rs),
+  [phrases](../../crates/nomi-phrase/src/lib.rs),
+  [cryptography and compression](../../crates/nomi-crypto/src/lib.rs) and
+  [WebAssembly modules](../../crates/nomi-wasm/src/lib.rs).
 - **Waiting.** A task that waits for a socket, a program, a timer or another task
   is parked, and no thread is held for it.
-  [`rust/PARKING.md`](../../rust/PARKING.md) has the design and what it measures.
-- **Locale data.** [`nomi-cldr`](../../rust/nomi-cldr/src/lib.rs) writes
-  `rust/nomi-locale/data` from a release of CLDR. A built program carries what it
-  reads of that, for the locales its `nomi.toml` lists.
+  The doc of [`nomi-vm`](../../crates/nomi-vm/src/lib.rs), "What a parked task
+  costs", has the design and what it measures.
+- **Locale data.** [`nomi-cldr`](../../crates/nomi-cldr/src/lib.rs) writes
+  `crates/nomi-locale/data` from a release of CLDR. A built program carries
+  what it reads of that, for the locales its `nomi.toml` lists.
 
 ## The command
 
-[`nomi-cli`](../../rust/nomi-cli/src/main.rs) is the binary `nomi`. Its `main.rs`
-has the one table of commands. Those that load a program are in
+[`nomi-cli`](../../crates/nomi-cli/src/main.rs) is the binary `nomi`. Its
+`main.rs` has the one table of commands. Those that load a program are in
 `nomi_compile::command`, the package commands in `nomi_project::packages`, and
 the servers in their own crates.
 
 - `nomi run` and the REPL run a program on the engine that is linked into the
   command. The REPL's session is `nomi_compile::repl`, and its line editor is in
-  `rust/nomi-cli/src/repl`.
-- `nomi test` prints with [`nomi-report`](../../rust/nomi-report/src/lib.rs). It
-  keeps the passes of each test file and leaves out a test that would pass
+  `crates/nomi-cli/src/repl`.
+- `nomi test` prints with [`nomi-report`](../../crates/nomi-report/src/lib.rs).
+  It keeps the passes of each test file and leaves out a test that would pass
   again.
 - `nomi build` cuts the image down to the functions that `main` reaches
-  (`rust/nomi-image/src/prune.rs`) and attaches it to the engine's binary for the target, which
-  `rust/nomi-compile/src/command/engine.rs` finds: beside `nomi`, or in the
-  archives of the release that `nomi` is of. `--web` and `--target wasip1/wasm`
-  put it into one of the engine's WebAssembly modules,
-  [`nomi-page`](../../rust/nomi-page/src/lib.rs), `nomi-vm`'s own, or
-  [`nomi-reactor`](../../rust/nomi-reactor/src/lib.rs) for a program with an
+  (`crates/nomi-image/src/prune.rs`) and attaches it to the engine's binary for
+  the target, which `crates/nomi-compile/src/command/engine.rs` finds: beside
+  `nomi`, or in the archives of the release that `nomi` is of. `--web` and
+  `--target wasip1/wasm` put it into one of the engine's WebAssembly modules,
+  [`nomi-page`](../../crates/nomi-page/src/lib.rs), `nomi-vm`'s own, or
+  [`nomi-reactor`](../../crates/nomi-reactor/src/lib.rs) for a program with an
   `export fn`.
 - `nomi editor install` writes each editor's files, which
-  `rust/nomi-cli/build.rs` puts in the binary from `editors/` and
+  `crates/nomi-cli/build.rs` puts in the binary from `editors/` and
   `tree-sitter-nomi/`.
 
 ## Editors, the debugger and agents
 
-[`nomi-query`](../../rust/nomi-query/src/lib.rs) answers what is at a place in a
-checked program. [`nomi-hover`](../../rust/nomi-hover/src/lib.rs) and
-[`nomi-complete`](../../rust/nomi-complete/src/lib.rs) write what an editor shows
-there. None of them knows a protocol, and these use them:
+[`nomi-query`](../../crates/nomi-query/src/lib.rs) answers what is at a place
+in a checked program. [`nomi-hover`](../../crates/nomi-hover/src/lib.rs) and
+[`nomi-complete`](../../crates/nomi-complete/src/lib.rs) write what an editor
+shows there. None of them knows a protocol, and these use them:
 
-- [`nomi-lsp`](../../rust/nomi-lsp/src/lib.rs), the language server. An edit is
-  checked in its own file first and then in its program. The lowered program adds
-  what a run would refuse.
-- [`nomi-mcp`](../../rust/nomi-mcp/src/lib.rs), the same for a coding agent.
-- [`nomi-web`](../../rust/nomi-web/src/lib.rs), the site's editors.
-- `std::compiler`, for a program (`rust/nomi-compile/src/compiler.rs`).
+- [`nomi-lsp`](../../crates/nomi-lsp/src/lib.rs), the language server. An edit
+  is checked in its own file first and then in its program. The lowered program
+  adds what a run would refuse.
+- [`nomi-mcp`](../../crates/nomi-mcp/src/lib.rs), the same for a coding agent.
+- [`nomi-web`](../../crates/nomi-web/src/lib.rs), the site's editors.
+- `std::compiler`, for a program (`crates/nomi-compile/src/compiler.rs`).
 
-[`nomi-dap`](../../rust/nomi-dap/src/lib.rs) is the debug adapter. It compiles the
-program and runs it in its own process under the debugger of `nomi-vm`.
+[`nomi-dap`](../../crates/nomi-dap/src/lib.rs) is the debug adapter. It
+compiles the program and runs it in its own process under the debugger of
+`nomi-vm`.
 
 ## The site
 
-`tour/` is an Astro Starlight site. [`nomi-docgen`](../../rust/nomi-docgen/src/lib.rs)
-writes its generated pages. [`nomi-web`](../../rust/nomi-web/src/lib.rs) is the
-compiler and the engine as one WebAssembly module, which its pages run.
-[tour.md](tour.md) has the rest.
+`tour/` is an Astro Starlight site.
+[`nomi-docgen`](../../crates/nomi-docgen/src/lib.rs) writes its generated
+pages. [`nomi-web`](../../crates/nomi-web/src/lib.rs) is the compiler and the
+engine as one WebAssembly module, which its pages run. [tour.md](tour.md) has
+the rest.
 
 ## Beside the compiler
 
@@ -181,8 +184,9 @@ here does not cover.
   options, and `h2` speaks HTTP/2.
 - `rustls`, with `ring`'s ciphers, speaks TLS. What a machine trusts comes from
   `security-framework` on macOS and iOS, and `rustls-native-certs` elsewhere.
+- `idna` writes a host outside ASCII in Punycode, with the `icu` crates' tables.
 - A build that is to reach no network turns off the feature `net`, which the
-  crates of the two points above are for. `nomi-host` and each crate between it and
+  crates of the three points above are for. `nomi-host` and each crate between it and
   `nomi-embed` has it on by default.
 - `wasmtime`, which compiles with Cranelift, runs the modules of `std::wasm`. Its
   cache keeps their machine code on the disk, compressed by `zstd`, which is C
@@ -191,31 +195,35 @@ here does not cover.
   `nomi-embed` has on by default.
 - `getrandom` has the system's random bytes, and `signal-hook` hears signals.
   On Windows `tokio` hears the console's events, and says when a program that was
-  started ends.
+  started ends. There `winapi-util` sets a console's modes and reads its size,
+  and `crossterm_winapi` reads the keys that are typed at it.
 - On a Unix system, `rustix` and `nix` have what the standard library has no call
   for (the machine's name, a terminal's modes, a file's times, users and groups,
   network interfaces, the lock on a part of a file), and `listenfd` takes the
   sockets that a service manager opened.
+- On Windows, `winapi-util` and `winsafe` have what the standard library has no
+  call for (the machine's name, the number of a file, how full a disk is, the
+  user, the memory of the process), and `file-guard` the lock on a part of a file.
 - `tree-sitter` parses with the grammar, and `cc` compiles it, in the tests of
   `nomi-repo` alone.
 
 The crates have two lines of `unsafe` code, each a call on macOS that no crate
-has: the lock on a part of a file (`rust/nomi-host/src/files/ofd.rs`) and the
-memory of the process (`rust/nomi-host/src/system/task.rs`). The tests of
+has: the lock on a part of a file (`crates/nomi-host/src/files/ofd.rs`) and the
+memory of the process (`crates/nomi-host/src/system/task.rs`). The tests of
 `nomi-repo` have one more, the call to the grammar's compiled parser
-(`rust/nomi-repo/tests/repo/grammar/language.rs`).
+(`crates/nomi-repo/tests/repo/grammar/language.rs`).
 
 Few of these are built for WebAssembly. After a change to a dependency, build the
 engine for a WASI host too:
 
 ```sh
-cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-vm
+cargo build --release --target wasm32-wasip1 -p nomi-vm
 ```
 
 ## Caches
 
-[`nomi-cache`](../../rust/nomi-cache/src/lib.rs) says where the caches are, what is
-in one and when an entry goes.
+[`nomi-cache`](../../crates/nomi-cache/src/lib.rs) says where the caches are,
+what is in one and when an entry goes.
 
 - The artifact cache keeps what a command need not do again: a program that `nomi
   check` passed, the passes of a test file, and the machine code of WebAssembly

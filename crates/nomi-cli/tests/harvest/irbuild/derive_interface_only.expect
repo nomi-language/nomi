@@ -1,0 +1,152 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C derive_interface_only_001@ced5c95e
+A run main.nomi
+E 0
+N 0
+H 7fad5a1dd5a89b80191e6a72090f9308896909047fe5fc68da8e4090a7907236
+S -- main.nomi 1308 --
+S import
+S     std::io
+S     std::json.{FromJson, Json, ToJson}
+S     shapes.{Meters, Point, Shape, Tagged}
+S end
+S
+S fn main()
+S     a = Point{x: 1, y: 2}
+S     b = Point{x: 1, y: 3}
+S     io.print(Bool.to_string(a == b))
+S     io.print(Bool.to_string(Hashable.hash(a) == Hashable.hash(a)))
+S     io.print(Debug.inspect(Comparable.compare(a, b)))
+S     io.print(Display.to_string(a))
+S
+S     io.print(
+S         ToJson.to_json(a)
+S         |> Json.encode()
+S     )
+S
+S     all = [Shape.Dot, Shape.Circle(2), Shape.Pair(3, 4), Shape.Box{w: 5, h: 6}]
+S
+S     io.print(
+S         ToJson.to_json(all)
+S         |> Json.encode()
+S     )
+S
+S     p: Result<Point, Json.ShapeError> = FromJson.from_json(
+S         Json.Obj{"x" => Json.Int(7), "y" => Json.Int(8)}
+S     )
+S
+S     io.print(Debug.inspect(p))
+S     t: Result<Tagged, Json.ShapeError> = FromJson.from_json(Json.Obj{"name" => Json.String("n")})
+S     io.print(Debug.inspect(t))
+S     missing: Result<Tagged, Json.ShapeError> = FromJson.from_json(Json.Obj{"count" => Json.Int(1)})
+S     io.print(Debug.inspect(missing))
+S     wrong: Result<Point, Json.ShapeError> = FromJson.from_json(Json.Int(1))
+S     io.print(Debug.inspect(wrong))
+S     m: Result<Meters, Json.ShapeError> = FromJson.from_json(Json.Int(4))
+S     io.print(Debug.inspect(m))
+S
+S     io.print(
+S         ToJson.to_json(Meters(9))
+S         |> Json.encode()
+S     )
+S end
+S
+S -- nomi.toml 65 --
+S [package]
+S name = "derive_interface_only"
+S entry_points = ["main"]
+S
+S -- shapes.nomi 796 --
+S // Every derivable interface, in a file that imports only ToJson and FromJson:
+S // the prelude supplies the other five, and the code `derive ToJson` and
+S // `derive FromJson` synthesize reaches `Json` and `Json.ShapeError` without
+S // this file naming them.
+S import std::json.{FromJson, ToJson}
+S
+S pub struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S derive Equatable for Point
+S derive Hashable for Point
+S derive Comparable for Point
+S derive Display for Point
+S derive ToJson for Point
+S derive FromJson for Point
+S
+S pub enum Shape
+S     Dot
+S     Circle Int
+S     Pair (Int, Int)
+S     Box {w: Int, h: Int}
+S end
+S
+S derive ToJson for Shape
+S
+S pub struct Tagged
+S     name:  String
+S     count: Int = 3
+S end
+S
+S derive ToJson for Tagged
+S derive FromJson for Tagged
+S
+S pub type Meters Int end
+S
+S derive ToJson for Meters
+S derive FromJson for Meters
+S
+S
+T False
+T True
+T Less
+T Point{x: 1, y: 2}
+T {"x":1,"y":2}
+T ["Dot",{"Circle":2},{"Pair":[3,4]},{"Box":{"w":5,"h":6}}]
+T Ok(Point{x: 7, y: 8})
+T Ok(Tagged{name: "n", count: 3})
+T Err(Json.ShapeError{path: ["name"], expected: "String", got: "missing"})
+T Err(Json.ShapeError{path: [], expected: "Point", got: "int"})
+T Ok(Meters(4))
+T 9
+T
+C derive_interface_only_002@fd3c6aef
+A run main.nomi
+E 0
+N 0
+H cf382c0b5d791afed3ecb2dda6382c0538b39a40fdcc2f1d9a59d6bf1692bf96
+S -- main.nomi 439 --
+S import
+S   std::io
+S   std::json
+S   std::json.{FromJson, ToJson}
+S end
+S struct Json
+S   text: String
+S end
+S struct Point
+S   x: Int
+S   y: Int
+S end
+S derive ToJson for Point
+S derive FromJson for Point
+S fn main()
+S   io.print(json.Json.encode(ToJson.to_json(Point{x: 1, y: 2})))
+S   io.print(Debug.inspect(json.Json.decode_as<Point>("{\"x\": 3, \"y\": 4}")))
+S   io.print(Debug.inspect(json.Json.decode_as<Point>("{\"x\": 3}")))
+S   io.print(Json{text: "mine"}.text)
+S end
+S
+T {"x":1,"y":2}
+T Ok(Point{x: 3, y: 4})
+T Err(Shape(Json.ShapeError{path: ["y"], expected: "Int", got: "missing"}))
+T mine
+T

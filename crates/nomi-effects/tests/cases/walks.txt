@@ -1,0 +1,582 @@
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:103:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:104:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:63:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:64:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:65:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:68:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:69:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:72:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:75:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:77:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:82:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:83:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:84:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:87:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:93:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:94:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:95:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:96:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:97:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:98:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:62:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:48:8 Debug.inspect for Tag	debug	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:62:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:58:4 no_int	call	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:62:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:62:4 main	root	-
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/debug_containers.nomi:62:4 main	the expression has effects:   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:13:13	io	io.print	io.print	call	false	reached from `main`; `main` calls `captured`; `captured` calls `note`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:17:13	io	io.print	io.print	call	false	reached from `main`; `main` calls `inner`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:22:17	io	io.print	io.print	call	false	reached from `main`; `main` calls `inner`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:26:13	io	io.print	io.print	call	false	reached from `main`; `main` calls `inner`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:33:13	io	io.print	io.print	call	false	reached from `main`; `main` calls `captured`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:39:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:12:4 note	effect	note calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:16:4 inner	effect	inner calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:16:4 inner	effect	note calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:29:4 captured	effect	captured calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:29:4 captured	effect	note calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main	effect	captured calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main	effect	inner calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main	effect	main calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main	effect	note calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:12:4 note	call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:29:4 captured
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:16:4 inner	call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:29:4 captured	call	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main	root	-
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:12:4 note	the expression has effects:   note calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:16:4 inner	the expression has effects:   inner calls io.print   note calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:29:4 captured	the expression has effects:   captured calls io.print   note calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/defer_scope.nomi:36:4 main	the expression has effects:   captured calls io.print   inner calls io.print   main calls io.print   note calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:38:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:39:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:41:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:42:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:43:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:44:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:37:4 main	effect	main calls io.inspect
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:26:4 piped	call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:37:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:30:4 arm	call	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:37:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:37:4 main	root	-
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/expected_type_seed.nomi:37:4 main	the expression has effects:   main calls io.inspect
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/hello.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/hello.nomi:4:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/hello.nomi:3:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/hello.nomi:3:4 main	root	-
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/hello.nomi:3:4 main	the expression has effects:   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:41:17	io	io.print	io.print	call	false	reached from `main`; `main` calls `Logger.warn for ProdLogger`; `Logger.warn for ProdLogger` calls `Logger.log for ProdLogger`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:47:17	io	io.print	io.print	call	false	reached from `main`; `main` calls `Logger.warn for TaggedLogger`; `Logger.warn for TaggedLogger` calls `Logger.log for TaggedLogger`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:51:17	io	io.print	io.print	call	false	reached from `main`; `main` calls `Logger.info for TaggedLogger`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:23:0 Logger.info for ProdLogger	effect	Logger.log for ProdLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for ProdLogger	effect	Logger.log for ProdLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for TaggedLogger	effect	Logger.log for TaggedLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:39:8 Logger.log for ProdLogger	effect	Logger.log for ProdLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:46:8 Logger.log for TaggedLogger	effect	Logger.log for TaggedLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:50:8 Logger.info for TaggedLogger	effect	Logger.info for TaggedLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:55:4 shout	effect	Logger.log for ProdLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:55:4 shout	effect	Logger.log for TaggedLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main	effect	Logger.info for TaggedLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main	effect	Logger.log for ProdLogger calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main	effect	Logger.log for TaggedLogger calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:23:0 Logger.info for ProdLogger	call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for ProdLogger	call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for TaggedLogger	call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:39:8 Logger.log for ProdLogger	call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for ProdLogger
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:46:8 Logger.log for TaggedLogger	call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for TaggedLogger
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:50:8 Logger.info for TaggedLogger	call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:55:4 shout	call	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main	root	-
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:23:0 Logger.info for ProdLogger	the expression has effects:   Logger.log for ProdLogger calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for ProdLogger	the expression has effects:   Logger.log for ProdLogger calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:27:0 Logger.warn for TaggedLogger	the expression has effects:   Logger.log for TaggedLogger calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:39:8 Logger.log for ProdLogger	the expression has effects:   Logger.log for ProdLogger calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:46:8 Logger.log for TaggedLogger	the expression has effects:   Logger.log for TaggedLogger calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:50:8 Logger.info for TaggedLogger	the expression has effects:   Logger.info for TaggedLogger calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:55:4 shout	the expression has effects:   Logger.log for ProdLogger calls io.print   Logger.log for TaggedLogger calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/impl_default.nomi:59:4 main	the expression has effects:   Logger.info for TaggedLogger calls io.print   Logger.log for ProdLogger calls io.print   Logger.log for TaggedLogger calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:100:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:103:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:104:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:105:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:72:13	io	io.print	io.print	call	false	reached from `main`; `main` uses `note` as a value, which counts whether or not it is called
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:81:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:82:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:83:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:88:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:89:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:94:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:95:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:98:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:99:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:71:4 note	effect	note calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main	effect	main calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main	effect	note calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:88:33 lambda	effect	note calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:103:40 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:104:40 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:105:45 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:50:8 Iter.each_while? for Tree	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:65:4 leaf	call	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:71:4 note	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main	root	-
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:82:34 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:88:33 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:92:32 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:71:4 note	the expression has effects:   note calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:76:4 main	the expression has effects:   main calls io.print   note calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/iter_user_source.nomi:88:33 lambda	the expression has effects:   note calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:31:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:32:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:33:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:37:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:38:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:39:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:40:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:28:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:14:8 Hashable.hash for Id	call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:28:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:21:8 Equatable.equal? for Id	call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:28:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:28:4 main	root	-
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:46:4 found	call	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:28:4 main
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/map_user_hashable.nomi:28:4 main	the expression has effects:   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:21:13	io	io.print	io.print	call	false	reached from `main`; `main` reads `once greeting`, so its initializer counts; `once greeting` calls `compute_greeting`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:36:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:37:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:38:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:39:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:40:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:41:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:42:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:20:4 compute_greeting	effect	compute_greeting calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:25:6 once greeting	effect	compute_greeting calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main	effect	compute_greeting calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:17:6 once total	once	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:18:6 once base	once	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:20:4 compute_greeting	call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:25:6 once greeting
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:25:6 once greeting	once	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:27:6 once port	once	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:28:6 once label	once	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:30:4 shadowed	call	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main	root	-
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:20:4 compute_greeting	the expression has effects:   compute_greeting calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:25:6 once greeting	the expression has effects:   compute_greeting calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/once_bindings.nomi:35:4 main	the expression has effects:   compute_greeting calls io.print   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:30:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:31:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:32:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:33:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:34:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:36:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:41:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:42:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:45:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:46:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:49:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:50:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:53:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:54:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:28:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:15:8 Hashable.hash for Written	keys	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:28:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:28:4 main	root	-
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/prelude_hash.nomi:28:4 main	the expression has effects:   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:33:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:34:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:36:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:14:8 Named.name for Pt	dispatch	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:19:4 pair	call	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:23:4 gen	call	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:27:4 named_list	call	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main	root	-
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:38:26 Named.name	value	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/result_widening.nomi:31:4 main	the expression has effects:   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:100:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:103:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:105:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:106:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:107:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:108:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:91:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:92:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:93:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:96:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:98:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:50:4 dump	call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:54:4 dump_from	call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:50:4 dump
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:70:4 head_two	call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:74:4 byte_of	call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:81:4 at_or	call	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main	root	-
+|reached	std/bytes.nomi:745:8 Equatable.equal? for Bytes	keys	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/std_host_type_boundary.nomi:88:4 main	the expression has effects:   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:35:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:36:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:37:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:38:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:39:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:40:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:41:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:42:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:43:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:45:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:46:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:47:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:48:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:49:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:50:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:51:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:52:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:54:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:55:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:56:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:57:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:58:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:59:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:60:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:62:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:63:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:64:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:65:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main	effect	main calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main	unbounded	main calls strings.String.repeat
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main	root	-
+|reached	std/float.nomi:144:12 Float.round	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/float.nomi:144:12 float.Float.round default 2	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/float.nomi:144:12 float.Float.round default 3	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/float.nomi:606:8 Hashable.hash for Float	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/float.nomi:87:12 Float.infinite?	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/float.nomi:96:12 Float.finite?	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/int.nomi:726:8 Hashable.hash for Int	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/strings.nomi:261:12 String.replace	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/strings.nomi:865:8 Contains.contains? for String	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/strings.nomi:87:12 String.starts_with?	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|reached	std/strings.nomi:98:12 String.ends_with?	call	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/stdlib_scalars.nomi:34:4 main	the expression has effects:   main calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:102:21	io	io.print	io.print	call	false	reached from `main`; `main` calls `nested_lambda`; `nested_lambda` makes a lambda, which counts whether or not it is called
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:133:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:134:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:136:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:137:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:139:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:140:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:142:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:143:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:145:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:146:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:148:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:149:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:151:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:152:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:154:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:155:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:81:13	io	io.print	io.print	call	false	reached from `main`; `main` calls `through_lambda`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main	effect	lambda calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main	effect	main calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main	effect	through_lambda calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:72:4 through_lambda	effect	through_lambda calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:92:4 nested_lambda	effect	lambda calls io.print
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:94:9 lambda	effect	lambda calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:111:4 show	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:118:4 show_bool	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:125:4 show_option	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main	root	-
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:20:4 parse	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:96:17 lambda
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:24:4 find	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:50:4 scaled
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:29:4 calc	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:36:4 is_positive	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:45:4 sum_two	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:50:4 scaled	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:58:4 piped	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:64:4 piped_bare	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:72:4 through_lambda	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:74:9 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:72:4 through_lambda
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:92:4 nested_lambda	call	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:94:9 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:92:4 nested_lambda
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:96:17 lambda	value	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:94:9 lambda
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:132:4 main	the expression has effects:   lambda calls io.print   main calls io.print   through_lambda calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:72:4 through_lambda	the expression has effects:   through_lambda calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:92:4 nested_lambda	the expression has effects:   lambda calls io.print
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/try_boundary.nomi:94:9 lambda	the expression has effects:   lambda calls io.print
+== walk <root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi
+source ''
+rows
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:10:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:11:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:12:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:13:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:15:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:16:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:17:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:19:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:20:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:21:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:23:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:24:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:25:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:27:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:28:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:30:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:31:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:3:4 main	effect	main calls io.print
+|reached	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:3:4 main	root	-
+|reached	std/int.nomi:738:8 Comparable.compare for Int	value	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:3:4 main
+|refusal	<root>/crates/nomi-cli/tests/fixtures/lowering/untyped_list_calls.nomi:3:4 main	the expression has effects:   main calls io.print
+== walk <root>/tests/01-foundations/standard_streams/streams.nomi
+source ''
+rows
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:10:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:11:14	io	io.eprint	io.eprint	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:12:24	io	io.standard_output	io.once stdout	once	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:13:24	io	io.standard_error	io.once stderr	once	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:14:24	io	io.standard_error	io.once stderr	once	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:15:14	io	io.eprint	io.eprint	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:18:29	io	io.standard_input	io.once stdin	once	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:19:35	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:20:35	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:21:36	io	io.eprint	io.eprint	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:6:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:7:14	io	io.eprint	io.eprint	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:8:13	io	io.write	io.write	call	false	reached from `main`
+|call	<root>/tests/01-foundations/standard_streams/streams.nomi:9:14	io	io.ewrite	io.ewrite	call	false	reached from `main`
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	Writer.print calls io.Writer.write_text
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	main calls io.Reader.read_line
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	main calls io.Writer.write
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	main calls io.eprint
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	main calls io.ewrite
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	main calls io.print
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	main calls io.write
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	once stderr calls io.standard_error
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	once stdin calls io.standard_input
+|eval	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	effect	once stdout calls io.standard_output
+|reached	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	root	-
+|reached	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main failure	root	-
+|reached	std/bytes.nomi:105:8 Display.to_string for Byte	display	std/io.nomi:740:12 Writer.print
+|reached	std/bytes.nomi:711:8 Display.to_string for Bytes	display	std/io.nomi:740:12 Writer.print
+|reached	std/bytes.nomi:745:8 Equatable.equal? for Bytes	keys	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
+|reached	std/io.nomi:189:8 Display.to_string for Error	call	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main failure
+|reached	std/io.nomi:257:4 code_text	call	std/io.nomi:189:8 Display.to_string for Error
+|reached	std/io.nomi:740:12 Writer.print	call	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
+|reached	std/io.nomi:963:10 once stdin	once	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
+|reached	std/io.nomi:975:10 once stdout	once	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
+|reached	std/io.nomi:978:10 once stderr	once	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main
+|reached	std/strings.nomi:1124:8 Display.to_string for String	display	std/io.nomi:740:12 Writer.print
+|refusal	<root>/tests/01-foundations/standard_streams/streams.nomi:5:4 main	the expression has effects:   Writer.print calls io.Writer.write_text   main calls io.Reader.read_line   main calls io.Writer.write   main calls io.eprint   main calls io.ewrite   main calls io.print   main calls io.write   once stderr calls io.standard_error   once stdin calls io.standard_input   once stdout calls io.standard_output
+== walk <root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi
+source ''
+rows
+|call	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:16:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|call	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:17:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:18:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:21:15	io	io.inspect	io.inspect	call	false	reached from `main`
+|call	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:22:9		dbg	dbg	call	true	reached from `main`
+|eval	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:14:4 main	effect	main calls dbg
+|eval	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:14:4 main	effect	main calls io.inspect
+|eval	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:14:4 main	effect	main calls io.print
+|reached	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:14:4 main	root	-
+|refusal	<root>/tests/12-derives-and-standard-interfaces/generic_debug/main.nomi:14:4 main	the expression has effects:   main calls dbg   main calls io.inspect   main calls io.print
+== walk <root>/tests/15-app-and-defer/boot_called_in_test/background.nomi
+source ''
+rows
+|call	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:10:31	startup	startup.read	Startup.env	call	false	reached from the boot `boot`
+|call	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:15:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:14:4 main	effect	main calls io.print
+|eval	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:9:8 boot	effect	Startup.env calls startup.read
+|reached	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:14:4 main	root	-
+|reached	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:9:8 boot	boot	-
+|reached	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:9:8 boot failure	boot	-
+|reached	std/startup.nomi:40:12 Startup.env	call	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:9:8 boot
+|reached	std/startup.nomi:61:12 Startup.scope	call	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:9:8 boot
+|refusal	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:14:4 main	the expression has effects:   main calls io.print
+|refusal	<root>/tests/15-app-and-defer/boot_called_in_test/background.nomi:9:8 boot	the expression has effects:   Startup.env calls startup.read
+== walk <root>/tests/16-concurrency/task_scope/app.nomi
+source ''
+rows
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:23:15	tasks	Task.spawn	Task.spawn	call	false	reached from `main`; `main` calls `report`
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:27:21	actors	actors/host.Slot.new	Actor.update	call	false	reached from `main`; `main` calls `report`; `report` makes a lambda, which counts whether or not it is called; `lambda` calls `put`
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:31:21	actors	actors/host.Inbox.new	Actor.new	call	false	reached from `main`
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:33:13	io	io.print	io.print	call	false	reached from `main`
+|call	<root>/tests/16-concurrency/task_scope/app.nomi:33:26	actors	actors/host.Slot.new	Actor.get	call	false	reached from `main`
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	call calls actors/host.Inbox.put?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	call calls actors/host.Slot.new
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	call calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	call calls actors/host.Slot.wait?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	hand_over calls actors/host.Slot.answer?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	report calls Task.spawn
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	still_waiting? calls Slot.run
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	withdraw calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	effect	withdraw calls actors/host.Slot.withdraw?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	call calls actors/host.Inbox.put?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	call calls actors/host.Slot.new
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	call calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	call calls actors/host.Slot.wait?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	hand_over calls actors/host.Slot.answer?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	still_waiting? calls Slot.run
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	withdraw calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	effect	withdraw calls actors/host.Slot.withdraw?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	call calls actors/host.Inbox.put?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	call calls actors/host.Slot.new
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	call calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	call calls actors/host.Slot.wait?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	hand_over calls actors/host.Slot.answer?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	still_waiting? calls Slot.run
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	withdraw calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	effect	withdraw calls actors/host.Slot.withdraw?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	Actor.new calls actors/host.Inbox.new
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	ConcurrentScope.serve calls ConcurrentScope.start_serving?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	answer calls actors/host.Slot.refuse
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	call calls actors/host.Inbox.put?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	call calls actors/host.Slot.new
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	call calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	call calls actors/host.Slot.wait?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	hand_over calls actors/host.Slot.answer?
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	hold calls actors/host.Inbox.take
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	kept_on_trap calls Slot.run
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	lambda calls actors/host.Slot.refuse
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	main calls Task.await
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	main calls io.print
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	report calls Task.spawn
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	report calls tasks.report_failure
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	shut calls actors/host.Inbox.close
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	shut calls actors/host.Inbox.take
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	shut calls actors/host.Slot.refuse
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	still_waiting? calls Slot.run
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	unasked calls actors/host.Slot.new
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	withdraw calls actors/host.Slot.value
+|eval	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	effect	withdraw calls actors/host.Slot.withdraw?
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:15:8 boot	boot	-
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:15:8 boot failure	boot	-
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	value	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	call	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:27:28 lambda	value	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	root	-
+|reached	<root>/tests/16-concurrency/task_scope/app.nomi:33:33 lambda	value	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:220:12 Actor.new	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:220:12 Actor.new default 3	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:220:12 Actor.new default 4	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:223:38 lambda	value	std/actors.nomi:220:12 Actor.new default 3
+|reached	std/actors.nomi:224:45 lambda	value	std/actors.nomi:220:12 Actor.new default 4
+|reached	std/actors.nomi:229:13 lambda	value	std/actors.nomi:220:12 Actor.new
+|reached	std/actors.nomi:230:56 lambda	value	std/actors.nomi:229:13 lambda
+|reached	std/actors.nomi:243:55 lambda	value	std/actors.nomi:229:13 lambda
+|reached	std/actors.nomi:247:71 lambda	value	std/actors.nomi:220:12 Actor.new
+|reached	std/actors.nomi:275:12 Actor.get	call	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:276:26 lambda	value	std/actors.nomi:275:12 Actor.get
+|reached	std/actors.nomi:294:12 Actor.update	call	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put
+|reached	std/actors.nomi:295:26 lambda	value	std/actors.nomi:294:12 Actor.update
+|reached	std/actors.nomi:615:8 Display.to_string for Error	display	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main
+|reached	std/actors.nomi:675:4 call	call	std/actors.nomi:700:4 attempted
+|reached	std/actors.nomi:675:4 call	call	std/actors.nomi:700:4 attempted
+|reached	std/actors.nomi:700:4 attempted	call	std/actors.nomi:275:12 Actor.get
+|reached	std/actors.nomi:700:4 attempted	call	std/actors.nomi:294:12 Actor.update
+|reached	std/actors.nomi:702:28 lambda	value	std/actors.nomi:275:12 Actor.get
+|reached	std/actors.nomi:702:28 lambda	value	std/actors.nomi:294:12 Actor.update
+|reached	std/actors.nomi:705:24 lambda	value	std/actors.nomi:700:4 attempted
+|reached	std/actors.nomi:705:24 lambda	value	std/actors.nomi:700:4 attempted
+|reached	std/actors.nomi:706:17 lambda	value	std/actors.nomi:705:24 lambda
+|reached	std/actors.nomi:706:17 lambda	value	std/actors.nomi:705:24 lambda
+|reached	std/actors.nomi:707:9 lambda	value	std/actors.nomi:705:24 lambda
+|reached	std/actors.nomi:707:9 lambda	value	std/actors.nomi:705:24 lambda
+|reached	std/actors.nomi:712:4 answered	call	std/actors.nomi:276:26 lambda
+|reached	std/actors.nomi:712:4 answered	call	std/actors.nomi:295:26 lambda
+|reached	std/actors.nomi:720:4 hand_over	call	std/actors.nomi:712:4 answered
+|reached	std/actors.nomi:720:4 hand_over	call	std/actors.nomi:712:4 answered
+|reached	std/actors.nomi:726:4 withdraw	call	std/actors.nomi:675:4 call
+|reached	std/actors.nomi:726:4 withdraw	call	std/actors.nomi:675:4 call
+|reached	std/actors.nomi:747:4 arrived	call	std/actors.nomi:707:9 lambda
+|reached	std/actors.nomi:761:4 queued	call	std/actors.nomi:747:4 arrived
+|reached	std/actors.nomi:773:4 still_waiting?	value	std/actors.nomi:761:4 queued
+|reached	std/actors.nomi:774:27 lambda	value	std/actors.nomi:773:4 still_waiting?
+|reached	std/actors.nomi:778:4 pruning_at	call	std/actors.nomi:761:4 queued
+|reached	std/actors.nomi:786:4 settled	call	std/actors.nomi:827:4 hold
+|reached	std/actors.nomi:800:4 tried	call	std/actors.nomi:786:4 settled
+|reached	std/actors.nomi:806:50 lambda	value	std/actors.nomi:800:4 tried
+|reached	std/actors.nomi:814:4 without	call	std/actors.nomi:800:4 tried
+|reached	std/actors.nomi:819:4 refuse_waiting	call	std/actors.nomi:229:13 lambda
+|reached	std/actors.nomi:820:29 lambda	value	std/actors.nomi:819:4 refuse_waiting
+|reached	std/actors.nomi:827:4 hold	call	std/actors.nomi:229:13 lambda
+|reached	std/actors.nomi:832:75 lambda	value	std/actors.nomi:827:4 hold
+|reached	std/actors.nomi:833:70 lambda	value	std/actors.nomi:827:4 hold
+|reached	std/actors.nomi:842:4 answer	call	std/actors.nomi:800:4 tried
+|reached	std/actors.nomi:842:4 answer	call	std/actors.nomi:827:4 hold
+|reached	std/actors.nomi:846:37 lambda	value	std/actors.nomi:842:4 answer
+|reached	std/actors.nomi:846:37 lambda	value	std/actors.nomi:842:4 answer
+|reached	std/actors.nomi:855:4 unasked	call	std/actors.nomi:229:13 lambda
+|reached	std/actors.nomi:855:4 unasked	call	std/actors.nomi:827:4 hold
+|reached	std/actors.nomi:856:43 lambda	value	std/actors.nomi:855:4 unasked
+|reached	std/actors.nomi:856:43 lambda	value	std/actors.nomi:855:4 unasked
+|reached	std/actors.nomi:864:4 kept_on_trap	call	std/actors.nomi:842:4 answer
+|reached	std/actors.nomi:864:4 kept_on_trap	call	std/actors.nomi:842:4 answer
+|reached	std/actors.nomi:864:4 kept_on_trap	call	std/actors.nomi:855:4 unasked
+|reached	std/actors.nomi:880:4 shut	call	std/actors.nomi:247:71 lambda
+|reached	std/concurrency.nomi:132:8 ConcurrentScope.serve	call	std/actors.nomi:220:12 Actor.new
+|reached	std/startup.nomi:61:12 Startup.scope	call	<root>/tests/16-concurrency/task_scope/app.nomi:15:8 boot
+|reached	std/tasks.nomi:403:4 report	call	std/actors.nomi:856:43 lambda
+|reached	std/vectors.nomi:132:12 Vector<Waiter>.remove_at	call	std/actors.nomi:814:4 without
+|refusal	<root>/tests/16-concurrency/task_scope/app.nomi:22:8 report	the expression has effects:   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   report calls Task.spawn   still_waiting? calls Slot.run   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
+|refusal	<root>/tests/16-concurrency/task_scope/app.nomi:23:23 lambda	the expression has effects:   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   still_waiting? calls Slot.run   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
+|refusal	<root>/tests/16-concurrency/task_scope/app.nomi:26:4 put	the expression has effects:   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   still_waiting? calls Slot.run   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
+|refusal	<root>/tests/16-concurrency/task_scope/app.nomi:30:4 main	the expression has effects:   Actor.new calls actors/host.Inbox.new   ConcurrentScope.serve calls ConcurrentScope.start_serving?   answer calls actors/host.Slot.refuse   call calls actors/host.Inbox.put?   call calls actors/host.Slot.new   call calls actors/host.Slot.value   call calls actors/host.Slot.wait?   hand_over calls actors/host.Slot.answer?   hold calls actors/host.Inbox.take   kept_on_trap calls Slot.run   lambda calls actors/host.Slot.refuse   main calls Task.await   main calls io.print   report calls Task.spawn   report calls tasks.report_failure   shut calls actors/host.Inbox.close   shut calls actors/host.Inbox.take   shut calls actors/host.Slot.refuse   still_waiting? calls Slot.run   unasked calls actors/host.Slot.new   withdraw calls actors/host.Slot.value   withdraw calls actors/host.Slot.withdraw?
+== walk <root>/tests/19-locales/app_locale/main.nomi
+source ''
+rows
+|call	<root>/tests/19-locales/app_locale/main.nomi:11:28	startup	startup.read	Startup.env	call	false	reached from the boot `boot`
+|call	<root>/tests/19-locales/app_locale/main.nomi:29:13	io	io.print	io.print	call	false	reached from `main`
+|eval	<root>/tests/19-locales/app_locale/main.nomi:27:4 main	effect	main calls io.print
+|eval	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot	effect	Startup.env calls startup.read
+|reached	<root>/tests/19-locales/app_locale/main.nomi:12:28 lambda	value	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot
+|reached	<root>/tests/19-locales/app_locale/main.nomi:13:38 literal Locale"en" at 13:32	once	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot
+|reached	<root>/tests/19-locales/app_locale/main.nomi:18:8 greeting	call	<root>/tests/19-locales/app_locale/main.nomi:27:4 main
+|reached	<root>/tests/19-locales/app_locale/main.nomi:27:4 main	root	-
+|reached	<root>/tests/19-locales/app_locale/main.nomi:28:29 literal Locale"pl-PL" at 28:23	once	<root>/tests/19-locales/app_locale/main.nomi:27:4 main
+|reached	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot	boot	-
+|reached	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot failure	boot	-
+|reached	std/locale.nomi:109:12 Locale.parse	call	std/locale.nomi:382:8 Literal.from_fragments for Locale
+|reached	std/locale.nomi:126:12 Locale.from_posix	call	<root>/tests/19-locales/app_locale/main.nomi:12:28 lambda
+|reached	std/locale.nomi:133:12 Locale.language	call	<root>/tests/19-locales/app_locale/main.nomi:18:8 greeting
+|reached	std/locale.nomi:281:8 Locale.lift	call	std/locale.nomi:109:12 Locale.parse
+|reached	std/locale.nomi:382:8 Literal.from_fragments for Locale	call	<root>/tests/19-locales/app_locale/main.nomi:28:29 literal Locale"pl-PL" at 28:23
+|reached	std/locale.nomi:383:43 lambda	value	std/locale.nomi:382:8 Literal.from_fragments for Locale
+|reached	std/locale.nomi:396:8 Display.to_string for Locale	call	<root>/tests/19-locales/app_locale/main.nomi:27:4 main
+|reached	std/option.nomi:175:12 Option<String>.flat_map	call	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot
+|reached	std/results.nomi:136:12 Result<Locale, Error>.to_option	call	<root>/tests/19-locales/app_locale/main.nomi:12:28 lambda
+|reached	std/startup.nomi:40:12 Startup.env	call	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot
+|refusal	<root>/tests/19-locales/app_locale/main.nomi:27:4 main	the expression has effects:   main calls io.print
+|refusal	<root>/tests/19-locales/app_locale/main.nomi:9:8 boot	the expression has effects:   Startup.env calls startup.read

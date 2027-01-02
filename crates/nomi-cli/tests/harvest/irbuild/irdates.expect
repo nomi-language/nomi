@@ -1,0 +1,242 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C irdates_001@cef7c5dd
+A run main.nomi
+E 0
+N 0
+H aecbe029c72bb6acdf44f2da6f5c5886b963f51b43bb4a5082f1d7055d63ad55
+S -- main.nomi 126 --
+S import std::calendar.{Date, Error}
+S fn main() -> Result<Unit, Error>
+S   d = try Date.parse("2026-06-15")
+S   dbg d
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 4: d = 2026-06-15
+T
+C irdates_002@ab16258d
+A run main.nomi
+E 0
+N 0
+H 2ba6b582fa4b21afd71f501cbf7e36bf56daf1a021dd4c5acbdf959a1b22bdbb
+S -- main.nomi 353 --
+S import
+S   std::calendar.{Days, Error, Months, Weeks, Years}
+S   std::calendar.Date
+S end
+S
+S fn main() -> Result<Unit, Error>
+S   start = Date"2026-05-04"
+S   jan31 = Date"2026-01-31"
+S   leap = Date"2024-02-29"
+S
+S   dbg start + Days(10)
+S   dbg start + Weeks(2)
+S   dbg start - Weeks(1)
+S   dbg jan31 + Months(1)
+S   dbg jan31 - Months(1)
+S   dbg leap + Years(1)
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 11: start + Days(10) = 2026-05-14
+T dbg line 12: start + Weeks(2) = 2026-05-18
+T dbg line 13: start - Weeks(1) = 2026-04-27
+T dbg line 14: jan31 + Months(1) = 2026-02-28
+T dbg line 15: jan31 - Months(1) = 2025-12-31
+T dbg line 16: leap + Years(1) = 2025-02-28
+T
+C irdates_003@d3434c18
+A run main.nomi
+E 0
+N 0
+H 5272cfde8b77258f799d60bb7306d0520fb0942485fda6325b1bac10835f8ea7
+S -- main.nomi 270 --
+S import
+S   std::calendar.{Error}
+S   std::calendar.DateTime
+S end
+S
+S fn main() -> Result<Unit, Error>
+S   ny = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
+S   paris = DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]"
+S
+S   dbg ny == paris
+S   dbg ny
+S   dbg paris
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 10: ny == paris = True
+T dbg line 11: ny = 2026-06-15T12:00:00-04:00[America/New_York]
+T dbg line 12: paris = 2026-06-15T18:00:00+02:00[Europe/Paris]
+T
+C irdates_004@d1179798
+A run main.nomi
+E 0
+N 0
+H 641e12788d6d4732ffbdc30c10baf7d11017c31928c2a1f2fe0029fb3939fdc6
+S -- main.nomi 310 --
+S import
+S   std::calendar.{Days, Error}
+S   std::calendar.DateTime
+S   std::duration.Duration
+S end
+S
+S fn main() -> Result<Unit, Error>
+S   start = DateTime"2026-03-07T12:00:00-05:00[America/New_York]"
+S   civil = start + Days(1)
+S   physical = start + Duration.hours(24)
+S
+S   dbg start
+S   dbg civil
+S   dbg physical
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 12: start = 2026-03-07T12:00:00-05:00[America/New_York]
+T dbg line 13: civil = 2026-03-08T12:00:00-04:00[America/New_York]
+T dbg line 14: physical = 2026-03-08T13:00:00-04:00[America/New_York]
+T
+C irdates_005@c612cc9d
+A run main.nomi
+E 0
+N 0
+H 891b6618efcf4bdccc205ffc16eca032a2985173f4c34273d542e40ae6c02629
+S -- main.nomi 253 --
+S import
+S   std::calendar.{Error}
+S   std::calendar.{DateTime}
+S end
+S
+S fn main() -> Result<Unit, Error>
+S   ny = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
+S   tokyo = try DateTime.with_zone(ny, "Asia/Tokyo")
+S   dbg tokyo
+S   dbg ny == tokyo
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 9: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
+T dbg line 10: ny == tokyo = True
+T
+C irdates_006@dfbcd0ef
+A run main.nomi
+E 0
+N 0
+H 58052c3422089835524fea1f6b3dfdda4e87131152b9ba735a2792bf0273791f
+S -- main.nomi 872 --
+S import
+S   std::calendar.{Error}
+S   std::calendar.{DateTime, Disambiguation}
+S   std::calendar.NaiveDateTime
+S   std::instant.Instant
+S end
+S
+S fn main() -> Result<Unit, Error>
+S   // 2026-11-01 01:30 NY happens twice (2am EDT rolls back to 1am EST).
+S   naive = NaiveDateTime"2026-11-01T01:30:00"
+S
+S   earlier = try DateTime.in_zone(
+S     naive,
+S     "America/New_York",
+S     Disambiguation.Earlier,
+S   )
+S   later = try DateTime.in_zone(
+S     naive,
+S     "America/New_York",
+S     Disambiguation.Later,
+S   )
+S
+S   // Same wall reading, different offsets, different instants.
+S   dbg earlier
+S   dbg later
+S
+S   // One hour apart in the underlying instant.
+S   earlier_sec = DateTime.to_instant(earlier) |> Instant.to_seconds()
+S
+S   later_sec = DateTime.to_instant(later) |> Instant.to_seconds()
+S
+S   dbg later_sec - earlier_sec
+S
+S   // Instant-only equality: they are NOT equal.
+S   dbg earlier == later
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 24: earlier = 2026-11-01T01:30:00-04:00[America/New_York]
+T dbg line 25: later = 2026-11-01T01:30:00-05:00[America/New_York]
+T dbg line 32: later_sec - earlier_sec = 3600
+T dbg line 35: earlier == later = False
+T
+C irdates_007@faff344d
+A run main.nomi
+E 0
+N 0
+H d752743d445839053ed8219f886c8a8f3439bf03cd7a520d52c31b048f308237
+S -- main.nomi 306 --
+S import
+S   std::calendar.{Error}
+S   std::calendar.Date
+S   std::calendar.DateTime
+S end
+S
+S fn main() -> Result<Unit, Error>
+S   d = Date"2026-06-15"
+S   dbg d
+S
+S   dt = DateTime"2026-06-15T14:30:00-04:00[America/New_York]"
+S   dbg dt
+S
+S   dbg DateTime.year(dt)
+S   dbg DateTime.month(dt)
+S   dbg DateTime.hour(dt)
+S   Ok(Unit)
+S end
+S
+S
+T dbg line 9: d = 2026-06-15
+T dbg line 12: dt = 2026-06-15T14:30:00-04:00[America/New_York]
+T dbg line 14: DateTime.year(dt) = 2026
+T dbg line 15: DateTime.month(dt) = 6
+T dbg line 16: DateTime.hour(dt) = 14
+T
+C irdates_008@63dca7c5
+A run main.nomi
+E 0
+N 0
+H ccf51918fb348a27c9ff7729a65ece7fcbeefdac11a15cdb0a69ecbb8ce13847
+S -- main.nomi 262 --
+S import
+S   std::calendar.Date.parse
+S   std::io as console
+S end
+S
+S fn main()
+S   parsed = parse("2026-05-27")
+S
+S   console.print(String.length("hello"))
+S   console.print(Iter.count([1, 2, 3]))
+S   console.print(String.join(["a", "b", "c", "d"]))
+S   console.inspect(parsed)
+S end
+S
+S
+T 5
+T 3
+T abcd
+T Ok(2026-05-27)
+T

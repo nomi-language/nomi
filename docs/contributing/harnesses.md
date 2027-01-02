@@ -21,23 +21,23 @@ export CARGO_PROFILE_RELEASE_LTO=off
 
 | What is held | Where |
 |---|---|
-| What a recorded program prints | `rust/nomi-cli/tests/expect` ("Golden files") |
+| What a recorded program prints | `crates/nomi-cli/tests/expect` ("Golden files") |
 | What a crate answers for a committed input | `tests/cases` of the crate ("Committed cases") |
 | A rule, over inputs that a generator makes | The fuzz targets ("Fuzz targets") |
-| What a command prints, writes and exits with | `rust/nomi-cli/tests/commands`, `live`, `repl`, `sockets` ("The command") |
-| The checker's errors, over small programs | `rust/nomi-check/tests/std`, `rust/nomi-compile/tests/refusals.rs` ("The compiler") |
-| What an editor is told | `rust/nomi-lsp/tests` ("The language server") |
-| What a debugger shows | `rust/nomi-vm/tests/debugging.rs`, `rust/nomi-dap/tests` ("The debugger") |
-| Programs on a page and under a WASI host | `rust/nomi-cli/tests/web`, `wasi` ("WebAssembly") |
-| The site | `rust/nomi-cli/tests/expect`, `rust/nomi-docgen/tests` ("The site") |
-| The packages below `lib` | `rust/nomi-cli/tests/lib_packages.rs` |
-| The documents, the scripts and a release | `rust/nomi-repo` ("The repository's own checks") |
+| What a command prints, writes and exits with | `crates/nomi-cli/tests/commands`, `live`, `repl`, `sockets` ("The command") |
+| The checker's errors, over small programs | `crates/nomi-check/tests/std`, `crates/nomi-compile/tests/refusals.rs` ("The compiler") |
+| What an editor is told | `crates/nomi-lsp/tests` ("The language server") |
+| What a debugger shows | `crates/nomi-vm/tests/debugging.rs`, `crates/nomi-dap/tests` ("The debugger") |
+| Programs on a page and under a WASI host | `crates/nomi-cli/tests/web`, `wasi` ("WebAssembly") |
+| The site | `crates/nomi-cli/tests/expect`, `crates/nomi-docgen/tests` ("The site") |
+| The packages below `lib` | `crates/nomi-cli/tests/lib_packages.rs` |
+| The documents, the scripts and a release | `crates/nomi-repo` ("The repository's own checks") |
 
 ## Golden files
 
 A golden file holds what a program must print, byte for byte, with its exit
-status and how many cases it has. `rust/nomi-cli/tests/expect` owns them all: it
-compiles each program with a record, runs it and compares.
+status and how many cases it has. `crates/nomi-cli/tests/expect` owns them all:
+it compiles each program with a record, runs it and compares.
 
 | Source | What it has a record of | Where it is |
 |---|---|---|
@@ -47,13 +47,13 @@ compiles each program with a record, runs it and compares.
 | `tour` | What each block of a tour page prints | `testdata/expectations/tour.expect` |
 | `reference` | Each page of the stdlib's reference with an editor (a `//!` prompt as its page renders and runs it) | `testdata/expectations/reference.expect` |
 | `pages` | What each block of a page shows | The page, in a comment after the block |
-| `harvest` | Small programs, each for one rule of the checker, the builder or the engine | `rust/nomi-cli/tests/harvest` |
+| `harvest` | Small programs, each for one rule of the checker, the builder or the engine | `crates/nomi-cli/tests/harvest` |
 
 `NOMI_EXPECT` says which records are checked, and without it none is. `all` is
 every one:
 
 ```sh
-NOMI_EXPECT=all cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
+NOMI_EXPECT=all cargo test --release -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
 ```
 
 A part is a source, a source and the start of its records' names, or a source
@@ -61,7 +61,7 @@ and how many of its records to take from the whole of it. Several have spaces
 between:
 
 ```sh
-NOMI_EXPECT='corpus:02-testing/ stdlib:lists failure tour:40' cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
+NOMI_EXPECT='corpus:02-testing/ stdlib:lists failure tour:40' cargo test --release -p nomi-cli --test expect -- --nocapture programs_print_what_is_recorded
 ```
 
 A record of `tour` is named by its page and the line that the block starts on,
@@ -142,20 +142,21 @@ crate must give. These crates have one: `nomi-num`, `nomi-text`, `nomi-regex`,
 `nomi-dap`, `nomi-image`, `nomi-vm`, `nomi-docgen`, `nomi-lsp` and `nomi-cli`.
 
 ```sh
-cargo test --release --manifest-path rust/Cargo.toml -p nomi-num
+cargo test --release -p nomi-num
 ```
 
 A test that fails prints the case, what the crate answered and what the file
 has.
 
-Most cases are a line of JSON each. A text in one is written as it is, in single
-quotes: `'zażółć\n'`, with the escapes `\n`, `\r`, `\t`, `\'`, `\\`, `\u{41}`, and
-`\xff` for a byte that is no part of UTF-8 (`rust/nomi-text/tests/json/mod.rs`).
-To add a case, write its line. An operation that the test does not know needs an
-arm in it, and the test fails until it has one.
+Most cases are a line of JSON each. A text in one is written as it is, in
+single quotes: `'zażółć\n'`, with the escapes `\n`, `\r`, `\t`, `\'`, `\\`,
+`\u{41}`, and `\xff` for a byte that is no part of UTF-8
+(`crates/nomi-text/tests/json/mod.rs`). To add a case, write its line. An
+operation that the test does not know needs an arm in it, and the test fails
+until it has one.
 
 Where an input is a whole text, the file has the form that
-`rust/nomi-syntax/tests/sources/mod.rs` describes: a name, the text and its
+`crates/nomi-syntax/tests/sources/mod.rs` describes: a name, the text and its
 answers. The lexer, the parser and the formatter have such cases in `texts.txt`,
 and so have the commands, the sessions of the REPL, the generated pages, the
 debugger's scripts and the language server. `files.txt` beside a `texts.txt`
@@ -170,7 +171,7 @@ Where a change to the standard library, to its data or to a rule is meant to
 change answers, write the crate's cases again and read the diff:
 
 ```sh
-NOMI_CASES_WRITE=1 cargo test --release --manifest-path rust/Cargo.toml -p <crate>
+NOMI_CASES_WRITE=1 cargo test --release -p <crate>
 ```
 
 It rewrites each answer that differs with the crate's own and leaves every other
@@ -194,13 +195,15 @@ answer moves and that of its text does not, the crate's behavior has changed.
 
 What differs from crate to crate:
 
-- `nomi-host` (`rust/nomi-host/tests/cases.rs`): `calls.txt` has calls of the
+- `nomi-host` (`crates/nomi-host/tests/cases.rs`): `calls.txt` has calls of the
   pure host functions, each with its answer or its fault's text. An argument that
   no text can hold, such as a Regex, is written as the call that makes it.
   `files.txt` has scripts of file operations, each on the disk, on a sandbox of
   `std::fs::testing` or on a directory that `fs.within` confines it to, and ends
-  with all that its file system holds. The functions with an effect are held by
-  recorded programs and by unit tests.
+  with all that its file system holds. A script of the disk is played on a sandbox
+  and on a confined directory too, which must answer as the disk did, and
+  `a_path_has_one_answer` asks each of them for many operations on many paths. The
+  functions with an effect are held by recorded programs and by unit tests.
 - `nomi-crypto`: a key, a signature, a ciphertext or a stored hash that is made at
   random has no answer to compare. The crate must read what is recorded and what
   it makes itself. Its crate doc says which functions are exact.
@@ -219,29 +222,29 @@ What differs from crate to crate:
 
 ### Data that is generated
 
-`nomi-cldr` writes the locale data in `rust/nomi-locale/data` from CLDR's files,
-which are in `rust/nomi-cldr/data`. Its crate doc has the command and the steps
-for a new release. `the_data_is_what_the_sources_give`
-(`rust/nomi-cldr/tests/data.rs`) fails while the data is not what the files give.
-The other tests there hold the data to the files through what reads it: each of
-CLDR's sample numbers selects its plural category, and each locale resolves to
-its own records. `rust/nomi-cldr/tests/collation.rs` runs CLDR's conformance
-tests over the root collation. `rust/nomi-cldr/tests/icu.rs` compares every
-collation type with ICU on macOS in about four minutes, which a new release of
-CLDR needs once:
+`nomi-cldr` writes the locale data in `crates/nomi-locale/data` from CLDR's
+files, which are in `crates/nomi-cldr/data`. Its crate doc has the command and
+the steps for a new release. `the_data_is_what_the_sources_give`
+(`crates/nomi-cldr/tests/data.rs`) fails while the data is not what the files
+give. The other tests there hold the data to the files through what reads it:
+each of CLDR's sample numbers selects its plural category, and each locale
+resolves to its own records. `crates/nomi-cldr/tests/collation.rs` runs CLDR's
+conformance tests over the root collation. `crates/nomi-cldr/tests/icu.rs`
+compares every collation type with ICU on macOS in about four minutes, which a
+new release of CLDR needs once:
 
 ```sh
-cc -O1 -o <file> rust/nomi-cldr/tests/icuoracle.c -licucore
-NOMI_ICU_ORACLE=<that file> cargo test --release --manifest-path rust/Cargo.toml -p nomi-cldr --test icu -- --nocapture
+cc -O1 -o <file> crates/nomi-cldr/tests/icuoracle.c -licucore
+NOMI_ICU_ORACLE=<that file> cargo test --release -p nomi-cldr --test icu -- --nocapture
 ```
 
 These tables are committed, and nothing in the tree writes them: Unicode's
-classes, cases and widths (`rust/nomi-text/src/tables.rs`,
-`rust/nomi-regex/src/tables.rs`, `rust/nomi-host/src/tables.rs`,
-`rust/nomi-host/src/text_tables.rs`), the subtags of languages
-(`rust/nomi-locale/src/tables.rs`), the languages' English names
-(`rust/nomi-phrase/src/names.rs`) and the time zone database
-(`rust/nomi-zones/src/zones.bin`).
+classes, cases and widths (`crates/nomi-text/src/tables.rs`,
+`crates/nomi-regex/src/tables.rs`, `crates/nomi-host/src/tables.rs`,
+`crates/nomi-host/src/text_tables.rs`), the subtags of languages
+(`crates/nomi-locale/src/tables.rs`), the languages' English names
+(`crates/nomi-phrase/src/names.rs`) and the time zone database
+(`crates/nomi-zones/src/zones.bin`).
 
 ## Fuzz targets
 
@@ -252,13 +255,13 @@ number.
 
 | Test binary | The rule |
 |---|---|
-| `rust/nomi-format/tests/fuzz.rs` | The formatted text parses to the same tree, has the same comments, formats to itself, and gets the same errors from the checker. |
-| `rust/nomi-compile/tests/fuzz.rs` | A program that is refused has an error with a place. One that is accepted has a type for each value and no function that is left out. |
-| `rust/nomi-vm/tests/fuzz.rs` | The engine runs what is lowered to an end of the program's own, and a program that has to end does so within a number of steps. It does the same when each update makes a new value, and from the image that `nomi build` writes. |
-| `rust/nomi-vm/tests/fuzz_templates.rs` | An `Html` literal has the same tags and attributes whatever text is in its slots. |
-| `rust/nomi-cli/tests/fuzz.rs` | After each edit of a file of a project, `nomi check` and `nomi test` say the same with the records of earlier runs as with none. |
-| `rust/nomi-phrase/tests/fuzz.rs` | The pieces that an editor colors in a message are in order, share nothing, and are whole characters. |
-| `rust/nomi-lsp/tests/fuzz.rs` | Four rules of the language server, below. |
+| `crates/nomi-format/tests/fuzz.rs` | The formatted text parses to the same tree, has the same comments, formats to itself, and gets the same errors from the checker. |
+| `crates/nomi-compile/tests/fuzz.rs` | A program that is refused has an error with a place. One that is accepted has a type for each value and no function that is left out. |
+| `crates/nomi-vm/tests/fuzz.rs` | The engine runs what is lowered to an end of the program's own, and a program that has to end does so within a number of steps. It does the same when each update makes a new value, and from the image that `nomi build` writes. |
+| `crates/nomi-vm/tests/fuzz_templates.rs` | An `Html` literal has the same tags and attributes whatever text is in its slots. |
+| `crates/nomi-cli/tests/fuzz.rs` | After each edit of a file of a project, `nomi check` and `nomi test` say the same with the records of earlier runs as with none. |
+| `crates/nomi-phrase/tests/fuzz.rs` | The pieces that an editor colors in a message are in order, share nothing, and are whole characters. |
+| `crates/nomi-lsp/tests/fuzz.rs` | Four rules of the language server, below. |
 
 The inputs of the first three are programs that a generator writes by their
 types, and the programs of the repository, laid out another way or with a
@@ -280,23 +283,23 @@ four rules of the server:
 `5000..9000`:
 
 ```sh
-NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-format --test fuzz -- --nocapture
-NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-compile --test fuzz -- --nocapture
-NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-vm --test fuzz -- --nocapture
-NOMI_FUZZ=1000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test fuzz -- --nocapture
-NOMI_FUZZ=1000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test fuzz -- --nocapture
-NOMI_FUZZ=5000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-vm --test fuzz_templates -- --nocapture
-NOMI_FUZZ=1000000 cargo test --release --manifest-path rust/Cargo.toml -p nomi-phrase --test fuzz -- --nocapture
+NOMI_FUZZ=5000 cargo test --release -p nomi-format --test fuzz -- --nocapture
+NOMI_FUZZ=5000 cargo test --release -p nomi-compile --test fuzz -- --nocapture
+NOMI_FUZZ=5000 cargo test --release -p nomi-vm --test fuzz -- --nocapture
+NOMI_FUZZ=1000 cargo test --release -p nomi-lsp --test fuzz -- --nocapture
+NOMI_FUZZ=1000 cargo test --release -p nomi-cli --test fuzz -- --nocapture
+NOMI_FUZZ=5000 cargo test --release -p nomi-vm --test fuzz_templates -- --nocapture
+NOMI_FUZZ=1000000 cargo test --release -p nomi-phrase --test fuzz -- --nocapture
 ```
 
 `make fuzz` gives each target `FUZZTIME`, one after another.
 
 Each prints how many inputs came to each class. One that breaks the rule is
-written to `rust/target/tmp/fuzz/<Target>/` in the form of a saved input. Made
-small and moved to `rust/nomi-syntax/tests/fuzz/saved/<Target>/`, it is replayed
-from then on. The targets share `rust/nomi-syntax/tests/fuzz/`: the reader of
-saved inputs, the loop, the generators, the seeds and the projects. A saved edit
-has the name of the project and of the file after their numbers, since the
+written to `target/tmp/fuzz/<Target>/` in the form of a saved input. Made small
+and moved to `crates/nomi-syntax/tests/fuzz/saved/<Target>/`, it is replayed
+from then on. The targets share `crates/nomi-syntax/tests/fuzz/`: the reader of
+saved inputs, the loop, the generators, the seeds and the projects. A saved
+edit has the name of the project and of the file after their numbers, since the
 numbers move as `tests/` grows.
 
 `GAPS` in the formatter's target lists the breaks that are known, and a test
@@ -307,26 +310,26 @@ fails for an entry that breaks nothing.
 What the checker says of a whole program is held by the records: those of
 `harvest` are mostly programs that are rejected. Beside them:
 
-- `rust/nomi-check/tests/std` has small programs for the errors
-  (`rust/nomi-check/tests/std/errors.rs`), what an import names, what unification
-  answers and what answers for an interface.
-- `no_cut_text_panics` (`rust/nomi-check/tests/std/hunt.rs`) cuts one tracked Nomi
-  file in five at up to 40 of its tokens, checks each text, asks `nomi-query`
-  about its end, and fails on a panic. A text that overflows the stack ends the
-  test process, and the thread it names is `<file>:<bytes>`, the text to cut
-  again. The sample is the same in every run.
-- `rust/nomi-check/tests/std/broken.rs` holds what is said of a file with syntax
-  errors, and texts that nest 20,000 deep.
-- `rust/nomi-compile/tests` holds what the compiler refuses (`refusals.rs`), what a
-  build does with the functions that a program asks for (`lowering.rs`), and an
-  expression compiled for a frame of a program (`expression.rs`).
-  `rust/nomi-compile/tests/kept.rs` counts the programs that `nomi check` and
+- `crates/nomi-check/tests/std` has small programs for the errors
+  (`crates/nomi-check/tests/std/errors.rs`), what an import names, what
+  unification answers and what answers for an interface.
+- `no_cut_text_panics` (`crates/nomi-check/tests/std/hunt.rs`) cuts one tracked
+  Nomi file in five at up to 40 of its tokens, checks each text, asks
+  `nomi-query` about its end, and fails on a panic. A text that overflows the
+  stack ends the test process, and the thread it names is `<file>:<bytes>`, the
+  text to cut again. The sample is the same in every run.
+- `crates/nomi-check/tests/std/broken.rs` holds what is said of a file with
+  syntax errors, and texts that nest 20,000 deep.
+- `crates/nomi-compile/tests` holds what the compiler refuses (`refusals.rs`),
+  what a build does with the functions that a program asks for (`lowering.rs`),
+  and an expression compiled for a frame of a program (`expression.rs`).
+  `crates/nomi-compile/tests/kept.rs` counts the programs that `nomi check` and
   `nomi test` check again.
-- `every_code_is_explained` (`rust/nomi-mcp/tests/explanations.rs`) fails when the
-  checker or the parser has a diagnostic code without a text in
-  `rust/nomi-mcp/src/explanations.txt`, but for the three of the hints that
+- `every_code_is_explained` (`crates/nomi-mcp/tests/explanations.rs`) fails
+  when the checker or the parser has a diagnostic code without a text in
+  `crates/nomi-mcp/src/explanations.txt`, but for the three of the hints that
   `nomi check --hints` adds.
-- `cargo run --manifest-path rust/Cargo.toml -p nomi-image --bin nomi-image-dump --
+- `cargo run -p nomi-image --bin nomi-image-dump --
   <image>` prints an image's modules, and how many of each instruction and
   terminator it holds.
 
@@ -336,11 +339,11 @@ The binary of `nomi-cli` is called `nomi-rs` in the target directory. The tests 
 the command run it. They run the engine that `NOMI_ENGINE_BIN` names, or else
 build it.
 
-`rust/nomi-cli/tests/cases/commands.txt` has command lines, each with what `nomi`
-does for it: its standard output, its standard error, its exit status, and the
-files it leaves behind or removes. `each_line_does_what_its_case_has`
-(`rust/nomi-cli/tests/commands/main.rs`) runs each. A new flag or message gets a
-line.
+`crates/nomi-cli/tests/cases/commands.txt` has command lines, each with what
+`nomi` does for it: its standard output, its standard error, its exit status,
+and the files it leaves behind or removes. `each_line_does_what_its_case_has`
+(`crates/nomi-cli/tests/commands/main.rs`) runs each. A new flag or message
+gets a line.
 
 - A line can hold steps to take while a command runs, which is how `--watch` is
   held: text to wait for, a file to replace, SIGINT.
@@ -357,71 +360,78 @@ line.
   an answer, and is not run.
 - `NOMI_BUILD_ONLY=<text>` runs only the lines that hold the text.
 
-`rust/nomi-cli/tests/live` holds what a command does while it runs: a program or
-a session at a pseudo-terminal, signals to a run, to a run of tests and to a
-built executable, tests past their limit, sockets that a program is started with,
-and standard input that comes a piece at a time. `rust/nomi-cli/tests/sockets`
-runs programs that use sockets against a peer in the test, a raw socket where the
-property is of the octets: requests and answers, WebSockets, TLS, datagrams, and
-the order in which a program's scope ends. The tests of both wait for a line, for
-octets or for the end of the process, and never for a guessed time.
-On Windows `live` runs the tests past their limit and those of standard input,
-and its documentation says what a test there would need to stop a program.
+`crates/nomi-cli/tests/live` holds what a command does while it runs: a program
+or a session at a pseudo-terminal, signals to a run, to a run of tests and to a
+built executable, tests past their limit, sockets that a program is started
+with, and standard input that comes a piece at a time.
+`crates/nomi-cli/tests/sockets` runs programs that use sockets against a peer
+in the test, a raw socket where the property is of the octets: requests and
+answers, WebSockets, TLS, datagrams, and the order in which a program's scope
+ends. The tests of both wait for a line, for octets or for the end of the
+process, and never for a guessed time. On Windows a terminal is a
+pseudoconsole, and a test stops a program with Ctrl-Break, at a terminal too.
+Ctrl-C can be off for a process, and is then off for what it starts, as on a CI
+runner. What needs another signal, `std::signals` or a socket that a program is
+started with is left out there, and so is the test of color: a pseudoconsole
+writes sequences of its own in place of the program's.
 
 ```sh
-cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test live
-cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test sockets
+cargo test --release -p nomi-cli --test live
+cargo test --release -p nomi-cli --test sockets
 ```
 
-`rust/nomi-cli/tests/cases/repl.txt` has scripts, each of the lines that someone
-types, with what a session says, and `a_session_says_what_its_case_has`
-(`rust/nomi-cli/tests/repl/main.rs`) requires it. A change to what the REPL prints
-or takes gets a script. `NOMI_REPL_ONLY=<text>` runs only the scripts whose names
-hold the text. A script has no terminal, so the tests of the editor of a line
-(`rust/nomi-cli/src/repl/editor/tests.rs`) type keys at it and check the line, the
-history file and what a terminal shows.
+`crates/nomi-cli/tests/cases/repl.txt` has scripts, each of the lines that
+someone types, with what a session says, and `a_session_says_what_its_case_has`
+(`crates/nomi-cli/tests/repl/main.rs`) requires it. A change to what the REPL
+prints or takes gets a script. `NOMI_REPL_ONLY=<text>` runs only the scripts
+whose names hold the text. A script has no terminal, so the tests of the editor
+of a line (`crates/nomi-cli/src/repl/editor/tests.rs`) type keys at it and
+check the line, the history file and what a terminal shows.
 
-`rust/nomi-cli/tests/cases/mcp.txt` has a conversation with `nomi mcp`: the files
-of a project, the edits between requests, and each request with its answer, where
-`<project>` is the project's directory.
+`crates/nomi-cli/tests/cases/mcp.txt` has a conversation with `nomi mcp`: the
+files of a project, the edits between requests, and each request with its
+answer, where `<project>` is the project's directory.
 
-`rust/nomi-cli/tests/images` builds each program of its directory `programs` and
-runs it. It must print what `nomi run` prints, and its compiled program has at most
-as many bytes as the list beside it says.
+`crates/nomi-cli/tests/images` builds each program of its directory `programs`
+and runs it. It must print what `nomi run` prints, and its compiled program has
+at most as many bytes as the list beside it says.
 
 No test asks a real host for a release. The tests of a downloaded engine and of
 `nomi upgrade` have a host of releases at a port of this machine
-(`rust/nomi-compile/tests/release/mod.rs`). What only a release carries for Zed
-and VS Code comes from the files that `NOMI_BUILD_ZED_WASM` and `NOMI_BUILD_VSIX`
-name when cargo builds `nomi-cli`, and `NOMI_BUILD_RELEASE=v0.0.1` builds a `nomi`
-that takes itself for that release's.
+(`crates/nomi-compile/tests/release/mod.rs`). What only a release carries for
+Zed and VS Code comes from the files that `NOMI_BUILD_ZED_WASM` and
+`NOMI_BUILD_VSIX` name when cargo builds `nomi-cli`, and
+`NOMI_BUILD_RELEASE=v0.0.1` builds a `nomi` that takes itself for that
+release's.
 
 To run `nomi editor install` by hand elsewhere than in your own directories,
 clear `XDG_CONFIG_HOME` and `XDG_DATA_HOME` too, since they come before `HOME`.
 
 ### The packages below `lib`
 
-`rust/nomi-cli/tests/lib_packages.rs` runs `nomi test` on each package below `lib`
-that has tests, and `nomi effects --check` on every package. Each is a test of its
-own, by the package's name. The four that start PostgreSQL or MinIO print that
-they were not run when its programs are not on `PATH`. A new package with tests
-gets a line in `packages!`; `each_package_with_tests_is_run` fails until it does.
+`crates/nomi-cli/tests/lib_packages.rs` runs `nomi test` on each package below
+`lib` that has tests, and `nomi effects --check` on every package. Each is a
+test of its own, by the package's name. The four that start PostgreSQL or MinIO
+print that they were not run when its programs are not on `PATH`. A new package
+with tests gets a line in `packages!`; `each_package_with_tests_is_run` fails
+until it does.
 
 ```sh
-cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test lib_packages -- --nocapture
+cargo test --release -p nomi-cli --test lib_packages -- --nocapture
 ```
 
 ## The language server
 
-`rust/nomi-lsp/tests/cases/questions.txt` has programs, each with questions and
-what the server says to them, and `the_answers_are_those_of_the_cases`
-(`rust/nomi-lsp/tests/answers/cases.rs`) requires those answers. The module's doc
-has the form. `not_yet.txt` beside it has questions that the server does not
-answer as it should, with the right answers, and
-`what_is_not_yet_answered_is_still_not` fails when one gets its answer. A change
-to a hover, a completion, a rename or a code action gets a question there.
+`crates/nomi-lsp/tests/cases/questions.txt` has programs, each with questions
+and what the server says to them, and `the_answers_are_those_of_the_cases`
+(`crates/nomi-lsp/tests/answers/cases.rs`) requires those answers. The module's
+doc has the form. `not_yet.txt` beside it has questions that the server does
+not answer as it should, with the right answers, and
+`what_is_not_yet_answered_is_still_not` fails when one gets its answer. A
+change to a hover, a completion, a rename or a code action gets a question
+there.
 
-`rust/nomi-lsp/tests/session` holds the server to what comes between requests:
+`crates/nomi-lsp/tests/session` holds the server to what comes between requests:
 sequences of edits, opens, closes and files that something else writes. `Session`
 in `main.rs` is the editor. Most sessions run the binary over its standard
 streams. `Session::here` has the server in the test's process, for what is said
@@ -429,92 +439,97 @@ once it has nothing left to do and for a request that does not wait. A test wait
 for a message, and never for a time.
 
 ```sh
-cargo test --release --manifest-path rust/Cargo.toml -p nomi-lsp --test session
+cargo test --release -p nomi-lsp --test session
 ```
 
-`rust/nomi-lsp/tests/early.rs` holds what the server says of an edited file before
-it has checked the program. It removes a line from files of the repository and
-requires that everything said early is also said of the whole program. A plain
-run takes about 24 edits. `NOMI_LSP_EARLY=1` takes all 1,100, in half a minute,
-and is for a change to `diagnostics::needs_others` or a new kind of problem.
+`crates/nomi-lsp/tests/early.rs` holds what the server says of an edited file
+before it has checked the program. It removes a line from files of the
+repository and requires that everything said early is also said of the whole
+program. A plain run takes about 24 edits. `NOMI_LSP_EARLY=1` takes all 1,100,
+in half a minute, and is for a change to `diagnostics::needs_others` or a new
+kind of problem.
 
 The fuzz targets of the server are above.
 
 ## The debugger
 
-`rust/nomi-vm/tests/debugging.rs` runs scripts of a debugger's actions over
-programs: it sets breakpoints, steps, starts a call again, goes back, and compares
-the stops, the stacks and the variables. `rust/nomi-vm/tests/cases/scripts.txt`
-has each program, its script and what is seen. It speaks the debugger's protocol
-to `nomi-engine debug` (nomi-vm crate doc, "The debugger's protocol").
+`crates/nomi-vm/tests/debugging.rs` runs scripts of a debugger's actions over
+programs: it sets breakpoints, steps, starts a call again, goes back, and
+compares the stops, the stacks and the variables.
+`crates/nomi-vm/tests/cases/scripts.txt` has each program, its script and what
+is seen. It speaks the debugger's protocol to `nomi-engine debug` (nomi-vm
+crate doc, "The debugger's protocol").
 
-`rust/nomi-dap/tests/conversations.rs` holds each recorded conversation with an
-editor against the `nomi-dap` binary and requires the same answers and events,
-with what is typed in the program's terminal. The programs are in
-`rust/nomi-dap/tests/testdata`. In a case `$HERE` stands for
-`rust/nomi-dap/tests` and `$ROOT` for the checkout.
-`rust/nomi-dap/tests/differs.txt` lists each step that comes out otherwise than it
-is recorded, and why, and the write mode leaves such a step as it is.
+`crates/nomi-dap/tests/conversations.rs` holds each recorded conversation with
+an editor against the `nomi-dap` binary and requires the same answers and
+events, with what is typed in the program's terminal. The programs are in
+`crates/nomi-dap/tests/testdata`. In a case `$HERE` stands for
+`crates/nomi-dap/tests` and `$ROOT` for the checkout.
+`crates/nomi-dap/tests/differs.txt` lists each step that comes out otherwise
+than it is recorded, and why, and the write mode leaves such a step as it is.
 
 ## Embedding
 
-`rust/nomi-embed/tests/programs.rs` loads programs as a Rust program does and
+`crates/nomi-embed/tests/programs.rs` loads programs as a Rust program does and
 calls them, and the examples in the crate's docs run. The crate without its
 features is the engine alone, which no other test builds:
 
 ```sh
-cargo test --release --manifest-path rust/Cargo.toml -p nomi-embed --no-default-features
+cargo test --release -p nomi-embed --no-default-features
 ```
 
 ## WebAssembly
 
-The engine is built as three modules, which `rust/link-wasm.rs` links: `nomi-page`
-is the one that `nomi build --web` writes, `nomi-vm` the command of a WASI host,
-and `nomi-reactor` the one whose host calls what a program exports:
+The engine is built as three modules, which `crates/link-wasm.rs` links:
+`nomi-page` is the one that `nomi build --web` writes, `nomi-vm` the command of
+a WASI host, and `nomi-reactor` the one whose host calls what a program
+exports:
 
 ```sh
-cargo build --release --manifest-path rust/Cargo.toml --target wasm32-wasip1 -p nomi-page -p nomi-vm -p nomi-reactor
+cargo build --release --target wasm32-wasip1 -p nomi-page -p nomi-vm -p nomi-reactor
 ```
 
-`rust/nomi-cli/tests/web` builds folders with `nomi build --web` and reads them,
-runs their programs under Node, and asks `nomi run --web` for its pages.
-`rust/nomi-cli/tests/wasi` builds programs with `--target wasip1/wasm`, runs the
-modules under Node's WASI, and drives a reactor through
-`rust/nomi-compile/assets/nomi-wasi.js`. What that prints is `reactor.txt`.
+`crates/nomi-cli/tests/web` builds folders with `nomi build --web` and reads
+them, runs their programs under Node, and asks `nomi run --web` for its pages.
+`crates/nomi-cli/tests/wasi` builds programs with `--target wasip1/wasm`, runs
+the modules under Node's WASI, and drives a reactor through
+`crates/nomi-compile/assets/nomi-wasi.js`. What that prints is `reactor.txt`.
 
 Both build the modules unless `NOMI_ENGINE_WEB`, `NOMI_ENGINE_WASI` and
 `NOMI_ENGINE_REACTOR` name them. Without the target `wasm32-wasip1` the tests
 check nothing and say so, and without Node those that need it do. No browser is
 opened, and nothing tests a picture on a real canvas.
 
-`cargo test --manifest-path rust/Cargo.toml -p nomi-wasm` holds `std::wasm`: how a
+`cargo test -p nomi-wasm` holds `std::wasm`: how a
 module is read, its traps and the calls that wait for an import. The modules it
-runs are in `rust/nomi-wasm/testdata`, each beside its text.
+runs are in `crates/nomi-wasm/testdata`, each beside its text.
 
 ## The site
 
 `nomi-web` is the compiler, the engine and the editors' help as one WebAssembly
 module, which the site's pages run. `scripts/build-tour-wasm.sh` builds it and
 stages it in `tour/public/nomi`, with the scripts that load it
-(`tour/src/lib/engine`). `rust/nomi-cli/tests/expect/bundle.rs` loads the staged
-module under Node, and holds it to every block of the tour, to the editors of the
-stdlib's reference, to the answers of a hover, a completion and a run that draws,
-and to the tests of the sqlite driver. It holds the staged scripts to those of the
-tree too. With no `tour/public/nomi` or no `node` these tests run nothing, and
-`NOMI_REQUIRE_TOUR_WASM=1` makes that a failure. With `NOMI_TOUR_RUN_BUDGET=1` a
-block fails that runs for more than half of the time its page gives it:
+(`tour/src/lib/engine`). `crates/nomi-cli/tests/expect/bundle.rs` loads the
+staged module under Node, and holds it to every block of the tour, to the
+editors of the stdlib's reference, to the answers of a hover, a completion and
+a run that draws, and to the tests of the sqlite driver. It holds the staged
+scripts to those of the tree too. With no `tour/public/nomi` or no `node` these
+tests run nothing, and `NOMI_REQUIRE_TOUR_WASM=1` makes that a failure. With
+`NOMI_TOUR_RUN_BUDGET=1` a block fails that runs for more than half of the time
+its page gives it:
 
 ```sh
-NOMI_REQUIRE_TOUR_WASM=1 cargo test --release --manifest-path rust/Cargo.toml -p nomi-cli --test expect bundle:: -- --nocapture
+NOMI_REQUIRE_TOUR_WASM=1 cargo test --release -p nomi-cli --test expect bundle:: -- --nocapture
 ```
 
-`rust/nomi-docgen/tests/pages.rs` holds the generated pages that are committed, the
-Examples section and the cheat sheet's page, to what the generator writes. The
-other pages are not in the repository, so a small set of documents and some
-modules of std have the pages of each in `rust/nomi-docgen/tests/cases/pages.txt`.
+`crates/nomi-docgen/tests/pages.rs` holds the generated pages that are
+committed, the Examples section and the cheat sheet's page, to what the
+generator writes. The other pages are not in the repository, so a small set of
+documents and some modules of std have the pages of each in
+`crates/nomi-docgen/tests/cases/pages.txt`.
 `each_link_of_the_site_leads_to_a_place_that_it_has`
-(`rust/nomi-docgen/tests/links.rs`) makes every page and follows each link between
-them.
+(`crates/nomi-docgen/tests/links.rs`) makes every page and follows each link
+between them.
 
 ## CI and Windows
 
@@ -529,10 +544,9 @@ and `nomi` carries the sources of std as they are checked out. The tests of the
 grammar, the VS Code smoke test and the build of a whole release are not in it.
 
 A test that cannot hold on Windows ([feature
-status](../feature-status.md#platforms)) is left out there with `cfg(unix)`, a
-line of `rust/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
-`rust/nomi-cli/tests/commands/main.rs` lists, and a package below `lib` by
-`LOCKS_PARTS` of `rust/nomi-cli/tests/lib_packages.rs`. The cases hold what
+status](../feature-status.md#platforms)) is left out there with `cfg(unix)`, and
+a line of `crates/nomi-cli/tests/cases/commands.txt` by what `OF_UNIX` of
+`crates/nomi-cli/tests/commands/main.rs` lists. The cases hold what
 macOS answers, and `PLACES` of `commands/main.rs` has what another system says
 in its place: where it keeps a user's files, and its words for an error. A test
 gets the real path of a directory from `nomi_project::files::real` and never
@@ -544,25 +558,24 @@ A test binary that hangs is stopped by `scripts/check-full.sh` after
 
 ## The repository's own checks
 
-The crate `rust/nomi-repo` has only tests, which hold what the repository says
-of itself to what it is. `rust/nomi-repo/tests/repo/main.rs` lists them: the
-marks of an unfinished merge, references to the spec, the tests, paths,
+The crate `crates/nomi-repo` has only tests, which hold what the repository
+says of itself to what it is. `crates/nomi-repo/tests/repo/main.rs` lists them:
+the marks of an unfinished merge, references to the spec, the tests, paths,
 variables and commands that `AGENTS.md`, `CONTRIBUTING.md` and these guides
 name, links between files, fences, the spec's examples, the layout of every
 example, the scripts, the editors' generated queries, the committed module of
-the grammar, what the grammar parses, the names that the queries use, and facts that two files both
-state.
-`rust/nomi-syntax/tests/outside.rs` holds the lists of words and the precedence
-tables outside the compiler to the lexer's and the parser's. They run no Nomi
-and take a few seconds:
+the grammar, what the grammar parses, the names that the queries use, and facts
+that two files both state. `crates/nomi-syntax/tests/outside.rs` holds the
+lists of words and the precedence tables outside the compiler to the lexer's
+and the parser's. They run no Nomi and take a few seconds:
 
 ```sh
-cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test repo
-cargo test --manifest-path rust/Cargo.toml -p nomi-syntax --test outside
+cargo test -p nomi-repo --test repo
+cargo test -p nomi-syntax --test outside
 ```
 
-`rust/nomi-repo/tests/repo/grammar/programs.rs` holds the tree-sitter grammar to
-the compiler's parser. `rust/nomi-repo/build.rs` compiles the committed
+`crates/nomi-repo/tests/repo/grammar/programs.rs` holds the tree-sitter grammar
+to the compiler's parser. `crates/nomi-repo/build.rs` compiles the committed
 `parser.c` and `scanner.c`, and the test parses with both every tracked Nomi
 file of `std/`, `lib/`, `tests/` and `benchmarks/`, and every `nomi` and
 `nomi-run` block of `docs/` and the site's pages. Where the compiler's parser
@@ -571,7 +584,7 @@ beyond that. `exceptions.txt` beside it lists the disagreements that are known,
 as `path: reason` or `path block N: reason`. A disagreement that is not listed
 fails, and so does a line for one that is gone.
 
-`rust/nomi-repo/tests/release/main.rs` lists what holds a release:
+`crates/nomi-repo/tests/release/main.rs` lists what holds a release:
 `scripts/install.sh` run against a server on this machine, in a home and with a
 PATH of the test's own, the Homebrew formula, and the names that
 `scripts/release.sh`, the release workflow and `nomi build` each have for the
@@ -581,7 +594,7 @@ archives. One test installs and uses a whole release, and checks nothing unless
 ```sh
 export NOMI_RELEASE_DIST="$(mktemp -d)"
 scripts/release.sh v0.0.0-dryrun
-cargo test --manifest-path rust/Cargo.toml -p nomi-repo --test release
+cargo test -p nomi-repo --test release
 ```
 
 No test runs `scripts/install.ps1`, which needs PowerShell and a Windows archive.

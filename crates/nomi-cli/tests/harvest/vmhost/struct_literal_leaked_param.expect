@@ -1,0 +1,72 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C struct_literal_leaked_param_001@1526a0bb
+A run main.nomi
+E 0
+N 0
+H 913971eb6759347aaa0f57ced0531ab2da340b454873dfcf75c5832f845705e7
+S -- main.nomi 886 --
+S struct Back<T>
+S     give: Option<(T) -> Int>
+S end
+S
+S enum Msg
+S     Ask(Back<Msg>)
+S     Stop
+S end
+S
+S struct B<T>
+S     v: Option<List<T>>
+S end
+S
+S struct Outer<T>
+S     inner: B<T>
+S end
+S
+S fn score(m: Msg) -> Int
+S     if m is .Stop then 1 else 2
+S end
+S
+S fn ask(m: Msg) -> Int
+S     case m
+S         .Ask(Back{give: Some(give)}) -> give(m)
+S         _                            -> 0
+S     end
+S end
+S
+S fn silent() -> Back<Msg>
+S     Back{give: None}
+S end
+S
+S fn size<T>(b: B<T>) -> Int
+S     case b.v
+S         Some(items) -> List.length(items)
+S         None        -> -1
+S     end
+S end
+S
+S fn main()
+S     dbg ask(Msg.Ask(Back{give: Some(score)}))
+S     dbg ask(Msg.Ask(silent()))
+S     bound: B<String> = B{v: None}
+S     dbg size(bound)
+S     items: List<B<Int>> = [B{v: None}, B{v: Some([1, 2])}]
+S     sizes = items |> Iter.map(size) |> Iter.to_list()
+S     dbg sizes
+S     nested: Outer<Int> = Outer{inner: B{v: None}}
+S     dbg size(nested.inner)
+S end
+S
+S
+T dbg line 41: ask(Msg.Ask(Back{give: Some(score)})) = 2
+T dbg line 42: ask(Msg.Ask(silent())) = 0
+T dbg line 44: size(bound) = -1
+T dbg line 47: sizes = [-1, 2]
+T dbg line 49: size(nested.inner) = -1
+T

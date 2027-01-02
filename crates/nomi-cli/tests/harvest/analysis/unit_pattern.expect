@@ -1,0 +1,127 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C unit_pattern_001@c7f10872
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 372 --
+S struct Job
+S   done: Unit
+S end
+S
+S fn f(r: Result<Unit, String>, u: Unit, p: (Int, Unit), j: Job, m: Option<Unit>) -> Int
+S   a = case r
+S     Ok(Unit) -> 1
+S     Err(_) -> 2
+S   end
+S   b = case u
+S     Unit -> 1
+S   end
+S   c = case p
+S     (n, Unit) -> n
+S   end
+S   d = case j
+S     Job{done: Unit} -> 1
+S   end
+S   e = case m
+S     Some(Unit) -> 1
+S     None -> 0
+S   end
+S   Unit = u
+S   a + b + c + d + e
+S end
+S
+S
+T ok main.nomi
+T
+C unit_pattern_002@2f3df399
+A check main.nomi
+E 1
+N 0
+H d86521151f121c5f483cd1418143f1fcc9c2063b6f566ad09c50b0d0f64d7b66
+S -- main.nomi 86 --
+S fn f(r: Result<Unit, Int>) -> Int
+S   case r
+S     Ok(Unit(_x)) -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: the pattern `Unit` takes no payload; write `Unit` or `_`
+T  --> main.nomi:3:8
+T   |
+T 3 |     Ok(Unit(_x)) -> 1
+T   |        ^^^^
+T
+C unit_pattern_003@415b9cd2
+A check main.nomi
+E 1
+N 0
+H f0125d060d23aff02ff714f4d9700b4716ca73748ee03b7da6279cfb5216f22c
+S -- main.nomi 84 --
+S fn f(r: Result<String, Int>) -> Int
+S   case r
+S     Ok(Unit) -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern Unit is a Unit, but the value is a String
+T  --> main.nomi:3:8
+T   |
+T 3 |     Ok(Unit) -> 1
+T   |        ^^^^
+T
+C unit_pattern_004@6ccc7abe
+A check main.nomi
+E 1
+N 0
+H d0338eb32a48c1e34d722271f49c815a8d9f70c9b049406f6b07748cae0b0a36
+S -- main.nomi 64 --
+S fn f(n: Int) -> Int
+S   case n
+S     Unit -> 1
+S     _ -> 2
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: pattern Unit is a Unit, but the value is an Int
+T  --> main.nomi:3:5
+T   |
+T 3 |     Unit -> 1
+T   |     ^^^^
+T
+C unit_pattern_005@ab5e521d
+A check main.nomi
+E 1
+N 0
+H 94b3d1651c3fd05ad5f8ac8ba2aebb53ef53a499bdc61a76702447d946fe01fb
+S -- main.nomi 74 --
+S fn f(r: Result<Unit, String>) -> Int
+S   case r
+S     Ok(Unit) -> 1
+S   end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Result: missing Err
+T  --> main.nomi:2:3
+T   |
+T 2 |   case r
+T   |   ^^^^^^
+T   = help: add an arm for each missing variant, or a `_` arm
+T

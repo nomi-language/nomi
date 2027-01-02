@@ -13,7 +13,7 @@ module.exports = grammar({
   // tree-sitter's LR parser performs error recovery that treats a
   // bare `{` mid-string as an interpolation start, which
   // diverges from the lexer's actual semantics (bare `{` is plain
-  // text — see rust/nomi-syntax/src/lexer.rs). This scanner emits
+  // text — see crates/nomi-syntax/src/lexer.rs). This scanner emits
   // `string_content` and `triple_string_content` tokens directly,
   // consuming everything up to the relevant boundary chars (`"`,
   // `\`, `${`) and giving the parser no opportunity to recover.
@@ -1854,7 +1854,7 @@ module.exports = grammar({
     // emits a single token. Doing this in C side-steps tree-sitter's
     // LR error recovery, which would otherwise treat a bare `{`
     // mid-string as an interpolation start and diverge from the lexer
-    // in rust/nomi-syntax/src/lexer.rs. `#`, `#{`, `$` and `$$` are ordinary text.
+    // in crates/nomi-syntax/src/lexer.rs. `#`, `#{`, `$` and `$$` are ordinary text.
     //
     // raw_string_content stops only at the closing backtick; it does
     // not treat `${` or `\` specially, matching the lexer's raw mode
@@ -2416,8 +2416,8 @@ module.exports = grammar({
 
 // The operators of a `binary_expression` over operand, each at its level,
 // reading left to right. The levels are the parser's
-// (rust/nomi-syntax/src/precedence.rs), as are those of `is`, `as`, the ranges,
-// `|>` and the prefix operators above; rust/nomi-syntax/tests/outside.rs
+// (crates/nomi-syntax/src/precedence.rs), as are those of `is`, `as`, the ranges,
+// `|>` and the prefix operators above; crates/nomi-syntax/tests/outside.rs
 // holds every one of them to that table.
 function binaryExpression(operand) {
   return choice(

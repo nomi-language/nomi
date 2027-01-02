@@ -1,0 +1,75 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C pattern_irrefutable_001@509663e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 759 --
+S enum Opt
+S     Has Int
+S     Not
+S end
+S
+S enum Side
+S     L Int
+S     R Int
+S end
+S
+S enum Only
+S     One Int
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S subtype Port Int
+S     when fn port -> port >= 1 and port <= 65535
+S end
+S
+S fn bindings(o: Opt, s: Side, only: Only, pt: Point) -> Int
+S     (a, _) = (1, 2)
+S     {x:, y: _} = pt
+S     .One(n) = only
+S     .L(k) or .R(k) = s
+S     .Has(h) = o else return 0
+S     a + x + n + k + h
+S end
+S
+S fn fallback(o: Opt) -> Int
+S     .Has(h) = o else 0
+S     h
+S end
+S
+S fn arms(o: Opt, p: Port) -> Int
+S     m = case o
+S         .Has(1) -> 1
+S         .Has(v) -> v
+S         .Not -> 0
+S     end
+S     q = case p
+S         80 -> 80
+S         Port(n) -> n
+S     end
+S     m + q
+S end
+S
+S fn tests?(o: Opt) -> Bool
+S     if .Has(v) = o then
+S         v > 0
+S     else
+S         o is .Not
+S     end
+S end
+S
+S
+T ok main.nomi
+T

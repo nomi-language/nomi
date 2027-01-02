@@ -1,0 +1,383 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 14
+declared-cases 0
+failing 0
+C checker_unification_gap_001@71f9f6c6
+A check main.nomi
+E 1
+N 0
+H 6abe534138c27712fe1238a82b9d60b2c2e4c57d52e5a4c73bfb51b43d8ae50b
+S -- main.nomi 63 --
+S import std::iter.{Control}
+S fn main() -> Unit
+S   io_check = 1
+S end
+S
+T --- stderr ---
+T error: file 'std::iter' has no exported name 'Control'
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::iter.{Control}
+T   |                   ^^^^^^^
+T
+T error: binding 'io_check' is never read
+T  --> main.nomi:3:3
+T   |
+T 3 |   io_check = 1
+T   |   ^^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_unification_gap_002@bca27b3e
+A check main.nomi
+E 1
+N 0
+H b9a81215880efda5959b962554433c38fed132bbd8fb5247a6219463011e1941
+S -- main.nomi 113 --
+S fn main() -> Unit
+S   total = Iter.loop(0, fn sum: Int ->
+S     if sum > 10 then break sum else sum + 1
+S   end
+S   )
+S end
+S
+T --- stderr ---
+T error: binding 'total' is never read
+T  --> main.nomi:2:3
+T   |
+T 2 |   total = Iter.loop(0, fn sum: Int ->
+T   |   ^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_unification_gap_003@d6d3885f
+A check main.nomi
+E 1
+N 0
+H a90387b32eb30d625d863517c2d96a916c80d514b34c10a7faf763bfea7d0178
+S -- main.nomi 191 --
+S struct User
+S     name: String
+S     age: Int
+S end
+S fn patch(u: User, _p: Partial<User>) -> User
+S     u
+S end
+S fn main() -> Unit
+S   base = User{name: "A", age: 1}
+S   result = patch(base, {name: "B"})
+S end
+S
+T --- stderr ---
+T error: binding 'result' is never read
+T   --> main.nomi:10:3
+T    |
+T 10 |   result = patch(base, {name: "B"})
+T    |   ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_unification_gap_004@1627aec3
+A check main.nomi
+E 1
+N 0
+H 478632d619be4465c1ce47cbc415eb98c404c3dbfc88304e772095fba20c4845
+S -- main.nomi 190 --
+S struct User
+S     name: String
+S     age: Int
+S end
+S fn patch(u: User, _p: Partial<User>) -> User
+S     u
+S end
+S fn main() -> Unit
+S   base = User{name: "A", age: 1}
+S   result = patch(base, {bogus: 5})
+S end
+S
+T --- stderr ---
+T error: binding 'result' is never read
+T   --> main.nomi:10:3
+T    |
+T 10 |   result = patch(base, {bogus: 5})
+T    |   ^^^^^^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: User has no field 'bogus'
+T   --> main.nomi:10:25
+T    |
+T 10 |   result = patch(base, {bogus: 5})
+T    |                         ^^^^^
+T
+C checker_unification_gap_005@2a4bbb78
+A check main.nomi
+E 1
+N 0
+H 8eb09740a8663c78bccb6734b542f820d7abf7fa3426180df0dabf0bdced190f
+S -- main.nomi 143 --
+S struct User
+S     name: String
+S     age: Int
+S end
+S fn main() -> Unit
+S   u = User{name: "Alice", age: 30}
+S   updated = Struct.update(u, {bogus: 5})
+S end
+S
+T --- stderr ---
+T error: binding 'updated' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   updated = Struct.update(u, {bogus: 5})
+T   |   ^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: User has no field 'bogus'
+T  --> main.nomi:7:31
+T   |
+T 7 |   updated = Struct.update(u, {bogus: 5})
+T   |                               ^^^^^
+T
+C checker_unification_gap_006@ea7c048d
+A check main.nomi
+E 1
+N 0
+H adef8b78a27261bbb51fe1e67a92ff27479dc3eac9251c234e7b1f2205742301
+S -- main.nomi 146 --
+S struct User
+S     name: String
+S     age: Int
+S end
+S fn main() -> Unit
+S   u = User{name: "Alice", age: 30}
+S   updated = Struct.update(u, {name: "Bob"})
+S end
+S
+T --- stderr ---
+T error: binding 'updated' is never read
+T  --> main.nomi:7:3
+T   |
+T 7 |   updated = Struct.update(u, {name: "Bob"})
+T   |   ^^^^^^^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_unification_gap_007@1cf14074
+A check main.nomi
+E 1
+N 0
+H 16ab8b8f3c23c934b2517cd78b786e8b109d533c3189e3bdc326fd3b4411e134
+S -- main.nomi 88 --
+S import std::maps: Map
+S fn main() -> Unit
+S   m = {1 => "one"}
+S   v = Map.get(m, "wrong")
+S end
+S
+T --- stderr ---
+T error: imported name 'Map' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::maps: Map
+T   |                   ^^^
+T
+T error: binding 'v' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   v = Map.get(m, "wrong")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected Int, got String
+T  --> main.nomi:4:18
+T   |
+T 4 |   v = Map.get(m, "wrong")
+T   |                  ^^^^^^^
+T
+C checker_unification_gap_008@2875014a
+A check main.nomi
+E 1
+N 0
+H 67a1e35bf9a63e7ed5f6e202b49e1135547ad4adb122338d437e58cfc05ba3ce
+S -- main.nomi 90 --
+S import std::maps: Map
+S fn main() -> Unit
+S   m = {1 => "one"}
+S   v = m |> Map.get("wrong")
+S end
+S
+T --- stderr ---
+T error: imported name 'Map' is already in scope from the prelude — remove it from the import
+T  --> main.nomi:1:19
+T   |
+T 1 | import std::maps: Map
+T   |                   ^^^
+T
+T error: binding 'v' is never read
+T  --> main.nomi:4:3
+T   |
+T 4 |   v = m |> Map.get("wrong")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected Int, got String
+T  --> main.nomi:4:20
+T   |
+T 4 |   v = m |> Map.get("wrong")
+T   |                    ^^^^^^^
+T
+C checker_unification_gap_009@970a7c60
+A check main.nomi
+E 1
+N 0
+H c72357d0ecac69989bbb398c1bdaa9974e16ddb68e3a5fe349735a61843800bd
+S -- main.nomi 75 --
+S fn g<T>(a: T, _b: T) -> T
+S     a
+S end
+S fn main() -> Unit
+S   x = g(1, "two")
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   x = g(1, "two")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected Int, got String
+T  --> main.nomi:5:12
+T   |
+T 5 |   x = g(1, "two")
+T   |            ^^^^^
+T
+C checker_unification_gap_010@b766dbc3
+A check main.nomi
+E 1
+N 0
+H 61f504830e689a5e8405862ec9e6abbe975dc8dd0fdbeffd488e67445540b74e
+S -- main.nomi 77 --
+S fn g<T>(a: T, _b: T) -> T
+S     a
+S end
+S fn main() -> Unit
+S   x = 1 |> g("two")
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   x = 1 |> g("two")
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected Int, got String
+T  --> main.nomi:5:14
+T   |
+T 5 |   x = 1 |> g("two")
+T   |              ^^^^^
+T
+C checker_unification_gap_011@ed51a8da
+A check main.nomi
+E 1
+N 0
+H 251a5fd61eb60e7275d2271abfeef7090a46a36d8d3bd7574b16367d39b7a7f2
+S -- main.nomi 71 --
+S fn g<T>(a: T, _b: T) -> T
+S     a
+S end
+S fn main() -> Unit
+S   x = g(1, 2)
+S end
+S
+T --- stderr ---
+T error: binding 'x' is never read
+T  --> main.nomi:5:3
+T   |
+T 5 |   x = g(1, 2)
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_unification_gap_012@e79ed5fa
+A check main.nomi
+E 1
+N 0
+H 97764b679b045ff62a8f7d7d5b8d033489b3039af19e2dad7ffe604d703df089
+S -- main.nomi 208 --
+S import
+S   std::io
+S end
+S fn empty<T>(_capacity: Int) -> List<T>
+S   []
+S end
+S fn produce(xs: List<Int>, n: Int) -> Unit
+S   r = List.concat(xs, [n])
+S   io.print("joined")
+S end
+S fn main() -> Unit
+S   produce(empty(4), 10)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T  --> main.nomi:8:3
+T   |
+T 8 |   r = List.concat(xs, [n])
+T   |   ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+C checker_unification_gap_013@a93de0e7
+A check main.nomi
+E 1
+N 0
+H 9efec61c9958c64a6ce88565efd6d66ef6fdde62be3c8a0594be84959e8d0add
+S -- main.nomi 67 --
+S fn main() -> Unit
+S   Iter.each([1, 2, 3], fn s: String -> _ = s)
+S end
+S
+T --- stderr ---
+T error: argument 2: expected (Int) -> Unit, got (String) -> Unit
+T  --> main.nomi:2:24
+T   |
+T 2 |   Iter.each([1, 2, 3], fn s: String -> _ = s)
+T   |                        ^^^^^^^^^^^^^^^^^^^^^
+T
+C checker_unification_gap_014@e98d330e
+A check main.nomi
+E 1
+N 0
+H 0eb01cdaf882beb4ccab030b88c3975c6f56a256b02d0a987b6a2acb8460e162
+S -- main.nomi 195 --
+S enum Control<R>
+S   Break
+S   BreakWith R
+S   Continue
+S   Return
+S   ReturnWith R
+S end
+S
+S fn apply<T>(f: (T) -> T, x: T) -> T
+S     f(x)
+S end
+S fn main() -> Unit
+S   r = apply(fn _n -> Control.BreakWith(42), 5)
+S end
+S
+T --- stderr ---
+T error: binding 'r' is never read
+T   --> main.nomi:13:3
+T    |
+T 13 |   r = apply(fn _n -> Control.BreakWith(42), 5)
+T    |   ^
+T    = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: argument 2: expected Control<Int>, got Int
+T   --> main.nomi:13:45
+T    |
+T 13 |   r = apply(fn _n -> Control.BreakWith(42), 5)
+T    |                                             ^
+T

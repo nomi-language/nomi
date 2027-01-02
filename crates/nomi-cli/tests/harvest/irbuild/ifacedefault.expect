@@ -1,0 +1,504 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C ifacedefault_001@78b6ff0f
+A run main.nomi
+E 0
+N 0
+H 09f385ca845cdb2934b3ea64a863d2b58fa37c4a8ac8df6f4dbe345a5edfd3bf
+S -- main.nomi 1505 --
+S import std::io
+S import shape.{Shape, via_bound}
+S import tris.Tri
+S
+S struct Square
+S     side: Int
+S end
+S
+S type Meters Int end
+S
+S type Span (Int, Int) end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S impl Shape for Meters
+S     fn area(m: Meters) -> Int
+S         Meters(n) = m
+S         n * n
+S     end
+S
+S     fn doubled(_m: Meters) -> Int
+S         0
+S     end
+S end
+S
+S impl Shape for Span
+S     fn area(s: Span) -> Int
+S         s.first * s.second
+S     end
+S end
+S
+S impl Shape for Int
+S     fn area(n: Int) -> Int
+S         n
+S     end
+S end
+S
+S fn local_bound<T>(x: T) -> String where T: Shape
+S     Shape.coded(x)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Shape.describe(sq))
+S     io.print(Square.coded(sq))
+S     io.print(Square.report(sq))
+S     io.print(Square.pick(Square{side: 4}, "big", "small"))
+S     io.inspect(Shape.pick(sq, 1, 2))
+S     io.inspect(Square.same?(sq, Square{side: 3}))
+S     io.print(Square.shown(sq))
+S     io.inspect(Square.twin(sq))
+S     io.print(Meters.report(Meters(2)))
+S     io.print(Span.describe(Span(2, 5)))
+S     io.print(Shape.coded(Span(2, 5)))
+S     io.print(Int.report(6))
+S     io.print(Tri.report(Tri{base: 4}))
+S     io.print(Tri.shown(Tri{base: 4}))
+S     io.inspect(Shape.pick(Tri{base: 9}, 1, 2))
+S     io.print(via_bound(sq))
+S     io.print(local_bound(Meters(5)))
+S     io.print(via_bound(Tri{base: 1}))
+S     shapes: List<Shape> = [sq, Meters(3), Span(1, 1), Tri{base: 2}, 7]
+S     io.inspect(shapes |> Iter.map(Shape.report) |> Iter.to_list())
+S end
+S
+S -- shape.nomi 869 --
+S import std::hex
+S
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self) -> String
+S         label(area(s))
+S     end
+S
+S     fn coded(s: self) -> String
+S         hex.encode(String.to_bytes(describe(s))) + suffix
+S     end
+S
+S     open fn doubled(s: self) -> Int
+S         2 * area(s)
+S     end
+S
+S     fn report(s: self) -> String
+S         "${Shape.describe(s)} doubled ${doubled(s)}"
+S     end
+S
+S     fn pick<T>(s: self, a: T, b: T) -> T
+S         if big?(area(s)) then a else b
+S     end
+S
+S     fn same?(s: self, t: self) -> Bool
+S         area(s) == area(t)
+S     end
+S
+S     fn shown(s: self) -> String
+S         Debug.inspect(s)
+S     end
+S
+S     fn twin(s: self) -> (self, self)
+S         (s, s)
+S     end
+S end
+S
+S once suffix = "!"
+S
+S fn label(n: Int) -> String
+S     "area ${n}"
+S end
+S
+S fn big?(n: Int) -> Bool
+S     n > 10
+S end
+S
+S pub fn via_bound<T>(x: T) -> String where T: Shape
+S     Shape.report(x)
+S end
+S
+S -- tris.nomi 153 --
+S import shape.Shape
+S
+S pub struct Tri
+S     base: Int
+S end
+S
+S derive Debug for Tri
+S
+S impl Shape for Tri
+S     fn area(t: Tri) -> Int
+S         t.base * 2
+S     end
+S end
+S
+S
+T area 9
+T area 9
+T 617265612039!
+T area 9 doubled 18
+T big
+T 2
+T True
+T Square{side: 3}
+T (Square{side: 3}, Square{side: 3})
+T area 4 doubled 0
+T area 10
+T 61726561203130!
+T area 6 doubled 12
+T area 8 doubled 16
+T Tri{base: 4}
+T 1
+T area 9 doubled 18
+T 61726561203235!
+T area 2 doubled 4
+T ["area 9 doubled 18", "area 9 doubled 0", "area 1 doubled 2", "area 4 doubled 8", "area 7 doubled 14"]
+T
+C ifacedefault_002@7a4f209e
+A run main.nomi
+E 0
+N 0
+H 09f385ca845cdb2934b3ea64a863d2b58fa37c4a8ac8df6f4dbe345a5edfd3bf
+S -- main.nomi 2464 --
+S import
+S     std::hex
+S     std::io
+S end
+S
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self) -> String
+S         label(area(s))
+S     end
+S
+S     fn coded(s: self) -> String
+S         hex.encode(String.to_bytes(describe(s))) + suffix
+S     end
+S
+S     open fn doubled(s: self) -> Int
+S         2 * area(s)
+S     end
+S
+S     fn report(s: self) -> String
+S         "${Shape.describe(s)} doubled ${doubled(s)}"
+S     end
+S
+S     fn pick<T>(s: self, a: T, b: T) -> T
+S         if big?(area(s)) then a else b
+S     end
+S
+S     fn same?(s: self, t: self) -> Bool
+S         area(s) == area(t)
+S     end
+S
+S     fn shown(s: self) -> String
+S         Debug.inspect(s)
+S     end
+S
+S     fn twin(s: self) -> (self, self)
+S         (s, s)
+S     end
+S end
+S
+S once suffix = "!"
+S
+S fn label(n: Int) -> String
+S     "area ${n}"
+S end
+S
+S fn big?(n: Int) -> Bool
+S     n > 10
+S end
+S
+S pub fn via_bound<T>(x: T) -> String where T: Shape
+S     Shape.report(x)
+S end
+S
+S struct Square
+S     side: Int
+S end
+S
+S type Meters Int end
+S
+S type Span (Int, Int) end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S impl Shape for Meters
+S     fn area(m: Meters) -> Int
+S         Meters(n) = m
+S         n * n
+S     end
+S
+S     fn doubled(_m: Meters) -> Int
+S         0
+S     end
+S end
+S
+S impl Shape for Span
+S     fn area(s: Span) -> Int
+S         s.first * s.second
+S     end
+S end
+S
+S impl Shape for Int
+S     fn area(n: Int) -> Int
+S         n
+S     end
+S end
+S pub struct Tri
+S     base: Int
+S end
+S
+S derive Debug for Tri
+S
+S impl Shape for Tri
+S     fn area(t: Tri) -> Int
+S         t.base * 2
+S     end
+S end
+S
+S fn local_bound<T>(x: T) -> String where T: Shape
+S     Shape.coded(x)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Shape.describe(sq))
+S     io.print(Square.coded(sq))
+S     io.print(Square.report(sq))
+S     io.print(Square.pick(Square{side: 4}, "big", "small"))
+S     io.inspect(Shape.pick(sq, 1, 2))
+S     io.inspect(Square.same?(sq, Square{side: 3}))
+S     io.print(Square.shown(sq))
+S     io.inspect(Square.twin(sq))
+S     io.print(Meters.report(Meters(2)))
+S     io.print(Span.describe(Span(2, 5)))
+S     io.print(Shape.coded(Span(2, 5)))
+S     io.print(Int.report(6))
+S     io.print(Tri.report(Tri{base: 4}))
+S     io.print(Tri.shown(Tri{base: 4}))
+S     io.inspect(Shape.pick(Tri{base: 9}, 1, 2))
+S     io.print(via_bound(sq))
+S     io.print(local_bound(Meters(5)))
+S     io.print(via_bound(Tri{base: 1}))
+S     shapes: List<Shape> = [sq, Meters(3), Span(1, 1), Tri{base: 2}, 7]
+S     io.inspect(shapes |> Iter.map(Shape.report) |> Iter.to_list())
+S end
+S
+S
+T area 9
+T area 9
+T 617265612039!
+T area 9 doubled 18
+T big
+T 2
+T True
+T Square{side: 3}
+T (Square{side: 3}, Square{side: 3})
+T area 4 doubled 0
+T area 10
+T 61726561203130!
+T area 6 doubled 12
+T area 8 doubled 16
+T Tri{base: 4}
+T 1
+T area 9 doubled 18
+T 61726561203235!
+T area 2 doubled 4
+T ["area 9 doubled 18", "area 9 doubled 0", "area 1 doubled 2", "area 4 doubled 8", "area 7 doubled 14"]
+T
+C ifacedefault_003@8d03f7a7
+A run main.nomi
+E 0
+N 0
+H 09f385ca845cdb2934b3ea64a863d2b58fa37c4a8ac8df6f4dbe345a5edfd3bf
+S -- main.nomi 1062 --
+S import std::io
+S import shape.{Shape, via_bound}
+S import shapes.{Square, Meters, Span}
+S import tris.Tri
+S
+S fn local_bound<T>(x: T) -> String where T: Shape
+S     Shape.coded(x)
+S end
+S
+S fn main()
+S     sq = Square{side: 3}
+S     io.print(Square.describe(sq))
+S     io.print(Shape.describe(sq))
+S     io.print(Square.coded(sq))
+S     io.print(Square.report(sq))
+S     io.print(Square.pick(Square{side: 4}, "big", "small"))
+S     io.inspect(Shape.pick(sq, 1, 2))
+S     io.inspect(Square.same?(sq, Square{side: 3}))
+S     io.print(Square.shown(sq))
+S     io.inspect(Square.twin(sq))
+S     io.print(Meters.report(Meters(2)))
+S     io.print(Span.describe(Span(2, 5)))
+S     io.print(Shape.coded(Span(2, 5)))
+S     io.print(Int.report(6))
+S     io.print(Tri.report(Tri{base: 4}))
+S     io.print(Tri.shown(Tri{base: 4}))
+S     io.inspect(Shape.pick(Tri{base: 9}, 1, 2))
+S     io.print(via_bound(sq))
+S     io.print(local_bound(Meters(5)))
+S     io.print(via_bound(Tri{base: 1}))
+S     shapes: List<Shape> = [sq, Meters(3), Span(1, 1), Tri{base: 2}, 7]
+S     io.inspect(shapes |> Iter.map(Shape.report) |> Iter.to_list())
+S end
+S
+S -- shape.nomi 869 --
+S import std::hex
+S
+S pub interface Shape
+S     fn area(s: self) -> Int
+S
+S     fn describe(s: self) -> String
+S         label(area(s))
+S     end
+S
+S     fn coded(s: self) -> String
+S         hex.encode(String.to_bytes(describe(s))) + suffix
+S     end
+S
+S     open fn doubled(s: self) -> Int
+S         2 * area(s)
+S     end
+S
+S     fn report(s: self) -> String
+S         "${Shape.describe(s)} doubled ${doubled(s)}"
+S     end
+S
+S     fn pick<T>(s: self, a: T, b: T) -> T
+S         if big?(area(s)) then a else b
+S     end
+S
+S     fn same?(s: self, t: self) -> Bool
+S         area(s) == area(t)
+S     end
+S
+S     fn shown(s: self) -> String
+S         Debug.inspect(s)
+S     end
+S
+S     fn twin(s: self) -> (self, self)
+S         (s, s)
+S     end
+S end
+S
+S once suffix = "!"
+S
+S fn label(n: Int) -> String
+S     "area ${n}"
+S end
+S
+S fn big?(n: Int) -> Bool
+S     n > 10
+S end
+S
+S pub fn via_bound<T>(x: T) -> String where T: Shape
+S     Shape.report(x)
+S end
+S
+S -- shapes.nomi 503 --
+S import shape.Shape
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S type Meters Int end
+S
+S type Span (Int, Int) end
+S
+S impl Shape for Square
+S     fn area(s: Square) -> Int
+S         s.side * s.side
+S     end
+S end
+S
+S impl Shape for Meters
+S     fn area(m: Meters) -> Int
+S         Meters(n) = m
+S         n * n
+S     end
+S
+S     fn doubled(_m: Meters) -> Int
+S         0
+S     end
+S end
+S
+S impl Shape for Span
+S     fn area(s: Span) -> Int
+S         s.first * s.second
+S     end
+S end
+S
+S impl Shape for Int
+S     fn area(n: Int) -> Int
+S         n
+S     end
+S end
+S
+S -- tris.nomi 153 --
+S import shape.Shape
+S
+S pub struct Tri
+S     base: Int
+S end
+S
+S derive Debug for Tri
+S
+S impl Shape for Tri
+S     fn area(t: Tri) -> Int
+S         t.base * 2
+S     end
+S end
+S
+S
+T area 9
+T area 9
+T 617265612039!
+T area 9 doubled 18
+T big
+T 2
+T True
+T Square{side: 3}
+T (Square{side: 3}, Square{side: 3})
+T area 4 doubled 0
+T area 10
+T 61726561203130!
+T area 6 doubled 12
+T area 8 doubled 16
+T Tri{base: 4}
+T 1
+T area 9 doubled 18
+T 61726561203235!
+T area 2 doubled 4
+T ["area 9 doubled 18", "area 9 doubled 0", "area 1 doubled 2", "area 4 doubled 8", "area 7 doubled 14"]
+T

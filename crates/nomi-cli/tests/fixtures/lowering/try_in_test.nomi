@@ -1,0 +1,95 @@
+// A `try` in the body of a test.
+//
+// A `try` whose operand is `Err` or `None` returns no value from a test. It fails
+// the case, with `line N: test returned early`, the `try` expression as the
+// formatter writes it, and the variant it stopped at. The run goes on with the
+// next case. So some cases here fail on purpose, and `failure.expect` has the
+// whole report, the tally and the exit status.
+//
+// Each case holds one of these, by the number of its test:
+//
+//   1. A `try` on a success unwraps, and the case runs on.
+//   2. One on an `Err` ends the case there, so a print before it is in the
+//      output and a print after it is not.
+//   3. One on a `None` ends the case too, and the report says that `None` was
+//      returned.
+//   4. The line reported is that of the `try` itself when it is inside an `if`
+//      several statements down.
+//   5. In a pipe the whole pipe is reported, `-1 |> try parse()`, where the
+//      others have `try parse(-1)`.
+//   6. A `try` inside a lambda in a test ends the lambda, so the case goes on
+//      and has the failure as an ordinary value. That case passes.
+//   7. A case after the ones that failed still runs.
+//
+// The report names the line of each failure, so a line that is added or taken
+// away above one moves the record. It has the names of the tests too, and the
+// `?` in them stands for a `try`.
+//
+import std::io
+
+fn parse(n: Int) -> Result<Int, String>
+    if n < 0 then Err("negative ${n}") else Ok(n * 2)
+end
+
+fn find(n: Int) -> Option<Int>
+    if n == 3 then Some(30) else None
+end
+
+test "succeeds?"
+    v = try parse(4)
+
+    assert v == 8
+end
+
+test "propagates?"
+    io.print("before the ?")
+    v = try parse(-1)
+
+    io.print("after the ?")
+    assert v == 0
+end
+
+test "propagates? None"
+    v = try find(4)
+
+    assert v == 0
+end
+
+test "`?` inside a nested construct"
+    base = try parse(2)
+
+    if base > 0 then
+        inner = try parse(-7)
+
+        assert inner == 0
+    else
+        assert base == 0
+    end
+end
+
+test "`?` in pipe position"
+    v = -1 |> try parse()
+
+    assert v == 0
+end
+
+test "`?` inside a lambda"
+    f =
+        fn x: Int ->
+            v = try parse(x)
+
+            Ok(v + 7)
+        end
+
+    inner = f(-4)
+    io.print("after the lambda")
+
+    case inner
+        Ok(_)  -> assert False
+        Err(e) -> assert e == "negative -4"
+    end
+end
+
+test "the case after a propagating one still runs"
+    assert 1 == 1
+end

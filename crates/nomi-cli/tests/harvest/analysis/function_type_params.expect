@@ -1,0 +1,189 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C function_type_params_001@79ee7c4b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 431 --
+S struct Span<T>
+S     start: T
+S     stop: T
+S
+S     fn first<T>(span: Span<T>) -> T
+S         span.start
+S     end
+S
+S     fn pair<U>(span: Span<T>, u: U) -> (T, U)
+S         (span.start, u)
+S     end
+S
+S     fn longer?(span: Span<T>, other: Span<T>) -> Bool where T: Comparable
+S         span.stop > other.stop
+S     end
+S end
+S
+S fn has_any_items?<I, T>(items: I) -> Bool where I: Iter<T>
+S     Iter.count(items) > 0
+S end
+S
+S fn none<T>() -> Option<T>
+S     None
+S end
+S
+S
+T ok main.nomi
+T
+C function_type_params_002@9d46b031
+A check main.nomi
+E 1
+N 0
+H ae61305183dc222f3380aa480e9f41982c176921cd8744ba7c632849763df35d
+S -- main.nomi 161 --
+S struct Span<T>
+S     start: T
+S     stop: T
+S
+S     fn longer?<t>(span: Span<T>, other: Span<T>) -> Bool where T: Comparable
+S         span.stop > other.stop
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: type parameter "t" must be PascalCase
+T  --> main.nomi:5:16
+T   |
+T 5 |     fn longer?<t>(span: Span<T>, other: Span<T>) -> Bool where T: Comparable
+T   |                ^
+T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
+T
+C function_type_params_003@6fec09f0
+A check main.nomi
+E 1
+N 0
+H aaa37563e83e4f61d86872b48afcb996d88b82227c46621f6fe5975263413d99
+S -- main.nomi 31 --
+S host fn pick<e>(x: Int) -> Int
+S
+S
+T --- stderr ---
+T error: type parameter "e" must be PascalCase
+T  --> main.nomi:1:14
+T   |
+T 1 | host fn pick<e>(x: Int) -> Int
+T   |              ^
+T   = help: a type parameter is a type name, so it starts with an uppercase letter, such as `T`
+T
+C function_type_params_004@b2583656
+A check main.nomi
+E 1
+N 0
+H 5c3762443774314d646d6c002d42ddfdbd155c4245e3aa2f84bfd8f2ac0f50d7
+S -- main.nomi 54 --
+S fn shown<T>(x: Int) -> Int where T: Display
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: type parameter `T` is not used in the signature of `shown`, so no call can determine it
+T  --> main.nomi:1:10
+T   |
+T 1 | fn shown<T>(x: Int) -> Int where T: Display
+T   |          ^
+T   = help: remove `T` from the type parameters, or use it in a parameter's type or the return type
+T
+C function_type_params_005@c19e5b12
+A check main.nomi
+E 1
+N 0
+H 3ab5f2d4a616504fcabbbc426d73d4cd624e1a0dd398ff2d8aeb80f6b715b7af
+S -- main.nomi 38 --
+S fn unused<U>(x: Int) -> Int
+S     x
+S end
+S
+S
+T --- stderr ---
+T error: type parameter `U` is not used in the signature of `unused`, so no call can determine it
+T  --> main.nomi:1:11
+T   |
+T 1 | fn unused<U>(x: Int) -> Int
+T   |           ^
+T   = help: remove `U` from the type parameters, or use it in a parameter's type or the return type
+T
+C function_type_params_006@85beb43d
+A check main.nomi
+E 1
+N 0
+H d36bf9664f8926696bba650d2c9156b2efab15712347682367185cdb41db5db9
+S -- main.nomi 78 --
+S struct Box<T>
+S     v: T
+S
+S     fn odd<U>(b: Box<T>) -> T
+S         b.v
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: type parameter `U` is not used in the signature of `odd`, so no call can determine it
+T  --> main.nomi:4:12
+T   |
+T 4 |     fn odd<U>(b: Box<T>) -> T
+T   |            ^
+T   = help: remove `U` from the type parameters, or use it in a parameter's type or the return type
+T
+C function_type_params_007@e2f79bc1
+A check main.nomi
+E 1
+N 0
+H bde6e45f93148e1d5107ca27d849a5fcadb075ee5c5b7b93174cc38a35716e03
+S -- main.nomi 121 --
+S interface Sized
+S     fn size(value: self) -> Int
+S
+S     fn twice<K>(value: self) -> Int
+S         size(value) * 2
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: type parameter `K` is not used in the signature of `twice`, so no call can determine it
+T  --> main.nomi:4:14
+T   |
+T 4 |     fn twice<K>(value: self) -> Int
+T   |              ^
+T   = help: remove `K` from the type parameters, or use it in a parameter's type or the return type
+T
+C function_type_params_008@1d54a3f3
+A check main.nomi
+E 1
+N 0
+H 8c5995483bde5a470f2e345bd32a4f5eb660d6017a4d407937316b38ddd58dbe
+S -- main.nomi 90 --
+S fn outer(x: Int) -> Int
+S     fn inner<Q>(y: Int) -> Int
+S         y
+S     end
+S     inner(x)
+S end
+S
+S
+T --- stderr ---
+T error: type parameter `Q` is not used in the signature of `inner`, so no call can determine it
+T  --> main.nomi:2:14
+T   |
+T 2 |     fn inner<Q>(y: Int) -> Int
+T   |              ^
+T   = help: remove `Q` from the type parameters, or use it in a parameter's type or the return type
+T

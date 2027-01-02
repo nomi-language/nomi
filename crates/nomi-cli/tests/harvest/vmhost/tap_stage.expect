@@ -1,0 +1,124 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C tap_stage_001@c5870eb7
+A run main.nomi
+E 0
+N 0
+H ceb21692c98262fee4b86c4ee39df3af6254085bb2354bbdc69428831e88b131
+S -- main.nomi 88 --
+S import std::io
+S
+S fn main()
+S     n = 4 |> tap fn v -> dbg v * 2
+S     io.print("n ${n}")
+S end
+S
+S
+T dbg line 4: v * 2 = 8
+T n 4
+T
+C tap_stage_002@dcc87b62
+A run main.nomi
+E 0
+N 0
+H 06a31901fbfc0ce030017bc43796ce15f8d4fcf9785967e60f54d9a87f9d2c07
+S -- main.nomi 312 --
+S import std::io
+S
+S fn logged<T>(x: T, label: String) -> T
+S     x |> tap fn v -> io.print("${label}: ${Debug.inspect(v)}")
+S end
+S
+S fn main()
+S     a = logged(5, "five")
+S     b = logged("s", "str")
+S     xs = Iter.map([1, 2], fn x -> x |> tap fn y -> io.print("in ${y}")) |> Iter.to_list()
+S     io.print("${a} ${b} ${xs}")
+S end
+S
+S
+T five: 5
+T str: "s"
+T in 1
+T in 2
+T 5 s [1, 2]
+T
+C tap_stage_003@647d3484
+A run main.nomi
+E 0
+N 0
+H 5eb116209978bc78a0c5bf8f2dc9f372fda65e3eec8019e59d0430bca31a61db
+S -- main.nomi 256 --
+S import std::io
+S
+S fn main()
+S     run = io.capture("", fn ->
+S         io.print("start")
+S         7
+S         |> tap fn n -> io.print("saw ${n}")
+S         |> then fn n -> n + 1
+S     end)
+S     io.print("value ${run.value}")
+S     io.write("output [${run.output}]\n")
+S end
+S
+S
+T value 8
+T output [start
+T saw 7
+T ]
+T
+C tap_stage_004@321d3b15
+A run main.nomi
+E 0
+N 0
+H 92fe1f28abb05ea96f9a7703460c3fd6b1299a324c035495973c720c3a358904
+S -- main.nomi 621 --
+S import std::io
+S
+S fn next(n: Int) -> Int
+S     io.print("next ${n}")
+S     n + 1
+S end
+S
+S fn main()
+S     total =
+S         1
+S         |> next()
+S         |> tap fn n -> io.print("tap ${n}")
+S         |> next()
+S         |> tap fn n ->
+S             io.print("braced ${n}")
+S             io.print("again ${n}")
+S         end
+S         |> then fn n -> n * 10
+S         |> tap fn n -> io.print("last ${n}")
+S
+S     io.print("total ${total}")
+S     words =
+S         "go north"
+S         |> String.words()
+S         |> tap fn ws -> io.print("got ${Iter.count(ws)} words")
+S         |> Iter.map(String.uppercase)
+S         |> Iter.to_list()
+S
+S     io.print("${words}")
+S end
+S
+S
+T next 1
+T tap 2
+T next 2
+T braced 3
+T again 3
+T last 30
+T total 30
+T got 2 words
+T [GO, NORTH]
+T

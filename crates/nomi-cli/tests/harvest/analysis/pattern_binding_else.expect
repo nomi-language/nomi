@@ -1,0 +1,1136 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 31
+declared-cases 0
+failing 0
+C pattern_binding_else_001@6d0aa975
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 322 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(m: Option<String>) -> String
+S     Some(e) = m else
+S         "none"
+S     end
+S     e
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_002@81045cc4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 441 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(r: Result<String, LoadError>) -> Result<String, String>
+S     Ok(user) = r else
+S         Err(.NotFound) -> return Err("no user")
+S         Err(e) -> return Err("loading: ${why(e)}")
+S     end
+S     Ok(user)
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_003@928771e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 338 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(r: Result<Option<Int>, String>) -> Int
+S     Ok(Some(n)) = r else
+S         return 0
+S     end
+S     n
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_004@a81248f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 358 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(m: Option<Int>, loud: Bool) -> Int
+S     Some(n) = m else
+S         if loud then return -1 else return 0
+S     end
+S     n
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_005@b526e9f1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 373 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(r: Result<Int, String>, other: Result<Int, String>) -> Result<Int, String>
+S     Ok(n) = r else
+S         try other
+S     end
+S     Ok(n)
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_006@bcb73671
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 331 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(xs: List<Int>) -> Int
+S     [first, .._rest] = xs else
+S         return 0
+S     end
+S     first
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_007@bd760eb7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 354 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(m: Option<String>) -> Result<String, String>
+S     Some(e) = m else
+S         return Err("none")
+S     end
+S     Ok(e)
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_008@c8f8c5a6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 401 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(xs: List<Option<Int>>) -> List<Int>
+S     xs |> Iter.map(fn m ->
+S         Some(n) = m else
+S             return 0
+S         end
+S         n
+S     end) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_009@d7eae8cb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 419 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(r: Result<Int, LoadError>) -> Result<Int, String>
+S     Ok(port) = r else
+S         Err(.NotFound) -> 8080
+S         Err(e) -> return Err("bad port: ${why(e)}")
+S     end
+S     Ok(port)
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_010@fb213240
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 386 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(xs: List<Option<Int>>) -> Int
+S     Iter.each(xs, fn m ->
+S         Some(n) = m else
+S             continue
+S         end
+S         _ = n
+S     end)
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_011@45f8467d
+A check main.nomi
+E 1
+N 0
+H d0b224e50ede63e7da90550ad28ae8e4854163e98709f12e11ac3c3b12c19d1c
+S -- main.nomi 289 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(m: Option<Int>) -> Int
+S     Some(n) = m
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Option<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:19:5
+T    |
+T 19 |     Some(n) = m
+T    |     ^^^^
+T    = help: `Some(n)` does not match `None`. To unwrap the `Option` and return early on `None`, write `n = try ...`
+T
+C pattern_binding_else_012@469d69fb
+A check main.nomi
+E 1
+N 0
+H f27d66ebbdfae60e49c7cb22fca9b7f38b97a54b821b6800e00e4da332e4bd91
+S -- main.nomi 325 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(xs: List<Int>) -> Int
+S     [first, .._rest] = xs else
+S         0
+S     end
+S     first
+S end
+S
+S
+T --- stderr ---
+T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
+T   --> main.nomi:20:9
+T    |
+T 20 |         0
+T    |         ^
+T
+C pattern_binding_else_013@7f04c444
+A check main.nomi
+E 1
+N 0
+H 5c5a5388165cbd65e1b0e048e234e9b148ecf968b291e7dd716b037dfa3b47bd
+S -- main.nomi 330 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(r: Result<Int, String>) -> Int
+S     Ok(n) = r else
+S         Err("x") -> 0
+S     end
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive `else` on Result: missing Err
+T   --> main.nomi:19:15
+T    |
+T 19 |     Ok(n) = r else
+T    |               ^^^^
+T    = help: add an arm for each missing variant, or a `_` arm
+T
+C pattern_binding_else_014@8cbd349d
+A check main.nomi
+E 1
+N 0
+H 460e243df47d9e1db737055550fe03520dff5a95c1c41808c56242d3de581d08
+S -- main.nomi 321 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(p: (Int, Int)) -> Int
+S     (x, y) = p else
+S         return 0
+S     end
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches; remove the else
+T   --> main.nomi:19:16
+T    |
+T 19 |     (x, y) = p else
+T    |                ^^^^
+T
+C pattern_binding_else_015@93806000
+A check main.nomi
+E 1
+N 0
+H 52691cfe6fbe602126f036505d8da9b2a8bfe3ebca244deedcff3aa43bcdb5ed
+S -- main.nomi 379 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(m: Option<Int>) -> Int
+S     Some(n) = m else
+S         0
+S     end
+S     Ok(k) = Ok(n) else
+S         Err(e) ->
+S             _ = e
+S     end
+S     k
+S end
+S
+S
+T --- stderr ---
+T error: the fallback stands in for Ok's payload of type Int, got Unit
+T   --> main.nomi:23:18
+T    |
+T 23 |         Err(e) ->
+T    |                  ^
+T
+T error: the type of 'e' is not determined: nothing fixes the type the pattern binds it to — annotate the matched value (`v: T = …`) or give a call a type argument (`f<T>(…)`)
+T   --> main.nomi:23:13
+T    |
+T 23 |         Err(e) ->
+T    |             ^
+T
+C pattern_binding_else_016@b4b181ea
+A check main.nomi
+E 1
+N 0
+H a3444477ffa114eb4971fb3164b006f0e33b3e809ab1150d7ed3ab5ac9870ba3
+S -- main.nomi 311 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(r: Result<(Int, Int), String>) -> Int
+S     Ok((w, h)) = r
+S     w * h
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Result<(Int, Int), String>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:19:5
+T    |
+T 19 |     Ok((w, h)) = r
+T    |     ^^
+T
+C pattern_binding_else_017@b8bda475
+A check main.nomi
+E 1
+N 0
+H f27d66ebbdfae60e49c7cb22fca9b7f38b97a54b821b6800e00e4da332e4bd91
+S -- main.nomi 332 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(r: Result<Option<Int>, String>) -> Int
+S     Ok(Some(n)) = r else
+S         0
+S     end
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue
+T   --> main.nomi:20:9
+T    |
+T 20 |         0
+T    |         ^
+T
+C pattern_binding_else_018@c61b0137
+A check main.nomi
+E 1
+N 0
+H a6dca0d694f18115f8ecf6f6bbf2c8350f57dc3ce9412e224fb2cc00eda84144
+S -- main.nomi 318 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(m: Option<String>) -> String
+S     Some(e) = m else
+S         5
+S     end
+S     e
+S end
+S
+S
+T --- stderr ---
+T error: the fallback stands in for Some's payload of type String, got Int
+T   --> main.nomi:20:9
+T    |
+T 20 |         5
+T    |         ^
+T
+C pattern_binding_else_019@c776ad8f
+A check main.nomi
+E 1
+N 0
+H f4e011fe933d79e84fa2cf7dcfb10b436c00dda6de990124a6650b94978ba4fb
+S -- main.nomi 357 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(c: Check) -> Int
+S     .Valid{score:, ..} = c else
+S         .Invalid("x") -> {addr: "", score: 0}
+S     end
+S     score
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive `else` on Check: missing Invalid
+T   --> main.nomi:19:28
+T    |
+T 19 |     .Valid{score:, ..} = c else
+T    |                            ^^^^
+T    = help: add an arm for each missing variant, or a `_` arm
+T
+C pattern_binding_else_020@f28cd068
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 634 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn size(r: Result<(Int, String), String>) -> String
+S     Ok((width, unit)) = r else
+S         (80, "cols")
+S     end
+S     "${width}${unit}"
+S end
+S
+S fn describe(c: Check) -> String
+S     .Valid{addr:, score:} = c else
+S         .Invalid(_) -> {addr: "unknown", score: 0}
+S     end
+S     "${addr}:${score}"
+S end
+S
+S fn whole(c: Check) -> Int
+S     .Valid(r) = c else
+S         {addr: "none", score: -1}
+S     end
+S     r.score
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_021@9f24373d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 330 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn g(m: Option<Int>) -> Int
+S     n = 10
+S     Some(n) = m else
+S         return n
+S     end
+S     n
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_022@af76b9e0
+A check main.nomi
+E 1
+N 0
+H 408c2650be788e0840cdaf70df50c4e291b865277f39a513ef266dfa4e1e6f31
+S -- main.nomi 335 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(p: (Option<Int>, Int)) -> Int
+S     (Some(a), b) = p else
+S         return b
+S     end
+S     a + b
+S end
+S
+S
+T --- stderr ---
+T error: undefined variable 'b'
+T   --> main.nomi:20:16
+T    |
+T 20 |         return b
+T    |                ^
+T
+C pattern_binding_else_023@720bc1cd
+A check main.nomi
+E 1
+N 0
+H 4a8136b5e1509c739ca9cde8add79d41be2f8c10d2a6a4cc53a9c89bcbb0c173
+S -- main.nomi 316 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(c: Check) -> Int
+S     case c
+S         .Valid{score:, ..} -> score
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: non-exhaustive case on Check: missing Invalid
+T   --> main.nomi:19:5
+T    |
+T 19 |     case c
+T    |     ^^^^^^
+T    = help: add an arm for each missing variant, or a `_` arm
+T
+C pattern_binding_else_024@6ea7b7f6
+A check main.nomi
+E 1
+N 0
+H e36fb83345d97c88bd4bb4ae20e6e29c3f8ca756805a845affcb439bbec9ea15
+S -- main.nomi 315 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(r: Result<Int, String>) -> Result<Int, String>
+S     Ok(x) = r
+S     Ok(x)
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Result<Int, String>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:19:5
+T    |
+T 19 |     Ok(x) = r
+T    |     ^^
+T    = help: `Ok(x)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `x = try ...`
+T
+C pattern_binding_else_025@7895c24e
+A check main.nomi
+E 1
+N 0
+H 25faf72fa0eba092b91487fd93a499b0f9c667503bb5289a2bd3c76bdfe7fb60
+S -- main.nomi 299 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(r: Result<Int, String>) -> String
+S     Err(e) = r
+S     e
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Result<Int, String>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:19:5
+T    |
+T 19 |     Err(e) = r
+T    |     ^^^
+T
+C pattern_binding_else_026@81f51a01
+A check main.nomi
+E 1
+N 0
+H ee35e1ddde98cae48564cb114c058a39cb9db838f0fe52ad1a7008ef9fad10a8
+S -- main.nomi 303 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(m: Option<Int>) -> Option<Int>
+S     Some(x) = m
+S     Some(x)
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Option<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:19:5
+T    |
+T 19 |     Some(x) = m
+T    |     ^^^^
+T    = help: `Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = try ...`
+T
+C pattern_binding_else_027@96c2e82d
+A check main.nomi
+E 1
+N 0
+H b992d15e3a297fb256c5ec5408967ebfe991012b38e04420a0f89b12d201ac51
+S -- main.nomi 293 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(e: LoadError) -> String
+S     .Broken(s) = e
+S     s
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type LoadError; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:19:5
+T    |
+T 19 |     .Broken(s) = e
+T    |     ^
+T
+C pattern_binding_else_028@b45b81b3
+A check main.nomi
+E 1
+N 0
+H 234ccc0fcfe3833ab16b3c6ec88257167014bfe50ef78f99c22224c687523a29
+S -- main.nomi 304 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S
+S fn f(m: Option<Int>) -> Option<Int>
+S     .Some(x) = m
+S     Some(x)
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Option<Int>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:19:5
+T    |
+T 19 |     .Some(x) = m
+T    |     ^
+T    = help: `Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = try ...`
+T
+C pattern_binding_else_029@d0489a55
+A check main.nomi
+E 1
+N 0
+H e330bac7fcf9c7d50b9663d4539c1ce4a02e3ca338df16efcf4d80b251c97214
+S -- main.nomi 224 --
+S import std::io
+S
+S fn main() -> Result<Unit, String>
+S     Ok(balance) =
+S         try io.read_line()
+S         |> String.to_int()
+S         |> Option.to_result("is not a number!")
+S     io.print(Int.to_string(balance))
+S     Ok(Unit)
+S end
+S
+S
+T --- stderr ---
+T error: `try` error type mismatch: expected String, got Error (the enclosing function returns Result<Unit, String>); convert the error before the `try`, for example with Result.map_err
+T  --> main.nomi:5:9
+T   |
+T 5 |         try io.read_line()
+T   |         ^^^
+T   = help: write the error as a String that says what failed: `|> try Result.map_err(fn e -> "...: ${e}")`
+T
+T error: `String.to_int` takes a String as its first argument, but the pipe passes an Option<String>
+T  --> main.nomi:6:12
+T   |
+T 6 |         |> String.to_int()
+T   |            ^^^^^^^^^^^^^
+T   = help: Option<String> implements Display; add `|> Display.to_string()` before this stage
+T   = note: the piped value is an Option<String>: main.nomi:5:9
+T
+T error: this pattern can fail to match a value of type Result<Int, String>; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T  --> main.nomi:4:5
+T   |
+T 4 |     Ok(balance) =
+T   |     ^^
+T   = help: `Ok(balance)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `balance = ...` and put `try` in front of the pipe's last stage
+T
+C pattern_binding_else_030@d5aae68e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 393 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(c: Check) -> String
+S     case c
+S         .Valid({addr:, score: 0}) -> addr
+S         .Valid(r) -> "${r.addr}:${r.score}"
+S         .Invalid(s) -> s
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_binding_else_031@fdbb47e9
+A check main.nomi
+E 1
+N 0
+H 8819fff84886b0eb93518a3caead1023a7531aa63f610e8cf99f839b1e0b938a
+S -- main.nomi 342 --
+S enum LoadError
+S     NotFound
+S     Broken(String)
+S end
+S
+S enum Check
+S     Valid {addr: String, score: Int}
+S     Invalid(String)
+S end
+S
+S fn why(e: LoadError) -> String
+S     case e
+S         .NotFound -> "missing"
+S         .Broken(s) -> s
+S     end
+S end
+S fn f(c: Check) -> Int
+S     case c
+S         .Valid(r) -> r.score + r.addr
+S         .Invalid(_) -> 0
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: `+` needs two values of one type, and these are Int and String
+T   --> main.nomi:19:30
+T    |
+T 19 |         .Valid(r) -> r.score + r.addr
+T    |                              ^
+T

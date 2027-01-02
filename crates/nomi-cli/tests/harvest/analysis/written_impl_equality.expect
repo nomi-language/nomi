@@ -1,0 +1,1857 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 23
+declared-cases 0
+failing 0
+C written_impl_equality_001@074ebd5e
+A check main.nomi
+E 1
+N 0
+H 40a413223c720a2659d862bc39e371599cee3055c60c54078d8ed560eed14672
+S -- main.nomi 965 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = [inc] == [inc]
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `List<(Int) -> Int>`: it holds `(Int) -> Int`, and a function value has no equality
+T   --> main.nomi:63:15
+T    |
+T 63 |     _ = [inc] == [inc]
+T    |               ^^
+T
+C written_impl_equality_002@0e082620
+A check main.nomi
+E 1
+N 0
+H 88e4002e95f2d86569648085a5e97b49c7ae09a1792e94b435a2462fff25bc61
+S -- main.nomi 985 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Box{value: inc} == Box{value: inc}
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Box<(Int) -> Int>`: it holds `(Int) -> Int`, and a function value has no equality
+T   --> main.nomi:63:25
+T    |
+T 63 |     _ = Box{value: inc} == Box{value: inc}
+T    |                         ^^
+T
+C written_impl_equality_003@2c4edd74
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 961 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = [m] == [m]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_004@2ea60d63
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 981 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Box{value: m} == Box{value: m}
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_005@31690c45
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 971 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = same?([Some(m)], [])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_006@3506b1f3
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 972 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = List.equal?([m], [m])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_007@4052cbfa
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 973 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Vector[m] == Vector[m]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_008@4379ba15
+A check main.nomi
+E 1
+N 0
+H 12900aac66d643c6f8c365f6976fe96835755dbc4a4420df3d5b7b1c0a28a2bb
+S -- main.nomi 973 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Some(inc) == Some(inc)
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Option<(Int) -> Int>`: it holds `(Int) -> Int`, and a function value has no equality
+T   --> main.nomi:63:19
+T    |
+T 63 |     _ = Some(inc) == Some(inc)
+T    |                   ^^
+T
+C written_impl_equality_009@473ed427
+A check main.nomi
+E 1
+N 0
+H 512c66e7cd8e64d2e9064a96f9f5829fc378b7e7175ab7555948a585d6c6a4b9
+S -- main.nomi 1007 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Shaped{unit: Op{run: inc}} == Shaped{unit: Op{run: inc}}
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Shaped<Op>`: it holds `(Int) -> Int`, and a function value has no equality
+T   --> main.nomi:63:36
+T    |
+T 63 |     _ = Shaped{unit: Op{run: inc}} == Shaped{unit: Op{run: inc}}
+T    |                                    ^^
+T
+C written_impl_equality_010@49303a03
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 970 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Set.size(Set[m, m])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_011@794915e1
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 962 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = same?(m, m)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_012@8cd0ae26
+A check main.nomi
+E 1
+N 0
+H 5622dae309b220704122b907c5646958097413c3b351b7e6e5cc92531d78c6b7
+S -- main.nomi 985 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Bag{value: inc} == Bag{value: inc}
+S end
+S
+S
+T --- stderr ---
+T error: `==` cannot compare `Bag<(Int) -> Int>`: it holds `(Int) -> Int`, and a function value has no equality
+T   --> main.nomi:63:25
+T    |
+T 63 |     _ = Bag{value: inc} == Bag{value: inc}
+T    |                         ^^
+T
+C written_impl_equality_013@91c378e6
+A check main.nomi
+E 1
+N 0
+H d5ac74c6d1909150f495bdf4bf129bf5171346d305c254b356ed62e2a86eaeca
+S -- main.nomi 984 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = {Shaped{unit: Op{run: inc}} => 1}
+S end
+S
+S
+T --- stderr ---
+T error: `Shaped<Op>` cannot be a Map key: it holds `(Int) -> Int`, and a function value has no equality or hashing
+T   --> main.nomi:63:9
+T    |
+T 63 |     _ = {Shaped{unit: Op{run: inc}} => 1}
+T    |         ^
+T
+C written_impl_equality_014@9ea1dc35
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 967 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Hashable.hash(m)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_015@a6f80b15
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 957 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = m == m
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_016@abef8127
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 959 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = m in [m]
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_017@b9f518b1
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 981 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Bag{value: m} == Bag{value: m}
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_018@be9b1f64
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 971 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Map.get({m => 1}, m)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_019@caba656e
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 973 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Equatable.equal?(m, m)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_020@cafb4048
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 959 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = key([m])
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C written_impl_equality_021@f62b4a70
+A check main.nomi
+E 1
+N 0
+H f5d9c312383c668b7eb9d7b57b144bb60a4c3824eb2b0b068accaee38ef583a9
+S -- main.nomi 963 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = inc in [inc]
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `(Int) -> Int` (required via membership test `in`)
+T   --> main.nomi:63:16
+T    |
+T 63 |     _ = inc in [inc]
+T    |                ^
+T    = help: a function value has no equality
+T
+C written_impl_equality_022@f7661618
+A check main.nomi
+E 1
+N 0
+H bba2b75cbd3f6a4447a73da204bc94249e46ebb0a6c1a7941b20b196e597427d
+S -- main.nomi 976 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = List.equal?([inc], [inc])
+S end
+S
+S
+T --- stderr ---
+T error: List<(Int) -> Int> does not implement Equatable (required by `List.equal?`)
+T   --> main.nomi:63:20
+T    |
+T 63 |     _ = List.equal?([inc], [inc])
+T    |                    ^
+T    = help: `List<(Int) -> Int>` holds `(Int) -> Int`, and a function value has no equality
+T
+C written_impl_equality_023@f98e3549
+A check main.nomi
+E 0
+N 0
+H 98b52f9f6aadb7b1f5c8404a26c557629076be7144e7f44f72135cbbdf9f915c
+S -- main.nomi 969 --
+S interface Unit2
+S     fn symbol(unit: self) -> String
+S end
+S
+S struct Op
+S     run: (Int) -> Int
+S end
+S
+S impl Unit2 for Op
+S     fn symbol(_unit: Op) -> String
+S         "op"
+S     end
+S end
+S
+S struct Measure<P>
+S     amount: Int
+S     unit: P
+S end
+S
+S impl Equatable for Measure<P> where P: Unit2
+S     fn equal?(a: Measure<P>, b: Measure<P>) -> Bool
+S         a.amount == b.amount
+S     end
+S end
+S
+S impl Hashable for Measure<P> where P: Unit2
+S     fn hash(m: Measure<P>) -> Int
+S         m.amount
+S     end
+S end
+S
+S struct Shaped<P>
+S     unit: P
+S end
+S
+S impl Equatable for Shaped<P>
+S     host fn equal?(a: Shaped<P>, b: Shaped<P>) -> Bool
+S end
+S
+S struct Box<T>
+S     value: T
+S end
+S
+S derive Equatable for Box<T>
+S
+S struct Bag<T>
+S     value: T
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn key<T>(a: T) -> Int where T: Hashable
+S     Hashable.hash(a)
+S end
+S
+S fn main()
+S     inc: (Int) -> Int = fn x -> x + 1
+S     m = Measure{amount: 1, unit: Op{run: inc}}
+S     _ = inc
+S     _ = m
+S     _ = Some(m) == Some(m)
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Hashable`
+T   --> main.nomi:54:8
+T    |
+T 54 | fn key<T>(a: T) -> Int where T: Hashable
+T    |        ^
+T    = help: a parameter of type Hashable takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T

@@ -1,0 +1,189 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C called_open_param_001@61897f72
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 119 --
+S fn run<M>(h: (Int, M) -> Int, m: M) -> Int
+S     h(1, m)
+S end
+S
+S fn main()
+S     _n = run(fn s, f -> f(s), fn n -> n * 2)
+S end
+S
+S
+T ok main.nomi
+T
+C called_open_param_002@bfa36a3f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 148 --
+S fn fold<S, M>(state: S, h: (S, M) -> S, m: M) -> S
+S     h(state, m)
+S end
+S
+S fn main()
+S     _s = fold("a", fn s, f -> f(s, 3), fn s, n -> "${s}${n}")
+S end
+S
+S
+T ok main.nomi
+T
+C called_open_param_003@f423485e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 118 --
+S fn main()
+S     xs: List<(Int) -> String> = [fn n -> "${n}"]
+S     _ys = Iter.map(xs, fn g -> g(1)) |> Iter.to_list()
+S end
+S
+S
+T ok main.nomi
+T
+C called_open_param_004@fc840595
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 420 --
+S // Folds each message it is given into its state.
+S struct Folder<S, M>
+S     state:  S
+S     handle: (S, M) -> S
+S
+S     fn new(state: S, handle: (S, M) -> S) -> Folder<S, M>
+S         Folder{state:, handle:}
+S     end
+S
+S     fn give(folder: Folder<S, M>, message: M) -> S
+S         folder.handle(folder.state, message)
+S     end
+S end
+S
+S fn main()
+S     counter = Folder.new(0, fn s, f -> f(s))
+S     _ = Folder.give(counter, fn n -> n + 1)
+S end
+S
+S
+T ok main.nomi
+T
+C called_open_param_005@0b8c93db
+A check main.nomi
+E 1
+N 0
+H ca018788f7d8facf08b08d6454fedbc1adc008d3c55794089ec141a2d310b0d9
+S -- main.nomi 45 --
+S fn main()
+S     h = fn g -> g(1)
+S     _ = h
+S end
+S
+S
+T --- stderr ---
+T error: cannot infer type for parameter g
+T  --> main.nomi:2:12
+T   |
+T 2 |     h = fn g -> g(1)
+T   |            ^
+T   = help: annotate the parameter with its type, as in `fn g: T -> ...`; a later use of the lambda does not give it one
+T
+C called_open_param_006@858a73fa
+A check main.nomi
+E 1
+N 0
+H c9a7d77798631356d9bdda6dc115339065659e8d52aa1acbaf57076c3a577f38
+S -- main.nomi 134 --
+S fn keep<M>(h: (Int, M) -> Int) -> Int
+S     _ = h
+S     0
+S end
+S
+S fn main()
+S     _b = keep(fn s, f ->
+S         _ = f(s)
+S         s
+S     end)
+S end
+S
+S
+T --- stderr ---
+T error: the type argument M of `keep` is not determined: annotate the value passed in, or give the call its type arguments, as in `keep<M>(…)`
+T  --> main.nomi:7:15
+T   |
+T 7 |     _b = keep(fn s, f ->
+T   |               ^^^^^^^^^^ (through line 10)
+T   = help: `keep` needs to know M, and nothing in the call or in how its result is used fixes it
+T
+C called_open_param_007@b539aa67
+A check main.nomi
+E 1
+N 0
+H ff996ad808190b1784736890e0ca1df758469303b7d7ee31280f8ef1ba23ff45
+S -- main.nomi 150 --
+S fn run<M>(h: (Int, M) -> Int, m: M) -> Int
+S     h(1, m)
+S end
+S
+S fn main()
+S     _n = run(fn s, f ->
+S         _ = f(s)
+S         f("x")
+S     end, fn n -> n)
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected Int, got String
+T  --> main.nomi:8:11
+T   |
+T 8 |         f("x")
+T   |           ^^^
+T
+C called_open_param_008@0584c165
+A check main.nomi
+E 1
+N 0
+H 17a93a602eb887d26cdb267866bee95fa5c96cfba3bb893c2a553b6ff53582a3
+S -- main.nomi 421 --
+S // Folds each message it is given into its state.
+S struct Folder<S, M>
+S     state:  S
+S     handle: (S, M) -> S
+S
+S     fn new(state: S, handle: (S, M) -> S) -> Folder<S, M>
+S         Folder{state:, handle:}
+S     end
+S
+S     fn give(folder: Folder<S, M>, message: M) -> S
+S         folder.handle(folder.state, message)
+S     end
+S end
+S
+S fn main()
+S     counter = Folder.new(0, fn s, f -> f(s))
+S     _ = Folder.give(counter, fn n -> "${n}")
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected (Int) -> Int, got (Int) -> String
+T   --> main.nomi:17:30
+T    |
+T 17 |     _ = Folder.give(counter, fn n -> "${n}")
+T    |                              ^^^^^^^^^^^^^^
+T

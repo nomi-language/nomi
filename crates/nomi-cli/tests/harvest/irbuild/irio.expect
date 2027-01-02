@@ -1,0 +1,64 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C irio_001@8c9fe64e
+A run main.nomi
+E 0
+N 0
+H b140662c34a9bec5591c6ada0d9032fd7d2f8b1c2c2dd17e88dee37463c32ef4
+S -- main.nomi 115 --
+S import std::io
+S fn main()
+S  show = fn x: String -> io.inspect(x)
+S  show("closure")
+S  io.inspect([
+S   "a",
+S   "b",
+S  ])
+S end
+S
+T "closure"
+T ["a", "b"]
+T
+C irio_002@f5e026bb
+A run main.nomi
+E 0
+N 0
+H 47fe1c495e8fb016bbc2c25b56ac6a4d5151277caf49b7d044daf672e57ba161
+S -- main.nomi 332 --
+S import std::io as out
+S fn text() -> String
+S     out.print("text")
+S     "a\nb\t\"\\z"
+S end
+S fn main()
+S  out.print("plain")
+S  out.inspect("quoted")
+S  out.inspect(text())
+S  out.inspect(42)
+S  out.inspect(True)
+S  out.inspect(1.5)
+S  out.inspect([[1], [2, 3]])
+S  empty = fn ->
+S      out.print("empty")
+S      [] as List<Int>
+S  end
+S  out.inspect(empty())
+S end
+S
+T plain
+T "quoted"
+T text
+T "a\nb\t\"\\z"
+T 42
+T True
+T 1.5
+T [[1], [2, 3]]
+T empty
+T []
+T

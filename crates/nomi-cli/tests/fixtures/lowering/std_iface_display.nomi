@@ -1,0 +1,131 @@
+import std::io
+
+// An interface of std as a type, in each of the four places where one can stand:
+// a parameter, a return type, a type argument and a struct field. And a call on
+// a value whose own type is not known there, which reaches the impl of the type
+// that the value has.
+//
+// There are two interfaces. `Display` has one parameter of type `self` and
+// returns a String. `Comparable` has two and returns `Ordering`.
+//
+// Each has two types that implement it, since with one a fixed call would print
+// the same.
+//
+// A call that is qualified by the interface and whose receiver's type is known,
+// such as `Display.to_string(t)` where `t` is a `Tag`, and
+// `Display.to_string(42)`, is in `debug_display_surfaces.nomi`, and `direct`
+// below has one of each.
+struct Tag
+    name: String
+end
+
+struct Count
+    n: Int
+end
+
+impl Display for Tag
+    fn to_string(t: Tag) -> String
+        "tag(${t.name})"
+    end
+end
+
+impl Display for Count
+    fn to_string(c: Count) -> String
+        "count(${c.n})"
+    end
+end
+
+impl Comparable for Tag
+    fn compare(a: Tag, b: Tag) -> Ordering
+        String.compare(a.name, b.name)
+    end
+end
+
+impl Comparable for Count
+    fn compare(a: Count, b: Count) -> Ordering
+        Int.compare(a.n, b.n)
+    end
+end
+
+// A parameter, and the call on it: nothing here says which type `d` has, so the
+// value that is passed decides which impl answers.
+fn render(d: Display) -> String
+    Display.to_string(d)
+end
+
+// A return type. What is returned is a `Display` from here on, and the caller's
+// call on it reaches the impl of `Tag`.
+fn a_tag(name: String) -> Display
+    Tag{name:}
+end
+
+fn a_count(n: Int) -> Display
+    Count{n:}
+end
+
+fn pick(flag: Bool) -> Display
+    case flag
+        True  -> a_tag("yes")
+        False -> a_count(0)
+    end
+end
+
+// A type argument: an `Option` of the interface.
+fn render_option(m: Option<Display>) -> String
+    case m
+        Some(d) -> render(d)
+        None    -> "none"
+    end
+end
+
+// A struct field, which holds the interface's value for as long as the struct
+// lives, where a parameter has it for one call.
+struct Slot
+    label: String
+    held:  Display
+end
+
+fn describe(s: Slot) -> String
+    "${s.label}=${render(s.held)}"
+end
+
+// `Comparable` as the type of a parameter, with no call on what is passed.
+//
+// `Comparable.compare(a: self, b: self)` takes two values of one type. Two
+// values that are each only a `Comparable` may be of two types, such as two
+// structs of the same name from two files, and then no impl takes both. So the
+// checker refuses that call, and this function only takes the value.
+fn boxed_count(_c: Comparable) -> Int
+    1
+end
+
+// The interface's function on a receiver whose type is known: a struct of this
+// file, and an Int. The first is the impl in this file and the second is std's.
+fn direct() -> String
+    same =
+        case Comparable.compare(Count{n: 1}, Count{n: 1})
+            Ordering.Less    -> "less"
+            Ordering.Equal   -> "equal"
+            Ordering.Greater -> "greater"
+        end
+
+    "${Display.to_string(Tag{name: "direct"})}/${Display.to_string(42)}/${same}"
+end
+
+fn main()
+    io.print(render(Tag{name: "alpha"}))
+    io.print(render(Count{n: 7}))
+
+    io.print(render(pick(True)))
+    io.print(render(pick(False)))
+
+    io.print(render_option(Some(a_tag("wrapped"))))
+    io.print(render_option(Some(a_count(3))))
+    io.print(render_option(None))
+
+    io.print(describe(Slot{label: "one", held: Tag{name: "held"}}))
+    io.print(describe(Slot{label: "two", held: Count{n: 99}}))
+
+    io.print("${boxed_count(Count{n: 5}) + boxed_count(Tag{name: "x"})}")
+    io.print(direct())
+end

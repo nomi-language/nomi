@@ -1,0 +1,58 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C unit_accumulator_001@ebfc7bd5
+A run main.nomi
+E 0
+N 0
+H d17125b09728c3651036ca3e4b9cd00bb7d80813444eb670e66bf4b39f1079d8
+S -- main.nomi 944 --
+S import std::io
+S
+S fn check(n: Int) -> Result<Unit, String>
+S     if n > 5 then
+S         Err("big ${n}")
+S     else
+S         Ok(Unit)
+S     end
+S end
+S
+S fn main()
+S     io.inspect(Iter.reduce_ok([1, 2], Unit, fn _, n -> check(n)))
+S     io.inspect(Iter.reduce_ok([1, 9, 3], Unit, fn _, n -> check(n)))
+S     io.inspect(Iter.reduce([1, 2], Unit, fn u, n ->
+S         io.print("saw ${n}")
+S         u
+S     end))
+S     io.inspect(Iter.reduce([1, 2, 3], Unit, fn u, n -> if n == 2 then break else u))
+S     io.inspect(Iter.scan([1, 2], Unit, fn u, _ -> u) |> Iter.to_list())
+S     io.inspect(Iter.map_reduce([1, 2], Unit, fn u, n -> (u, n * 10)))
+S     io.inspect(Iter.loop(Unit, fn u ->
+S         break u
+S     end))
+S     io.inspect(Iter.repeat(Unit) |> Iter.take(2) |> Iter.to_list())
+S     io.inspect(Iter.iterate(Unit, fn u -> u) |> Iter.take(3) |> Iter.to_list())
+S     io.inspect(Iter.intersperse([Unit, Unit], Unit) |> Iter.to_list())
+S     io.inspect(Iter.contains?([Unit], Unit))
+S end
+S
+S
+T Ok(Unit)
+T Err("big 9")
+T saw 1
+T saw 2
+T Unit
+T Unit
+T [Unit, Unit]
+T (Unit, [10, 20])
+T Unit
+T [Unit, Unit]
+T [Unit, Unit, Unit]
+T [Unit, Unit, Unit]
+T True
+T

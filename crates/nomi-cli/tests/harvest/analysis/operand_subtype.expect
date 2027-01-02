@@ -1,0 +1,4221 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 55
+declared-cases 0
+failing 0
+C operand_subtype_001@030bdcd7
+A check main.nomi
+E 1
+N 0
+H 7146957f3ad989d0eef8873adb71a6fcbacc70f4a5895b48ca5983b64e2be0ac
+S -- main.nomi 450 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x / (n * n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_002@0db52951
+A check main.nomi
+E 1
+N 0
+H 5c9d23657037c4cf0fcf25126766c061f384ce4e1bec5debb434b5b2fc2fadd6
+S -- main.nomi 446 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x >>> w
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_003@1e407c0c
+A check main.nomi
+E 1
+N 0
+H bcf76db0304472d2fe9fb12c4a5b48fe2838830595014c3c86ed6c727a81c5f6
+S -- main.nomi 470 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Remainder.remainder(span, step)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_004@27d40467
+A check main.nomi
+E 1
+N 0
+H 1b93a9ae45e59f2d92bb4674ed096dd4b9c2290f268e83ae59d737fb616cbbf7
+S -- main.nomi 446 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x <<< 4
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_005@31a7c5db
+A check main.nomi
+E 1
+N 0
+H d076cfb1950d703b359f17e2f299a8e8d2eebea191ad7ab0f18d771130824a48
+S -- main.nomi 463 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Float.remainder(f, -0.0)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_006@3cfda9ee
+A check main.nomi
+E 1
+N 0
+H 89e07123e7e0c143f918a597880e7ed837e29e75c30bd5dc1799b496c271564a
+S -- main.nomi 459 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x / (Int.abs(z) + 1)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_007@3fdd497d
+A check main.nomi
+E 1
+N 0
+H 901c3c1ee6270385f44020af321d9ff2a77f292b0ff1d91393fb97ecc9389770
+S -- main.nomi 479 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Remainder.remainder(span, Duration"15m")
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_008@554d0f81
+A check main.nomi
+E 1
+N 0
+H 759fd87f1847eb445bb5e71867a54426fa29f1fd4b931b1f4b2ea9e9067c6349
+S -- main.nomi 444 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg m / 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_009@55c71a8b
+A check main.nomi
+E 1
+N 0
+H 89e07123e7e0c143f918a597880e7ed837e29e75c30bd5dc1799b496c271564a
+S -- main.nomi 474 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg z != 0 and Int.remainder(x, z) == 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_010@74e5d126
+A check main.nomi
+E 1
+N 0
+H 03b89fe66fa801b02a50a29b30111f77c82ea01a0a44f1719bdd8a7757edb38c
+S -- main.nomi 460 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg d / Int.to_decimal(p)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_011@813d809f
+A check main.nomi
+E 1
+N 0
+H 1acc1a4b43c8960bbc0b0bc4277c44ec9021a21b603adc573c3ac47934557cea
+S -- main.nomi 450 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x / (p + w)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_012@8239f323
+A check main.nomi
+E 1
+N 0
+H 1b93a9ae45e59f2d92bb4674ed096dd4b9c2290f268e83ae59d737fb616cbbf7
+S -- main.nomi 459 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Int.remainder(x, -3)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_013@859e5d6f
+A check main.nomi
+E 1
+N 0
+H 1b93a9ae45e59f2d92bb4674ed096dd4b9c2290f268e83ae59d737fb616cbbf7
+S -- main.nomi 450 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg split(x, 0)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_014@920eae98
+A check main.nomi
+E 1
+N 0
+H 901c3c1ee6270385f44020af321d9ff2a77f292b0ff1d91393fb97ecc9389770
+S -- main.nomi 486 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Remainder.remainder(span, Duration.minutes(15))
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_015@96a930aa
+A check main.nomi
+E 1
+N 0
+H 7146957f3ad989d0eef8873adb71a6fcbacc70f4a5895b48ca5983b64e2be0ac
+S -- main.nomi 455 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Int.modulo(x, n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_016@9f807a4c
+A check main.nomi
+E 1
+N 0
+H 901c3c1ee6270385f44020af321d9ff2a77f292b0ff1d91393fb97ecc9389770
+S -- main.nomi 447 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg span / 3
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_017@a3a9b5b0
+A check main.nomi
+E 1
+N 0
+H d076cfb1950d703b359f17e2f299a8e8d2eebea191ad7ab0f18d771130824a48
+S -- main.nomi 446 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg f / 0.0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_018@a5e48343
+A check main.nomi
+E 1
+N 0
+H ba1146d9ab77cb098e94e3a82dee1845cde58fe0de3716288e0828f56a943746
+S -- main.nomi 447 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg d / 2.5d
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_019@a9d808e7
+A check main.nomi
+E 1
+N 0
+H 4e906150415ac9dadd69e71be84520010efbd55a2f549909873a2a0ad1b9db39
+S -- main.nomi 444 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg 0 / n
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T   --> main.nomi:17:6
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_020@af0d37b2
+A check main.nomi
+E 1
+N 0
+H 89e07123e7e0c143f918a597880e7ed837e29e75c30bd5dc1799b496c271564a
+S -- main.nomi 466 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg if z == 0 then 0 else x / z
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_021@c006cdcd
+A check main.nomi
+E 1
+N 0
+H 7146957f3ad989d0eef8873adb71a6fcbacc70f4a5895b48ca5983b64e2be0ac
+S -- main.nomi 458 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Divide.divide(x, n)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_022@c0944320
+A check main.nomi
+E 1
+N 0
+H 1b93a9ae45e59f2d92bb4674ed096dd4b9c2290f268e83ae59d737fb616cbbf7
+S -- main.nomi 461 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x <<< List.length([1])
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_023@c2ba5dce
+A check main.nomi
+E 1
+N 0
+H 7146957f3ad989d0eef8873adb71a6fcbacc70f4a5895b48ca5983b64e2be0ac
+S -- main.nomi 444 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x / n
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_024@d2a4c954
+A check main.nomi
+E 1
+N 0
+H 828ca10f336ef2013300657b705667d9dccf99ccb6d534472f7f71a9e5cfe673
+S -- main.nomi 458 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg Int.remainder(x, p)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_025@ec594684
+A check main.nomi
+E 1
+N 0
+H 1b93a9ae45e59f2d92bb4674ed096dd4b9c2290f268e83ae59d737fb616cbbf7
+S -- main.nomi 444 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S struct Money
+S     cents: Int
+S end
+S
+S impl Divide<Int, Money> for Money
+S     fn divide(lhs: Money, rhs: Int) -> Money
+S         Money{cents: if rhs == 0 then 0 else lhs.cents / rhs}
+S     end
+S end
+S
+S fn split(a: Int, b: Int) -> Int
+S     a + b
+S end
+S
+S fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+S     dbg x / 2
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T   --> main.nomi:17:14
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |              ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'f' is never read
+T   --> main.nomi:17:22
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                      ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'm' is never read
+T   --> main.nomi:17:32
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T   --> main.nomi:17:42
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                          ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T   --> main.nomi:17:57
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T   --> main.nomi:17:73
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                         ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T   --> main.nomi:17:92
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                            ^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T   --> main.nomi:17:104
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T   --> main.nomi:17:120
+T    |
+T 17 | fn g(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt, p: PositiveInt, w: NonNegativeInt, d: Decimal, span: Duration, step: NonZeroDuration)
+T    |                                                                                                                        ^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C operand_subtype_026@36987266
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 127 --
+S fn rem<T, D>(a: T, b: D) -> T where T: Remainder<D, T>
+S     T.remainder(a, b)
+S end
+S
+S fn f() -> Int
+S     rem(10, NonZeroInt(4))
+S end
+S
+S
+T ok main.nomi
+T
+C operand_subtype_027@4c05def8
+A check main.nomi
+E 1
+N 0
+H ddab9c8e5e4b8f21b5a0a6616e8812ac5c7ab508391c2556042613e672e3d103
+S -- main.nomi 103 --
+S fn half<T>(x: T, two: T) -> T where T: Divide<T, T>
+S     x / two
+S end
+S
+S fn f() -> Int
+S     half(10, 2)
+S end
+S
+S
+T --- stderr ---
+T error: Int does not implement Divide<Int, Int> (required by `where T: Divide<T, T>`)
+T  --> main.nomi:6:5
+T   |
+T 6 |     half(10, 2)
+T   |     ^^^^
+T   = help: `Int` implements `Divide<NonZeroInt, Int>`; Int, Float and Decimal never convert implicitly
+T
+C operand_subtype_028@20540c9f
+A check main.nomi
+E 1
+N 0
+H 38e6a8a6d4c0acf8a0a0f421ea5b699fa8f791252a0c1f229781180646467119
+S -- main.nomi 205 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg span / 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:4:16
+T   |
+T 4 |     dbg span / 0
+T   |                ^
+T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_029@2ab10e07
+A check main.nomi
+E 1
+N 0
+H 1589a5b25c90a7f40b9065c5063124339dcd47bac5db1c370b393e977099c125
+S -- main.nomi 204 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / (0)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / (0)
+T   |             ^
+T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_030@4e912b37
+A check main.nomi
+E 1
+N 0
+H 092a68e236e008f289d9e46b2ce39d25afc5392ed02ace1395d7fbcaefdaa829
+S -- main.nomi 216 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Int.remainder(x, 0)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:4:26
+T   |
+T 4 |     dbg Int.remainder(x, 0)
+T   |                          ^
+T   = help: `Int.remainder` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_031@4fcb5435
+A check main.nomi
+E 1
+N 0
+H f878ce9352773dc6c16d498d22ee8d5c9779a8e1e4d4de6b7579570ae2029811
+S -- main.nomi 203 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg d / 0d
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0d
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg d / 0d
+T   |             ^^
+T   = help: `/` divides by a NonZeroDecimal, and 0d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
+T
+C operand_subtype_032@53e5c4fc
+A check main.nomi
+E 1
+N 0
+H 523435d015b1658945f7f383e0d9f85d7e938b80bf8f439153572d6c3c536890
+S -- main.nomi 204 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / 0x0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0x0
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / 0x0
+T   |             ^^^
+T   = help: `/` divides by a NonZeroInt, and 0x0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_033@5866f41e
+A check main.nomi
+E 1
+N 0
+H c137f4983a6c5762a33d6bf1baa3cf03ca91c35dfda0617f99ff564c9ff0f17f
+S -- main.nomi 206 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / 0x0_0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0x0_0
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / 0x0_0
+T   |             ^^^^^
+T   = help: `/` divides by a NonZeroInt, and 0x0_0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_034@5a500517
+A check main.nomi
+E 1
+N 0
+H 0af68dc93a97070cb97cb39837b3a894dfd739397ae233a82ca35f992de4e454
+S -- main.nomi 216 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Divide.divide(x, 0)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:4:26
+T   |
+T 4 |     dbg Divide.divide(x, 0)
+T   |                          ^
+T   = help: `Divide.divide` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_035@8ec5110f
+A check main.nomi
+E 1
+N 0
+H 29bfa39f0ee4f6fce9e622322b0ec01deef46cf123c8381a920806aefac8bd82
+S -- main.nomi 202 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / 0
+T   |             ^
+T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_036@95e44c45
+A check main.nomi
+E 1
+N 0
+H 8078ee1b8c93c633ab2308acae793d6a6b9ad717c085600720c848e5039ffe02
+S -- main.nomi 202 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg p / 0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg p / 0
+T   |             ^
+T   = help: `/` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_037@a23979cd
+A check main.nomi
+E 1
+N 0
+H 1f10a915ab462d5ceadd91f2b5a22ae591bf8e4dee30ee717bb30154b44f2b51
+S -- main.nomi 206 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg d / -0.0d
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal -0.0d
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg d / -0.0d
+T   |             ^
+T   = help: `/` divides by a NonZeroDecimal, and -0.0d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
+T
+C operand_subtype_038@a5bff111
+A check main.nomi
+E 1
+N 0
+H 71ac2e1a9c22fdf8f588890bf36fae6b06b818b27724b29a894927d67283eeaf
+S -- main.nomi 213 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Int.divide(x, 0)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0
+T  --> main.nomi:4:23
+T   |
+T 4 |     dbg Int.divide(x, 0)
+T   |                       ^
+T   = help: `Int.divide` divides by a NonZeroInt, and 0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_039@ae6bfd34
+A check main.nomi
+E 1
+N 0
+H d833302c358320239c80db68910629514d31fdda20dd454b77050745c9896084
+S -- main.nomi 203 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / -0
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal -0
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / -0
+T   |             ^
+T   = help: `/` divides by a NonZeroInt, and -0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_040@b80887a7
+A check main.nomi
+E 1
+N 0
+H b4f7c8585f9ddf65aee94c74dbb5e26049dfd137b013240cd4c7c08a26278117
+S -- main.nomi 224 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Decimal.remainder(d, 0.00d)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0.00d
+T  --> main.nomi:4:30
+T   |
+T 4 |     dbg Decimal.remainder(d, 0.00d)
+T   |                              ^^^^^
+T   = help: `Decimal.remainder` divides by a NonZeroDecimal, and 0.00d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
+T
+C operand_subtype_041@cbb81086
+A check main.nomi
+E 1
+N 0
+H a46c33708f9702f92440e8d4d1af883f90e52f07c3952d33e66fb7b6e1c781fe
+S -- main.nomi 221 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Decimal.remainder(d, 0d)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal 0d
+T  --> main.nomi:4:30
+T   |
+T 4 |     dbg Decimal.remainder(d, 0d)
+T   |                              ^^
+T   = help: `Decimal.remainder` divides by a NonZeroDecimal, and 0d is zero; a divisor computed while the program runs is checked first (`if d == 0d then ...`) or taken as a NonZeroDecimal
+T
+C operand_subtype_042@ccca9f6c
+A check main.nomi
+E 1
+N 0
+H ced992370c1ee05fd566287661af63f09576aa9aaf677d2de6c798fb8182a811
+S -- main.nomi 205 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / (-0)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: division by zero: the divisor is the literal -0
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / (-0)
+T   |             ^
+T   = help: `/` divides by a NonZeroInt, and -0 is zero; a divisor computed while the program runs is checked first (`if d == 0 then ...`) or taken as a NonZeroInt
+T
+C operand_subtype_043@1967cd07
+A check main.nomi
+E 1
+N 0
+H c8f39d013a6bf532c1786941054d78dffd4c70017485ad9f5b520cedaad15f2b
+S -- main.nomi 205 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x <<< -1
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `<<<` shifts by a NonNegativeInt, and -1 is not one
+T  --> main.nomi:4:15
+T   |
+T 4 |     dbg x <<< -1
+T   |               ^
+T
+C operand_subtype_044@251f7daf
+A check main.nomi
+E 1
+N 0
+H 32b7a5b9e7c6ff473d2b448511e5aa6df728a3de334bb308dd728f282dcd23e4
+S -- main.nomi 202 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / z
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `/` divides by a NonZeroInt; `z` is an Int
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / z
+T   |             ^
+T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
+T
+C operand_subtype_045@317e71f3
+A check main.nomi
+E 1
+N 0
+H b75c32aca510a632d9a8e2224b3fe9377e3884519a116ad18db7681ec276eec4
+S -- main.nomi 213 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Int.divide(x, z)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Int.divide` divides by a NonZeroInt; `z` is an Int
+T  --> main.nomi:4:23
+T   |
+T 4 |     dbg Int.divide(x, z)
+T   |                       ^
+T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
+T
+C operand_subtype_046@53687247
+A check main.nomi
+E 1
+N 0
+H 652f54d3cb7eb432232996d60faa22fccbe4b75846d77436e2e3864d5d70eb6d
+S -- main.nomi 204 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x <<< z
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `<<<` shifts by a NonNegativeInt; `z` is an Int
+T  --> main.nomi:4:15
+T   |
+T 4 |     dbg x <<< z
+T   |               ^
+T   = help: check it first (`if z < 0 then ...`) or take a NonNegativeInt
+T
+C operand_subtype_047@81d5ff77
+A check main.nomi
+E 1
+N 0
+H 99d10e1c679bf9b9e758be100e4c8ff951d86e86dd3192ad993c3135181889dd
+S -- main.nomi 216 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Int.remainder(x, z)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Int.remainder` divides by a NonZeroInt; `z` is an Int
+T  --> main.nomi:4:26
+T   |
+T 4 |     dbg Int.remainder(x, z)
+T   |                          ^
+T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
+T
+C operand_subtype_048@8485eaf7
+A check main.nomi
+E 1
+N 0
+H 8f410421feb3730df016e913a84f6d1ade1e99a04765c8d91d169085e539adb5
+S -- main.nomi 204 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x >>> z
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `>>>` shifts by a NonNegativeInt; `z` is an Int
+T  --> main.nomi:4:15
+T   |
+T 4 |     dbg x >>> z
+T   |               ^
+T   = help: check it first (`if z < 0 then ...`) or take a NonNegativeInt
+T
+C operand_subtype_049@a843dc06
+A check main.nomi
+E 1
+N 0
+H 20614d0b2aad5d6f3106ffbe73980800541fb47cfb22d17de003588db5e3c0bd
+S -- main.nomi 208 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / (z - 1)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `/` divides by a NonZeroInt, and `z - 1` is an Int
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / (z - 1)
+T   |             ^
+T   = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.option_from(...)`
+T
+C operand_subtype_050@ac87fa91
+A check main.nomi
+E 1
+N 0
+H 08369a3d7a63f64ec471bc6f95d8a1114ed5312b230adebd5104f31165d3977a
+S -- main.nomi 205 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg span / z
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `/` divides by a NonZeroInt; `z` is an Int
+T  --> main.nomi:4:16
+T   |
+T 4 |     dbg span / z
+T   |                ^
+T   = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
+T
+C operand_subtype_051@c074dc78
+A check main.nomi
+E 1
+N 0
+H 46f8c3fce3699f53694abd726d022ec1e963dcf53a88724b0cad16089ad01d7e
+S -- main.nomi 202 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg x / w
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `/` divides by a NonZeroInt; `w` is a NonNegativeInt
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg x / w
+T   |             ^
+T   = help: check it first (`if w == 0 then ...`) or take a NonZeroInt
+T
+C operand_subtype_052@c6e17456
+A check main.nomi
+E 1
+N 0
+H 29e8febb12539fb02a6076cfeb45a1e743facce8cd1c2a9d407664a4754f6df0
+S -- main.nomi 202 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg d / e
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'span' is never read
+T  --> main.nomi:3:96
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `/` divides by a NonZeroDecimal; `e` is a Decimal
+T  --> main.nomi:4:13
+T   |
+T 4 |     dbg d / e
+T   |             ^
+T   = help: check it first (`if e == 0d then ...`) or take a NonZeroDecimal
+T
+C operand_subtype_053@defd9982
+A check main.nomi
+E 1
+N 0
+H 8f9245622fc918dafbe005e1dd4e48ae1cf2ea7281cfbbe1bd9c23e66b70708a
+S -- main.nomi 228 --
+S import std::duration.{Duration, NonZeroDuration}
+S
+S fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+S     dbg Remainder.remainder(span, span)
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'x' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'z' is never read
+T  --> main.nomi:3:14
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'd' is never read
+T  --> main.nomi:3:22
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                      ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'e' is never read
+T  --> main.nomi:3:34
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                  ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'p' is never read
+T  --> main.nomi:3:46
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'n' is never read
+T  --> main.nomi:3:62
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                              ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'w' is never read
+T  --> main.nomi:3:77
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                             ^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: parameter 'step' is never read
+T  --> main.nomi:3:112
+T   |
+T 3 | fn f(x: Int, z: Int, d: Decimal, e: Decimal, p: PositiveInt, n: NonZeroInt, w: NonNegativeInt, span: Duration, step: NonZeroDuration)
+T   |                                                                                                                ^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Remainder.remainder` divides by a NonZeroDuration; `span` is a Duration
+T  --> main.nomi:4:35
+T   |
+T 4 |     dbg Remainder.remainder(span, span)
+T   |                                   ^^^^
+T   = help: check it with `NonZeroDuration.option_from(span)` or take a NonZeroDuration
+T
+C operand_subtype_054@b943d5b7
+A check main.nomi
+E 1
+N 0
+H 37fc17a376c2078a55b5ef85b93c654210fe975c401c827308c5e827ff47b5b5
+S -- main.nomi 207 --
+S type Ticks Int end
+S
+S impl Divide<NonZeroInt, Ticks> for Ticks
+S     fn divide(Ticks(t), rhs: NonZeroInt) -> Ticks
+S         Ticks(t / rhs)
+S     end
+S end
+S
+S fn f(t: Ticks, z: Int) -> Ticks
+S     _ = t / 4
+S     t / z
+S end
+S
+S
+T --- stderr ---
+T error: `/` divides by a NonZeroInt; `z` is an Int
+T   --> main.nomi:11:9
+T    |
+T 11 |     t / z
+T    |         ^
+T    = help: check it first (`if z == 0 then ...`) or take a NonZeroInt
+T
+C operand_subtype_055@c4a2604d
+A check main.nomi
+E 1
+N 0
+H 54fae1a8327adde74db94e1ec9c3f67e59a1a496c90b95e974c80b8de0c8ed15
+S -- main.nomi 140 --
+S type Ticks Int end
+S
+S impl Add<NonZeroInt, Ticks> for Ticks
+S     fn add(Ticks(t), rhs: NonZeroInt) -> Ticks
+S         Ticks(t + rhs)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: an impl's interface cannot take the subtype `NonZeroInt` as an argument: `NonZeroInt` is an Int at run time, so the impl is Int's
+T  --> main.nomi:3:1
+T   |
+T 3 | impl Add<NonZeroInt, Ticks> for Ticks
+T   | ^^^^
+T   = help: a NonZeroInt passes wherever an Int is expected, so the impl at Int serves it already
+T

@@ -1,0 +1,142 @@
+import std::io
+
+// A prelude constructor whose instantiation the checker left HALF solved.
+//
+// `Ok(v)` names T and says nothing about E; `Err(e)` names E and says nothing
+// about T. So a `Result` built by one constructor, bound to no name and never
+// given a second source of information, reaches the builder as `Result<Int, ?7>` or
+// `Result<?11, String>` — well typed, with one type argument no part of the
+// program ever names.
+//
+// # Why a constant is the right answer here, and where it stops being one
+//
+// The open side is information-free: no value of that type exists anywhere in
+// the program, because if one did the variable would have been solved by it.
+// `case Ok(4) { Ok(n) -> n }` binds 4 and `Result.equal?(Ok(4), Ok(4))` is True
+// at EVERY instantiation of the open side. Same answer at two instantiations,
+// so the answer does not depend on the choice.
+//
+// The corpus settles this rather than the prose: `Result.equal?(Ok(4),
+// Err("bad"))` does NOT refuse anywhere in tests, because `equal?`'s two
+// parameters share one E and `Err` supplies what `Ok` left open. Wherever a
+// sibling position holds the missing half the front end has already closed it.
+// `mixed` below is that case, kept so the boundary is exercised rather than
+// asserted about.
+//
+// It stops being a constant the moment a DECLARED type is waiting: a struct
+// field or an annotation of `Result<Int, String>` fixes E, and defaulting there
+// would put a `Result<Int, Unit>` into a place for a `Result<Int, String>`.
+// `annotated` and `declared` are those positions and they must come out as
+// the DECLARED type, not the default.
+//
+// # BOTH POSITIONS, which is why every group below is written twice
+//
+// The hole is at type-argument index 1 for `Ok` and at index 0 for `Err` —
+// different iterations of the same loop. A fixture built only out of `Ok`
+// witnesses one of them, and the corpus would not have caught the other either,
+// since its `Err`-open sites are the minority.
+//
+// # IDENTITY
+//
+// `Result.equal?(Ok(4), Ok(4))` has two independent `Ok(4)` sites, so two
+// independent projections of the same instantiation, and they are compared to
+// EACH OTHER.
+// If the two defaulted holes were interned separately there would be no type at
+// which the comparison could happen, so the interning rule is under test here
+// and not merely the printing.
+//
+// # Nothing here is rendered by Debug.inspect and nothing calls Result.map
+//
+// Deliberately. `Debug.inspect` is `qualified call` and `Result.map`'s callback
+// result is a second type parameter (`unlowered prelude function`); both are
+// other slices' keys, and a fixture that used them could not witness this one.
+// Every value is destructured by `case`, which is the stronger check anyway: it
+// proves the payload is reachable through the tag rather than merely printable.
+struct Outcome
+    parsed: Result<Int, String>
+end
+
+fn main()
+    // --- hole at index 1: E open, from Ok ------------------------------------
+    io.print(
+        "ok arm = ${case Ok(4)
+            Ok(n)  -> n
+            Err(_) -> -1
+        end}"
+    )
+
+    io.print("ok equal = ${Result.equal?(Ok(4), Ok(4))}")
+    io.print("ok differs = ${Result.equal?(Ok(4), Ok(5))}")
+
+    // --- hole at index 0: T open, from Err -----------------------------------
+    io.print(
+        "err arm = ${case Err("bad")
+            Ok(_)  -> "unexpected"
+            Err(e) -> e
+        end}"
+    )
+
+    io.print("err equal = ${Result.equal?(Err("bad"), Err("bad"))}")
+    io.print("err differs = ${Result.equal?(Err("bad"), Err("other"))}")
+
+    // --- the boundary: a sibling position supplies the missing half ----------
+    // Nothing is open here, and it must keep working exactly as it does today.
+    io.print("mixed = ${Result.equal?(Ok(4), Err("bad"))}")
+
+    // --- a hole under another type constructor -------------------------------
+    // `Some(Ok(42))` is `Option<Result<Int, ?>>`. In the corpus this reports
+    // TWICE: once as the constructor's own refusal, and once as the enclosing
+    // `Some`'s `non-scalar type argument`, because projecting the inner type
+    // answered kindInvalid. One gap under two key names.
+    io.print(
+        "nested = ${case Some(Ok(42))
+            Some(Ok(n))  -> n
+            Some(Err(_)) -> -1
+            None         -> 0
+        end}"
+    )
+
+    // The Err side of the same nesting, so index 0 is covered under a
+    // constructor too and not only at the top level.
+    io.print(
+        "nested_err = ${case Some(Err("deep"))
+            Some(Ok(_))  -> "unexpected"
+            Some(Err(e)) -> e
+            None         -> "none"
+        end}"
+    )
+
+    // --- the declared positions that DO reach the builder already solved ----
+    // An ANNOTATED BINDING
+    // arrives solved. The checker propagates the annotation into the
+    // constructor's instantiation, so `Ok(11)` here is `Result<Int, String>` and
+    // no hole is defaulted. A struct FIELD is the other declared position, and
+    // the answer there is to be the same one.
+    //
+    // IT ARRIVES SOLVED TOO, because the checker holds a
+    // field's VALUE to its declared type, and that unifies the two,
+    // which solves the hole. So a binding and a field that declare one type
+    // give a constructor the same instance, and neither position leaves the
+    // builder an argument to default.
+    //
+    // Their printed output would be the same either way, so the check that
+    // matters for these is that each LOWERS: a defaulted hole in a
+    // declared slot would be a kind mismatch in the builder.
+    annotated: Result<Int, String> = Ok(11)
+
+    io.print(
+        "annotated = ${case annotated
+            Ok(n)  -> n
+            Err(_) -> -1
+        end}"
+    )
+
+    annotated_err: Result<Int, String> = Err("no")
+
+    io.print(
+        "annotated_err = ${case annotated_err
+            Ok(_)  -> "unexpected"
+            Err(e) -> e
+        end}"
+    )
+end

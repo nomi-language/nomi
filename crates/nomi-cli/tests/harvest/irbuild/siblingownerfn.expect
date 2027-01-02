@@ -1,0 +1,217 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 1
+failing 0
+C siblingownerfn_001@3b62109b
+A test --all --timeout 0 calls_test.nomi
+E 0
+N 1
+H 3e9bc3f40b94d60cd7b292c9c12a5141d513f8377072fdf2c3f0ebb315272751
+S -- boxes.nomi 892 --
+S // Owner functions of a generic type and of an interface: the functions of
+S // `impl Box<T>` and `impl Shape<T>` whose signatures name none of the
+S // block's parameters, called from main.nomi and calls_test.nomi.
+S pub struct Box<T>
+S     items: List<T>
+S
+S     pub fn seven() -> Int
+S         7
+S     end
+S
+S     pub fn size<U>(b: Box<U>) -> Int
+S         Iter.count(b.items)
+S     end
+S
+S     pub fn of<U>(item: U) -> Box<U>
+S         Box{items: [item]}
+S     end
+S
+S     pub fn first<T>(b: Box<T>) -> Option<T>
+S         List.first(b.items)
+S     end
+S
+S     pub fn pad(label: String, width: NonNegativeInt = 3) -> String
+S         String.pad_end(label, width) + "|"
+S     end
+S
+S     pub fn count(b: Box<T>) -> Int
+S         Iter.count(b.items)
+S     end
+S end
+S
+S pub interface Shape<T>
+S     fn area(s: self) -> T
+S end
+S
+S impl Shape<T>
+S     pub fn unit() -> Int
+S         1
+S     end
+S
+S     pub fn twice<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S end
+S
+S -- calls_test.nomi 215 --
+S import
+S     boxes
+S     boxes.Box
+S end
+S
+S test "owner functions of another file's generic type"
+S     assert Box.seven() == 7
+S     assert Box.size(Box.of("x")) == 1
+S     assert boxes.Box.first(boxes.Box.of(2)) == Some(2)
+S end
+S
+S -- main.nomi 756 --
+S import
+S     std::io
+S     boxes
+S     boxes.Box as Crate
+S     boxes.Shape
+S end
+S
+S fn main()
+S     io.print("seven ${Crate.seven()}")
+S     io.print("size ${Crate.size(Crate{items: [1, 2]})}")
+S     io.inspect(Crate.of("a"))
+S     io.inspect(Crate.first(Crate.of(4)))
+S     io.print(Crate.pad("p"))
+S     io.print(Crate.pad("p", width: 2))
+S     f = Crate.seven
+S     io.print("value ${f()}")
+S
+S     io.inspect(
+S         [1, 2]
+S         |> Iter.map(Crate.of)
+S         |> Iter.map(Crate.size)
+S         |> Iter.to_list()
+S     )
+S
+S     io.print("count ${Crate.count(Crate{items: [1, 2, 3]})}")
+S     io.print("unit ${Shape.unit()}")
+S     io.inspect(Shape.twice("x"))
+S     io.print("qualified ${boxes.Box.seven()} ${boxes.Box.of(True) |> boxes.Box.size()}")
+S     io.inspect(boxes.Shape.twice(3))
+S end
+S
+S
+T ok calls_test.nomi :: owner functions of another file's generic type
+T test result: ok. 1 passed, 0 failed
+T
+C siblingownerfn_002@83b9d8d8
+A run main.nomi
+E 0
+N 0
+H 6849ca750d7865d823e0ba440570ea4983c78329abf6889c1e3d58abebcdc7c3
+S -- boxes.nomi 892 --
+S // Owner functions of a generic type and of an interface: the functions of
+S // `impl Box<T>` and `impl Shape<T>` whose signatures name none of the
+S // block's parameters, called from main.nomi and calls_test.nomi.
+S pub struct Box<T>
+S     items: List<T>
+S
+S     pub fn seven() -> Int
+S         7
+S     end
+S
+S     pub fn size<U>(b: Box<U>) -> Int
+S         Iter.count(b.items)
+S     end
+S
+S     pub fn of<U>(item: U) -> Box<U>
+S         Box{items: [item]}
+S     end
+S
+S     pub fn first<T>(b: Box<T>) -> Option<T>
+S         List.first(b.items)
+S     end
+S
+S     pub fn pad(label: String, width: NonNegativeInt = 3) -> String
+S         String.pad_end(label, width) + "|"
+S     end
+S
+S     pub fn count(b: Box<T>) -> Int
+S         Iter.count(b.items)
+S     end
+S end
+S
+S pub interface Shape<T>
+S     fn area(s: self) -> T
+S end
+S
+S impl Shape<T>
+S     pub fn unit() -> Int
+S         1
+S     end
+S
+S     pub fn twice<U>(x: U) -> (U, U)
+S         (x, x)
+S     end
+S end
+S
+S -- calls_test.nomi 215 --
+S import
+S     boxes
+S     boxes.Box
+S end
+S
+S test "owner functions of another file's generic type"
+S     assert Box.seven() == 7
+S     assert Box.size(Box.of("x")) == 1
+S     assert boxes.Box.first(boxes.Box.of(2)) == Some(2)
+S end
+S
+S -- main.nomi 756 --
+S import
+S     std::io
+S     boxes
+S     boxes.Box as Crate
+S     boxes.Shape
+S end
+S
+S fn main()
+S     io.print("seven ${Crate.seven()}")
+S     io.print("size ${Crate.size(Crate{items: [1, 2]})}")
+S     io.inspect(Crate.of("a"))
+S     io.inspect(Crate.first(Crate.of(4)))
+S     io.print(Crate.pad("p"))
+S     io.print(Crate.pad("p", width: 2))
+S     f = Crate.seven
+S     io.print("value ${f()}")
+S
+S     io.inspect(
+S         [1, 2]
+S         |> Iter.map(Crate.of)
+S         |> Iter.map(Crate.size)
+S         |> Iter.to_list()
+S     )
+S
+S     io.print("count ${Crate.count(Crate{items: [1, 2, 3]})}")
+S     io.print("unit ${Shape.unit()}")
+S     io.inspect(Shape.twice("x"))
+S     io.print("qualified ${boxes.Box.seven()} ${boxes.Box.of(True) |> boxes.Box.size()}")
+S     io.inspect(boxes.Shape.twice(3))
+S end
+S
+S
+T seven 7
+T size 2
+T Box{items: ["a"]}
+T Some(4)
+T p  |
+T p |
+T value 7
+T [1, 1]
+T count 3
+T unit 1
+T ("x", "x")
+T qualified 7 1
+T (3, 3)
+T

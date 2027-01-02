@@ -1,0 +1,327 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 12
+failing 5
+C testingcheckrecord_001@02cce66b
+A test --all --timeout 0 alias_test.nomi
+E 1
+N 2
+H 2456e139799613d8383c00bb7781db82b8dbb748e554a63d8d4ff22f19845834
+S -- alias_test.nomi 191 --
+S import std::testing as t
+S
+S test "std's check under an alias"
+S     assert t.check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check under an alias fails as an assertion"
+S     assert t.check(1 == 2)
+S end
+S
+S -- both_test.nomi 275 --
+S import
+S     std::testing
+S     testing as mine
+S end
+S
+S test "both checks in one file"
+S     n: Int = mine.check(False)
+S     assert testing.check(n == 1) == Ok(True)
+S end
+S
+S test "std's check beside the project's fails as an assertion"
+S     assert testing.check(mine.check(True) == 1)
+S end
+S
+S -- by_name_test.nomi 174 --
+S import std::testing.check
+S
+S test "std's check by name"
+S     assert check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check by name fails as an assertion"
+S     assert check(1 == 2)
+S end
+S
+S -- own_test.nomi 176 --
+S import testing
+S
+S test "the project's check"
+S     n: Int = testing.check(False)
+S     assert n == 1
+S end
+S
+S test "the project's check is false"
+S     assert testing.check(True) == 1
+S end
+S
+S -- testing.nomi 56 --
+S pub fn check(b: Bool) -> Int
+S     if b then 0 else 1
+S end
+S
+S
+T ok alias_test.nomi :: std's check under an alias
+T FAIL alias_test.nomi :: std's check under an alias fails as an assertion
+T   line 8: assertion failed
+T     assert t.check(1 == 2)
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "1 == 2", keyword: "check", line: 8, reason: "check failed", subtests: [], values: []})
+T test result: FAILED. 1 passed, 1 failed
+T
+C testingcheckrecord_002@230bc0a9
+A test --all --timeout 0 both_test.nomi
+E 1
+N 2
+H cde0ea64eec3295d8e433fff4832575747223193bfc11e12eb98960f9943ef4f
+S -- alias_test.nomi 191 --
+S import std::testing as t
+S
+S test "std's check under an alias"
+S     assert t.check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check under an alias fails as an assertion"
+S     assert t.check(1 == 2)
+S end
+S
+S -- both_test.nomi 275 --
+S import
+S     std::testing
+S     testing as mine
+S end
+S
+S test "both checks in one file"
+S     n: Int = mine.check(False)
+S     assert testing.check(n == 1) == Ok(True)
+S end
+S
+S test "std's check beside the project's fails as an assertion"
+S     assert testing.check(mine.check(True) == 1)
+S end
+S
+S -- by_name_test.nomi 174 --
+S import std::testing.check
+S
+S test "std's check by name"
+S     assert check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check by name fails as an assertion"
+S     assert check(1 == 2)
+S end
+S
+S -- own_test.nomi 176 --
+S import testing
+S
+S test "the project's check"
+S     n: Int = testing.check(False)
+S     assert n == 1
+S end
+S
+S test "the project's check is false"
+S     assert testing.check(True) == 1
+S end
+S
+S -- testing.nomi 56 --
+S pub fn check(b: Bool) -> Int
+S     if b then 0 else 1
+S end
+S
+S
+T ok both_test.nomi :: both checks in one file
+T FAIL both_test.nomi :: std's check beside the project's fails as an assertion
+T   line 12: assertion failed
+T     assert testing.check(mine.check(True) == 1)
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "mine.check(True) == 1", keyword: "check", line: 12, reason: "check failed", subtests: [], values: [AssertionValue{expression: "mine.check(True)", pipeline: [], value: "0"}]})
+T test result: FAILED. 1 passed, 1 failed
+T
+C testingcheckrecord_003@70cc2bab
+A test --all --timeout 0 own_test.nomi
+E 1
+N 2
+H 1c727e89e2e7ff60a9a2ee58774e4d4c4b43545c27e303924eadfb0f1d6c5969
+S -- alias_test.nomi 191 --
+S import std::testing as t
+S
+S test "std's check under an alias"
+S     assert t.check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check under an alias fails as an assertion"
+S     assert t.check(1 == 2)
+S end
+S
+S -- both_test.nomi 275 --
+S import
+S     std::testing
+S     testing as mine
+S end
+S
+S test "both checks in one file"
+S     n: Int = mine.check(False)
+S     assert testing.check(n == 1) == Ok(True)
+S end
+S
+S test "std's check beside the project's fails as an assertion"
+S     assert testing.check(mine.check(True) == 1)
+S end
+S
+S -- by_name_test.nomi 174 --
+S import std::testing.check
+S
+S test "std's check by name"
+S     assert check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check by name fails as an assertion"
+S     assert check(1 == 2)
+S end
+S
+S -- own_test.nomi 176 --
+S import testing
+S
+S test "the project's check"
+S     n: Int = testing.check(False)
+S     assert n == 1
+S end
+S
+S test "the project's check is false"
+S     assert testing.check(True) == 1
+S end
+S
+S -- testing.nomi 56 --
+S pub fn check(b: Bool) -> Int
+S     if b then 0 else 1
+S end
+S
+S
+T ok own_test.nomi :: the project's check
+T FAIL own_test.nomi :: the project's check is false
+T   line 9: assertion failed
+T     assert testing.check(True) == 1
+T     values:
+T       testing.check(True)
+T         = 0
+T test result: FAILED. 1 passed, 1 failed
+T
+C testingcheckrecord_004@92aee559
+A test --all --timeout 0 by_name_test.nomi
+E 1
+N 2
+H 543b35fe4a742c5f01fbdb4cb6c21292bf6b09e772d8b88c3d550833d6a946f0
+S -- alias_test.nomi 191 --
+S import std::testing as t
+S
+S test "std's check under an alias"
+S     assert t.check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check under an alias fails as an assertion"
+S     assert t.check(1 == 2)
+S end
+S
+S -- both_test.nomi 275 --
+S import
+S     std::testing
+S     testing as mine
+S end
+S
+S test "both checks in one file"
+S     n: Int = mine.check(False)
+S     assert testing.check(n == 1) == Ok(True)
+S end
+S
+S test "std's check beside the project's fails as an assertion"
+S     assert testing.check(mine.check(True) == 1)
+S end
+S
+S -- by_name_test.nomi 174 --
+S import std::testing.check
+S
+S test "std's check by name"
+S     assert check(1 == 1) == Ok(True)
+S end
+S
+S test "std's check by name fails as an assertion"
+S     assert check(1 == 2)
+S end
+S
+S -- own_test.nomi 176 --
+S import testing
+S
+S test "the project's check"
+S     n: Int = testing.check(False)
+S     assert n == 1
+S end
+S
+S test "the project's check is false"
+S     assert testing.check(True) == 1
+S end
+S
+S -- testing.nomi 56 --
+S pub fn check(b: Bool) -> Int
+S     if b then 0 else 1
+S end
+S
+S
+T ok by_name_test.nomi :: std's check by name
+T FAIL by_name_test.nomi :: std's check by name fails as an assertion
+T   line 8: assertion failed
+T     assert check(1 == 2)
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "1 == 2", keyword: "check", line: 8, reason: "check failed", subtests: [], values: []})
+T test result: FAILED. 1 passed, 1 failed
+T
+C testingcheckrecord_005@fffe49ab
+A test --all --timeout 0 check_test.nomi
+E 1
+N 4
+H dc06e32a5edd02fd6b4899a89cb906840324a4d79f681eb45dfd91dd6b3cd097
+S -- check_test.nomi 615 --
+S import std::testing.{self, check as verify}
+S
+S struct Checker
+S     check: (Bool) -> Bool
+S end
+S
+S fn yes?(_b: Bool) -> Bool
+S     True
+S end
+S
+S test "a local named testing calls its field"
+S     testing = Checker{check: yes?}
+S     b: Bool = testing.check(False)
+S     assert b
+S end
+S
+S test "a parameter named testing calls its field"
+S     use = fn testing: Checker -> testing.check(False)
+S     assert use(Checker{check: yes?})
+S end
+S
+S test "std's check fails as an assertion"
+S     assert testing.check(1 == 2)
+S end
+S
+S test "an aliased check over a pipe-bound name"
+S     done = [1, 2] |> Iter.any_match?(fn n -> n > 5)
+S     assert verify(done)
+S end
+S
+S
+T ok check_test.nomi :: a local named testing calls its field
+T ok check_test.nomi :: a parameter named testing calls its field
+T FAIL check_test.nomi :: std's check fails as an assertion
+T   line 23: assertion failed
+T     assert testing.check(1 == 2)
+T     actual: Err(AssertionFailure{actual: None, binding: None, details: [], expression: "1 == 2", keyword: "check", line: 23, reason: "check failed", subtests: [], values: []})
+T FAIL check_test.nomi :: an aliased check over a pipe-bound name
+T   line 28: assertion failed
+T     assert verify(done)
+T     actual: Err(AssertionFailure{actual: None, binding: Some(AssertionBinding{expression: "[1, 2] |> Iter.any_match?(fn n -> n > 5)", name: "done", pipeline: [AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}, AssertionPipelineStage{expression: "[1, 2] |> Iter.any_match?(fn n -> n > 5)", value: "False"}], value: "False"}), details: [], expression: "done", keyword: "check", line: 28, reason: "check failed", subtests: [], values: []})
+T test result: FAILED. 2 passed, 2 failed
+T

@@ -1,0 +1,93 @@
+import std::io
+
+struct Circle
+    radius: Float
+end
+
+/// All four kinds of variant. `Nothing` is bare, `Line` positional, `Box`
+/// struct-shaped, and `embeds Circle` embedded: its payload is the Circle
+/// itself, constructed with `Shape.Circle{...}`.
+///
+/// `Box` has two `Int` fields that a value holds at once, where `Line` has a
+/// `Float` and `Circle` a struct, so no two variants have a payload of the same
+/// shape.
+/// run 1..4 and 0 is reserved invalid.
+enum Shape
+    Nothing
+    Line Float
+    Box {w: Int, h: Int}
+    embeds Circle
+end
+
+/// Two variants that each carry an `Int`, of which a value has one. Contrast
+/// `Mixed` below.
+enum Reading
+    Absent
+    Celsius Int
+    Fahrenheit Int
+end
+
+/// An `Int` variant and a `Float` variant: the same shape, with payloads of
+/// different types.
+enum Mixed
+    Whole Int
+    Fraction Float
+end
+
+/// Struct-shaped variant fields take defaults exactly as struct fields do.
+enum Request
+    Get {path: String, retries: Int = 2}
+end
+
+/// No variant carries anything, so a value is only which variant it is. This is
+/// the most common enum in the corpus.
+enum Toggle
+    Off
+    On
+end
+
+fn noisy(n: Int) -> Int
+    io.print("eval ${n}")
+    n
+end
+
+fn noisyf(x: Float) -> Float
+    io.print("evalf ${x}")
+    x
+end
+
+/// An enum value passed to a function. Nothing in this file reads a payload back,
+/// so the output holds that each variant is constructed and in which order its
+/// payload is evaluated.
+fn pass(_s: Shape) -> Int
+    7
+end
+
+fn main()
+    bare = Shape.Nothing
+    io.print("bare = ${pass(bare)}")
+
+    positional = Shape.Line(noisyf(2.5))
+    io.print("positional = ${pass(positional)}")
+
+    shaped = Shape.Box{w: noisy(3), h: noisy(4)}
+    io.print("shaped = ${pass(shaped)}")
+
+    embedded = Shape.Circle{radius: noisyf(1.5)}
+    io.print("embedded = ${pass(embedded)}")
+
+    _absent = Reading.Absent
+    _c = Reading.Celsius(noisy(21))
+    _f = Reading.Fahrenheit(noisy(70))
+
+    _whole = Mixed.Whole(noisy(5))
+    _fraction = Mixed.Fraction(noisyf(0.5))
+
+    _defaulted = Request.Get{path: "/health"}
+    _explicit = Request.Get{path: "/retry", retries: noisy(9)}
+
+    _off = Toggle.Off
+    _on = Toggle.On
+
+    io.print("done")
+end

@@ -1,0 +1,135 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C siblingnames_001@0093c6be
+A run main.nomi
+E 0
+N 0
+H b79d8421a599af40fe366d512c53f20bc9a3bc8405d3d8e20b48ca2b2d8a4d43
+S -- lib.nomi 299 --
+S pub struct Item
+S     n: Int
+S end
+S
+S fn base() -> Int
+S     40
+S end
+S
+S pub fn bump(x: Int, by: Int = base() + 2) -> Int
+S     x + by
+S end
+S
+S pub interface Maker<T>
+S     fn make(value: self, x: T) -> Item
+S
+S     fn size(value: self, x: T, extra: Int = base()) -> Int
+S         Maker.make(value, x).n + extra
+S     end
+S end
+S
+S -- main.nomi 366 --
+S import
+S     lib
+S end
+S
+S
+S fn base() -> Int
+S     1
+S end
+S
+S struct Foo
+S     k: Int
+S end
+S
+S impl lib.Maker<Int> for Foo
+S     fn make(foo: Foo, x: Int) -> lib.Item
+S         lib.Item{n: foo.k + x}
+S     end
+S end
+S
+S fn main()
+S     foo = Foo{k: 3}
+S     dbg base()
+S     dbg lib.bump(1)
+S     dbg lib.Maker.make(foo, 4).n
+S     dbg lib.Maker.size(foo, 5)
+S     dbg lib.Maker.size(foo, 5, extra: 100)
+S end
+S
+S
+T dbg line 22: base() = 1
+T dbg line 23: lib.bump(1) = 43
+T dbg line 24: lib.Maker.make(foo, 4).n = 7
+T dbg line 25: lib.Maker.size(foo, 5) = 48
+T dbg line 26: lib.Maker.size(foo, 5, extra: 100) = 108
+T
+C siblingnames_002@b4b5f727
+A run main.nomi
+E 0
+N 0
+H b584a11694036d3aab0b4734b64fdf3a710179aa75e73e9416fb6973fdcd240b
+S -- lib.nomi 299 --
+S pub struct Item
+S     n: Int
+S end
+S
+S fn base() -> Int
+S     40
+S end
+S
+S pub fn bump(x: Int, by: Int = base() + 2) -> Int
+S     x + by
+S end
+S
+S pub interface Maker<T>
+S     fn make(value: self, x: T) -> Item
+S
+S     fn size(value: self, x: T, extra: Int = base()) -> Int
+S         Maker.make(value, x).n + extra
+S     end
+S end
+S
+S -- main.nomi 396 --
+S import
+S     lib
+S end
+S
+S struct Item
+S     s: String
+S end
+S
+S fn base() -> Int
+S     1
+S end
+S
+S struct Foo
+S     k: Int
+S end
+S
+S impl lib.Maker<Int> for Foo
+S     fn make(foo: Foo, x: Int) -> lib.Item
+S         lib.Item{n: foo.k + x}
+S     end
+S end
+S
+S fn main()
+S     foo = Foo{k: 3}
+S     dbg base()
+S     dbg lib.bump(1)
+S     dbg lib.Maker.make(foo, 4).n
+S     dbg lib.Maker.size(foo, 5)
+S     dbg lib.Maker.size(foo, 5, extra: 100)
+S end
+S
+S
+T dbg line 25: base() = 1
+T dbg line 26: lib.bump(1) = 43
+T dbg line 27: lib.Maker.make(foo, 4).n = 7
+T dbg line 28: lib.Maker.size(foo, 5) = 48
+T dbg line 29: lib.Maker.size(foo, 5, extra: 100) = 108
+T

@@ -1,0 +1,204 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C derived_equatable_001@106790de
+A run main.nomi
+E 0
+N 0
+H 42c7327ea24237aadc8b71c3ada192d294ff011106be876ac73d873662b27cc3
+S -- main.nomi 2719 --
+S import std::io
+S
+S struct Name
+S     text: String
+S end
+S
+S impl Equatable for Name
+S     fn equal?(a: Name, b: Name) -> Bool
+S         String.lowercase(a.text) == String.lowercase(b.text)
+S     end
+S end
+S
+S impl Hashable for Name
+S     fn hash(n: Name) -> Int
+S         Hashable.hash(String.lowercase(n.text))
+S     end
+S end
+S
+S enum Tag
+S     Plain
+S     Named(Name)
+S     Measured(Float)
+S end
+S
+S derive Equatable for Tag
+S
+S type Alias Name end
+S
+S derive Equatable for Alias
+S
+S struct Spot
+S     name: Name
+S     at: Float
+S     cost: Decimal
+S     tag: Tag
+S end
+S
+S derive Equatable for Spot
+S
+S struct Cell<T>
+S     item: T
+S     n: Int
+S end
+S
+S derive Equatable for Cell
+S
+S type Done end
+S
+S derive Equatable for Done
+S
+S struct Circle
+S     r: Int
+S end
+S
+S derive Equatable for Circle
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S derive Equatable for Shape
+S
+S interface Labeled
+S     fn label(value: self) -> String
+S end
+S
+S impl Labeled for Spot
+S     fn label(s: Spot) -> String
+S         s.name.text
+S     end
+S end
+S
+S fn same?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn row(a: Spot, b: Spot) -> String
+S     f = Spot.equal?
+S     la: Labeled = a
+S     lb: Labeled = b
+S     "${a == b} ${a != b} ${Equatable.equal?(a, b)} ${Spot.equal?(a, b)} ${f(a, b)} ${same?(a, b)} ${la == lb} ${a in [b]} ${List.contains?([b], a)} ${Set.size(Set[a, b])} ${Map.size({a => 1, b => 2})} ${Iter.to_set([a, b]) |> Set.size()}"
+S end
+S
+S fn main()
+S     nan = Float.nan()
+S     base = Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}
+S     io.print(row(base, Spot{name: Name{text: "A"}, at: 1.0, cost: 1.50d, tag: Tag.Plain}))
+S     io.print(row(base, Spot{name: Name{text: "b"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}))
+S     io.print(row(Spot{name: Name{text: "a"}, at: nan, cost: 1.5d, tag: Tag.Measured(nan)}, Spot{name: Name{text: "a"}, at: nan, cost: 1.5d, tag: Tag.Measured(nan)}))
+S     io.print(row(base, Spot{name: Name{text: "a"}, at: 1.0, cost: 2d, tag: Tag.Plain}))
+S     io.print(row(Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Named(Name{text: "x"})}, Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Named(Name{text: "X"})}))
+S     io.print(row(base, Spot{name: Name{text: "a"}, at: 1.0, cost: 1.5d, tag: Tag.Measured(1.0)}))
+S     io.print("${Alias(Name{text: "a"}) == Alias(Name{text: "A"})} ${Alias.equal?(Alias(Name{text: "a"}), Alias(Name{text: "b"}))}")
+S     io.print("${Cell{item: Name{text: "a"}, n: 1} == Cell{item: Name{text: "A"}, n: 1}} ${Cell.equal?(Cell{item: 1, n: 1}, Cell{item: 2, n: 1})} ${same?(Cell{item: "x", n: 2}, Cell{item: "x", n: 2})}")
+S     io.print("${Done == Done} ${Done.equal?(Done, Done)}")
+S     c: Shape = Circle{r: 1}
+S     io.print("${c == Circle{r: 1}} ${Shape.equal?(c, Shape.Dot)} ${[c] == [Circle{r: 1}]} ${Set.size(Set[c, Circle{r: 1}, Shape.Dot])}")
+S end
+S
+S
+T True False True True True True True True True 1 1 1
+T False True False False False False False False False 2 2 2
+T True False True True True True True True True 1 1 1
+T False True False False False False False False False 2 2 2
+T True False True True True True True True True 1 1 1
+T False True False False False False False False False 2 2 2
+T True False
+T True False True
+T True True
+T True False True 2
+T
+C derived_equatable_002@3abc1e80
+A run main.nomi
+E 1
+N 0
+H 9a4b950de66a854766bdd780f632a2bfae3d4b8bad63faa669bb4255a17ca75f
+S -- main.nomi 253 --
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Display for Box
+S
+S struct Plain
+S     n: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     _ = Plain{n: 1}.n
+S     _ = Op{f: inc}.f
+S     _ = Box.to_string(Box{v: Plain{n: 1}})
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Display` for `Plain` (required by the call `Box.to_string`)
+T   --> main.nomi:22:22
+T    |
+T 22 |     _ = Box.to_string(Box{v: Plain{n: 1}})
+T    |                      ^
+T    = help: add `derive Display` to `Plain` or write an `impl Display for Plain` block
+T
+C derived_equatable_003@f9371866
+A run main.nomi
+E 1
+N 0
+H d9a516ba5c2eada67faeceff99b279b0b7a59f58e8e2fa75fc6f7272f61fae50
+S -- main.nomi 271 --
+S struct Box<T>
+S     v: T
+S end
+S
+S derive Equatable for Box
+S
+S struct Plain
+S     n: Int
+S end
+S
+S struct Op
+S     f: (Int) -> Int
+S end
+S
+S fn inc(n: Int) -> Int
+S     n + 1
+S end
+S
+S fn main()
+S     _ = Plain{n: 1}.n
+S     _ = Op{f: inc}.f
+S     _ = Box.equal?(Box{v: Op{f: inc}}, Box{v: Op{f: inc}})
+S end
+S
+S
+T --- stderr ---
+T error: no impl of `Equatable` for `Op` (required by the call `Box.equal?`)
+T   --> main.nomi:22:19
+T    |
+T 22 |     _ = Box.equal?(Box{v: Op{f: inc}}, Box{v: Op{f: inc}})
+T    |                   ^
+T    = help: `Op` holds a function, an Iter or a handle to running state, which has no equality; write an `impl Equatable for Op` block that leaves it out
+T

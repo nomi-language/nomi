@@ -1,0 +1,88 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C localqualifier_001@dd3e352d
+A run main.nomi
+E 0
+N 0
+H e83330fab9a35727bdb5e87be24372b5617a683690ce5ecac4b0524742d55dc2
+S -- main.nomi 279 --
+S import std::io
+S
+S struct Printer
+S     print: (String) -> Unit
+S end
+S
+S fn say(s: String)
+S     io.print("custom: ${s}")
+S end
+S
+S fn main()
+S     io = Printer{print: say}
+S     io.print("hello")
+S     each = fn n: Int -> io.print("in lambda ${n}")
+S     each(1)
+S     f = io.print
+S     f("as value")
+S end
+S
+S
+T custom: hello
+T custom: in lambda 1
+T custom: as value
+T
+C localqualifier_002@4b938fb2
+A run main.nomi
+E 0
+N 0
+H 81c8ba539c725a53ee14c9b6b6e4794ade3add83dd8baf30e699160bcea1f843
+S -- main.nomi 620 --
+S import std::io
+S import std::base64
+S
+S struct Codec
+S     encode: (Bytes) -> String
+S end
+S
+S struct Sizer
+S     encode: (Bytes) -> Int
+S end
+S
+S fn fake(_b: Bytes) -> String
+S     "fake"
+S end
+S
+S fn size(b: Bytes) -> Int
+S     Bytes.length(b)
+S end
+S
+S fn same_type()
+S     base64 = Codec{encode: fake}
+S     io.print(base64.encode(String.to_bytes("hi")))
+S     run = fn -> base64.encode(String.to_bytes("hi"))
+S     io.print(run())
+S end
+S
+S fn other_type()
+S     base64 = Sizer{encode: size}
+S     n = base64.encode(String.to_bytes("hello"))
+S     io.print(n + 1)
+S end
+S
+S fn main()
+S     same_type()
+S     other_type()
+S     io.print(base64.encode(String.to_bytes("hi")))
+S end
+S
+S
+T fake
+T fake
+T 6
+T aGk=
+T

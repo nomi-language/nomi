@@ -1,0 +1,569 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C pattern_verdict_001@002af6d5
+A check main.nomi
+E 1
+N 0
+H 9c188577e5d061a7ff70833ede2d9a2c196a51c62268f1068ddc49332af2992d
+S -- main.nomi 184 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     if Other{x:, y:} = p then x + y else 0
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Other, but the value is a Point
+T   --> main.nomi:16:8
+T    |
+T 16 |     if Other{x:, y:} = p then x + y else 0
+T    |        ^^^^^
+T
+C pattern_verdict_002@0f62857d
+A check main.nomi
+E 1
+N 0
+H b34713f32ccc5fd67ce7dd9d8abcfe9b9172871a250d2484c36770b5a5c92243
+S -- main.nomi 170 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(i: Id) -> Int
+S     if Tag(n) = i then n else 0
+S end
+S
+S
+T --- stderr ---
+T error: pattern names Tag, but the value is an Id
+T   --> main.nomi:16:8
+T    |
+T 16 |     if Tag(n) = i then n else 0
+T    |        ^^^
+T
+C pattern_verdict_003@23fc6e0b
+A check main.nomi
+E 1
+N 0
+H d286b826b30e2dbee8ff549c8e70e79681fdcf734dbf07462a5fcec0f3c90857
+S -- main.nomi 182 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     {x:, z:} = p else return 0
+S     x + z
+S end
+S
+S
+T --- stderr ---
+T error: field z not found in type Point
+T   --> main.nomi:16:5
+T    |
+T 16 |     {x:, z:} = p else return 0
+T    |     ^
+T
+C pattern_verdict_004@2cecd5d1
+A check main.nomi
+E 1
+N 0
+H 3c95097d4c3d33c9b2405298c0936b44b04e0be51d2ff5f76bfd34002e75ade5
+S -- main.nomi 173 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(i: Id) -> Int
+S     Tag(n) = i else return 0
+S     n
+S end
+S
+S
+T --- stderr ---
+T error: pattern names Tag, but the value is an Id
+T   --> main.nomi:16:5
+T    |
+T 16 |     Tag(n) = i else return 0
+T    |     ^^^
+T
+C pattern_verdict_005@4ce373f1
+A check main.nomi
+E 1
+N 0
+H 2c37510039b548013197696ddda60fa358a24da6fd66b8c8c38ce74d6b28bfab
+S -- main.nomi 189 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(t: (Int, Int)) -> Int
+S     if (a, b, c) = t then a + b + c else 0
+S end
+S
+S
+T --- stderr ---
+T error: tuple pattern has 3 elements but expected 2
+T   --> main.nomi:16:8
+T    |
+T 16 |     if (a, b, c) = t then a + b + c else 0
+T    |        ^
+T
+C pattern_verdict_006@77e605ef
+A check main.nomi
+E 1
+N 0
+H 8825b9fce106f24f19e38a10ff55167116125d60b6af6a23bd6f6757e5f5a5ea
+S -- main.nomi 185 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     if p is Other{x: _, y: _} then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Other, but the value is a Point
+T   --> main.nomi:16:13
+T    |
+T 16 |     if p is Other{x: _, y: _} then 1 else 0
+T    |             ^^^^^
+T
+C pattern_verdict_007@7f2d188d
+A check main.nomi
+E 1
+N 0
+H e3133557526c9a077ddbf105518febe87f91e091b0944d54f108c57bc9644543
+S -- main.nomi 173 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     Other{x:, y:} = p
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Other, but the value is a Point
+T   --> main.nomi:16:5
+T    |
+T 16 |     Other{x:, y:} = p
+T    |     ^^^^^
+T
+C pattern_verdict_008@8523503a
+A check main.nomi
+E 1
+N 0
+H 709c59ac66102004bb82074d17806366695047caa5c29a3a4cea65ff339a7874
+S -- main.nomi 171 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     Other{x: 1, y:} = p
+S     y
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Other, but the value is a Point
+T   --> main.nomi:16:5
+T    |
+T 16 |     Other{x: 1, y:} = p
+T    |     ^^^^^
+T
+C pattern_verdict_009@9092789c
+A check main.nomi
+E 1
+N 0
+H 03433e844ef9552e931ee01769752ceacaf4bee213a9da376f1cb27cc24d7681
+S -- main.nomi 184 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     if Point{x:, z:} = p then x + z else 0
+S end
+S
+S
+T --- stderr ---
+T error: field z not found in type Point
+T   --> main.nomi:16:8
+T    |
+T 16 |     if Point{x:, z:} = p then x + z else 0
+T    |        ^^^^^
+T
+C pattern_verdict_010@b8feab9a
+A check main.nomi
+E 1
+N 0
+H c8f679e06e28da0dc31874c2a44f710236352f43aebb1fb4bc2c5a87fa2a6efe
+S -- main.nomi 179 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     if {x:, z:} = p then x + z else 0
+S end
+S
+S
+T --- stderr ---
+T error: field z not found in type Point
+T   --> main.nomi:16:8
+T    |
+T 16 |     if {x:, z:} = p then x + z else 0
+T    |        ^
+T
+C pattern_verdict_011@bd055374
+A check main.nomi
+E 1
+N 0
+H 9d9628c06704b4949342de3f2bd17c257be47b1e84e96937efd9f385449a452e
+S -- main.nomi 192 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(t: (Int, Int)) -> Int
+S     (a, b, c) = t else return 0
+S     a + b + c
+S end
+S
+S
+T --- stderr ---
+T error: tuple pattern has 3 elements but expected 2
+T   --> main.nomi:16:5
+T    |
+T 16 |     (a, b, c) = t else return 0
+T    |     ^
+T
+C pattern_verdict_012@e8a651e8
+A check main.nomi
+E 1
+N 0
+H 53b51374c88bc1f7ccd9b76e7a81b4c95bec4d3b5a75a374bcf7bffc9cad6970
+S -- main.nomi 187 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     Other{x:, y:} = p else return 0
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: struct pattern names Other, but the value is a Point
+T   --> main.nomi:16:5
+T    |
+T 16 |     Other{x:, y:} = p else return 0
+T    |     ^^^^^
+T
+C pattern_verdict_013@1417c66e
+A check main.nomi
+E 1
+N 0
+H cc8a07bc0b1ed4177a1b1f361b12ce239e4c5eb48add2fa32ec051422e7acd55
+S -- main.nomi 187 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     Point{x:, y:} = p else return 0
+S     x + y
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches; remove the else
+T   --> main.nomi:16:23
+T    |
+T 16 |     Point{x:, y:} = p else return 0
+T    |                       ^^^^
+T
+C pattern_verdict_014@2861af1f
+A check main.nomi
+E 1
+N 0
+H 43f5e6266dfa1fd7d85c193aa85b6b81e10a574ca13859dc67f3eddac8ca6689
+S -- main.nomi 171 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     Point{x: 1, y:} = p
+S     y
+S end
+S
+S
+T --- stderr ---
+T error: this pattern can fail to match a value of type Point; add `else` to handle a value it does not match, or match it with `case` or `if Pattern = expr`
+T   --> main.nomi:16:5
+T    |
+T 16 |     Point{x: 1, y:} = p
+T    |     ^^^^^
+T
+C pattern_verdict_015@2fd0ae6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 368 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     if Point{x: 1, y:} = p then y else 0
+S end
+S
+S fn g(p: Point) -> Int
+S     Point{x: 1, y:} = p else return 0
+S     y
+S end
+S
+S fn h(p: Point) -> Int
+S     Point{x:, y:} = p
+S     x + y
+S end
+S
+S fn k?(p: Point) -> Bool
+S     p is Point{x: 1, y: _}
+S end
+S
+S
+T ok main.nomi
+T
+C pattern_verdict_016@6f006a0b
+A check main.nomi
+E 1
+N 0
+H 7ddaddfd8e5e8a0f8910288f273731517ca1cf744f8f03c1461a52555be07434
+S -- main.nomi 185 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     if p is Point{x: _, y: _} then 1 else 0
+S end
+S
+S
+T --- stderr ---
+T error: `Point{x: _, y: _}` matches every value of type Point, so this test is always True
+T   --> main.nomi:16:10
+T    |
+T 16 |     if p is Point{x: _, y: _} then 1 else 0
+T    |          ^^
+T
+C pattern_verdict_017@7511ef91
+A check main.nomi
+E 1
+N 0
+H 5db848c7876fe05002aea0dd41d1c797c23ffed16872cd4ef1bdd18b70b64d41
+S -- main.nomi 184 --
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S struct Other
+S     x: Int
+S     y: Int
+S end
+S
+S type Id Int end
+S
+S type Tag Int end
+S
+S fn f(p: Point) -> Int
+S     if Point{x:, y:} = p then x + y else 0
+S end
+S
+S
+T --- stderr ---
+T error: this pattern always matches a value of type Point, so the `if` has nothing to test; bind it on its own line with `pattern = value`
+T   --> main.nomi:16:8
+T    |
+T 16 |     if Point{x:, y:} = p then x + y else 0
+T    |        ^^^^^
+T

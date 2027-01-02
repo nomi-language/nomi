@@ -1,0 +1,191 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C inplace_001@763f7236
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 3565 --
+S import std::io
+S
+S struct P
+S     x: Int
+S     y: Int
+S end
+S
+S struct Box
+S     p: P
+S end
+S
+S fn keep(p: P) -> Int
+S     p.x
+S end
+S
+S // A literal, then an update of it, then an update of that: each base dies
+S // at its update.
+S fn chain_yes_yes(i: Int) -> P
+S     p = P{x: 0, y: 1}
+S     q = {..p, x: i}
+S     {..q, y: i}
+S end
+S
+S // A parameter is the activation's only when its caller hands it over.
+S fn param_own(p: P) -> P
+S     {..p, x: 1}
+S end
+S
+S fn pass_on(p: P) -> P
+S     p
+S end
+S
+S // Handed to a call at its last use, and the callee returns it: the result
+S // is the caller's again.
+S fn moved_yes(i: Int) -> P
+S     p = P{x: i, y: 1}
+S     q = pass_on(p)
+S     {..q, x: 2}
+S end
+S
+S // Handed to the same call, but read after it: the result may be p.
+S fn kept_no(i: Int) -> Int
+S     p = P{x: i, y: 1}
+S     q = pass_on(p)
+S     r = {..q, x: 2}
+S     r.x + p.x
+S end
+S
+S // Updated, passed on and returned, round a loop of calls: owned when the
+S // caller hands it over.
+S fn threaded_own(p: P, n: Int) -> P
+S     if n < 1 then p else threaded_own(param_own({..p, y: n}), n - 1)
+S end
+S
+S // The base is read after the update.
+S fn used_after_no(i: Int) -> Int
+S     p = P{x: 0, y: 1}
+S     q = {..p, x: i}
+S     p.x + q.x
+S end
+S
+S // A field read before the update and the update's own reads of the base
+S // leave it eligible.
+S fn field_reads_yes(i: Int) -> P
+S     p = P{x: i, y: 1}
+S     {..p, x: old + p.y, y: p.x}
+S end
+S
+S // Captured by a lambda.
+S fn captured_no(i: Int) -> Int
+S     p = P{x: i, y: 1}
+S     f = fn n: Int -> n + p.x
+S     q = {..p, x: 2}
+S     f(q.x)
+S end
+S
+S // Passed to a call before the update.
+S fn passed_no(i: Int) -> P
+S     p = P{x: i, y: 1}
+S     _k = keep(p)
+S     {..p, x: 2}
+S end
+S
+S // Passed to a call after the update: the update's result escapes, not the
+S // base.
+S fn result_passed_yes(i: Int) -> Int
+S     p = P{x: i, y: 1}
+S     keep({..p, x: 2})
+S end
+S
+S // Stored in a list.
+S fn listed_no(i: Int) -> P
+S     p = P{x: i, y: 1}
+S     _l = [p]
+S     {..p, x: 2}
+S end
+S
+S // Stored in another struct.
+S fn boxed_no(i: Int) -> P
+S     p = P{x: i, y: 1}
+S     _b = Box{p: p}
+S     {..p, x: 2}
+S end
+S
+S // One branch updates p and the join reads it: the update is not the last
+S // use on that path.
+S fn branch_no(i: Int) -> Int
+S     p = P{x: i, y: 1}
+S     q = if i > 0 then {..p, x: 2} else P{x: 3, y: 4}
+S     q.x + p.x
+S end
+S
+S // Each branch's update is the last use of p on its path.
+S fn branches_yes_yes(i: Int) -> P
+S     p = P{x: i, y: 1}
+S     if i > 0 then {..p, x: 2} else {..p, y: 2}
+S end
+S
+S // A loop's state written back: the next iteration reads the new value,
+S // never the old one.
+S fn loop_yes(n: Int) -> P
+S     Iter.loop(P{x: 0, y: 0}, fn s ->
+S         if s.x >= n then break s
+S         {..s, x: old + 1}
+S     end)
+S end
+S
+S // A value built before the loop and read by every iteration.
+S fn loop_reads_old_no(n: Int) -> Int
+S     start = P{x: 0, y: 0}
+S     Iter.loop(0, fn i ->
+S         if i >= n then break i
+S         q = {..start, x: i}
+S         i + q.x
+S     end)
+S end
+S
+S // Inside a loop body, the value an earlier statement of the iteration
+S // built: eligible.
+S fn loop_body_yes(n: Int) -> Int
+S     Iter.loop(0, fn i ->
+S         if i >= n then break i
+S         p = P{x: i, y: 0}
+S         q = {..p, y: 1}
+S         i + q.y
+S     end)
+S end
+S
+S // Rendered (through Debug) before the update.
+S fn shown_no(i: Int) -> P
+S     p = P{x: i, y: 1}
+S     io.inspect(p)
+S     {..p, x: 2}
+S end
+S
+S // An anonymous record.
+S fn record_yes(i: Int) -> Int
+S     r = {a: i, b: 2}
+S     s = {..r, a: 3}
+S     s.a + s.b
+S end
+S
+S // Compared with ==, which may run an impl.
+S fn compared_no?(i: Int) -> Bool
+S     p = P{x: i, y: 1}
+S     same = p == P{x: 1, y: 1}
+S     q = {..p, x: 2}
+S     same and q.x == 2
+S end
+S
+S fn main()
+S     io.print(chain_yes_yes(1).y)
+S end
+S
+S
+T 1
+T

@@ -1,0 +1,122 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C stray_doc_comment_001@16848674
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 39 --
+S /// A point.
+S struct Point
+S   x: Int
+S end
+S
+S
+T ok main.nomi
+T
+C stray_doc_comment_002@a3171e6a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S /// Doubles n.
+S fn double(n: Int) -> Int
+S   n * 2
+S end
+S
+S
+T ok main.nomi
+T
+C stray_doc_comment_003@fa1dbbb6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 29 --
+S /// Cached.
+S once answer = 42
+S
+S
+T ok main.nomi
+T
+C stray_doc_comment_004@403d0e32
+A check main.nomi
+E 1
+N 0
+H 6ec9cccb0fb58d5f198f75df5fb40bc60589970509a44d1cfabb829b383fbe84
+S -- main.nomi 49 --
+S fn f() -> Int
+S   1
+S end
+S
+S /// Stray.
+S import std::io
+S
+S
+T --- stderr ---
+T error: a `///` doc comment must be followed by a declaration it documents; use `//` for an ordinary comment or `//#` for file-level text
+T  --> main.nomi:5:1
+T   |
+T 5 | /// Stray.
+T   | ^
+T
+C stray_doc_comment_005@63fcb2b5
+A check main.nomi
+E 1
+N 0
+H c1e6c18bb6a21e8e5590c8987b46735cda901f0815a7efbce32fbbecb0ef2514
+S -- main.nomi 41 --
+S /// Explains the imports.
+S import std::io
+S
+S
+T --- stderr ---
+T error: a `///` doc comment must be followed by a declaration it documents; use `//` for an ordinary comment or `//#` for file-level text
+T  --> main.nomi:1:1
+T   |
+T 1 | /// Explains the imports.
+T   | ^
+T
+C stray_doc_comment_006@e12060c0
+A check main.nomi
+E 1
+N 0
+H 7871a3690349c688e0276bfe1d2daf7c34d1dbfb8ecb836282001b21c671f73c
+S -- main.nomi 50 --
+S /// Explains the test.
+S test "t"
+S   assert True
+S end
+S
+S
+T --- stderr ---
+T error: a `///` doc comment must be followed by a declaration it documents; use `//` for an ordinary comment or `//#` for file-level text
+T  --> main.nomi:1:1
+T   |
+T 1 | /// Explains the test.
+T   | ^
+T
+C stray_doc_comment_007@26dfd929
+A check main.nomi
+E 1
+N 0
+H de6e10da8087f37d39141d13c6e89bbd65432b70f4f94555afd0b9b86838dc79
+S -- main.nomi 26 --
+S /// Stray.
+S import std::io
+S
+S
+T --- stderr ---
+T error: a `///` doc comment must be followed by a declaration it documents; use `//` for an ordinary comment or `//#` for file-level text
+T  --> main.nomi:1:1
+T   |
+T 1 | /// Stray.
+T   | ^
+T

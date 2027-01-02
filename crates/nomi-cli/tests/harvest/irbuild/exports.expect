@@ -1,0 +1,39 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C exports_001@a0933c49
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 301 --
+S import std::json.{ToJson, FromJson}
+S
+S struct Game
+S     word: String
+S end
+S
+S derive ToJson for Game
+S derive FromJson for Game
+S
+S fn main() end
+S
+S export fn new_game(word: String) -> Game
+S     Game{word:}
+S end
+S
+S fn helper() -> Int
+S     1
+S end
+S
+S export fn tries(game: Game, limit: Int) -> Unit
+S     _ = (game, limit)
+S end
+S
+S
+T

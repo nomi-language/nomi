@@ -1,0 +1,1013 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 24
+declared-cases 0
+failing 0
+C pipe_head_param_001@0a6c18a7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 345 --
+S interface Gets<T>
+S     fn got(value: self) -> T
+S end
+S
+S struct Box
+S     s: String
+S end
+S
+S impl Gets<String> for Box
+S     fn got(b: Box) -> String
+S         b.s
+S     end
+S end
+S
+S impl Gets<Int> for Box
+S     fn got(b: Box) -> Int
+S         String.length(b.s)
+S     end
+S end
+S
+S fn f(texts: List<Gets<String>>) -> String
+S     String.join(Iter.map(texts, Gets.got), ",")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_002@495e6e3e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 219 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn f() -> String
+S     ints = [number]
+S     ints |> show()
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_003@e45a7f7b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 215 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn f() -> String
+S     ints = [number]
+S     show(ints)
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_004@02062b3f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 756 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = parse |> run_option("1")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_005@09f79b04
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 747 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = run(parse, "1")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_006@1e9a2e01
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 787 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = [("dec", parse), ("hex", parse_hex)] |> run_pairs("10")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_007@207dc2e5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 767 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = run(fn s -> String.length(s), "ab")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_008@2c1fd03a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 749 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = parse |> run("1")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_009@2cffec33
+A check main.nomi
+E 1
+N 0
+H af9aab8178b293bf89c20853bd951e92e06e9a9f1e241ec761131c7e3cf3f55b
+S -- main.nomi 750 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = run(parse_in, "1")
+S end
+S
+S
+T --- stderr ---
+T error: argument 1: expected (String) -> T, got (String, Int) -> Option<Int>
+T   --> main.nomi:34:13
+T    |
+T 34 |     _ = run(parse_in, "1")
+T    |             ^^^^^^^^
+T
+C pipe_head_param_010@4bded03b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 749 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = size |> run("ab")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_011@4ebf3521
+A check main.nomi
+E 1
+N 0
+H cf57ba7b743f36cbc0f95ca98169e96ffbc3ac11f374829fbd5f70280192ffb3
+S -- main.nomi 752 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = parse_in |> run("1")
+S end
+S
+S
+T --- stderr ---
+T error: `run` takes (String) -> T as its first argument, but the pipe passes (String, Int) -> Option<Int>
+T   --> main.nomi:34:21
+T    |
+T 34 |     _ = parse_in |> run("1")
+T    |                     ^^^
+T    = note: the piped value is (String, Int) -> Option<Int>: main.nomi:34:9
+T
+C pipe_head_param_012@6c7ae24e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 767 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = [parse, parse_hex] |> run_all("10")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_013@6f6cb756
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 771 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = (fn s -> String.length(s)) |> run("ab")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_014@89445bd3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 785 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = run_pairs([("dec", parse), ("hex", parse_hex)], "10")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_015@9d647288
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 754 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = run_option(parse, "1")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_016@cf696825
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 747 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = run(size, "ab")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_017@f4fbd874
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 765 --
+S fn run<T>(f: (String) -> T, s: String) -> T
+S     f(s)
+S end
+S
+S fn run_all<T>(fs: List<(String) -> T>, s: String) -> List<T>
+S     fs |> Iter.map(fn f -> f(s)) |> Iter.to_list()
+S end
+S
+S fn run_option<T>(f: (String) -> Option<T>, s: String) -> Option<T>
+S     f(s)
+S end
+S
+S fn run_pairs<K, T>(ps: List<(K, (String) -> T)>, s: String) -> List<(K, T)>
+S     ps |> Iter.map(fn p -> (p.first, p.second(s))) |> Iter.to_list()
+S end
+S
+S fn parse(s: String, base: Int = 10) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn parse_hex(s: String) -> Option<Int>
+S     Some(String.length(s) * 16)
+S end
+S
+S fn size(s: String) -> Int
+S     String.length(s)
+S end
+S
+S fn parse_in(s: String, base: Int) -> Option<Int>
+S     Some(String.length(s) * base)
+S end
+S
+S fn f()
+S     _ = run_all([parse, parse_hex], "10")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_018@414c9185
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 580 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn word(i: Int) -> String
+S     "w${i}"
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn show_with(fs: List<(Int) -> Display>, sep: String) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(sep)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn a, b -> a + b)
+S end
+S
+S fn low(b: Byte) -> Int
+S     Byte.to_int(b)
+S end
+S
+S fn f() -> String
+S     [number, word] |> show_with(";")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_019@53e812e7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 568 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn word(i: Int) -> String
+S     "w${i}"
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn show_with(fs: List<(Int) -> Display>, sep: String) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(sep)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn a, b -> a + b)
+S end
+S
+S fn low(b: Byte) -> Int
+S     Byte.to_int(b)
+S end
+S
+S fn f() -> String
+S     show([number, word])
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_020@a50fc90c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 572 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn word(i: Int) -> String
+S     "w${i}"
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn show_with(fs: List<(Int) -> Display>, sep: String) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(sep)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn a, b -> a + b)
+S end
+S
+S fn low(b: Byte) -> Int
+S     Byte.to_int(b)
+S end
+S
+S fn f() -> String
+S     [number, word] |> show()
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_021@c873511f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 555 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn word(i: Int) -> String
+S     "w${i}"
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn show_with(fs: List<(Int) -> Display>, sep: String) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(sep)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn a, b -> a + b)
+S end
+S
+S fn low(b: Byte) -> Int
+S     Byte.to_int(b)
+S end
+S
+S fn f() -> Int
+S     7 |> low()
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_022@ce00e17a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 572 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn word(i: Int) -> String
+S     "w${i}"
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn show_with(fs: List<(Int) -> Display>, sep: String) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(sep)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn a, b -> a + b)
+S end
+S
+S fn low(b: Byte) -> Int
+S     Byte.to_int(b)
+S end
+S
+S fn f() -> Int
+S     (fn x -> x + 1) |> apply(2)
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_023@effca8db
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 585 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn word(i: Int) -> String
+S     "w${i}"
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn show_with(fs: List<(Int) -> Display>, sep: String) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(sep)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn a, b -> a + b)
+S end
+S
+S fn low(b: Byte) -> Int
+S     Byte.to_int(b)
+S end
+S
+S fn f() -> String
+S     [number, word] |> show_with(sep: ";")
+S end
+S
+S
+T ok main.nomi
+T
+C pipe_head_param_024@fae3b3a2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 558 --
+S fn number(i: Int) -> Int
+S     i
+S end
+S
+S fn word(i: Int) -> String
+S     "w${i}"
+S end
+S
+S fn show(fs: List<(Int) -> Display>) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(",")
+S end
+S
+S fn show_with(fs: List<(Int) -> Display>, sep: String) -> String
+S     fs |> Iter.map(fn f -> Display.to_string(f(1))) |> String.join(sep)
+S end
+S
+S fn apply(f: (Int) -> Int, x: Int) -> Int
+S     f(x)
+S end
+S
+S fn total(xs: List<Int>) -> Int
+S     Iter.reduce(xs, 0, fn a, b -> a + b)
+S end
+S
+S fn low(b: Byte) -> Int
+S     Byte.to_int(b)
+S end
+S
+S fn f() -> Int
+S     [] |> total()
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,27 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C dbg_001@45236813
+A run main.nomi
+E 0
+N 0
+H 6d47b9900e0425e7fbac92e34b49d5aadfd207ce579fe493c59376fdb4cbcadb
+S -- main.nomi 30 --
+S fn main()
+S   n = 2
+S   dbg n
+S end
+S
+S -- nomi.toml 52 --
+S [package]
+S name = "dbgprobe"
+S entry_points = ["main"]
+S
+S
+T dbg line 3: n = 2
+T

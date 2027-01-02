@@ -1,0 +1,51 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C std_cross_module_generic_001@ea145116
+A run main.nomi
+E 0
+N 0
+H c0a69ab7e66fca35e8b31edef0f1daecc7666b07e8b622475f8e79335d116a36
+S -- main.nomi 537 --
+S import std::io
+S import std::regex.Regex
+S
+S struct Rule
+S     name: String
+S     re: Regex<Unit>
+S end
+S
+S fn main()
+S     re = Regex`\d+`
+S     io.inspect(re)
+S     io.print(Debug.inspect(re))
+S     io.print(Regex.inspect(re))
+S     _ = dbg re
+S     io.inspect([re])
+S     io.inspect(Rule{name: "n", re:})
+S     io.inspect(Some(re))
+S     tick = must Regex.compile("a`b")
+S     io.inspect(tick)
+S     io.inspect(String.strip_prefix("hello world", "hello "))
+S     io.inspect(String.strip_suffix("hello.txt", ".txt"))
+S     io.inspect(String.strip_prefix("hello", "xyz"))
+S end
+S
+S
+T Regex`\d+`
+T Regex`\d+`
+T Regex`\d+`
+T dbg line 14: re = Regex`\d+`
+T [Regex`\d+`]
+T Rule{name: "n", re: Regex`\d+`}
+T Some(Regex`\d+`)
+T Regex"a`b"
+T Some("world")
+T Some("hello")
+T None
+T

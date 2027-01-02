@@ -1,0 +1,327 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C impl_collision_identity_001@10de80f3
+A run main.nomi
+E 0
+N 0
+H 9862c4ba3efb5d1d5047ec385301ef102986cebeffba49cd171fedc798db14ee
+S -- main.nomi 1710 --
+S import
+S     std::io
+S end
+S
+S struct Circle
+S     radius: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Point
+S end
+S
+S enum Failure
+S     FromCircle Circle
+S     FromShape Shape
+S end
+S
+S impl From<Circle> for Failure
+S     fn from(e: Circle) -> Failure
+S         Failure.FromCircle(e)
+S     end
+S end
+S
+S impl From<Shape> for Failure
+S     fn from(e: Shape) -> Failure
+S         Failure.FromShape(e)
+S     end
+S end
+S
+S enum Wide
+S     FromShape Shape
+S end
+S
+S impl From<Shape> for Wide
+S     fn from(e: Shape) -> Wide
+S         Wide.FromShape(e)
+S     end
+S end
+S
+S fn name(f: Failure) -> String
+S     case f
+S         .FromCircle(_) -> "circle"
+S         .FromShape(_) -> "shape"
+S     end
+S end
+S
+S fn shown(r: Result<Int, Failure>) -> String
+S     case r
+S         Ok(_) -> "ok"
+S         Err(f) -> name(f)
+S     end
+S end
+S
+S fn fail_circle() -> Result<Int, Circle>
+S     Err(Circle{radius: 2})
+S end
+S
+S fn fail_shape() -> Result<Int, Shape>
+S     Err(Shape.Point)
+S end
+S
+S fn via_circle() -> Result<Int, Failure>
+S     n = try fail_circle()
+S     Ok(n)
+S end
+S
+S fn via_shape() -> Result<Int, Failure>
+S     n = try fail_shape()
+S     Ok(n)
+S end
+S
+S fn widened() -> Result<Int, Wide>
+S     n = try fail_circle()
+S     Ok(n)
+S end
+S
+S fn convert<T>(s: Shape) -> T where T: From<Shape>
+S     T.from(s)
+S end
+S
+S fn main()
+S     c = Circle{radius: 1}
+S     s: Shape = Shape.Point
+S     io.print(name(From.from(c)))
+S     io.print(name(From.from(s)))
+S     io.print(name(Failure.from(c)))
+S     io.print(name(Failure.from(s)))
+S     f1: Failure = c |> From.from()
+S     io.print(name(f1))
+S     io.print(name(s |> Failure.from()))
+S     io.print(shown(via_circle()))
+S     io.print(shown(via_shape()))
+S     f2: Failure = convert(s)
+S     io.print(name(f2))
+S     w = case widened()
+S         Ok(_) -> "ok"
+S         Err(.FromShape(_)) -> "wide"
+S     end
+S     io.print(w)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T circle
+T shape
+T circle
+T shape
+T circle
+T shape
+T circle
+T shape
+T shape
+T wide
+T
+C impl_collision_identity_002@d947f845
+A run main.nomi
+E 0
+N 0
+H a435ef02c256cc2789d639adc94619aea09a2ab1160551a37f44109340b50332
+S -- a.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- b.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- main.nomi 1185 --
+S import
+S     std::io
+S     a
+S     b
+S end
+S
+S enum Failure
+S     A a.Error
+S     B b.Error
+S end
+S
+S impl From<a.Error> for Failure
+S     fn from(e: a.Error) -> Failure
+S         Failure.A(e)
+S     end
+S end
+S
+S impl From<b.Error> for Failure
+S     fn from(e: b.Error) -> Failure
+S         Failure.B(e)
+S     end
+S end
+S
+S fn fail_a() -> Result<Int, a.Error>
+S     Err(a.Error{text: "x"})
+S end
+S
+S fn fail_b() -> Result<Int, b.Error>
+S     Err(b.Error{code: 7})
+S end
+S
+S fn via(first: Bool) -> Result<Int, Failure>
+S     n = if first then try fail_a() else try fail_b()
+S     Ok(n)
+S end
+S
+S fn convert<T>(e: b.Error) -> T where T: From<b.Error>
+S     T.from(e)
+S end
+S
+S fn name(f: Failure) -> String
+S     case f
+S         .A(e) -> "a ${e.text}"
+S         .B(e) -> "b ${e.code}"
+S     end
+S end
+S
+S fn shown(r: Result<Int, Failure>) -> String
+S     case r
+S         Ok(_) -> "ok"
+S         Err(f) -> name(f)
+S     end
+S end
+S
+S fn main()
+S     io.print(name(From.from(a.Error{text: "one"})))
+S     io.print(name(From.from(b.Error{code: 2})))
+S     io.print(name(Failure.from(a.Error{text: "three"})))
+S     io.print(name(Failure.from(b.Error{code: 4})))
+S     io.print(shown(via(True)))
+S     io.print(shown(via(False)))
+S     f: Failure = convert(b.Error{code: 5})
+S     io.print(name(f))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T a one
+T b 2
+T a three
+T b 4
+T a x
+T b 7
+T b 5
+T
+C impl_collision_identity_003@2e854aa9
+A run app/main.nomi
+E 0
+N 0
+H e35c48b81511002f8c93900b05feda915f5027568b08e09f9c3a61ca2f64c733
+S -- app/api/errors.nomi 505 --
+S import
+S     sqlish
+S     httpish
+S end
+S
+S pub enum ApiError
+S     Db sqlish::errors.Error
+S     Web httpish::errors.Error
+S end
+S
+S impl From<sqlish::errors.Error> for ApiError
+S     fn from(e: sqlish::errors.Error) -> ApiError
+S         ApiError.Db(e)
+S     end
+S end
+S
+S impl From<httpish::errors.Error> for ApiError
+S     fn from(e: httpish::errors.Error) -> ApiError
+S         ApiError.Web(e)
+S     end
+S end
+S
+S pub fn name(e: ApiError) -> String
+S     case e
+S         .Db(d) -> "db ${d.text}"
+S         .Web(w) -> "web ${w.code}"
+S     end
+S end
+S
+S -- app/main.nomi 596 --
+S import
+S     std::io
+S     sqlish
+S     httpish
+S     app::api::errors.{self, ApiError}
+S end
+S
+S fn query() -> Result<Int, sqlish::errors.Error>
+S     Err(sqlish::errors.Error{text: "gone"})
+S end
+S
+S fn fetch() -> Result<Int, httpish::errors.Error>
+S     Err(httpish::errors.Error{code: 404})
+S end
+S
+S fn handler(db: Bool) -> Result<Int, ApiError>
+S     n = if db then try query() else try fetch()
+S     Ok(n)
+S end
+S
+S fn shown(r: Result<Int, ApiError>) -> String
+S     case r
+S         Ok(_) -> "ok"
+S         Err(e) -> errors.name(e)
+S     end
+S end
+S
+S fn main()
+S     io.print(shown(handler(True)))
+S     io.print(shown(handler(False)))
+S end
+S
+S -- app/nomi.toml 127 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [dependencies]
+S sqlish = { dir = "../sqlish" }
+S httpish = { dir = "../httpish" }
+S
+S -- httpish/errors.nomi 35 --
+S pub struct Error
+S     code: Int
+S end
+S
+S -- httpish/nomi.toml 27 --
+S [package]
+S name = "httpish"
+S
+S -- sqlish/errors.nomi 38 --
+S pub struct Error
+S     text: String
+S end
+S
+S -- sqlish/nomi.toml 26 --
+S [package]
+S name = "sqlish"
+S
+S
+T db gone
+T web 404
+T

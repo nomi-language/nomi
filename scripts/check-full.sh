@@ -16,7 +16,7 @@
 #     under Node, with the time that a page gives a block;
 #   - lib: the packages under lib/;
 #   - treesitter: the grammar's tests (when npx is on PATH);
-#   - repo: what the repository says of itself (rust/nomi-repo);
+#   - repo: what the repository says of itself (crates/nomi-repo);
 #   - release: a release of this tree for this machine, built by
 #     scripts/release.sh and installed from a server on this machine.
 # The fuzz targets run for longer only when asked (FUZZ=1, or STEPS naming
@@ -40,7 +40,7 @@
 #   TEST_TIMEOUT=30m  the limit for each test binary (default 30m)
 #   STEPS="a b ..."   run only the named steps: format clippy tourwasm rust
 #                     expect lib treesitter repo release, and fuzz-<target>
-#                     for each rust/nomi-<crate>/tests/fuzz*.rs (fuzz-cli
+#                     for each crates/nomi-<crate>/tests/fuzz*.rs (fuzz-cli
 #                     fuzz-compile fuzz-format fuzz-lsp fuzz-phrase fuzz-vm
 #                     fuzz-vm_templates); `fuzz` names every target. Empty
 #                     runs every step but the fuzz targets, which FUZZ=1
@@ -49,7 +49,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MANIFEST="$ROOT/rust/Cargo.toml"
+MANIFEST="$ROOT/Cargo.toml"
 STEPS="${STEPS:-}"
 FUZZ="${FUZZ:-0}"
 T0=$SECONDS
@@ -84,7 +84,7 @@ case "$(uname -s)" in
 esac
 
 # FUZZERS are the fuzz targets, a line each: the step, the crate and the test.
-FUZZERS="$(for file in "$ROOT"/rust/*/tests/fuzz*.rs; do
+FUZZERS="$(for file in "$ROOT"/crates/*/tests/fuzz*.rs; do
   crate="${file%/tests/*}"
   crate="${crate##*/}"
   test="$(basename "$file" .rs)"
@@ -164,8 +164,8 @@ tourwasm() {
 # nomi-cli are named one by one, as they are in its directory.
 rust() {
   local rc=0 file name others=()
-  for file in "$ROOT"/rust/nomi-cli/tests/*.rs "$ROOT"/rust/nomi-cli/tests/*/main.rs; do
-    name="${file#"$ROOT"/rust/nomi-cli/tests/}"
+  for file in "$ROOT"/crates/nomi-cli/tests/*.rs "$ROOT"/crates/nomi-cli/tests/*/main.rs; do
+    name="${file#"$ROOT"/crates/nomi-cli/tests/}"
     name="${name%.rs}"
     name="${name%/main}"
     case "$name" in

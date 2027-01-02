@@ -1,0 +1,155 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C irslotlesspayload_001@f9b150ba
+A run entry.nomi
+E 0
+N 0
+H 04b63d0f4fd92d02d45d2c84bbdf39f09c1206eb92e6c4992cee19a939563dd4
+S -- entry.nomi 1423 --
+S import std::io
+S
+S struct Feet end
+S
+S derive Equatable for Feet
+S derive Hashable for Feet
+S
+S struct Pair
+S     a: Feet
+S     b: Feet
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S enum Reading<P>
+S     Seen {unit: P}
+S     Pos P
+S     Missing
+S end
+S
+S derive Equatable for Reading
+S derive Hashable for Reading
+S
+S enum Plain
+S     Seen {unit: Feet}
+S     Pos Feet
+S     Two (Unit, Unit)
+S     Paired Pair
+S     Tupled (Feet, Int)
+S end
+S
+S enum Shape
+S     embeds Feet
+S     Other Int
+S end
+S
+S fn reading(r: Reading<Feet>) -> String
+S     case r
+S         Reading.Seen{unit:} -> "seen ${Debug.inspect(unit)}"
+S         Reading.Pos(f) -> "pos ${Debug.inspect(f)}"
+S         Reading.Missing -> "missing"
+S     end
+S end
+S
+S fn shape(s: Shape) -> String
+S     case s
+S         Shape.Feet(f) -> "feet ${Debug.inspect(f)}"
+S         Shape.Other(n) -> "other ${n}"
+S     end
+S end
+S
+S fn main()
+S     a = Reading.Seen{unit: Feet{}}
+S     b = Reading.Pos(Feet{})
+S     io.inspect(a)
+S     io.inspect([a, b, Reading.Missing] |> Iter.map(reading) |> Iter.to_list())
+S     io.inspect(a == Reading.Seen{unit: Feet{}})
+S     io.inspect(a == b)
+S     io.inspect(Set.size(Set[a, b, a]))
+S     io.inspect({a => 1, b => 2})
+S     io.inspect(Reading.Seen{unit: Box{v: Feet{}}})
+S     io.inspect([Plain.Seen{unit: Feet{}}, Plain.Pos(Feet{}), Plain.Two((Unit, Unit)), Plain.Paired(Pair{a: Feet{}, b: Feet{}}), Plain.Tupled((Feet{}, 3))])
+S     shapes: List<Shape> = [Feet{}, Shape.Other(1)]
+S     io.inspect(shapes |> Iter.map(shape) |> Iter.to_list())
+S end
+S
+S
+T Seen{unit: Feet{}}
+T ["seen Feet{}", "pos Feet{}", "missing"]
+T True
+T False
+T 2
+T {Seen{unit: Feet{}} => 1, Pos(Feet{}) => 2}
+T Seen{unit: Box{v: Feet{}}}
+T [Seen{unit: Feet{}}, Pos(Feet{}), Two(Unit, Unit), Paired(Pair{a: Feet{}, b: Feet{}}), Tupled(Feet{}, 3)]
+T ["feet Feet{}", "other 1"]
+T
+C irslotlesspayload_002@48e20abe
+A run entry.nomi
+E 0
+N 0
+H 27728eeb21d5dc9ca11a44a75bdc1d96a4f430cd1a9112980a9fdb95d6f8a73f
+S -- entry.nomi 1125 --
+S import std::io
+S
+S type Mark end
+S
+S derive Equatable for Mark
+S derive Hashable for Mark
+S
+S enum Kind
+S     Plain
+S     Marked(Mark)
+S     Tagged {m: Mark, n: Int}
+S     Pinged(Unit)
+S end
+S
+S derive Equatable for Kind
+S derive Hashable for Kind
+S
+S fn describe(k: Kind) -> String
+S     case k
+S         Kind.Plain -> "plain"
+S         Kind.Marked(m) -> "marked ${Debug.inspect(m)}"
+S         Kind.Tagged{m:, n:} -> "tagged ${Debug.inspect(m)} ${n}"
+S         Kind.Pinged(u) -> "pinged ${Debug.inspect(u)}"
+S     end
+S end
+S
+S fn main()
+S     ks = [Kind.Plain, Kind.Marked(Mark), Kind.Tagged{m: Mark, n: 3}, Kind.Pinged(Unit)]
+S     io.inspect(ks)
+S     ks |> Iter.each(fn k -> io.print(describe(k)))
+S     io.inspect(Kind.Marked(Mark) == Kind.Marked(Mark))
+S     io.inspect(Kind.Tagged{m: Mark, n: 3} == Kind.Tagged{m: Mark, n: 4})
+S     io.inspect(Hashable.hash(Kind.Pinged(Unit)) == Hashable.hash(Kind.Pinged(Unit)))
+S     io.inspect(Set.size(Set[Kind.Marked(Mark), Kind.Marked(Mark), Kind.Pinged(Unit)]))
+S     pairs = [(Kind.Pinged(Unit), "a"), (Kind.Plain, "b")]
+S     io.inspect(pairs)
+S     f = Kind.Pinged
+S     io.inspect(f(Unit))
+S     k: Kind = .Marked(Mark)
+S     io.inspect(k)
+S end
+S
+S
+T [Plain, Marked(Mark), Tagged{m: Mark, n: 3}, Pinged(Unit)]
+T plain
+T marked Mark
+T tagged Mark 3
+T pinged Unit
+T True
+T False
+T True
+T 2
+T [(Pinged(Unit), "a"), (Plain, "b")]
+T Pinged(Unit)
+T Marked(Mark)
+T

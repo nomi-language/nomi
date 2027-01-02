@@ -1,0 +1,843 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C generic_self_instance_001@10e34219
+A run main.nomi
+E 0
+N 0
+H 67054d1abf66951436b34ff671ebcc737204ca43f4ed679eff07acafdc40a3bb
+S -- main.nomi 135 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node(List<Tree<T>>)
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node([Tree.Leaf(1), Tree.Node([])]))
+S end
+S
+S
+T Node([Leaf(1), Node([])])
+T
+C generic_self_instance_002@16cb0759
+A run main.nomi
+E 0
+N 0
+H 84ce056421184ab20f2caabc27f95c505da4d40e26a52a19e9121a6b2378a007
+S -- main.nomi 146 --
+S import std::io
+S
+S struct Rose<T>
+S   value: T
+S   kids: List<Rose<T>>
+S end
+S
+S fn main()
+S   io.inspect(Rose{value: 1, kids: [Rose{value: 2, kids: []}]})
+S end
+S
+S
+T Rose{value: 1, kids: [Rose{value: 2, kids: []}]}
+T
+C generic_self_instance_003@3fbaf56e
+A run main.nomi
+E 0
+N 0
+H ec232c3ad2c460de40f501dabdf95f0b192a626dd98b00e78292e436f2358b6d
+S -- main.nomi 139 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node((Tree<T>, Tree<T>))
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node((Tree.Leaf(1), Tree.Leaf(2))))
+S end
+S
+S
+T Node(Leaf(1), Leaf(2))
+T
+C generic_self_instance_004@449e7a30
+A run main.nomi
+E 0
+N 0
+H 621eeca8839ff756a5b9de4a33819a57f5bc262f55feea9ca0dd490d0b0e3f11
+S -- main.nomi 150 --
+S import std::io
+S
+S enum Even<T>
+S   Zero(T)
+S   E(List<Odd<T>>)
+S end
+S
+S enum Odd<T>
+S   O(Even<T>)
+S end
+S
+S fn main()
+S   io.inspect(Even.E([Odd.O(Even.Zero(1))]))
+S end
+S
+S
+T E([O(Zero(1))])
+T
+C generic_self_instance_005@44d15c0e
+A run main.nomi
+E 0
+N 0
+H 591b7ed0ad9e6313dd271d78ff1d38059bedd075cd8de74f78e5217f93573b81
+S -- main.nomi 134 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node(Map<String, Tree<T>>)
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node({"a" => Tree.Leaf(1)}))
+S end
+S
+S
+T Node({"a" => Leaf(1)})
+T
+C generic_self_instance_006@472bd24f
+A run main.nomi
+E 0
+N 0
+H 1ccbd38323ecb97340b8383786085364b34d02c8efcbb0b9fe925778f11aee5a
+S -- main.nomi 160 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node {kids: List<Tree<T>>, label: String}
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node{kids: [Tree.Leaf(1)], label: "x"})
+S end
+S
+S
+T Node{kids: [Leaf(1)], label: "x"}
+T
+C generic_self_instance_007@63c661d1
+A run main.nomi
+E 0
+N 0
+H d7208324749cf36995c1ba1a729b4968f80390d34ad16ef31682f2b0a9fdf0c2
+S -- main.nomi 154 --
+S import std::io
+S
+S struct Link<T>
+S   value: T
+S   next: Option<Link<T>>
+S end
+S
+S fn main()
+S   io.inspect(Link{value: 1, next: Some(Link{value: 2, next: None})})
+S end
+S
+S
+T Link{value: 1, next: Some(Link{value: 2, next: None})}
+T
+C generic_self_instance_008@6c32f343
+A run main.nomi
+E 0
+N 0
+H dd3de1ab9b4c69040f7209ad8fcd01441b2af616877f0c5e2c5bd6fb8544278a
+S -- main.nomi 118 --
+S import std::io
+S
+S enum Tree
+S   Leaf(Int)
+S   Node(Set<Tree>)
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node(Set[Tree.Leaf(1)]))
+S end
+S
+S
+T Node(Set[Leaf(1)])
+T
+C generic_self_instance_009@7c82f5a0
+A run main.nomi
+E 0
+N 0
+H 8484111b46287d40129d84c818837f4635900b2df813412b89bdcf6c83955772
+S -- main.nomi 122 --
+S import std::io
+S
+S enum Tree
+S   Leaf(Int)
+S   Node(Option<Tree>)
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node(Some(Tree.Leaf(1))))
+S end
+S
+S
+T Node(Some(Leaf(1)))
+T
+C generic_self_instance_010@83a1eec3
+A run main.nomi
+E 0
+N 0
+H 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3
+S -- main.nomi 333 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node(Iter<Tree<T>>)
+S end
+S
+S fn count(t: Tree<Int>) -> Int
+S   case t
+S     Tree.Leaf(_) -> 1
+S     Tree.Node(xs) -> xs |> Iter.map(fn k -> count(k)) |> Iter.reduce(0, fn acc, n -> acc + n)
+S   end
+S end
+S
+S fn main()
+S   io.print("${count(Tree.Node([Tree.Leaf(1), Tree.Leaf(2)] |> Iter.map(fn x -> x)))}")
+S end
+S
+S
+T 2
+T
+C generic_self_instance_011@8bcc2305
+A run main.nomi
+E 0
+N 0
+H dd3de1ab9b4c69040f7209ad8fcd01441b2af616877f0c5e2c5bd6fb8544278a
+S -- main.nomi 122 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node(Set<Tree<T>>)
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node(Set[Tree.Leaf(1)]))
+S end
+S
+S
+T Node(Set[Leaf(1)])
+T
+C generic_self_instance_012@9529855a
+A run main.nomi
+E 0
+N 0
+H 8484111b46287d40129d84c818837f4635900b2df813412b89bdcf6c83955772
+S -- main.nomi 126 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node(Option<Tree<T>>)
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node(Some(Tree.Leaf(1))))
+S end
+S
+S
+T Node(Some(Leaf(1)))
+T
+C generic_self_instance_013@b3f87e41
+A run main.nomi
+E 0
+N 0
+H 35e16749d9bd884ff06975b063c5550767db4309994ffb7447791713fa4c7491
+S -- main.nomi 139 --
+S import std::io
+S
+S enum Tree<T>
+S   Leaf(T)
+S   Node {next: Option<Tree<T>>}
+S end
+S
+S fn main()
+S   io.inspect(Tree.Node{next: Some(Tree.Leaf(1))})
+S end
+S
+S
+T Node{next: Some(Leaf(1))}
+T
+C generic_self_instance_014@b754f265
+A run main.nomi
+E 0
+N 0
+H 567b7ad8604ffff975f0697f9e21c2653813871f60819c0746a30345e984445c
+S -- main.nomi 177 --
+S import std::io
+S
+S struct Node<T>
+S   value: T
+S   kids: List<Tree<T>>
+S end
+S
+S enum Tree<T>
+S   N(Node<T>)
+S   Leaf
+S end
+S
+S fn main()
+S   io.inspect(Tree.N(Node{value: 1, kids: [Tree.Leaf]}))
+S end
+S
+S
+T N(Node{value: 1, kids: [Leaf]})
+T
+C generic_self_instance_015@61d32712
+A run main.nomi
+E 0
+N 0
+H f51b6e6cdbe1b8e22ae87ac05490de8fa60f849d5298844b1aca58e149d94dbb
+S -- main.nomi 5090 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S derive Equatable for Point
+S derive Hashable for Point
+S derive Display for Point
+S
+S enum Chain<T>
+S     End T
+S     Next Option<Chain<T>>
+S end
+S
+S derive Equatable for Chain<T>
+S derive Hashable for Chain<T>
+S derive Display for Chain<T>
+S
+S enum Pair<T>
+S     One T
+S     Both (Pair<T>, Pair<T>)
+S end
+S
+S derive Equatable for Pair<T>
+S derive Hashable for Pair<T>
+S derive Display for Pair<T>
+S
+S enum Dict<T>
+S     Val T
+S     Obj Map<String, Dict<T>>
+S end
+S
+S derive Equatable for Dict<T>
+S derive Hashable for Dict<T>
+S derive Display for Dict<T>
+S
+S struct Rose<T>
+S     value: T
+S     kids: List<Rose<T>>
+S end
+S
+S derive Equatable for Rose<T>
+S derive Hashable for Rose<T>
+S derive Display for Rose<T>
+S
+S enum Even<T>
+S     Zero T
+S     E List<Odd<T>>
+S end
+S
+S enum Odd<T>
+S     O Even<T>
+S end
+S
+S derive Equatable for Even<T>
+S derive Hashable for Even<T>
+S derive Display for Even<T>
+S
+S derive Equatable for Odd<T>
+S derive Hashable for Odd<T>
+S derive Display for Odd<T>
+S
+S fn chain_len(c: Chain<Int>) -> Int
+S     case c
+S         Chain.End(_) -> 0
+S         Chain.Next(None) -> 1
+S         Chain.Next(Some(rest)) -> 1 + chain_len(rest)
+S     end
+S end
+S
+S fn build_chain(n: Int, acc: Chain<Int>) -> Chain<Int>
+S     if n == 0 then
+S         acc
+S     else
+S         build_chain(n - 1, Chain.Next(Some(acc)))
+S     end
+S end
+S
+S fn left(p: Pair<String>) -> String
+S     case p
+S         Pair.One(s) -> s
+S         Pair.Both((Pair.One(s), _)) -> "left ${s}"
+S         Pair.Both((l, _)) -> left(l)
+S     end
+S end
+S
+S fn build_pair(n: Int, acc: Pair<String>) -> Pair<String>
+S     if n == 0 then
+S         acc
+S     else
+S         build_pair(n - 1, Pair.Both((acc, Pair.One("r"))))
+S     end
+S end
+S
+S fn lookup(d: Dict<Point>, k: String) -> Option<Dict<Point>>
+S     case d
+S         Dict.Obj(m) -> Map.get(m, k)
+S         Dict.Val(_) -> None
+S     end
+S end
+S
+S fn build_dict(n: Int, acc: Dict<Point>) -> Dict<Point>
+S     if n == 0 then
+S         acc
+S     else
+S         build_dict(n - 1, Dict.Obj({"k" => acc}))
+S     end
+S end
+S
+S fn dict_depth(d: Dict<Point>) -> Int
+S     case lookup(d, "k")
+S         Some(inner) -> 1 + dict_depth(inner)
+S         None -> 0
+S     end
+S end
+S
+S fn rose_total(r: Rose<Int>) -> Int
+S     r.kids |> Iter.map(fn k -> rose_total(k)) |> Iter.reduce(r.value, fn acc, n -> acc + n)
+S end
+S
+S fn build_rose(n: Int, acc: Rose<Int>) -> Rose<Int>
+S     if n == 0 then
+S         acc
+S     else
+S         build_rose(n - 1, Rose{value: 1, kids: [acc]})
+S     end
+S end
+S
+S fn evens(e: Even<String>) -> Int
+S     case e
+S         Even.Zero(_) -> 0
+S         Even.E([Odd.O(inner), ..]) -> 2 + evens(inner)
+S         Even.E([]) -> 1
+S     end
+S end
+S
+S fn build_even(n: Int, acc: Even<String>) -> Even<String>
+S     if n == 0 then
+S         acc
+S     else
+S         build_even(n - 1, Even.E([Odd.O(acc)]))
+S     end
+S end
+S
+S fn twice<T>(x: T) -> (T, T)
+S     (x, x)
+S end
+S
+S fn main()
+S     c = Chain.Next(Some(Chain.Next(Some(Chain.End(1)))))
+S     io.inspect(c)
+S
+S     io.print(
+S         "${c} ${chain_len(c)} ${c == Chain.Next(
+S             Some(Chain.Next(Some(Chain.End(1))))
+S         )} ${c == Chain.Next(None)}"
+S     )
+S
+S     io.print(
+S         "set ${Set.size(Set[c, c, Chain.Next(None)])} ${Map.get(
+S             {c => 1},
+S             Chain.Next(Some(Chain.Next(Some(Chain.End(1))))),
+S         )}"
+S     )
+S
+S     io.print(
+S         "deep ${chain_len(build_chain(1000, Chain.End(0)))} ${build_chain(
+S             1000,
+S             Chain.End(0),
+S         ) == build_chain(1000, Chain.End(0))}"
+S     )
+S
+S     p = Pair.Both((Pair.One("a"), Pair.Both((Pair.One("b"), Pair.One("c")))))
+S     io.inspect(p)
+S     io.print("${p} ${left(p)} ${p == p} ${Set.size(Set[p, Pair.One("a"), p])}")
+S
+S     io.print(
+S         "deep ${left(build_pair(1000, Pair.One("bottom")))} ${build_pair(
+S             1000,
+S             Pair.One("z"),
+S         ) == build_pair(1000, Pair.One("z"))}"
+S     )
+S
+S     d = Dict.Obj({"a" => Dict.Val(Point{x: 1, y: 2}), "b" => Dict.Val(Point{x: 0, y: 0})})
+S     io.inspect(d)
+S     io.print("${d}")
+S     io.inspect(lookup(d, "a"))
+S
+S     io.print(
+S         "${d == Dict.Obj(
+S             {"b" => Dict.Val(Point{x: 0, y: 0}), "a" => Dict.Val(Point{x: 1, y: 2})}
+S         )} ${Set.size(Set[d, d])} ${Map.get({d => "d"}, d)}"
+S     )
+S
+S     io.print("deep ${dict_depth(build_dict(1000, Dict.Val(Point{x: 0, y: 0})))}")
+S
+S     r = Rose{
+S         value: 1,
+S         kids: [
+S             Rose{
+S                 value: 2,
+S                 kids: [],
+S             },
+S             Rose{
+S                 value: 3,
+S                 kids: [
+S                     Rose{
+S                         value: 4,
+S                         kids: [],
+S                     },
+S                 ],
+S             },
+S         ],
+S     }
+S
+S     io.inspect(r)
+S
+S     io.print("${r} ${rose_total(r)} ${r == r} ${Set.size(Set[
+S             r,
+S             r,
+S             Rose{
+S                 value: 1,
+S                 kids: [],
+S             },
+S         ])}")
+S
+S     io.print("deep ${rose_total(build_rose(1000, Rose{value: 0, kids: []}))}")
+S
+S     e = Even.E([Odd.O(Even.E([Odd.O(Even.Zero("z"))]))])
+S     io.inspect(e)
+S     io.print("${e} ${evens(e)} ${e == e} ${Set.size(Set[e, Even.Zero("z"), e])}")
+S     io.print("deep ${evens(build_even(1000, Even.Zero("z")))}")
+S
+S     io.inspect(twice(c))
+S     io.inspect(twice(p))
+S     io.inspect(twice(r))
+S end
+S
+S
+T Next(Some(Next(Some(End(1)))))
+T Next(Some(Next(Some(End(1))))) 2 True False
+T set 2 Some(1)
+T deep 1000 True
+T Both(One("a"), Both(One("b"), One("c")))
+T Both(One(a), Both(One(b), One(c))) left a True 2
+T deep left bottom True
+T Obj({"a" => Val(Point{x: 1, y: 2}), "b" => Val(Point{x: 0, y: 0})})
+T Obj({a => Val(Point{x: 1, y: 2}), b => Val(Point{x: 0, y: 0})})
+T Some(Val(Point{x: 1, y: 2}))
+T True 1 Some(d)
+T deep 1000
+T Rose{value: 1, kids: [Rose{value: 2, kids: []}, Rose{value: 3, kids: [Rose{value: 4, kids: []}]}]}
+T Rose{value: 1, kids: [Rose{value: 2, kids: []}, Rose{value: 3, kids: [Rose{value: 4, kids: []}]}]} 10 True 2
+T deep 1000
+T E([O(E([O(Zero("z"))]))])
+T E([O(E([O(Zero(z))]))]) 4 True 2
+T deep 2000
+T (Next(Some(Next(Some(End(1))))), Next(Some(Next(Some(End(1))))))
+T (Both(One("a"), Both(One("b"), One("c"))), Both(One("a"), Both(One("b"), One("c"))))
+T (Rose{value: 1, kids: [Rose{value: 2, kids: []}, Rose{value: 3, kids: [Rose{value: 4, kids: []}]}]}, Rose{value: 1, kids: [Rose{value: 2, kids: []}, Rose{value: 3, kids: [Rose{value: 4, kids: []}]}]})
+T
+C generic_self_instance_016@9481d0b3
+A run main.nomi
+E 0
+N 0
+H 08125fb840da86e69fe48c282dddb3419d05f2239ecefc1127dc02a3d0638678
+S -- main.nomi 2803 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S derive Equatable for Point
+S derive Hashable for Point
+S derive Display for Point
+S
+S enum Tree<T>
+S     Leaf T
+S     Node List<Tree<T>>
+S end
+S
+S derive Equatable for Tree<T>
+S derive Hashable for Tree<T>
+S derive Display for Tree<T>
+S
+S fn size(t: Tree<Int>) -> Int
+S     case t
+S         Tree.Leaf(_) -> 1
+S         Tree.Node(kids) -> kids |> Iter.map(fn k -> size(k)) |> Iter.reduce(0, fn acc, n -> acc + n)
+S     end
+S end
+S
+S fn first_leaf(t: Tree<Int>) -> String
+S     case t
+S         Tree.Node([Tree.Leaf(n), ..]) -> "first ${n}"
+S         Tree.Node([Tree.Node(_), ..]) -> "nested"
+S         Tree.Node([]) -> "empty"
+S         Tree.Leaf(n) -> "leaf ${n}"
+S     end
+S end
+S
+S fn depth(t: Tree<String>) -> Int
+S     case t
+S         Tree.Leaf(_) -> 0
+S         Tree.Node([]) -> 1
+S         Tree.Node([k, ..]) -> 1 + depth(k)
+S     end
+S end
+S
+S fn build(n: Int, acc: Tree<String>) -> Tree<String>
+S     if n == 0 then acc else build(n - 1, nest(acc))
+S end
+S
+S fn nest<T>(t: Tree<T>) -> Tree<T>
+S     Tree.Node([t])
+S end
+S
+S fn same?<T>(a: Tree<T>, b: Tree<T>) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn kids<T>(t: Tree<T>) -> List<Tree<T>>
+S     case t
+S         Tree.Leaf(_) -> []
+S         Tree.Node(ks) -> ks
+S     end
+S end
+S
+S fn main()
+S     a = Tree.Node([Tree.Leaf(1), Tree.Node([Tree.Leaf(2), Tree.Leaf(3)])])
+S     b = Tree.Node([Tree.Leaf(1), Tree.Node([Tree.Leaf(2), Tree.Leaf(3)])])
+S     s = Tree.Node([Tree.Leaf("x"), Tree.Leaf("y")])
+S     p = Tree.Node([Tree.Leaf(Point{x: 1, y: 2})])
+S     io.inspect(a)
+S     io.inspect(s)
+S     io.inspect(p)
+S     io.print(Display.to_string(a))
+S     io.print("${s} ${p}")
+S     io.print(first_leaf(a))
+S     io.print(first_leaf(Tree.Node([Tree.Node([])])))
+S     io.print(first_leaf(Tree.Node([])))
+S
+S     io.print(
+S         "${a == b} ${a == Tree.Node([Tree.Leaf(1)])} ${s == Tree.Node(
+S             [Tree.Leaf("x"), Tree.Leaf("y")]
+S         )}"
+S     )
+S
+S     io.print("size ${size(a)}")
+S
+S     io.print("set ${Set.size(Set[a, b, Tree.Leaf(1)])} ${Set.size(Set[s, s])} ${Set.size(Set[
+S             p,
+S             Tree.Node([
+S                 Tree.Leaf(Point{
+S                     x: 1,
+S                     y: 2,
+S                 }),
+S             ]),
+S         ])}")
+S
+S     m = {a => "a", Tree.Leaf(9) => "nine"}
+S     io.inspect(Map.get(m, b))
+S     io.inspect(Map.get(m, Tree.Leaf(8)))
+S     deep = build(1000, Tree.Leaf("s"))
+S     io.print("depth ${depth(deep)}")
+S
+S     io.print(
+S         "deep equal ${deep == build(1000, Tree.Leaf("s"))} ${deep == build(999, Tree.Leaf("s"))}"
+S     )
+S
+S     io.print("deep set ${Set.size(Set[deep, build(1000, Tree.Leaf("s")), s])}")
+S
+S     io.print(
+S         "generic ${same?(p, Tree.Node([Tree.Leaf(Point{x: 1, y: 2})]))} ${same?(a, b)} ${same?(
+S             s,
+S             Tree.Leaf("x"),
+S         )}"
+S     )
+S
+S     io.inspect(kids(p))
+S     io.inspect(nest(nest(Tree.Leaf(Point{x: 3, y: 4}))))
+S end
+S
+S
+T Node([Leaf(1), Node([Leaf(2), Leaf(3)])])
+T Node([Leaf("x"), Leaf("y")])
+T Node([Leaf(Point{x: 1, y: 2})])
+T Node([Leaf(1), Node([Leaf(2), Leaf(3)])])
+T Node([Leaf(x), Leaf(y)]) Node([Leaf(Point{x: 1, y: 2})])
+T first 1
+T nested
+T empty
+T True False True
+T size 3
+T set 2 1 1
+T Some("a")
+T None
+T depth 1000
+T deep equal True False
+T deep set 2
+T generic True True False
+T [Leaf(Point{x: 1, y: 2})]
+T Node([Node([Leaf(Point{x: 3, y: 4})])])
+T
+C generic_self_instance_017@375de12a
+A run main.nomi
+E 0
+N 0
+H d612e7575a7743abdedcf17e1d0beb453f860cfb61efdf281a23123284912531
+S -- main.nomi 1750 --
+S import std::io
+S
+S struct Circle
+S     r: Int
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Dot
+S end
+S
+S enum Tree<T>
+S     Leaf T
+S     Node List<Tree<T>>
+S end
+S
+S enum Dict<T>
+S     Val T
+S     Obj Map<String, Dict<T>>
+S end
+S
+S enum Bag<T>
+S     Item T
+S     Many Set<Bag<T>>
+S end
+S
+S derive Equatable for Circle
+S derive Hashable for Circle
+S
+S derive Equatable for Shape
+S derive Hashable for Shape
+S
+S derive Equatable for Bag<T>
+S derive Hashable for Bag<T>
+S
+S enum Even<T>
+S     Zero T
+S     E List<Odd<T>>
+S end
+S
+S enum Odd<T>
+S     O Even<T>
+S end
+S
+S fn main()
+S     t: Tree<Circle> = Tree.Node([
+S         Tree.Leaf(Circle{
+S             r: 1,
+S         }),
+S         Tree.Node([
+S             Tree.Leaf(Circle{
+S                 r: 2,
+S             }),
+S         ]),
+S     ])
+S
+S     wt: Tree<Shape> = t
+S     io.inspect(wt)
+S
+S     d: Dict<Circle> = Dict.Obj({
+S         "a" => Dict.Val(Circle{
+S             r: 1,
+S         }),
+S         "b" => Dict.Obj({
+S             "c" => Dict.Val(Circle{
+S                 r: 2,
+S             }),
+S         }),
+S     })
+S
+S     wd: Dict<Shape> = d
+S     io.inspect(wd)
+S
+S     b: Bag<Circle> = Bag.Many(Set[
+S         Bag.Item(Circle{
+S             r: 1,
+S         }),
+S         Bag.Many(Set[
+S             Bag.Item(Circle{
+S                 r: 2,
+S             }),
+S         ]),
+S     ])
+S
+S     wb: Bag<Shape> = b
+S
+S     io.print("${wb == Bag.Many(Set[
+S             Bag.Many(Set[
+S                 Bag.Item(Circle{
+S                     r: 2,
+S                 }),
+S             ]),
+S             Bag.Item(Circle{
+S                 r: 1,
+S             }),
+S         ])}")
+S
+S     e: Even<Circle> = Even.E([
+S         Odd.O(Even.E([
+S             Odd.O(Even.Zero(Circle{
+S                 r: 3,
+S             })),
+S         ])),
+S     ])
+S
+S     we: Even<Shape> = e
+S     io.inspect(we)
+S     m: Option<Tree<Circle>> = Some(t)
+S     wm: Option<Tree<Shape>> = m
+S     io.inspect(wm)
+S end
+S
+S
+T Node([Leaf(Circle{r: 1}), Node([Leaf(Circle{r: 2})])])
+T Obj({"a" => Val(Circle{r: 1}), "b" => Obj({"c" => Val(Circle{r: 2})})})
+T True
+T E([O(E([O(Zero(Circle{r: 3}))]))])
+T Some(Node([Leaf(Circle{r: 1}), Node([Leaf(Circle{r: 2})])]))
+T

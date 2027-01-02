@@ -40,9 +40,9 @@ Where the target `wasm32-wasip1` is installed, the engines that `nomi build
 ```sh
 nomi test tests
 nomi test std
-cargo test --manifest-path rust/Cargo.toml -p nomi-check   # one crate
-make test                                                  # all of these, for every crate
-make test-tour                                             # what the site shows
+cargo test -p nomi-check   # one crate
+make test                  # all of these, for every crate
+make test-tour             # what the site shows
 ```
 
 What programs print is checked against golden files in
@@ -67,8 +67,8 @@ The variables that tests read are in
 
 ## Format
 
-Run `nomi fmt -w <paths>` on any `.nomi` file you edit, and `cargo fmt
---manifest-path rust/Cargo.toml` after editing Rust.
+Run `nomi fmt -w <paths>` on any `.nomi` file you edit, and `cargo fmt`
+after editing Rust.
 
 ## Where things are written down
 

@@ -1,0 +1,121 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C nonstruct_literal_001@0cad120f
+A check main.nomi
+E 1
+N 0
+H 9f0da87d4775fd7515b1b3ac9cfaf42207de4ce80d50b7ef1464033979f6676e
+S -- main.nomi 73 --
+S interface I
+S     fn f(x: self) -> Int
+S end
+S
+S fn main()
+S     _a = I{v: 1}
+S end
+S
+S
+T --- stderr ---
+T error: `I` is an interface, not a struct, so a struct literal cannot build it
+T  --> main.nomi:6:10
+T   |
+T 6 |     _a = I{v: 1}
+T   |          ^
+T
+C nonstruct_literal_002@63300735
+A check main.nomi
+E 1
+N 0
+H 07ba24090e1382d62d0efde5f27e4625ab36ead15a65d550ad51175a58c4ee25
+S -- main.nomi 80 --
+S subtype Port Int
+S     when fn p -> p >= 1
+S end
+S
+S fn main()
+S     _a = Port{n: 1}
+S end
+S
+S
+T --- stderr ---
+T error: `Port` is a subtype of Int, not a struct, so a struct literal cannot build it
+T  --> main.nomi:6:10
+T   |
+T 6 |     _a = Port{n: 1}
+T   |          ^^^^
+T   = help: its literal is an Int's: write `Port(...)` on one, or check a value with `Port.option_from(...)`
+T
+C nonstruct_literal_003@639c12f4
+A check main.nomi
+E 1
+N 0
+H d7f0b8f162009242557078d35cdf3bf4c5116fde79b23792d4e173d331c5dc26
+S -- main.nomi 71 --
+S import std::dynamic.Dynamic
+S
+S fn main()
+S     c = Dynamic{}
+S     _ = c
+S end
+S
+S
+T --- stderr ---
+T error: `Dynamic` is a host type, not a struct, so a struct literal cannot build it
+T  --> main.nomi:4:9
+T   |
+T 4 |     c = Dynamic{}
+T   |         ^^^^^^^
+T   = help: `Dynamic` has no fields to fill in; its values come from its own functions or literals
+T
+C nonstruct_literal_004@7b885a70
+A check main.nomi
+E 1
+N 0
+H 4bd0546bb91ae76e2a3e5313d203d4399969f157f2b6a8cd5e1036e09b50aba3
+S -- main.nomi 64 --
+S enum Shape
+S     Dot
+S end
+S
+S fn main()
+S     s = Shape{}
+S     _ = s
+S end
+S
+S
+T --- stderr ---
+T error: `Shape` is an enum, not a struct, so a struct literal cannot build it
+T  --> main.nomi:6:9
+T   |
+T 6 |     s = Shape{}
+T   |         ^^^^^
+T   = help: build one of its variants, as `Shape.Variant{...}` or `Shape.Variant(...)`
+T
+C nonstruct_literal_005@92e6f82f
+A check main.nomi
+E 1
+N 0
+H de9e0097bca95f04e2fc45aab8ff4cf2c0003d8b9f21c3b26ffefa08d7676e1f
+S -- main.nomi 62 --
+S type Meters Int end
+S
+S fn main()
+S     m = Meters{}
+S     _ = m
+S end
+S
+S
+T --- stderr ---
+T error: `Meters` is a distinct type, not a struct, so a struct literal cannot build it
+T  --> main.nomi:4:9
+T   |
+T 4 |     m = Meters{}
+T   |         ^^^^^^
+T   = help: build one with `Meters(...)`
+T

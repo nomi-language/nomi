@@ -1,0 +1,64 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C leaves_cost_001@1743c458
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 4031 --
+S fn f() -> Int
+S   _x = if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then 1 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2
+S   1
+S end
+S
+S
+T ok main.nomi
+T
+C leaves_cost_002@4e419d5e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 2031 --
+S fn f() -> Int
+S   _x = if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then 1 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2
+S   1
+S end
+S
+S
+T ok main.nomi
+T
+C leaves_cost_003@5310fae3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 1031 --
+S fn f() -> Int
+S   _x = if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then 1 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2
+S   1
+S end
+S
+S
+T ok main.nomi
+T
+C leaves_cost_004@d746d1ea
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 531 --
+S fn f() -> Int
+S   _x = if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then if True then 1 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2 else 2
+S   1
+S end
+S
+S
+T ok main.nomi
+T

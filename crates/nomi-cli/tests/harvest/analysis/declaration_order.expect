@@ -1,0 +1,264 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C declaration_order_001@d08ab3c9
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- ids.nomi 153 --
+S import shape.Shape
+S
+S pub type UserId Int end
+S
+S pub fn bump(s: Shape) -> Int
+S     case s
+S         Shape.UserId(k) -> k + 1
+S         Shape.Dot -> 0
+S     end
+S end
+S
+S -- main.nomi 113 --
+S import
+S     shape.Shape
+S     ids.{UserId, bump}
+S end
+S
+S fn main()
+S     dbg bump(UserId(5))
+S     dbg Shape.UserId(8)
+S end
+S
+S -- shape.nomi 64 --
+S import ids.UserId
+S
+S pub enum Shape
+S     embeds UserId
+S     Dot
+S end
+S
+S
+T ok main.nomi
+T
+C declaration_order_002@f0a6c666
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 114 --
+S import
+S     shape.Shape
+S     zids.{UserId, bump}
+S end
+S
+S fn main()
+S     dbg bump(UserId(5))
+S     dbg Shape.UserId(8)
+S end
+S
+S -- shape.nomi 65 --
+S import zids.UserId
+S
+S pub enum Shape
+S     embeds UserId
+S     Dot
+S end
+S
+S -- zids.nomi 153 --
+S import shape.Shape
+S
+S pub type UserId Int end
+S
+S pub fn bump(s: Shape) -> Int
+S     case s
+S         Shape.UserId(k) -> k + 1
+S         Shape.Dot -> 0
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C declaration_order_003@5c17ba37
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- ids.nomi 24 --
+S pub type UserId Int end
+S
+S -- main.nomi 195 --
+S import
+S     shape.Shape
+S     ids.UserId
+S end
+S
+S fn main()
+S     s: Shape = UserId(5)
+S     n = case s
+S         Shape.UserId(k) -> k + 1
+S         Shape.Dot -> 0
+S     end
+S     dbg n
+S     dbg Shape.UserId(8)
+S end
+S
+S -- shape.nomi 64 --
+S import ids.UserId
+S
+S pub enum Shape
+S     embeds UserId
+S     Dot
+S end
+S
+S
+T ok main.nomi
+T
+C declaration_order_004@d2f5fa0f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 196 --
+S import
+S     shape.Shape
+S     zids.UserId
+S end
+S
+S fn main()
+S     s: Shape = UserId(5)
+S     n = case s
+S         Shape.UserId(k) -> k + 1
+S         Shape.Dot -> 0
+S     end
+S     dbg n
+S     dbg Shape.UserId(8)
+S end
+S
+S -- shape.nomi 65 --
+S import zids.UserId
+S
+S pub enum Shape
+S     embeds UserId
+S     Dot
+S end
+S
+S -- zids.nomi 24 --
+S pub type UserId Int end
+S
+S
+T ok main.nomi
+T
+C declaration_order_005@396c8b7f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 215 --
+S enum Shape
+S     embeds UserId
+S     Dot
+S end
+S
+S type UserId Int end
+S
+S fn main()
+S     s: Shape = UserId(5)
+S     n = case s
+S         Shape.UserId(k) -> k + 1
+S         Shape.Dot -> 0
+S     end
+S     dbg n
+S     dbg Shape.UserId(8)
+S end
+S
+S
+T ok main.nomi
+T
+C declaration_order_006@7bf26724
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 215 --
+S type UserId Int end
+S
+S enum Shape
+S     embeds UserId
+S     Dot
+S end
+S
+S fn main()
+S     s: Shape = UserId(5)
+S     n = case s
+S         Shape.UserId(k) -> k + 1
+S         Shape.Dot -> 0
+S     end
+S     dbg n
+S     dbg Shape.UserId(8)
+S end
+S
+S
+T ok main.nomi
+T
+C declaration_order_007@3ac36016
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 176 --
+S import b.Tag
+S
+S pub enum Wrap<T>
+S     Hit(T)
+S     Miss
+S end
+S
+S pub fn tag_of(w: Wrap<Int>) -> Tag<Int>
+S     case w
+S         .Hit(n) -> Tag.Big(n)
+S         .Miss -> Tag.Small
+S     end
+S end
+S
+S -- b.nomi 180 --
+S import a.Wrap
+S
+S pub enum Tag<T>
+S     Big(T)
+S     Small
+S end
+S
+S pub fn wrap_of(t: Tag<Int>) -> Wrap<Int>
+S     case t
+S         .Big(n) -> Wrap.Hit(n)
+S         .Small -> Wrap.Miss
+S     end
+S end
+S
+S -- main.nomi 303 --
+S import
+S     std::io
+S     a.{Wrap, tag_of}
+S     b.{Tag, wrap_of}
+S end
+S
+S fn main()
+S     case tag_of(Wrap.Hit(4))
+S         .Big(n) -> io.print("big ${n}")
+S         .Small -> io.print("small")
+S     end
+S     case wrap_of(Tag.Small)
+S         .Hit(n) -> io.print("hit ${n}")
+S         .Miss -> io.print("miss")
+S     end
+S end
+S
+S
+T ok main.nomi
+T

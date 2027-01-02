@@ -1,0 +1,224 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 6
+declared-cases 0
+failing 0
+C recursivefuncsig_001@60717747
+A run main.nomi
+E 0
+N 0
+H 82a9a5723da49190ee64f6b3fbe0418e2214d87f9b07b2e74d35154ec8991183
+S -- main.nomi 369 --
+S struct Back<T>
+S     give: Option<(T) -> Int>
+S end
+S
+S enum Msg
+S     Ask Back<Msg>
+S     Stop
+S end
+S
+S fn score(m: Msg) -> Int
+S     if m is .Stop then 1 else 2
+S end
+S
+S fn ask(m: Msg) -> Int
+S     case m
+S         .Ask(Back{give: Some(give)}) -> give(m)
+S         _                            -> 0
+S     end
+S end
+S
+S fn main()
+S     dbg ask(Msg.Ask(Back{give: Some(score)}))
+S     dbg ask(Msg.Stop)
+S end
+S
+S
+T dbg line 22: ask(Msg.Ask(Back{give: Some(score)})) = 2
+T dbg line 23: ask(Msg.Stop) = 0
+T
+C recursivefuncsig_002@6610f481
+A run main.nomi
+E 0
+N 0
+H bc03452949c7d1c338a461f99e06d8f452068185882f8b854f1260be650b6053
+S -- main.nomi 401 --
+S struct Make
+S     make: (Int) -> Option<Msg>
+S end
+S
+S enum Msg
+S     Ask Make
+S     Stop
+S end
+S
+S fn stop(n: Int) -> Option<Msg>
+S     if n == 0 then Some(Msg.Stop) else None
+S end
+S
+S fn run(m: Msg, n: Int) -> String
+S     case m
+S         .Ask(make) -> Debug.inspect(make.make(n))
+S         .Stop      -> "stopped"
+S     end
+S end
+S
+S fn main()
+S     dbg run(Msg.Ask(Make{make: stop}), 0)
+S     dbg run(Msg.Ask(Make{make: stop}), 1)
+S end
+S
+S
+T dbg line 22: run(Msg.Ask(Make{make: stop}), 0) = "Some(Stop)"
+T dbg line 23: run(Msg.Ask(Make{make: stop}), 1) = "None"
+T
+C recursivefuncsig_003@7594009b
+A run main.nomi
+E 0
+N 0
+H cec9ae2f5a2cffb937d0e5b075a2c3260e075c635c3574bf6d955c51f98e9430
+S -- main.nomi 370 --
+S struct Back<T>
+S     give: ((T, Int)) -> Int
+S end
+S
+S enum Msg
+S     Ask Back<Msg>
+S     Stop
+S end
+S
+S fn score(pair: (Msg, Int)) -> Int
+S     (m, n) = pair
+S     if m is .Stop then n else -n
+S end
+S
+S fn ask(m: Msg) -> Int
+S     case m
+S         .Ask(back) -> back.give((Msg.Stop, 5)) + back.give((m, 1))
+S         .Stop      -> 0
+S     end
+S end
+S
+S fn main()
+S     dbg ask(Msg.Ask(Back{give: score}))
+S end
+S
+S
+T dbg line 23: ask(Msg.Ask(Back{give: score})) = 4
+T
+C recursivefuncsig_004@89a2f2bf
+A run main.nomi
+E 0
+N 0
+H e3038bd143fe6a35e55c9d567dfe9acee6381f3f389234aeccde75e3f0cb3812
+S -- main.nomi 324 --
+S struct Back<T>
+S     give: (T) -> Int
+S end
+S
+S enum Msg
+S     Ask Back<Msg>
+S     Stop
+S end
+S
+S fn score(m: Msg) -> Int
+S     if m is .Stop then 1 else 2
+S end
+S
+S fn ask(m: Msg) -> Int
+S     case m
+S         .Ask(back) -> back.give(Msg.Stop) + back.give(m)
+S         .Stop      -> 0
+S     end
+S end
+S
+S fn main()
+S     dbg ask(Msg.Ask(Back{give: score}))
+S end
+S
+S
+T dbg line 22: ask(Msg.Ask(Back{give: score})) = 3
+T
+C recursivefuncsig_005@a382b979
+A run main.nomi
+E 0
+N 0
+H 7244db4dc82ce15a30d90e4b68abc40e349a4a08a9a767fcc38cdec555ad56cf
+S -- main.nomi 515 --
+S struct Back<T>
+S     give: (T) -> Int
+S end
+S
+S enum Ping
+S     Ask Back<Pong>
+S     Done
+S end
+S
+S enum Pong
+S     Answer Back<Ping>
+S     Over
+S end
+S
+S fn on_pong(p: Pong) -> Int
+S     case p
+S         .Answer(back) -> back.give(Ping.Done)
+S         .Over         -> 3
+S     end
+S end
+S
+S fn on_ping(p: Ping) -> Int
+S     if p is .Done then 10 else 20
+S end
+S
+S fn main()
+S     ping = Ping.Ask(Back{give: on_pong})
+S
+S     dbg case ping
+S         .Ask(back) -> back.give(Pong.Answer(Back{give: on_ping})) + back.give(Pong.Over)
+S         .Done      -> 0
+S     end
+S end
+S
+S
+T dbg line 29:
+T   case ping
+T       .Ask(back) -> back.give(Pong.Answer(Back{give: on_ping})) + back.give(Pong.Over)
+T       .Done      -> 0
+T   end
+T   = 13
+T
+C recursivefuncsig_006@a4a2e533
+A run main.nomi
+E 0
+N 0
+H 24c8319a917bc1a8c666e5980ec0f4d3fc4b23086755259df88cb486d2abcfef
+S -- main.nomi 274 --
+S enum Msg
+S     Ask (Msg) -> Int
+S     Stop
+S end
+S
+S fn score(m: Msg) -> Int
+S     if m is .Stop then 1 else 2
+S end
+S
+S fn ask(m: Msg) -> Int
+S     case m
+S         .Ask(f) -> f(Msg.Stop) + f(m)
+S         .Stop   -> 0
+S     end
+S end
+S
+S fn main()
+S     dbg ask(Msg.Ask(score))
+S     dbg ask(Msg.Stop)
+S end
+S
+S
+T dbg line 18: ask(Msg.Ask(score)) = 3
+T dbg line 19: ask(Msg.Stop) = 0
+T

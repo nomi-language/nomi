@@ -1,0 +1,45 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C debug_func_001@047fb988
+A run dbg.nomi
+E 0
+N 0
+H 78ca2d7d19b84113aa8d7c2165de65295000e05841e50e16ebde942257af10e6
+S -- dbg.nomi 355 --
+S import std::io
+S
+S struct Card
+S   n: Int
+S end
+S
+S impl Display for Card
+S   fn to_string(c: Card) -> String
+S     "card ${c.n}"
+S   end
+S end
+S
+S fn countdown(n: Int) -> Int
+S   if n == 0 then
+S     0
+S   else
+S     countdown(n - 1)
+S   end
+S end
+S
+S fn main()
+S   io.print(Display.to_string(Card{n: 1}))
+S   io.print("${countdown(2)}")
+S   io.print("${Option.map(Some(1), fn x -> x + 1)}")
+S end
+S
+S
+T card 1
+T 0
+T Some(2)
+T

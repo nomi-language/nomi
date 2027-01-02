@@ -1,0 +1,52 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C universal_debug_effects_001@d3b368ff
+A run main.nomi
+E 0
+N 0
+H eee3767d7c4e6c3d24d6b81b0617871075704f72cf5e2fac71e0c6547e947ef2
+S -- main.nomi 408 --
+S import std::io
+S
+S struct Point
+S     x: Int
+S end
+S
+S struct Loud
+S     n: Int
+S end
+S
+S impl Debug for Loud
+S     fn inspect(value: Loud) -> String
+S         io.print("loud")
+S         "L${value.n}"
+S     end
+S end
+S
+S struct Pair
+S     p: Point
+S     l: Loud
+S end
+S
+S fn main()
+S     _ = Point.inspect(Point{x: 1})
+S     _ = Debug.inspect(Point{x: 2})
+S     _ = Loud.inspect(Loud{n: 3})
+S     _ = Pair.inspect(Pair{p: Point{x: 4}, l: Loud{n: 5}})
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T loud
+T loud
+T

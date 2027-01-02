@@ -1,0 +1,53 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C sibappfield_001@40c70394
+A run reader.nomi
+E 1
+N 0
+H b4d5f00611417ecc9c76a26cf2163cce6725542df4396460da890ea16feb57dd
+S -- main.nomi 265 --
+S // This boot schema is available when main.nomi is the execution entry.
+S import
+S     std::io
+S     settings.Settings
+S end
+S
+S fn boot(_startup: Startup) -> Result<Settings, String>
+S     Ok(Settings{tag: "booted"})
+S end
+S
+S fn main()
+S     io.print("main tag=${Settings.tag}")
+S end
+S
+S -- reader.nomi 281 --
+S import
+S     std::io
+S     settings.Settings
+S end
+S
+S // Reading an application field requires an entry boot that returns its type.
+S // expect type-error: `Settings.tag` reads an application field only when an entry boot returns `Settings`
+S fn main()
+S     io.print("tag=${Settings.tag}")
+S end
+S
+S -- settings.nomi 40 --
+S pub struct Settings
+S     tag: String
+S end
+S
+S
+T --- stderr ---
+T error: `Settings.tag` reads an application field only when an entry boot returns `Settings`, and no `fn boot` in this project does; check the entry file that boots it
+T  --> reader.nomi:9:30
+T   |
+T 9 |     io.print("tag=${Settings.tag}")
+T   |                              ^^^
+T

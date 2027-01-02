@@ -1,0 +1,53 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C subtype_tuple_operator_001@f4a011a4
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 505 --
+S subtype Asc (Int, Int)
+S     when fn p -> p.first <= p.second
+S end
+S
+S subtype Named (String, PositiveInt)
+S     when fn p -> p.first != ""
+S end
+S
+S subtype Tight Asc
+S     when fn p -> p.second - p.first < 10
+S end
+S
+S fn eq?(a: Asc, b: Asc) -> Bool
+S     a == b
+S end
+S
+S fn ne?(a: Asc, b: Asc) -> Bool
+S     a != b
+S end
+S
+S fn lt?(a: Asc, b: Asc) -> Bool
+S     a < b
+S end
+S
+S fn mixed?(a: Asc, b: (Int, Int)) -> Bool
+S     a == b
+S end
+S
+S fn named?(a: Named, b: Named) -> Bool
+S     a == b
+S end
+S
+S fn chain?(a: Tight, b: Tight) -> Bool
+S     a >= b
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,302 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 1
+failing 1
+C effects_generic_001@4eb28c5d
+A run main.nomi
+E 0
+N 0
+H 6fdef6a1159a0d1ba0387d127301cd351ff880957649f0145f15adb35e1e2798
+S -- main.nomi 449 --
+S import std::io
+S
+S interface Describe
+S     fn describe(value: self) -> String
+S end
+S
+S pub struct Loud
+S     n: Int
+S end
+S
+S impl Describe for Loud
+S     fn describe(_l: Loud) -> String
+S         io.print("LOUD")
+S         "loud"
+S     end
+S end
+S
+S pub fn tell<T>(x: T) -> String
+S where T: Describe
+S     Describe.describe(x)
+S end
+S
+S pub fn shout<T>(x: T) -> String
+S where T: Describe
+S     io.print("shout")
+S     Describe.describe(x)
+S end
+S
+S fn main()
+S     io.print(tell(Loud{n: 1}))
+S end
+S
+S -- nomi.toml 85 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S [effects.self]
+S effects = ["std::io"]
+S
+S
+T LOUD
+T loud
+T
+C effects_generic_002@b0e46c4a
+A run main.nomi
+E 0
+N 0
+H 2b07c9f4d3163a7367165ff25e05ecb5f7045a81d09ee23f549edb766c224880
+S -- main.nomi 738 --
+S import std::io
+S
+S interface UserStore
+S     fn find(store: self, id: Int) -> String
+S end
+S
+S struct Memory
+S     rows: Map<Int, String>
+S end
+S
+S impl UserStore for Memory
+S     fn find(store: Memory, id: Int) -> String
+S         Map.get(store.rows, id) |> Option.with_default("")
+S     end
+S end
+S
+S fn lookup(store: UserStore, id: Int) -> String
+S     UserStore.find(store, id)
+S end
+S
+S fn main()
+S     _ = lookup(Memory{rows: {1 => "a"}}, 1)
+S     _ = lookup(Console{prefix: "id "}, 2)
+S end
+S
+S struct Console
+S     prefix: String
+S end
+S
+S impl UserStore for Console
+S     fn find(store: Console, id: Int) -> String
+S         io.print("${store.prefix}${id}")
+S         ""
+S     end
+S end
+S
+S pub fn shout<T>(x: T) -> String
+S where T: UserStore
+S     io.print("shout")
+S     UserStore.find(x, 1)
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T id 2
+T
+C effects_generic_003@b7dc868a
+A run main.nomi
+E 0
+N 0
+H 6403203dd5a0867eb14d104ee8a73730bd72dd9ad92e78d996a6dba0a5dcfc01
+S -- main.nomi 215 --
+S import std::io
+S
+S struct Box<T>
+S     value: T
+S
+S     fn shout(b: Box<T>) -> T
+S         io.print("box")
+S         b.value
+S     end
+S end
+S
+S fn echo<T>(x: T) -> T
+S     io.print("echo")
+S     x
+S end
+S
+S fn main()
+S     io.print("main")
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T main
+T
+C effects_generic_004@16efdd95
+A test --all --timeout 0 genlib.nomi
+E 1
+N 1
+H 5390f4638f46e05be82b4c87ca831cee112ea2a1ade5a8aa79e73d0c8949bb06
+S -- genlib.nomi 265 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), io.Error>
+S     text = try fs.read_text(path)
+S     Ok((tag, text))
+S end
+S
+S test "a missing file is an error"
+S     assert Result.err?(read_tagged(1, "/nonexistent"))
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T FAIL genlib.nomi
+T error: this package's tests have the effect std::fs, and [effects.self] allows them no effects
+T  --> genlib.nomi:7:16
+T   |
+T 7 |     text = try fs.read_text(path)
+T   |                ^^
+T   = help: reached from test "a missing file is an error"; `a missing file is an error` calls `read_tagged`
+T   = help: add "std::fs" to effects_in_tests under [effects.self] in nomi.toml, or remove the call
+T test result: FAILED. 0 passed, 1 failed
+T
+C effects_generic_005@a5b7e018
+A check genlib.nomi
+E 0
+N 0
+H f88646029dab0d15531e8d78b5378bfafeed2e2dbe4e93299799cecf67472c5b
+S -- genlib.nomi 188 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn read_shown<T>(tag: T, path: String) -> Result<String, io.Error>
+S where T: Display
+S     text = try fs.read_text(path)
+S     Ok("${tag}: ${text}")
+S end
+S
+S -- nomi.toml 64 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S
+T ok genlib.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `tag`, under one bound: write `tag: Display`
+T  --> genlib.nomi:6:19
+T   |
+T 6 | pub fn read_shown<T>(tag: T, path: String) -> Result<String, io.Error>
+T   |                   ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+C effects_generic_006@b580ef75
+A check genlib.nomi
+E 1
+N 0
+H 7b82f258ed8a69643b6a1545703d88f0a633b8b9e34f703eb4d12d6504e32fcc
+S -- genlib.nomi 188 --
+S import
+S     std::fs
+S     std::io
+S end
+S
+S pub fn read_shown<T>(tag: T, path: String) -> Result<String, io.Error>
+S where T: Display
+S     text = try fs.read_text(path)
+S     Ok("${tag}: ${text}")
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T --- stderr ---
+T error: this package's own code has the effect std::fs, and [effects.self] allows it no effects
+T  --> genlib.nomi:8:16
+T   |
+T 8 |     text = try fs.read_text(path)
+T   |                ^^
+T   = help: reached from `read_shown`
+T   = help: add "std::fs" to effects under [effects.self] in nomi.toml, or remove the call
+T
+C effects_generic_007@2981dc86
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 104 --
+S pub fn tally<T>(x: T) -> (T, Int)
+S     (x, planted_decline())
+S end
+S
+S fn planted_decline() -> Int
+S     1
+S end
+S
+S -- nomi.toml 55 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = []
+S
+S
+T ok genlib.nomi
+T
+C effects_generic_008@efc68e2e
+A check genlib.nomi
+E 0
+N 0
+H b27f8fb71b720c5e5fe4f8faca47885d9b471628dd60ba8fa168c997d33a1d1c
+S -- genlib.nomi 104 --
+S pub fn tally<T>(x: T) -> (T, Int)
+S     (x, planted_decline())
+S end
+S
+S fn planted_decline() -> Int
+S     1
+S end
+S
+S -- nomi.toml 64 --
+S [package]
+S name = "genlib"
+S
+S [effects.self]
+S effects = ["std::fs"]
+S
+S
+T ok genlib.nomi
+T

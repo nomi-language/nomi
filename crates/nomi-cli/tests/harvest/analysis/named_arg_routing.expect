@@ -1,0 +1,318 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 11
+declared-cases 0
+failing 0
+C named_arg_routing_001@ccb11a69
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 435 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   a: List<Int> = spread(1, twice: True)
+S   b: List<Int> = 1 |> spread(twice: True)
+S   c: List<Int> = spread(1, twice: True, xs: [2, 3])
+S   d: List<Int> = spread(x: 4, xs: [5])
+S   e: Int = g(1, y: 2)
+S   f: Int = 1 |> g(y: 2)
+S   _ = (a, b, c, d, e, f)
+S end
+S
+S
+T ok main.nomi
+T
+C named_arg_routing_002@1e2f853c
+A check main.nomi
+E 1
+N 0
+H 22520b277b7e559560db4aeca9cc7e9f6a091d7c8da9ddfa72fc60bb52813114
+S -- main.nomi 209 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = 1 |> g("s")
+S end
+S
+S
+T --- stderr ---
+T error: argument 2: expected Int, got String
+T   --> main.nomi:12:14
+T    |
+T 12 |   _ = 1 |> g("s")
+T    |              ^^^
+T
+C named_arg_routing_003@202c511a
+A check main.nomi
+E 1
+N 0
+H 5e4d405881ee979b4491cdc9d12eb65cce29528e621c32f1a465f0e9dbdf8a57
+S -- main.nomi 221 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = 1 |> spread(nope: True)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'nope'
+T   --> main.nomi:12:19
+T    |
+T 12 |   _ = 1 |> spread(nope: True)
+T    |                   ^^^^
+T
+C named_arg_routing_004@271d39ca
+A check main.nomi
+E 1
+N 0
+H 8857223723fdd5cc4ddbd47799138d8d0e2662e09b91a4f14b8588c0da9ca90a
+S -- main.nomi 216 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = spread(1, xs: "s")
+S end
+S
+S
+T --- stderr ---
+T error: argument 'xs': expected List<Int>, got String
+T   --> main.nomi:12:21
+T    |
+T 12 |   _ = spread(1, xs: "s")
+T    |                     ^^^
+T
+C named_arg_routing_005@285f79a4
+A check main.nomi
+E 1
+N 0
+H 51e1d05b0127d6338b10d51a2cd08371ccbde386769617eccc0a9da832162949
+S -- main.nomi 212 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = 1 |> g(y: "s")
+S end
+S
+S
+T --- stderr ---
+T error: argument 'y': expected Int, got String
+T   --> main.nomi:12:17
+T    |
+T 12 |   _ = 1 |> g(y: "s")
+T    |                 ^^^
+T
+C named_arg_routing_006@3cc14e34
+A check main.nomi
+E 1
+N 0
+H f4c8b48337d1f29f64c94ff0e60771896e698a8c9f2872ec733dfd8c78b109ec
+S -- main.nomi 219 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = 1 |> spread(twice: 3)
+S end
+S
+S
+T --- stderr ---
+T error: argument 'twice': expected Bool, got Int
+T   --> main.nomi:12:26
+T    |
+T 12 |   _ = 1 |> spread(twice: 3)
+T    |                          ^
+T
+C named_arg_routing_007@4699ea0b
+A check main.nomi
+E 1
+N 0
+H 70b1de32241d78ed915928547f0a795793c85635d154737b6ff54c8349e68cb2
+S -- main.nomi 217 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = spread(1, twice: 3)
+S end
+S
+S
+T --- stderr ---
+T error: argument 'twice': expected Bool, got Int
+T   --> main.nomi:12:24
+T    |
+T 12 |   _ = spread(1, twice: 3)
+T    |                        ^
+T
+C named_arg_routing_008@8827fb9a
+A check main.nomi
+E 1
+N 0
+H aaee70f9da9c7cfba19c5e19048e3b94997ebe475068a68dad69472ecebe512e
+S -- main.nomi 211 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = g(1, nope: 2)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'nope'
+T   --> main.nomi:12:12
+T    |
+T 12 |   _ = g(1, nope: 2)
+T    |            ^^^^
+T
+C named_arg_routing_009@9396107b
+A check main.nomi
+E 1
+N 0
+H 9ced03b5d1cc5168fdda1b8ef2df510b8dcc74342fc7a68da74c2563d63d48ff
+S -- main.nomi 209 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = g(1, yy: 2)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'yy'
+T   --> main.nomi:12:12
+T    |
+T 12 |   _ = g(1, yy: 2)
+T    |            ^^
+T    = help: did you mean 'y'?
+T
+C named_arg_routing_010@abfe4fec
+A check main.nomi
+E 1
+N 0
+H 0484326ee6d5ef766da7f9472a76c1555294816f9c30fc38a8923d36d76b737b
+S -- main.nomi 213 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = 1 |> g(nope: 2)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'nope'
+T   --> main.nomi:12:14
+T    |
+T 12 |   _ = 1 |> g(nope: 2)
+T    |              ^^^^
+T
+C named_arg_routing_011@eaf47200
+A check main.nomi
+E 1
+N 0
+H a4d39c3d5b4d5c866c65efab61588c4b54076a69eb31ee93e7e15f4aba9dcc60
+S -- main.nomi 219 --
+S
+S fn spread<T>(x: T, xs: List<T> = [], twice: Bool = False) -> List<T>
+S   base = [x, ..xs]
+S   if twice then [x, ..base] else base
+S end
+S
+S fn g(x: Int, y: Int = 0) -> Int
+S   x + y
+S end
+S
+S fn main()
+S   _ = spread(1, nope: True)
+S end
+S
+S
+T --- stderr ---
+T error: no parameter named 'nope'
+T   --> main.nomi:12:17
+T    |
+T 12 |   _ = spread(1, nope: True)
+T    |                 ^^^^
+T

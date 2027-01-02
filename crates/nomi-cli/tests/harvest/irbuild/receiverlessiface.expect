@@ -1,0 +1,68 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C receiverlessiface_001@4ce6a8fd
+A run entry.nomi
+E 0
+N 0
+H 548fa0ff5b0dbbcb3628a9614fd992ad786776ade55275ea4d6ac665c6758cb7
+S -- entry.nomi 950 --
+S import std::io
+S
+S interface Zero
+S     fn zero(n: Int) -> self
+S end
+S
+S impl Zero for Int
+S     fn zero(n: Int) -> Int
+S         n
+S     end
+S end
+S
+S impl Zero for String
+S     fn zero(n: Int) -> String
+S         "s${Int.to_string(n)}"
+S     end
+S end
+S
+S struct Box<T>
+S     v: T
+S end
+S
+S impl Zero for Box<T> where T: Zero
+S     fn zero(n: Int) -> Box<T>
+S         Box{v: T.zero(n)}
+S     end
+S end
+S
+S fn make_all<T>(ns: List<Int>) -> List<T> where T: Zero
+S     Iter.map(ns, fn n -> T.zero(n)) |> Iter.to_list()
+S end
+S
+S fn main()
+S     io.inspect(Zero.zero<Box<Int>>(1))
+S     io.inspect(Zero.zero<Box<Box<String>>>(2))
+S     nested: Box<Box<Int>> = Zero.zero(3)
+S     io.inspect(nested)
+S     io.inspect(Iter.map([4, 5], fn n -> Zero.zero<Box<Box<Int>>>(n)) |> Iter.to_list())
+S     io.inspect(Iter.map([6], fn x -> Zero.zero<Box<Box<String>>>(x)) |> Iter.to_list())
+S     boxes: List<Box<String>> = make_all([7, 8])
+S     io.inspect(boxes)
+S     deep: List<Box<Box<Int>>> = make_all([9])
+S     io.inspect(deep)
+S end
+S
+S
+T Box{v: 1}
+T Box{v: Box{v: "s2"}}
+T Box{v: Box{v: 3}}
+T [Box{v: Box{v: 4}}, Box{v: Box{v: 5}}]
+T [Box{v: Box{v: "s6"}}]
+T [Box{v: "s7"}, Box{v: "s8"}]
+T [Box{v: Box{v: 9}}]
+T

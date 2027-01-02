@@ -1,0 +1,81 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C parser_defer_on_error_001@e6dd7650
+A check main.nomi
+E 1
+N 0
+H 5a0bbfa7a0f27578a2874b625011ba32516af8a96ca33d33e3ed30fab973752f
+S -- main.nomi 86 --
+S fn main()
+S   defer on error sqlite.close(db)
+S   defer on(x)
+S   defer sqlite.close(db)
+S end
+S
+T --- stderr ---
+T error: `defer on error` runs only when `main` fails, and it returns Unit, which carries no failure; write `defer`
+T  --> main.nomi:2:3
+T   |
+T 2 |   defer on error sqlite.close(db)
+T   |   ^^^^^
+T
+T error: undefined variable 'sqlite'
+T  --> main.nomi:2:18
+T   |
+T 2 |   defer on error sqlite.close(db)
+T   |                  ^^^^^^
+T
+T error: undefined variable 'db'
+T  --> main.nomi:2:31
+T   |
+T 2 |   defer on error sqlite.close(db)
+T   |                               ^^
+T
+T error: undefined variable 'on'
+T  --> main.nomi:3:9
+T   |
+T 3 |   defer on(x)
+T   |         ^^
+T
+T error: undefined variable 'x'
+T  --> main.nomi:3:12
+T   |
+T 3 |   defer on(x)
+T   |            ^
+T
+T error: undefined variable 'sqlite'
+T  --> main.nomi:4:9
+T   |
+T 4 |   defer sqlite.close(db)
+T   |         ^^^^^^
+T
+T error: undefined variable 'db'
+T  --> main.nomi:4:22
+T   |
+T 4 |   defer sqlite.close(db)
+T   |                      ^^
+T
+C parser_defer_on_error_002@b3de2790
+A check main.nomi
+E 1
+N 0
+H 8343cc60dfb3f002c4b10d1961fa42a0fc3bb61f2a0100dc3820d7b900b06e44
+S -- main.nomi 31 --
+S fn main()
+S   defer on error
+S end
+S
+S
+T --- stderr ---
+T error: expected call after `defer on error`
+T  --> main.nomi:2:3
+T   |
+T 2 |   defer on error
+T   |   ^^^^^
+T

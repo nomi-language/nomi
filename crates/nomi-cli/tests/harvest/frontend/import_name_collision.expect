@@ -1,0 +1,340 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C import_name_collision_001@0c0b7501
+A check a.nomi
+E 0
+N 0
+H d568c9c86d350696da29392796523c5c48770a113d86bba8b3027d0df6572bd9
+S -- a.nomi 51 --
+S import jobs
+S
+S pub fn b() -> Int
+S     jobs::b.x()
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T ok a.nomi
+T
+C import_name_collision_002@45332c55
+A check main.nomi
+E 1
+N 0
+H 8b8cb2c51053e97b23ae8a3217012c704452aa783e304337f1192c2ba86b7740
+S -- a.nomi 38 --
+S import b
+S
+S pub fn b() -> Int
+S     1
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T --- stderr ---
+T error: 'b' is already defined in this scope as a function on line 3, so `import b` cannot bind it
+T  --> a.nomi:1:8
+T   |
+T 1 | import b
+T   |        ^
+T   = help: import it under another name with `as`
+T
+C import_name_collision_003@5e1aabb5
+A check a.nomi
+E 1
+N 0
+H 8b8cb2c51053e97b23ae8a3217012c704452aa783e304337f1192c2ba86b7740
+S -- a.nomi 38 --
+S import b
+S
+S pub fn b() -> Int
+S     1
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T --- stderr ---
+T error: 'b' is already defined in this scope as a function on line 3, so `import b` cannot bind it
+T  --> a.nomi:1:8
+T   |
+T 1 | import b
+T   |        ^
+T   = help: import it under another name with `as`
+T
+C import_name_collision_004@6f7471c1
+A check a.nomi
+E 1
+N 0
+H 14439f218215d6e0b5f202d7d0acadc37ec2f0ec14af7ce45d8ccd97a4c1c64f
+S -- a.nomi 44 --
+S import jobs::b
+S
+S pub fn b() -> Int
+S     1
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T --- stderr ---
+T error: 'b' is already defined in this scope as a function on line 3, so `import jobs::b` cannot bind it
+T  --> a.nomi:1:14
+T   |
+T 1 | import jobs::b
+T   |              ^
+T   = help: import `jobs` in place of `jobs::b` and write `jobs::b`
+T
+C import_name_collision_005@a7e00fef
+A check main.nomi
+E 1
+N 0
+H 14439f218215d6e0b5f202d7d0acadc37ec2f0ec14af7ce45d8ccd97a4c1c64f
+S -- a.nomi 44 --
+S import jobs::b
+S
+S pub fn b() -> Int
+S     1
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T --- stderr ---
+T error: 'b' is already defined in this scope as a function on line 3, so `import jobs::b` cannot bind it
+T  --> a.nomi:1:14
+T   |
+T 1 | import jobs::b
+T   |              ^
+T   = help: import `jobs` in place of `jobs::b` and write `jobs::b`
+T
+C import_name_collision_006@df8477cc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- a.nomi 51 --
+S import jobs
+S
+S pub fn b() -> Int
+S     jobs::b.x()
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T ok main.nomi
+T
+C import_name_collision_007@e67071f4
+A check main.nomi
+E 1
+N 0
+H 048366d3d542aff9271b8fc0cf5cafc37ed5ed580ce6aadf56732eea2a2764c0
+S -- a.nomi 61 --
+S import jobs::notifications as b
+S
+S pub fn b() -> Int
+S     1
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T --- stderr ---
+T error: 'b' is already defined in this scope as a function on line 3, so `import jobs::notifications` cannot bind it
+T  --> a.nomi:1:31
+T   |
+T 1 | import jobs::notifications as b
+T   |                               ^
+T   = help: import it under another name with `as`
+T
+C import_name_collision_008@f9c7e9ae
+A check a.nomi
+E 1
+N 0
+H 048366d3d542aff9271b8fc0cf5cafc37ed5ed580ce6aadf56732eea2a2764c0
+S -- a.nomi 61 --
+S import jobs::notifications as b
+S
+S pub fn b() -> Int
+S     1
+S end
+S
+S -- b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/b.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- jobs/notifications.nomi 28 --
+S pub fn x() -> Int
+S     2
+S end
+S
+S -- main.nomi 38 --
+S import a
+S
+S fn main()
+S     dbg a.b()
+S end
+S
+S
+T --- stderr ---
+T error: 'b' is already defined in this scope as a function on line 3, so `import jobs::notifications` cannot bind it
+T  --> a.nomi:1:31
+T   |
+T 1 | import jobs::notifications as b
+T   |                               ^
+T   = help: import it under another name with `as`
+T

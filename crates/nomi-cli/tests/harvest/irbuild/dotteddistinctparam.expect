@@ -1,0 +1,38 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C dotteddistinctparam_001@7346950b
+A run main.nomi
+E 0
+N 0
+H 2f264b3a883b37386342b58d38e2359ccb05df96b57cb63fe810b1de0559a6dd
+S -- main.nomi 308 --
+S import std::io
+S
+S struct Civil end
+S
+S type Civil.Days Int end
+S
+S fn days_value(Civil.Days(n)) -> Int
+S     n
+S end
+S
+S fn main()
+S     io.print("${days_value(Civil.Days(3))}")
+S     f = fn Civil.Days(n) -> n + 1
+S     io.print("${f(Civil.Days(4))}")
+S     case Civil.Days(5)
+S         Civil.Days(n) -> io.print("${n}")
+S     end
+S end
+S
+S
+T 3
+T 5
+T 5
+T

@@ -1,0 +1,186 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 7
+declared-cases 0
+failing 0
+C interface_value_bound_001@506ff20b
+A check main.nomi
+E 1
+N 0
+H 83604df1e03de8253c9e36cc0feee5a6ca15973e634815edf66fd18be8679d94
+S -- main.nomi 127 --
+S fn lt?<T>(a: T, b: T) -> Bool where T: Comparable
+S     a < b
+S end
+S
+S fn f?(x: Comparable, y: Comparable) -> Bool
+S     lt?(x, y)
+S end
+S
+S
+T --- stderr ---
+T error: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:6:8
+T   |
+T 6 |     lt?(x, y)
+T   |        ^
+T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
+T
+C interface_value_bound_002@6dadf897
+A check main.nomi
+E 1
+N 0
+H caa86b780d72d4dc3713ca872a7f830c9197f401b88f2320b9071e6756263b21
+S -- main.nomi 87 --
+S fn f(xs: List<Comparable>) -> List<Comparable>
+S     Iter.sort(xs) |> Iter.to_list()
+S end
+S
+S
+T --- stderr ---
+T error: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:14
+T   |
+T 2 |     Iter.sort(xs) |> Iter.to_list()
+T   |              ^
+T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
+T
+C interface_value_bound_003@e5ddda20
+A check main.nomi
+E 1
+N 0
+H 07753fdebc59a1083edcd7ff78d03c65a1927cda85cf95b636ece04d30e7cfb3
+S -- main.nomi 62 --
+S fn f?(x: Comparable, y: Comparable) -> Bool
+S     [x] < [y]
+S end
+S
+S
+T --- stderr ---
+T error: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:2:9
+T   |
+T 2 |     [x] < [y]
+T   |         ^
+T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
+T
+C interface_value_bound_004@eed1841a
+A check main.nomi
+E 1
+N 0
+H 1f2b0f027ae08c52a52ce9572847346c17e3b6cf929e73b28c5df56b1f6ce8ea
+S -- main.nomi 176 --
+S interface Tie
+S     fn tie?(a: self, b: self) -> Bool
+S end
+S
+S fn tied?<T>(a: T, b: T) -> Bool where T: Tie
+S     Tie.tie?(a, b)
+S end
+S
+S fn f?(x: Tie, y: Tie) -> Bool
+S     tied?(x, y)
+S end
+S
+S
+T --- stderr ---
+T error: `Tie` does not meet the bound `Tie`, since `Tie.tie?` cannot be called on a `Tie` value: its 2 `self` arguments must be one implementing type, and `Tie` values may hold different ones
+T   --> main.nomi:10:10
+T    |
+T 10 |     tied?(x, y)
+T    |          ^
+T    = help: take the values' own type, or a type parameter bounded by Tie, so the implementor is known
+T
+C interface_value_bound_005@f00e4276
+A check main.nomi
+E 1
+N 0
+H 047aec6978c9fc8bbedc2085adbd67ef6c40a6818deb80aa2677e4e4509357d9
+S -- main.nomi 151 --
+S fn lt?<T>(a: T, b: T) -> Bool where T: Comparable
+S     a < b
+S end
+S
+S fn f?(x: Display and Comparable, y: Display and Comparable) -> Bool
+S     lt?(x, y)
+S end
+S
+S
+T --- stderr ---
+T error: `Comparable and Display` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable and Display` value: its 2 `self` arguments must be one implementing type, and `Comparable and Display` values may hold different ones
+T  --> main.nomi:6:8
+T   |
+T 6 |     lt?(x, y)
+T   |        ^
+T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
+T
+C interface_value_bound_006@f630f8ac
+A check main.nomi
+E 1
+N 0
+H 0444068690f6dc36cef1d7342ea8789232f59b0aebc3d3a302c9acfd57cb5ffe
+S -- main.nomi 111 --
+S fn lt?<T>(a: T, b: T) -> Bool where T: Comparable
+S     a < b
+S end
+S
+S fn f?() -> Bool
+S     lt?<Comparable>(1, 2)
+S end
+S
+S
+T --- stderr ---
+T error: `Comparable` does not meet the bound `Comparable`, since `Comparable.compare` cannot be called on a `Comparable` value: its 2 `self` arguments must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:6:20
+T   |
+T 6 |     lt?<Comparable>(1, 2)
+T   |                    ^
+T   = help: order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`
+T
+C interface_value_bound_007@784566a5
+A check main.nomi
+E 0
+N 0
+H 50dcaacebaf9382e2034dc6d248331aba11daf48bbb58a49f4a586bb8850c2a4
+S -- main.nomi 452 --
+S interface Named
+S     fn name(x: self) -> String
+S end
+S
+S fn eq?<T>(a: T, b: T) -> Bool where T: Equatable
+S     a == b
+S end
+S
+S fn show<T>(a: T) -> String where T: Display
+S     Display.to_string(a)
+S end
+S
+S fn named<T>(a: T) -> String where T: Named
+S     Named.name(a)
+S end
+S
+S fn uses?(x: Equatable, y: Equatable, d: Display, n: Named, h: Hashable) -> Bool
+S     m: Map<Hashable, Int> = {h => 1}
+S     eq?(x, y) and [x] == [y] and show(d) != named(n) and Map.size(m) == 1
+S end
+S
+S
+T ok main.nomi
+T --- stderr ---
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Display`
+T  --> main.nomi:9:9
+T   |
+T 9 | fn show<T>(a: T) -> String where T: Display
+T   |         ^
+T   = help: a parameter of type Display takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T
+T warning: `T` is used only as the type of `a`, under one bound: write `a: Named`
+T   --> main.nomi:13:10
+T    |
+T 13 | fn named<T>(a: T) -> String where T: Named
+T    |          ^
+T    = help: a parameter of type Named takes a value of any implementor, as `T` does; keep `T` when the caller's type matters past the call
+T

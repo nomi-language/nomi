@@ -1,0 +1,105 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C irreturnbranches_001@5bba4268
+A run main.nomi
+E 0
+N 0
+H ca8402342501f80a4c07c9496a8a5f9296babfd028daafb35982f278264a545f
+S -- main.nomi 275 --
+S import std::io
+S fn choose(flag: Bool, n: Int) -> Int
+S   if flag then
+S     value = n + 1
+S     io.print("left")
+S     return value
+S   else
+S     value = n + 2
+S     io.print("right")
+S     return value
+S   end
+S end
+S fn main()
+S   choose(True, 5) |> io.print()
+S   choose(False, 5) |> io.print()
+S end
+S
+T left
+T 6
+T right
+T 7
+T
+C irreturnbranches_002@8d662387
+A run main.nomi
+E 0
+N 0
+H e1722f3dcd04fc367b1c3e25ad6edf4d1183ec4fd2be697cad608588b19f275a
+S -- main.nomi 166 --
+S import std::io
+S fn choose(flag: Bool)
+S   if flag then
+S       io.print("left")
+S       return
+S   end
+S   io.print("right")
+S end
+S fn main()
+S     choose(True)
+S     choose(False)
+S end
+S
+T left
+T right
+T
+C irreturnbranches_003@b8bfe4db
+A run main.nomi
+E 0
+N 0
+H 4f4b020b3440b562180851ac962213fac2185699cfe150663290b59d08f4f0fe
+S -- main.nomi 313 --
+S import std::io
+S fn check?() -> Bool
+S     io.print("check")
+S     True
+S end
+S fn choose(early: Bool, left: Bool) -> Int
+S   if early then return 0
+S   if left and check?() then return 1 else return 2
+S end
+S fn main()
+S   choose(True, True) |> io.print()
+S   choose(False, True) |> io.print()
+S   choose(False, False) |> io.print()
+S end
+S
+T 0
+T check
+T 1
+T 2
+T
+C irreturnbranches_004@fe398331
+A run main.nomi
+E 0
+N 0
+H 785c83f1b1f00580968436b6bfd16895484c2eba37d0d19f1e36581430745d9d
+S -- main.nomi 212 --
+S import std::io
+S fn use(choose: (Bool) -> Int)
+S   choose(True) |> io.print()
+S   choose(False) |> io.print()
+S end
+S fn main()
+S   base = 8
+S   use(fn flag: Bool ->
+S     if flag then return base else return base + 1
+S   end)
+S end
+S
+T 8
+T 9
+T

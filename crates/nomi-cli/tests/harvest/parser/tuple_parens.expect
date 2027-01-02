@@ -1,0 +1,41 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C tuple_parens_001@b9945eb5
+A check main.nomi
+E 1
+N 0
+H a5659331ed04d5358a0bb53370583f0c52ea69744fb028c22b0dbf1ee23a6134
+S -- main.nomi 46 --
+S fn main()
+S     x = must f()
+S     (a, b) = x
+S end
+S
+S
+T --- stderr ---
+T error: binding 'a' is never read
+T  --> main.nomi:3:6
+T   |
+T 3 |     (a, b) = x
+T   |      ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: binding 'b' is never read
+T  --> main.nomi:3:9
+T   |
+T 3 |     (a, b) = x
+T   |         ^
+T   = help: prefix it with '_' if the value is intentionally ignored
+T
+T error: undefined variable 'f'
+T  --> main.nomi:2:14
+T   |
+T 2 |     x = must f()
+T   |              ^
+T

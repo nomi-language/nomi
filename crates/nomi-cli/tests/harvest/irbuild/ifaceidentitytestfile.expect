@@ -1,0 +1,135 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 3
+failing 1
+C ifaceidentitytestfile_001@2b9fbafe
+A test --all --timeout 0 user_test.nomi
+E 0
+N 1
+H 94f48ad153b87095578b7efc05eecf000044f91556a06d14e55370dabd02d9a7
+S -- a.nomi 58 --
+S pub interface Show
+S     fn show(value: self) -> String
+S end
+S
+S -- b.nomi 58 --
+S pub interface Show
+S     fn show(value: self) -> String
+S end
+S
+S -- user.nomi 142 --
+S import a
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "a ${value.name}"
+S     end
+S end
+S
+S -- user_test.nomi 252 --
+S import a
+S import b
+S import user.User
+S
+S impl b.Show for User
+S     fn show(value: User) -> String
+S         "b ${value.name}"
+S     end
+S end
+S
+S test "each Show"
+S     u = User{name: "ann"}
+S     assert a.Show.show(u) == "a ann"
+S     assert b.Show.show(u) == "b ann"
+S end
+S
+S
+T ok user_test.nomi :: each Show
+T test result: ok. 1 passed, 0 failed
+T
+C ifaceidentitytestfile_002@9ead5650
+A test --all --timeout 0 user_test.nomi
+E 1
+N 1
+H f0e92d7b0227804261c534b54eafbb4815df5ab5002ad9cbf5a24bc2d5b62c19
+S -- a.nomi 58 --
+S pub interface Show
+S     fn show(value: self) -> String
+S end
+S
+S -- b.nomi 58 --
+S pub interface Show
+S     fn show(value: self) -> String
+S end
+S
+S -- user.nomi 142 --
+S import a
+S
+S pub struct User
+S     name: String
+S end
+S
+S impl a.Show for User
+S     fn show(value: User) -> String
+S         "a ${value.name}"
+S     end
+S end
+S
+S -- user_test.nomi 124 --
+S import b
+S import user.User
+S
+S test "b Show without an impl"
+S     u = User{name: "ann"}
+S     assert b.Show.show(u) == "a ann"
+S end
+S
+S
+T FAIL user_test.nomi
+T error: no impl of `b.Show` for `User` (required by the call `b.Show.show`)
+T  --> user_test.nomi:6:23
+T   |
+T 6 |     assert b.Show.show(u) == "a ann"
+T   |                       ^
+T   = help: write an `impl b.Show for User` block
+T test result: FAILED. 0 passed, 1 failed
+T
+C ifaceidentitytestfile_003@1e0cea14
+A test --all --timeout 0 shape_test.nomi
+E 0
+N 1
+H 9d08b81c19754ab3829608c8484254c38b42e15cf08766aa6c258753d8d3fd78
+S -- shape.nomi 92 --
+S pub interface Area
+S     fn area(value: self) -> Int
+S end
+S
+S pub struct Square
+S     side: Int
+S end
+S
+S -- shape_test.nomi 209 --
+S import shape.{Area, Square}
+S
+S impl Area for Square
+S     fn area(value: Square) -> Int
+S         value.side * value.side
+S     end
+S end
+S
+S test "the impl in the test file"
+S     assert Area.area(Square{side: 3}) == 9
+S end
+S
+S
+T ok shape_test.nomi :: the impl in the test file
+T test result: ok. 1 passed, 0 failed
+T

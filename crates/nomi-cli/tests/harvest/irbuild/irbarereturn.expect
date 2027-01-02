@@ -1,0 +1,93 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 3
+declared-cases 0
+failing 0
+C irbarereturn_001@6f6c4f97
+A run main.nomi
+E 0
+N 0
+H 11c275f1fee10c15c636c6bc8cf3f78f4837bc7ed42e596cb174f24898961e8c
+S -- main.nomi 213 --
+S import std::io
+S fn main()
+S   message = "tail"
+S   visit = fn stop: Bool ->
+S     if stop then
+S       io.print("early")
+S       return
+S     end
+S
+S     io.print(message)
+S   end
+S   visit(True)
+S   visit(False)
+S   io.print("main")
+S end
+S
+T early
+T tail
+T main
+T
+C irbarereturn_002@db0a02d0
+A run main.nomi
+E 0
+N 0
+H c35b4bd9f867cec66394a2395770962d0cbb101598cfd142c74422d8a8fe616d
+S -- main.nomi 219 --
+S import std::io
+S fn main()
+S   outer = fn stop: Bool ->
+S     inner = fn ->
+S       if stop then return
+S       io.print("inner")
+S     end
+S     inner()
+S     io.print("outer")
+S   end
+S   outer(True)
+S   outer(False)
+S   io.print("main")
+S end
+S
+T outer
+T inner
+T outer
+T main
+T
+C irbarereturn_003@f7857c1a
+A run main.nomi
+E 0
+N 0
+H e71eb3ab2c9cfe8b385d22e1367919eb626f50c1deef7df967581857f950dc7c
+S -- main.nomi 301 --
+S import std::io
+S fn check?(n: Int) -> Bool
+S     io.print("check")
+S     n > 0
+S end
+S fn visit(n: Int)
+S   if n < 0 then
+S     message = "negative"
+S     io.print(message)
+S     return
+S   end
+S
+S   if n > 0 and check?(n) then return
+S   io.print("zero")
+S end
+S fn main()
+S   visit(-1)
+S   visit(0)
+S   visit(1)
+S   io.print("done")
+S end
+S
+T negative
+T zero
+T check
+T done
+T

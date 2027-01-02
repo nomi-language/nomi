@@ -1,0 +1,30 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C localread_ratchet_001@27f248de
+A run main.nomi
+E 0
+N 0
+H 88439a3a0f9e0370be62c85e1da76668a75e86b3927eb16edd5a4b6176dce700
+S -- main.nomi 168 --
+S fn add(a: Int, b: Int = a + 1) -> Int
+S   a + b
+S end
+S
+S fn main()
+S   fn count(n: Int) -> Int
+S     if n == 0 then 0 else count(n - 1) + 1
+S   end
+S   dbg add(2)
+S   dbg count(3)
+S end
+S
+S
+T dbg line 9: add(2) = 5
+T dbg line 10: count(3) = 3
+T

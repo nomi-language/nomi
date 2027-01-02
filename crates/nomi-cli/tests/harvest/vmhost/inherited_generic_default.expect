@@ -1,0 +1,126 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C inherited_generic_default_001@01abe8d5
+A run main.nomi
+E 0
+N 0
+H 76a2448cf6018e96a51771af57b9b9f8ee963716e4d6c606a2f2927a5b6fe7d0
+S -- leaf.nomi 654 --
+S pub struct Box
+S     value: Int
+S
+S     pub fn ident<T>(x: T) -> T
+S         x
+S     end
+S
+S     pub fn pick<T>(c: Bool, a: T, b: T) -> T
+S         if c then a else b
+S     end
+S
+S     pub fn pad<T>(x: T, n: Int = 2) -> (T, Int)
+S         (x, n)
+S     end
+S
+S     pub fn twice<T>(x: T) -> (T, T)
+S         (Box.ident(x), Box.ident(x))
+S     end
+S end
+S
+S pub struct Wrap<T>
+S     v: T
+S
+S     pub fn map<U>(w: Wrap<T>, f: (T) -> U) -> Wrap<U>
+S         Wrap{ v: f(w.v) }
+S     end
+S end
+S
+S pub interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S -- main.nomi 201 --
+S import
+S     std::io
+S     leaf
+S     leaf.{Box, Pairs}
+S end
+S
+S fn main()
+S     b = Box{ value: 1 }
+S     io.inspect(Pairs.second(b, 0))
+S     io.inspect(Box.second(b, "y"))
+S     io.inspect(leaf.Box.second(b, 3))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 0
+T "y"
+T 3
+T
+C inherited_generic_default_002@ef285166
+A run main.nomi
+E 0
+N 0
+H 05b1ff7e44947e8a50802be8c0d4ebad4214b571adc72dbed164d8942c203db4
+S -- main.nomi 467 --
+S import std::io
+S
+S struct Box
+S     value: Int
+S end
+S
+S interface Pairs
+S     fn pair<U>(b: self, u: U) -> (self, U)
+S
+S     fn second<U>(_b: self, u: U) -> U
+S         u
+S     end
+S end
+S
+S impl Pairs for Box
+S     fn pair<U>(b: Box, u: U) -> (Box, U)
+S         (b, u)
+S     end
+S end
+S
+S fn main()
+S     b = Box{ value: 1 }
+S     io.inspect(Pairs.second(b, 2.5))
+S     io.inspect(Box.second(b, "x"))
+S     io.inspect(Box.second(b, [1, 2]))
+S     f = fn x: Bool -> Box.second(b, x)
+S     io.inspect(f(True))
+S end
+S
+S -- nomi.toml 47 --
+S [package]
+S name = "app"
+S entry_points = ["main"]
+S
+S
+T 2.5
+T "x"
+T [1, 2]
+T True
+T

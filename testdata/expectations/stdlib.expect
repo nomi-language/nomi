@@ -1,6 +1,6 @@
 # nomi golden outputs: do not hand-edit
 #
-# What the engine prints is held to this file by rust/nomi-cli/tests/expect,
+# What the engine prints is held to this file by crates/nomi-cli/tests/expect,
 # whose doc comments say what is masked and why. Written again with
 # NOMI_REGENERATE_EXPECTATIONS=1; the commit message names the reason for
 # every moved record.
@@ -863,7 +863,7 @@ T
 C http
 E 0
 N 79
-H 659921c01f5389360ac40cd3bb290493a9f7630629e57fa820d3c89b2152d5c8
+H e20dc881313aa74c0455afa86dbe62d5cc397b952267d83077176350fbb1fe50
 T ok <root>/std/http.nomi :: Method.text //! test lines 97-100
 T ok <root>/std/http.nomi :: Method.parse //! test lines 118-121
 T ok <root>/std/http.nomi :: Status.from_code //! test lines 215-218
@@ -874,75 +874,75 @@ T ok <root>/std/http.nomi :: Headers.canonical_key //! test lines 304-306
 T ok <root>/std/http.nomi :: Headers.get //! test lines 313-317
 T ok <root>/std/http.nomi :: Headers.set //! test lines 341-344
 T ok <root>/std/http.nomi :: Headers.write_to //! test lines 386-393
-T ok <root>/std/http.nomi :: Body.read_all //! test lines 445-447
-T ok <root>/std/http.nomi :: FormPart.encode //! test lines 488-491
-T ok <root>/std/http.nomi :: FormPart.file_disposition //! test lines 504-506
-T ok <root>/std/http.nomi :: Protocol.at_least? //! test lines 648-651
-T ok <root>/std/http.nomi :: Protocol.parse //! test lines 659-663
-T ok <root>/std/http.nomi :: Request.form //! test lines 728-733
-T ok <root>/std/http.nomi :: Request.post_form //! test lines 746-767
-T ok <root>/std/http.nomi :: Request.multipart_form //! test lines 810-837
-T ok <root>/std/http.nomi :: Request.form_file //! test lines 853-871
-T ok <root>/std/http.nomi :: Request.text //! test lines 886-897
-T ok <root>/std/http.nomi :: Request.json_as //! test lines 913-937
-T ok <root>/std/http.nomi :: Request.cookies //! test lines 960-967
-T ok <root>/std/http.nomi :: Request.basic_auth //! test lines 1026-1036
-T ok <root>/std/http.nomi :: Request.extend_read_deadline //! test lines 1060-1065
-T ok <root>/std/http.nomi :: Request.read //! test lines 1081-1088
-T ok <root>/std/http.nomi :: Request.dump //! test lines 1135-1139
-T ok <root>/std/http.nomi :: Response.write_to //! test lines 1251-1255
-T ok <root>/std/http.nomi :: Response.set_cookie //! test lines 1290-1297
-T ok <root>/std/http.nomi :: Response.html //! test lines 1307-1316
-T ok <root>/std/http.nomi :: Response.json //! test lines 1326-1338
-T ok <root>/std/http.nomi :: Response.error //! test lines 1351-1355
-T ok <root>/std/http.nomi :: Response.redirect //! test lines 1373-1377
-T ok <root>/std/http.nomi :: Response.content //! test lines 1407-1423
-T ok <root>/std/http.nomi :: Response.with_headers //! test lines 1452-1457
-T ok <root>/std/http.nomi :: Response.with_default_headers //! test lines 1472-1480
-T ok <root>/std/http.nomi :: Response.json_as //! test lines 1514-1519
-T ok <root>/std/http.nomi :: ToResponse //! test lines 1559-1578
-T ok <root>/std/http.nomi :: impl //! test lines 1627-1637
-T ok <root>/std/http.nomi :: Protocols.to_string //! test lines 1878-1880
-T ok <root>/std/http.nomi :: Client.with_tls //! test lines 2097-2100
-T ok <root>/std/http.nomi :: Client.with_max_body //! test lines 2110-2121
-T ok <root>/std/http.nomi :: stream //! test lines 2222-2236
-T ok <root>/std/http.nomi :: Route //! test lines 2904-2908
-T ok <root>/std/http.nomi :: Route.parse //! test lines 2916-2939
-T ok <root>/std/http.nomi :: Route.with_method //! test lines 2954-2968
-T ok <root>/std/http.nomi :: Route.path //! test lines 2992-2993
-T ok <root>/std/http.nomi :: Route.path_with //! test lines 3003-3005
-T ok <root>/std/http.nomi :: Route.to_with //! test lines 3049-3060
-T ok <root>/std/http.nomi :: Router //! test lines 3476-3496
-T ok <root>/std/http.nomi :: Router.new //! test lines 3507-3513
-T ok <root>/std/http.nomi :: strip_prefix //! test lines 3613-3621
-T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3645-3654
-T ok <root>/std/http.nomi :: timeout //! test lines 3674-3694
-T ok <root>/std/http.nomi :: Origin //! test lines 3710-3714
-T ok <root>/std/http.nomi :: Origin.parse //! test lines 3719-3723
-T ok <root>/std/http.nomi :: CrossOrigin.check //! test lines 3791-3808
-T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3826-3838
-T ok <root>/std/http.nomi :: limit_body //! test lines 3877-3881
-T ok <root>/std/http.nomi :: wrap_routes //! test lines 3890-3914
-T ok <root>/std/http.nomi :: cors //! test lines 3974-4010
-T ok <root>/std/http.nomi :: log_requests //! test lines 4103-4120
-T ok <root>/std/http.nomi :: security_headers //! test lines 4194-4225
-T ok <root>/std/http.nomi :: request_id //! test lines 4256-4276
-T ok <root>/std/http.nomi :: compress //! test lines 4354-4379
-T ok <root>/std/http.nomi :: basic_auth //! test lines 4563-4597
-T ok <root>/std/http.nomi :: method_override //! test lines 4632-4655
-T ok <root>/std/http.nomi :: serve_file //! test lines 4707-4729
-T ok <root>/std/http.nomi :: file_server //! test lines 4824-4838
-T ok <root>/std/http.nomi :: serve_embedded //! test lines 4886-4933
-T ok <root>/std/http.nomi :: file_server_embedded //! test lines 5007-5041
-T ok <root>/std/http.nomi :: page_route? //! test lines 5069-5084
-T ok <root>/std/http.nomi :: detect_content_type //! test line 5240
-T ok <root>/std/http.nomi :: format_time //! test lines 5248-5250
-T ok <root>/std/http.nomi :: Cookie.parse_header //! test lines 5316-5319
-T ok <root>/std/http.nomi :: Cookie.parse_set_cookie //! test lines 5329-5334
-T ok <root>/std/http.nomi :: CookieJar.cookies //! test lines 5467-5476
-T ok <root>/std/http.nomi :: ConnState.to_string //! test lines 5508-5510
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5985-5989
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 6040-6051
+T ok <root>/std/http.nomi :: Body.read_all //! test lines 448-450
+T ok <root>/std/http.nomi :: FormPart.encode //! test lines 491-494
+T ok <root>/std/http.nomi :: FormPart.file_disposition //! test lines 507-509
+T ok <root>/std/http.nomi :: Protocol.at_least? //! test lines 651-654
+T ok <root>/std/http.nomi :: Protocol.parse //! test lines 662-666
+T ok <root>/std/http.nomi :: Request.form //! test lines 731-736
+T ok <root>/std/http.nomi :: Request.post_form //! test lines 749-770
+T ok <root>/std/http.nomi :: Request.multipart_form //! test lines 813-840
+T ok <root>/std/http.nomi :: Request.form_file //! test lines 856-874
+T ok <root>/std/http.nomi :: Request.text //! test lines 889-900
+T ok <root>/std/http.nomi :: Request.json_as //! test lines 916-940
+T ok <root>/std/http.nomi :: Request.cookies //! test lines 963-970
+T ok <root>/std/http.nomi :: Request.basic_auth //! test lines 1029-1039
+T ok <root>/std/http.nomi :: Request.extend_read_deadline //! test lines 1063-1068
+T ok <root>/std/http.nomi :: Request.read //! test lines 1084-1091
+T ok <root>/std/http.nomi :: Request.dump //! test lines 1138-1142
+T ok <root>/std/http.nomi :: Response.write_to //! test lines 1254-1258
+T ok <root>/std/http.nomi :: Response.set_cookie //! test lines 1293-1300
+T ok <root>/std/http.nomi :: Response.html //! test lines 1310-1319
+T ok <root>/std/http.nomi :: Response.json //! test lines 1329-1341
+T ok <root>/std/http.nomi :: Response.error //! test lines 1354-1358
+T ok <root>/std/http.nomi :: Response.redirect //! test lines 1376-1380
+T ok <root>/std/http.nomi :: Response.content //! test lines 1410-1426
+T ok <root>/std/http.nomi :: Response.with_headers //! test lines 1455-1460
+T ok <root>/std/http.nomi :: Response.with_default_headers //! test lines 1475-1483
+T ok <root>/std/http.nomi :: Response.json_as //! test lines 1517-1522
+T ok <root>/std/http.nomi :: ToResponse //! test lines 1562-1581
+T ok <root>/std/http.nomi :: impl //! test lines 1630-1640
+T ok <root>/std/http.nomi :: Protocols.to_string //! test lines 1881-1883
+T ok <root>/std/http.nomi :: Client.with_tls //! test lines 2100-2103
+T ok <root>/std/http.nomi :: Client.with_max_body //! test lines 2113-2124
+T ok <root>/std/http.nomi :: stream //! test lines 2225-2239
+T ok <root>/std/http.nomi :: Route //! test lines 2909-2913
+T ok <root>/std/http.nomi :: Route.parse //! test lines 2921-2944
+T ok <root>/std/http.nomi :: Route.with_method //! test lines 2959-2973
+T ok <root>/std/http.nomi :: Route.path //! test lines 2997-2998
+T ok <root>/std/http.nomi :: Route.path_with //! test lines 3008-3010
+T ok <root>/std/http.nomi :: Route.to_with //! test lines 3054-3065
+T ok <root>/std/http.nomi :: Router //! test lines 3481-3501
+T ok <root>/std/http.nomi :: Router.new //! test lines 3512-3518
+T ok <root>/std/http.nomi :: strip_prefix //! test lines 3618-3626
+T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3650-3659
+T ok <root>/std/http.nomi :: timeout //! test lines 3679-3699
+T ok <root>/std/http.nomi :: Origin //! test lines 3715-3719
+T ok <root>/std/http.nomi :: Origin.parse //! test lines 3724-3728
+T ok <root>/std/http.nomi :: CrossOrigin.check //! test lines 3796-3813
+T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3831-3843
+T ok <root>/std/http.nomi :: limit_body //! test lines 3882-3886
+T ok <root>/std/http.nomi :: wrap_routes //! test lines 3895-3919
+T ok <root>/std/http.nomi :: cors //! test lines 3979-4015
+T ok <root>/std/http.nomi :: log_requests //! test lines 4108-4125
+T ok <root>/std/http.nomi :: security_headers //! test lines 4199-4230
+T ok <root>/std/http.nomi :: request_id //! test lines 4261-4281
+T ok <root>/std/http.nomi :: compress //! test lines 4359-4384
+T ok <root>/std/http.nomi :: basic_auth //! test lines 4568-4602
+T ok <root>/std/http.nomi :: method_override //! test lines 4637-4660
+T ok <root>/std/http.nomi :: serve_file //! test lines 4712-4734
+T ok <root>/std/http.nomi :: file_server //! test lines 4829-4843
+T ok <root>/std/http.nomi :: serve_embedded //! test lines 4891-4938
+T ok <root>/std/http.nomi :: file_server_embedded //! test lines 5012-5046
+T ok <root>/std/http.nomi :: page_route? //! test lines 5074-5089
+T ok <root>/std/http.nomi :: detect_content_type //! test line 5245
+T ok <root>/std/http.nomi :: format_time //! test lines 5253-5255
+T ok <root>/std/http.nomi :: Cookie.parse_header //! test lines 5321-5324
+T ok <root>/std/http.nomi :: Cookie.parse_set_cookie //! test lines 5334-5339
+T ok <root>/std/http.nomi :: CookieJar.cookies //! test lines 5472-5481
+T ok <root>/std/http.nomi :: ConnState.to_string //! test lines 5513-5515
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5990-5994
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 6045-6056
 T test result: ok. 79 passed, 0 failed
 T
 C http/testing

@@ -105,6 +105,14 @@ test "decimal set and map keys are scale insensitive"
 
     assert Map.size(by_price) == 1
     assert stored == Some("b")
+
+    hundred = Decimal.round(100.4d, -2, .HalfEven)
+    counts = {100d => "a", hundred => "b"}
+    assert hundred == 100d
+    assert Hashable.hash(hundred) == Hashable.hash(100d)
+    assert Set.size([hundred, 100d, 200d]) == 2
+    assert Map.size(counts) == 1
+    assert Map.get(counts, 100.0d) == Some("b")
 end
 
 test "decimal arithmetic supports money-shaped totals"

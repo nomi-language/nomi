@@ -1,0 +1,56 @@
+// Handlers that await a task that was canceled, on a server with no
+// `request_timeout` and on one that has it.
+import
+    std::duration.Duration
+    std::http.{self, Body, Listener, Request, Response, Server, Status}
+    std::io
+    std::tasks.Task
+    std::timer
+    std::url.Url
+end
+
+struct App
+    web: ConcurrentScope
+end
+
+fn boot(startup: Startup) -> Result<App, String>
+    Ok(App{web: Startup.scope(startup)})
+end
+
+fn stopped() -> String
+    concurrent scope
+        task = Task.spawn(scope, fn ->
+            timer.sleep(Duration.hours(1))
+            "slept"
+        end)
+
+        Task.cancel(task)
+        Task.await(task)
+    end
+end
+
+fn handle(request: Request) -> Response
+    case request.url.path
+        "/stopped" -> Response{body: Body.Text(stopped())}
+        _          -> Response{body: Body.Text("on")}
+    end
+end
+
+fn get(base: String, path: String) -> String
+    response = must http.get(must Url.parse("${base}${path}"))
+    "${Status.code(response.status)} ${must Response.text(response)}"
+end
+
+fn asks(server: Server) -> Unit
+    listener = must http.listen(server)
+    _ = Task.spawn(App.web, fn -> http.serve(listener, handle, App.web))
+    base = "http://${Listener.address(listener)}"
+    io.print(get(base, "/stopped"))
+    io.print(get(base, "/"))
+    Listener.shutdown(listener)
+end
+
+fn main()
+    asks(Server{address: "127.0.0.1:0", request_timeout: None})
+    asks(Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})
+end

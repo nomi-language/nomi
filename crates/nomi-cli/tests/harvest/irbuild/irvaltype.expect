@@ -1,0 +1,83 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C irvaltype_001@af82ca6e
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 224 --
+S import std::io
+S
+S enum Value
+S   Leaf Int
+S   Array List<Value>
+S   Table Map<String, Value>
+S   Pair (Value, Value)
+S end
+S
+S fn count(values: List<Value>) -> Int
+S   Iter.count(values)
+S end
+S
+S fn main()
+S   io.print(count([Value.Leaf(1)]))
+S end
+S
+S
+T 1
+T
+C irvaltype_002@07bc073d
+A run main.nomi
+E 0
+N 0
+H 68c0d37a747ccbf32b98daa53d44e4e405b3bf03f87c6b4d9218c3e9a379b5cb
+S -- main.nomi 485 --
+S import std::io
+S
+S struct Tag
+S   name: String
+S end
+S
+S struct Node
+S   value: Int
+S   tag: Tag
+S end
+S
+S enum Shape
+S   Dot
+S   Circle Float
+S   Rect {w: Float, h: Float}
+S end
+S
+S fn area(s: Shape) -> Float
+S   case s
+S     .Dot -> 0.0
+S     .Circle(r) -> r * r
+S     .Rect{w:, h:} -> w * h
+S   end
+S end
+S
+S fn total(n: Node) -> Int
+S   n.value + 1
+S end
+S
+S fn describe(s: Shape) -> String
+S   a = area(s)
+S   "area ${a}"
+S end
+S
+S fn main()
+S   io.print(describe(Shape.Circle(2.0)))
+S   io.print(total(Node{value: 1, tag: Tag{name: "a"}}))
+S end
+S
+S
+T area 4.0
+T 2
+T

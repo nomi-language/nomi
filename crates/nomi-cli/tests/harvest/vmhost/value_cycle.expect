@@ -1,0 +1,81 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C value_cycle_001@7363a59d
+A run main.nomi
+E 0
+N 0
+H 09dee8a1734af8787a3b4726acd2a7316d32c307f7e6d5d98afa6c605a1c66db
+S -- main.nomi 1264 --
+S import std::io
+S
+S struct Node
+S     next: Option<Node>
+S     kids: List<Node>
+S     vec: Vector<Node>
+S     map: Map<String, Node>
+S     make: (Int) -> Node
+S     result: Result<Node, String>
+S end
+S
+S struct Chain<T>
+S     v: T
+S     next: Option<Chain<T>>
+S end
+S
+S enum Tree
+S     Branch(Tree, Tree)
+S     Leaf
+S end
+S
+S struct Defaulted
+S     again: Option<Defaulted> = None
+S end
+S
+S enum Rec
+S     Cons {head: Int, tail: Rec}
+S     Nil
+S end
+S
+S fn depth(t: Tree) -> Int
+S     case t
+S         .Branch(l, r) -> 1 + Int.max(depth(l), depth(r))
+S         .Leaf         -> 0
+S     end
+S end
+S
+S fn sum(r: Rec) -> Int
+S     case r
+S         .Cons{head:, tail:} -> head + sum(tail)
+S         .Nil                -> 0
+S     end
+S end
+S
+S fn main()
+S     leaf = Node{next: None, kids: [], vec: [], map: {}, make: fn _ -> todo, result: Err("none")}
+S     root = {..leaf, next: Some(leaf), kids: [leaf, leaf]}
+S     struct Local
+S         next: Option<Local>
+S     end
+S     local = Local{next: Some(Local{next: None})}
+S     io.print(List.length(root.kids))
+S     io.print(Chain{v: 1, next: Some(Chain{v: 2, next: None})}.v)
+S     io.print(depth(Tree.Branch(Tree.Leaf, Tree.Branch(Tree.Leaf, Tree.Leaf))))
+S     io.print(Defaulted{}.again == None)
+S     io.print(sum(Rec.Cons{head: 1, tail: Rec.Cons{head: 2, tail: Rec.Nil}}))
+S     io.print(local.next is Some(_))
+S end
+S
+S
+T 2
+T 1
+T 2
+T True
+T 3
+T True
+T

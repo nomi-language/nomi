@@ -114,7 +114,7 @@ test("a sound block gets a sound player", async (t) => {
   const server = await serve(doc, staged);
   const profile = mkdtempSync(join(tmpdir(), "nomi-tour-chrome-"));
   let page = null;
-  // The module of rust/nomi-web; the editor's grammar is
+  // The module of crates/nomi-web; the editor's grammar is
   // tree-sitter's wasm, which every block loads to become an editor.
   const wasm = () => server.requests.filter((p) => /\/nomi-web\.wasm(\.gz)?$/.test(p));
   try {

@@ -1,0 +1,289 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 17
+declared-cases 0
+failing 0
+C unused_parameters_001@19f57998
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 59 --
+S interface Answer
+S     host fn answer(value: self) -> Int
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_002@2cda90f6
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 52 --
+S fn answer(_: Int, _reason: String) -> Int
+S     42
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_003@300bbceb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S fn answer(value: Int) -> Int
+S     f = fn value: Int = value -> value
+S     f()
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_004@37bf7622
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S interface Answer
+S     fn answer(value: self, extra: Int) -> Int
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_005@431733e9
+A check main.nomi
+E 1
+N 0
+H 8fa4009498d9e285954e129d3cb00a68ff558e6c18dc38ec6fa3c68c3c72e8c3
+S -- main.nomi 33 --
+S host fn answer(value: Int) -> Int
+S
+T --- stderr ---
+T nomi check: nomi: no host table answers 1 `host` declaration:
+T   - answer	(entry:1:9)
+T `nomi` answers only the standard library's `host` declarations; a program with an `export fn` that is built with --no-vm or --target wasip1/wasm has its own answered by the host that loads it.
+T
+C unused_parameters_006@868112fd
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 42 --
+S fn answer(value: Int) -> Int
+S     value
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_007@8be902f7
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 104 --
+S fn answer(value: Int) -> Int
+S     f = fn (value, acc): (Int, Int) = (value, 1) -> value + acc
+S     f()
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_008@b7c2bd90
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 87 --
+S interface Answer
+S     fn answer(_value: self, _extra: Int) -> Int
+S         42
+S     end
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_009@cc97b6a3
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S fn answer(value: Int) -> Int
+S     f = fn -> value
+S     f()
+S end
+S
+T ok main.nomi
+T
+C unused_parameters_010@1383f6ec
+A check main.nomi
+E 1
+N 0
+H 75658bf8b7f54059a9184c2290f6f5273cba48b9006897239c4c4a513fe10397
+S -- main.nomi 59 --
+S fn answer() -> Int
+S     f = fn value: Int -> 42
+S     f(1)
+S end
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T  --> main.nomi:2:12
+T   |
+T 2 |     f = fn value: Int -> 42
+T   |            ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C unused_parameters_011@370de300
+A check main.nomi
+E 1
+N 0
+H 3aaf63f1eddb59226da1cff4ede2c9da15e4234b26aa38fff0f0b25f87ec9117
+S -- main.nomi 39 --
+S fn answer(value: Int) -> Int
+S     42
+S end
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T  --> main.nomi:1:11
+T   |
+T 1 | fn answer(value: Int) -> Int
+T   |           ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C unused_parameters_012@4ecc448e
+A check main.nomi
+E 1
+N 0
+H 3fdb8a264e808ce9fd9ce3ba87f3162ae348aff96635c26e11c891f72fa3d5e5
+S -- main.nomi 85 --
+S struct Thing end
+S impl Thing
+S     fn answer(value: Thing) -> Int
+S         42
+S     end
+S end
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T  --> main.nomi:3:15
+T   |
+T 3 |     fn answer(value: Thing) -> Int
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `Thing` is a type, and `impl Thing` takes an interface: write these functions in the body of `Thing`'s declaration, before its `end`
+T  --> main.nomi:2:1
+T   |
+T 2 | impl Thing
+T   | ^^^^
+T
+C unused_parameters_013@c3e04b6b
+A check main.nomi
+E 1
+N 0
+H 6a9c545cd32e624eeb5fc6c3bce3d3c1da1677202cb00ad2e9fdb379a0583874
+S -- main.nomi 73 --
+S interface Answer
+S     fn answer(value: self) -> Int
+S         42
+S     end
+S end
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T  --> main.nomi:2:15
+T   |
+T 2 |     fn answer(value: self) -> Int
+T   |               ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C unused_parameters_014@ce9eb4a0
+A check main.nomi
+E 1
+N 0
+H 6a8bb6fae266ad77e472d21d3186b774e75ade5c0d3b1146b5f13c88e2624952
+S -- main.nomi 43 --
+S fn answer(value: Int = 1) -> Int
+S     42
+S end
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T  --> main.nomi:1:11
+T   |
+T 1 | fn answer(value: Int = 1) -> Int
+T   |           ^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C unused_parameters_015@d491426d
+A check main.nomi
+E 1
+N 0
+H acd7c93d2bf0e50155cf21970b542987fd2c4d2efa3f2fd00f62ae4661a3917f
+S -- main.nomi 79 --
+S
+S fn boot(startup: Startup) -> Result<{port: Int}, String>
+S     Ok({port: 3})
+S end
+S
+T --- stderr ---
+T error: parameter 'startup' is never read
+T  --> main.nomi:2:9
+T   |
+T 2 | fn boot(startup: Startup) -> Result<{port: Int}, String>
+T   |         ^^^^^^^
+T   = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+T error: `boot` belongs in an entry file, one that defines `fn main`; a `group` names an entry's boot with `boot entry.boot(Startup.new())`
+T  --> main.nomi:2:4
+T   |
+T 2 | fn boot(startup: Startup) -> Result<{port: Int}, String>
+T   |    ^^^^
+T
+C unused_parameters_016@b20a4889
+A check main.nomi
+E 1
+N 0
+H 3ba65f79d1feedc566b7990c84ef324f663ba8c856aaf26363cabaa32cfa34a5
+S -- main.nomi 78 --
+S interface Answer
+S     fn answer(_value: self) -> Int
+S         _value
+S     end
+S end
+S
+T --- stderr ---
+T error: undefined variable '_value'
+T  --> main.nomi:3:9
+T   |
+T 3 |         _value
+T   |         ^^^^^^
+T
+C unused_parameters_017@d341ba6d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 193 --
+S
+S interface Answer
+S     fn answer(value: self, reason: String) -> Int
+S end
+S struct Thing end
+S impl Answer for Thing
+S  fn answer(_value: Thing, reason: String) -> Int
+S      _ = reason
+S      42
+S  end
+S end
+S
+S
+T ok main.nomi
+T

@@ -1,0 +1,42 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C keyword_decl_001@0318e409
+A check main.nomi
+E 1
+N 0
+H 8864e302fe4caf909b791ca981d9f09f35c3ac5448d5d0744ea34540e710c9d3
+S -- main.nomi 14 --
+S database main
+S
+S
+T --- stderr ---
+T error: unknown declaration keyword `database`
+T  --> main.nomi:1:1
+T   |
+T 1 | database main
+T   | ^^^^^^^^
+T   = help: a declaration that starts with a keyword and a name is written with a keyword Nomi knows: `phrase`, `noun` or `embed`
+T
+C keyword_decl_002@a53fa380
+A check main.nomi
+E 1
+N 0
+H f1416c5db9e41aaa88c2a601b9975003db4d91dbb5ad44cffa246588a8ac623a
+S -- main.nomi 16 --
+S message hi `Hi`
+S
+S
+T --- stderr ---
+T error: unknown declaration keyword `message`
+T  --> main.nomi:1:1
+T   |
+T 1 | message hi `Hi`
+T   | ^^^^^^^
+T   = help: text a person reads is declared with `phrase`: `phrase hi(...)`
+T

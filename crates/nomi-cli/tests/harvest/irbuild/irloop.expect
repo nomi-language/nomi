@@ -1,0 +1,367 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C irloop_001@04fffa7c
+A run main.nomi
+E 0
+N 0
+H 19255ef711e152780a64f7abed05b307407d9436a6464c8bef69a05cfd4780a4
+S -- main.nomi 239 --
+S import std::io
+S fn run() -> Int
+S Iter.loop(0, fn n ->
+S  if n > 3 then break n
+S  if n > 1 then n + 2 else n + 1
+S  end)
+S end
+S fn first_break() -> Int
+S Iter.loop(7, fn n ->
+S     break n
+S end)
+S end
+S fn main()
+S  io.print(run())
+S  io.print(first_break())
+S end
+S
+S
+T 4
+T 7
+T
+C irloop_002@049c50e8
+A run main.nomi
+E 0
+N 0
+H 49c137eafc43e8af1c88713273e4338cd106e41def65a5c03149f2c83e3bbd45
+S -- main.nomi 463 --
+S import std::io
+S fn f() -> Int
+S   io.print("f")
+S   3
+S end
+S fn g(x: Int, y: Int) -> Int
+S     x - y
+S end
+S fn main()
+S   total = f() + Iter.loop(1, fn k ->
+S     io.print("k")
+S     if k > 5 then break k
+S     k + 2
+S   end)
+S   dbg total
+S   dbg Iter.loop(f(), fn k ->
+S     if k > 5 then break k
+S     k + 2
+S   end)
+S   h = g(Iter.loop(1, fn k ->
+S     if k > 5 then break k
+S     k + 2
+S   end), f())
+S   io.print("${h} ${Iter.loop("x", fn s ->
+S     if s == "xxx" then break s
+S     "${s}x"
+S   end)}")
+S end
+S
+T f
+T k
+T k
+T k
+T k
+T dbg line 15: total = 10
+T f
+T dbg line 16:
+T   Iter.loop(f(), fn k ->
+T       if k > 5 then break k
+T       k + 2
+T   end)
+T   = 7
+T f
+T 4 xxx
+T
+C irloop_003@1414ff74
+A run main.nomi
+E 0
+N 0
+H 56df76f9662b314ebc5181f335a6c53249775982f74043a31b645c8390877a9b
+S -- main.nomi 525 --
+S import std::io
+S fn count_to(limit: Int) -> Int
+S   Iter.loop(0, fn n ->
+S     step = n + 1
+S     if n < 0 then continue
+S     if n >= limit then
+S       io.print("stop at ${n}")
+S       break n * 10
+S     end
+S     if n == 2 then return n + 2
+S     step
+S   end)
+S end
+S
+S fn main()
+S   a = count_to(3)
+S   b = count_to(5)
+S   total = a + Iter.loop(1, fn k ->
+S     if k > 50 then break k - 1
+S     k * 2
+S   end)
+S   dbg a
+S   dbg b
+S   dbg total
+S   label = Iter.loop("a", fn s ->
+S     if String.length(s) >= 3 then break "${s}!"
+S     "${s}b"
+S   end)
+S   io.print(label)
+S end
+S
+T stop at 4
+T stop at 5
+T dbg line 22: a = 40
+T dbg line 23: b = 50
+T dbg line 24: total = 103
+T abb!
+T
+C irloop_004@a4b62568
+A run main.nomi
+E 0
+N 0
+H 0586669303f670a977b596ac1ea74a55b9639d3a95c6136d49bd181324e2d78a
+S -- main.nomi 352 --
+S fn main()
+S   // Countdown — break when n reaches 0.
+S   countdown = Iter.loop(5, fn n ->
+S     if n == 0 then break n
+S     n - 1
+S   end)
+S   dbg countdown
+S
+S   // Tuple state — first Fibonacci pair where the second is > 100.
+S   (a, b) = Iter.loop((0, 1), fn state ->
+S     (x, y) = state
+S     if y > 100 then break (x, y)
+S     (y, x + y)
+S   end)
+S   dbg a
+S   dbg b
+S end
+S
+T dbg line 7: countdown = 0
+T dbg line 15: a = 89
+T dbg line 16: b = 144
+T
+C irloop_005@fbb7f300
+A run main.nomi
+E 0
+N 0
+H 7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d
+S -- main.nomi 140 --
+S import std::io
+S fn run() -> Int
+S   Iter.loop(0, fn n ->
+S     if n > 3 then break n
+S     return n + 1
+S   end)
+S end
+S fn main()
+S   io.print(run())
+S end
+S
+S
+T 4
+T
+C irloop_006@c484f190
+A run main.nomi
+E 0
+N 0
+H 1e6ffd8a95fab538ddd645a767e8cc505722d5c8aaf008969f2ed8ab753ff61e
+S -- main.nomi 119 --
+S import std::io
+S fn main()
+S   n = Iter.loop(0, fn i ->
+S     if i == 600000 then break i
+S     i + 1
+S   end)
+S   io.print(n)
+S end
+S
+S
+T 600000
+T
+C irloop_007@001753aa
+A run main.nomi
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+S -- main.nomi 153 --
+S fn count_to(limit: Int) -> Int
+S   Iter.loop(0, fn n ->
+S     if n >= limit then break n
+S     n + 1
+S   end)
+S end
+S fn main()
+S     _ = count_to(3) + count_to(4)
+S end
+S
+T
+C irloop_008@711e04df
+A run main.nomi
+E 0
+N 0
+H ff62868e120be9291f15dea85b0f33f2eb34d27fa628dc1fadef1baeacf38afb
+S -- main.nomi 1446 --
+S import
+S     std::io
+S     std::io.Reader
+S end
+S
+S fn fill(xs: List<Int>) -> Reader
+S     Reader.from_text(String.join(Iter.map(xs, fn x -> "${x}\n")))
+S end
+S
+S fn receive(input: Reader) -> Option<Int>
+S     case Reader.read_line(input)
+S         Ok(Some(line)) -> String.to_int(line)
+S         _              -> None
+S     end
+S end
+S
+S fn main()
+S     // Ends in break: runs once.
+S     Iter.loop(fn ->
+S         io.print("once")
+S         break
+S     end)
+S     // Ends in continue.
+S     inbox = fill([1, 2, 3])
+S     Iter.loop(fn ->
+S         Some(n) = receive(inbox) else
+S             break
+S         end
+S         if n == 3 then break Unit
+S         io.print("continue ${n}")
+S         continue
+S     end)
+S     // A case whose arms all leave.
+S     inbox2 = fill([4, 5, 0, 6])
+S     Iter.loop(fn ->
+S         case receive(inbox2)
+S             Some(0) -> break
+S             Some(n) ->
+S                 io.print("case ${n}")
+S                 continue
+S             None -> break
+S         end
+S     end)
+S     // A Unit tail, and an if with no else ending the body.
+S     inbox3 = fill([7, 8])
+S     u = Iter.loop(fn ->
+S         Some(n) = receive(inbox3) else
+S             break
+S         end
+S         io.print("tail ${n}")
+S         if n == 7 then io.print("seven")
+S     end)
+S     io.inspect(u)
+S     // In a lambda.
+S     drain = fn label: String, inbox: Reader -> Iter.loop(fn ->
+S         Some(n) = receive(inbox) else
+S             break
+S         end
+S         io.print("${label} ${n}")
+S     end)
+S     drain("lambda", fill([9, 10]))
+S end
+S
+S
+T once
+T continue 1
+T continue 2
+T case 4
+T case 5
+T tail 7
+T seven
+T tail 8
+T Unit
+T lambda 9
+T lambda 10
+T
+C irloop_009@ebc987f3
+A run main.nomi
+E 0
+N 0
+H ed434c6a8c15c9a5e0f18643905917c25b331377706acdd41a7e12eb0833e135
+S -- main.nomi 1301 --
+S import std::io
+S import std::io.Reader
+S
+S fn feed(items: List<String>) -> Reader
+S     Reader.from_text(String.join(Iter.map(items, fn s -> "${s}\n")))
+S end
+S
+S fn receive(input: Reader) -> Option<String>
+S     Result.with_default(Reader.read_line(input), None)
+S end
+S
+S fn break_state(input: Reader)
+S     Iter.loop(Unit, fn u: Unit ->
+S         case receive(input)
+S             Some("skip") -> continue
+S             Some(t) -> io.print(t)
+S             None -> break u
+S         end
+S     end)
+S end
+S
+S fn bare_break(input: Reader)
+S     Iter.loop(Unit, fn _u: Unit ->
+S         case receive(input)
+S             Some(t) -> io.print("bare ${t}")
+S             None -> break
+S         end
+S     end)
+S end
+S
+S fn guards(input: Reader) -> Unit
+S     Iter.loop(Unit, fn u ->
+S         t = receive(input)
+S         if t == None then break u
+S         if t == Some("skip") then continue
+S         io.print("guarded ${t}")
+S         return u
+S     end)
+S end
+S
+S fn main()
+S     break_state(feed(["a", "skip", "b"]))
+S     bare_break(feed(["c"]))
+S     r = guards(feed(["d", "skip", "e"]))
+S     io.inspect(r)
+S     run = fn items: List<String> ->
+S         input = feed(items)
+S         Iter.loop(Unit, fn _: Unit ->
+S             case receive(input)
+S                 Some(t) -> io.print("lambda ${t}")
+S                 None -> break
+S             end
+S         end)
+S     end
+S     run(["f"])
+S end
+S
+S
+T a
+T b
+T bare c
+T guarded Some(d)
+T guarded Some(e)
+T Unit
+T lambda f
+T

@@ -1,0 +1,144 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C irsameshadow_001@0b4bae76
+A run main.nomi
+E 0
+N 0
+H b90ae9387f8c3b679f6bbd62649e3b0649fd2f5ab82cc174af8977671367f761
+S -- main.nomi 297 --
+S import std::io
+S fn read(n: Int) -> String
+S     "file ${n}"
+S end
+S interface Read
+S  fn read(n: self) -> Int
+S      _ = n
+S      9
+S  end
+S  fn use(n: self) -> String
+S      _ = n
+S      read(3)
+S  end
+S end
+S struct Number
+S     value: Int
+S end
+S impl Read for Number end
+S fn main()
+S     io.print(Read.use(Number{value: 1}))
+S end
+S
+S
+T file 3
+T
+C irsameshadow_002@7f69972d
+A run main.nomi
+E 0
+N 0
+H b90ae9387f8c3b679f6bbd62649e3b0649fd2f5ab82cc174af8977671367f761
+S -- main.nomi 250 --
+S import std::io
+S fn read(n: Int) -> String
+S     "file ${n}"
+S end
+S struct Number
+S     value: Int
+S
+S  fn read(n: Number) -> Int
+S      n.value
+S  end
+S  fn use(n: Number) -> String
+S      read(n.value)
+S  end
+S end
+S fn main()
+S     io.print(Number.use(Number{value: 3}))
+S end
+S
+S
+T file 3
+T
+C irsameshadow_003@5c4c6e75
+A run main.nomi
+E 0
+N 0
+H bde1a6353c53cfe6afcfc892d26b27ab6a298569f88f20a523c8d9fc85fc4102
+S -- main.nomi 321 --
+S import std::io
+S interface Read
+S  fn read(n: self) -> Int
+S  fn local(n: self) -> String
+S   _ = n
+S   read = fn v: Int -> "default ${v}"
+S   7 |> read()
+S  end
+S end
+S struct Number
+S     value: Int
+S end
+S impl Read for Number
+S     fn read(n: Number) -> Int
+S         n.value
+S     end
+S end
+S fn main()
+S     io.print(Read.local(Number{value: 3}))
+S end
+S
+S
+T default 7
+T
+C irsameshadow_004@cd068a25
+A run main.nomi
+E 0
+N 0
+H 00a381ed92ca47611ceae8d9904d6b4ff813089a08b9882a798ea37f19d55acb
+S -- main.nomi 708 --
+S import std::io
+S struct Number
+S     value: Int
+S
+S  fn read(n: Number) -> Int
+S      n.value
+S  end
+S  fn local(n: Number) -> Int
+S      read = fn v: Number -> v.value + 10
+S      read(n)
+S  end
+S  fn different(n: Number) -> String
+S   read = fn v: Int -> "local ${v}"
+S   read(n.value)
+S  end
+S  fn piped(n: Number) -> String
+S   read = fn v: Int -> "pipe ${v}"
+S   n.value |> read()
+S  end
+S  fn parameter(n: Number, read: (Int) -> String) -> String
+S      read(n.value)
+S  end
+S  fn sibling(n: Number) -> Int
+S      read(n) + 1
+S  end
+S end
+S fn main()
+S  n = Number{value: 3}
+S  io.print(Number.local(n))
+S  io.print(Number.different(n))
+S  io.print(Number.piped(n))
+S  io.print(Number.parameter(n, fn v: Int -> "parameter ${v}"))
+S  io.print(Number.sibling(n))
+S end
+S
+S
+T 13
+T local 3
+T pipe 3
+T parameter 3
+T 4
+T

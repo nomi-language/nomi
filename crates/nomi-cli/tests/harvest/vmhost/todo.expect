@@ -1,0 +1,864 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 29
+declared-cases 0
+failing 0
+C todo_001@e919ee59
+A run main.nomi
+E 1
+N 0
+H 6cf21680e507da461c5fbe360a378c7d6717e7d735dc294862e0ddbeb51d820a
+S -- main.nomi 33 --
+S fn main()
+S     _ = 1
+S     todo
+S end
+S
+S
+T --- stderr ---
+T todo reached at main.nomi:3
+T
+C todo_002@b95f11ea
+A run main.nomi
+E 1
+N 0
+H c28cd3ae081402e5cf9770ae2c4f082afd313dfd66b7bbeef51d8d5f8553227b
+S -- main.nomi 175 --
+S import std::io
+S
+S fn todo() -> Int
+S     5
+S end
+S
+S fn main()
+S     io.print(todo())
+S     io.print([1, 2] |> Iter.map(fn _ -> todo()) |> Iter.sum())
+S     todo "still the placeholder"
+S end
+S
+S
+T 5
+T 10
+T --- stderr ---
+T todo reached at main.nomi:10: still the placeholder
+T
+C todo_003@cf3b3527
+A run main.nomi
+E 1
+N 0
+H aeb224dc3c32be74ad135e24594b3bac7b53d6ea61f06ec3a44b04f0df933902
+S -- main.nomi 125 --
+S import std::io
+S import todo
+S
+S fn later() -> Int
+S     todo
+S end
+S
+S fn main()
+S     io.print(todo.label())
+S     io.inspect(later())
+S end
+S
+S -- todo.nomi 45 --
+S pub fn label() -> String
+S     "from todo"
+S end
+S
+S
+T from todo
+T --- stderr ---
+T todo reached at main.nomi:5
+T
+C todo_004@19511130
+A run main.nomi
+E 1
+N 0
+H f72b5ae63182e0d578b9d06a87ef65667505c8b3a42285ab6f3a49731a616643
+S -- main.nomi 628 --
+S import std::io
+S
+S struct Todo
+S     title: String
+S     done: Bool
+S end
+S
+S struct Box
+S     todo: Todo
+S end
+S
+S fn apply(todo: Todo) -> Todo
+S     todo
+S end
+S
+S fn title_of(todo: Todo) -> String
+S     todo.title
+S end
+S
+S fn pick(m: Option<Int>) -> Int
+S     case m
+S         Some(todo) -> todo
+S         None -> todo
+S     end
+S end
+S
+S fn main()
+S     t = Todo{title: "milk", done: False}
+S     io.print(apply(t).title)
+S     io.print(title_of(t))
+S     todo = 1
+S     io.print(todo + 1)
+S     box = Box{todo: t}
+S     io.print(box.todo.title)
+S     io.print({todo:}.todo)
+S     f = fn todo: Int -> todo * 10
+S     io.print(f(4))
+S     io.print(pick(Some(7)))
+S     io.print(pick(None))
+S end
+S
+S
+T milk
+T milk
+T 2
+T milk
+T 1
+T 40
+T 7
+T --- stderr ---
+T todo reached at main.nomi:23
+T
+C todo_005@06bf8f8b
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 171 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = "a" + todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_006@19570573
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 171 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = 2.0 - todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_007@2178055a
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 178 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = True and not todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_008@28a4ef16
+A run main.nomi
+E 1
+N 0
+H 321cc61282683185c0b3a63d3ca842e2957cdfae57c755b49558e63bc52a6ac2
+S -- main.nomi 40 --
+S fn main()
+S     _ = not todo "negate"
+S end
+S
+S
+T --- stderr ---
+T todo reached at main.nomi:2: negate
+T
+C todo_009@2b6ba8e9
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 182 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = if todo then 1 else 2
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_010@517e9e06
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 173 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = g?(not todo)
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_011@540320a8
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 169 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = 1 > todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_012@5f9bd8f9
+A run main.nomi
+E 1
+N 0
+H 390bc67472896412b2fac9eb4899052265b95b8712f4b965ae021b27205704b2
+S -- main.nomi 175 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = loud(1) * todo
+S     _ = x
+S end
+S
+S
+T before
+T loud
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_013@6fc9121e
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 186 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = if not todo then 1 else 2
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_014@83546407
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 194 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = not (if True then todo else todo)
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_015@8c8a12cc
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 174 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = todo and True
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_016@9050fbe8
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 173 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = not not todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_017@a428762b
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 172 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = todo != "a"
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_018@a8f9a79d
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 174 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = False or todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_019@b5fcfd5e
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 170 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = 1 == todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_020@c8be4726
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 171 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = not (todo)
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_021@cc3bd990
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 175 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x: Bool = not todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_022@e1e113cf
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 169 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = not todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_023@e359d18b
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 169 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = 1 + todo
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_024@eeaf5137
+A run main.nomi
+E 1
+N 0
+H 8d485171e5b5d2946462d8c917a1c21febc62cac63e3f62287a1ad4ad63af84d
+S -- main.nomi 170 --
+S import std::io
+S
+S fn g?(b: Bool) -> Bool
+S     b
+S end
+S
+S fn loud(n: Int) -> Int
+S     io.print("loud")
+S     n
+S end
+S
+S fn main()
+S     io.print("before")
+S     x = todo == 1
+S     _ = x
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:14
+T
+C todo_025@215894cc
+A run main.nomi
+E 1
+N 0
+H 2399cd0c8608b16533a4a34319dff662d0cfc443ddf3d9fb89d95a995745db18
+S -- main.nomi 150 --
+S import std::io
+S
+S fn loud(n: Int) -> Int
+S     io.print("piped")
+S     n
+S end
+S
+S fn main()
+S     n: Int = 5 |> loud() |> todo
+S     io.print(Int.to_string(n))
+S end
+S
+S
+T piped
+T --- stderr ---
+T todo reached at main.nomi:9
+T
+C todo_026@ea5c0aed
+A run main.nomi
+E 1
+N 0
+H f82ae48dcfbc7ea9300601be1b1fb49fca79204eda2f892f7003409dd5520dec
+S -- main.nomi 96 --
+S fn first<T>(xs: List<T>) -> T
+S     _ = xs
+S     todo "first"
+S end
+S
+S fn main()
+S     _ = first([1])
+S end
+S
+S
+T --- stderr ---
+T todo reached at main.nomi:3: first
+T
+C todo_027@a74a47d7
+A run main.nomi
+E 1
+N 0
+H ed86d0416a4009f731a83b7e0bdfd22e3ddd97bd0d6043d4ede4700dd6946c91
+S -- main.nomi 211 --
+S import std::io
+S
+S struct Header
+S     name: String
+S     size: Int
+S end
+S
+S fn parse(text: String) -> Header
+S     todo "parse the header"
+S end
+S
+S fn main()
+S     io.print("before")
+S     h = parse("abc")
+S     io.print(h.name)
+S end
+S
+S
+T before
+T --- stderr ---
+T todo reached at main.nomi:9: parse the header
+T
+C todo_028@8e39d576
+A run main.nomi
+E 0
+N 0
+H 6a7683a68ed0b563cf5f31c25f2e5de116561d6f70e15c12293a5f0097fc4eb3
+S -- main.nomi 334 --
+S import std::io
+S
+S fn main()
+S     a = False and todo
+S     b = True or not todo
+S     c = if False then todo == 1 else False
+S     d = if False then 1 + todo else 7
+S     e = if False then not todo else True
+S     if False then
+S         if not todo then
+S             io.print("never")
+S         end
+S     end
+S     io.print("${a} ${b} ${c} ${d} ${e}")
+S end
+S
+S
+T False True False 7 True
+T
+C todo_029@8e564a68
+A run main.nomi
+E 0
+N 0
+H 49de8126767e66ad5a5abff76800a98d00a5e0f710037040540afdf26ec0ebee
+S -- main.nomi 1331 --
+S import std::io
+S
+S struct Header
+S     name: String
+S     size: Int
+S end
+S
+S enum Shape
+S     Circle(Int)
+S     Square(Int)
+S end
+S
+S fn area(s: Shape) -> Int
+S     case s
+S         .Square(_) -> todo
+S         .Circle(r) -> r * r * 3
+S     end
+S end
+S
+S fn first<T>(xs: List<T>, d: T) -> T
+S     case List.first(xs)
+S         Some(x) -> x
+S         None -> todo "empty"
+S     end
+S end
+S
+S fn header(ready: Bool) -> Header
+S     if ready then
+S         Header{name: "h", size: 1}
+S     else
+S         Header{name: "h", size: todo "size"}
+S     end
+S end
+S
+S fn twice(n: Int) -> Int
+S     n * 2
+S end
+S
+S fn pick(flag: Bool) -> Int
+S     if flag then
+S         twice(todo)
+S     else
+S         3
+S     end
+S end
+S
+S fn piped(flag: Bool) -> Int
+S     if flag then
+S         5 |> todo
+S     else
+S         4
+S     end
+S end
+S
+S fn main()
+S     io.print(Int.to_string(area(Shape.Circle(1))))
+S     io.print(first(["a"], "b"))
+S     io.print(Int.to_string(first([7], 0)))
+S     io.print(Int.to_string(header(True).size))
+S     io.print(Int.to_string(pick(False)))
+S     io.print(Int.to_string(piped(False)))
+S     f = fn x: Int -> if x > 10 then todo else x + 1
+S     io.print(Int.to_string(f(1)))
+S     ys = [1, 2] |> Iter.map(fn x -> if x > 5 then todo else x * 10) |> Iter.to_list()
+S     io.print(Int.to_string(Iter.count(ys)))
+S     n: Int = if False then todo else 6
+S     io.print(Int.to_string(n))
+S     if False then
+S         todo "never"
+S     end
+S end
+S
+S
+T 3
+T a
+T 7
+T 1
+T 3
+T 4
+T 2
+T 2
+T 6
+T

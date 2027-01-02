@@ -1,0 +1,78 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C genericimplidentity_001@736b90ba
+A run main.nomi
+E 0
+N 0
+H a3e49da70ff686d552890645490aab7b21bea49785c4a67b87f10efe1a1594e8
+S -- lib.nomi 710 --
+S import
+S     std::literals.{CheckedLiteral, Fragment, LiteralError}
+S end
+S
+S pub enum Weekday
+S     Monday
+S     Tuesday
+S end
+S
+S impl OptionFrom<Int> for Weekday
+S     fn option_from(value: Int) -> Option<Weekday>
+S         case value
+S             1 -> Some(Weekday.Monday)
+S             2 -> Some(Weekday.Tuesday)
+S             _ -> None
+S         end
+S     end
+S end
+S
+S pub struct Money
+S     cents: Int
+S end
+S
+S pub struct Tag
+S     text: String
+S end
+S
+S impl CheckedLiteral<String, Tag> for Tag
+S     fn check(statics: List<String>) -> Result<Unit, LiteralError>
+S         _ = statics
+S         Ok(Unit)
+S     end
+S
+S     fn build(fragments: List<Fragment<String>>) -> Tag
+S         Tag{text: "built by lib from ${List.length(fragments)} fragment"}
+S     end
+S end
+S
+S -- main.nomi 423 --
+S import
+S     std::io
+S     lib.{Tag, Weekday}
+S     lib
+S end
+S
+S impl Add<lib.Money, lib.Money> for lib.Money
+S     fn add(lhs: lib.Money, rhs: lib.Money) -> lib.Money
+S         lib.Money{cents: lhs.cents + rhs.cents}
+S     end
+S end
+S
+S fn main()
+S     io.print("${Weekday.option_from(2) == Some(Weekday.Tuesday)}")
+S     total = lib.Money{cents: 1} + lib.Money{cents: 2}
+S     io.print("${total.cents}")
+S     t = Tag"hello"
+S     io.print(t.text)
+S end
+S
+S
+T True
+T 3
+T built by lib from 1 fragment
+T

@@ -1,0 +1,209 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 8
+declared-cases 0
+failing 0
+C test_names_001@167da624
+A check main.nomi
+E 1
+N 0
+H b10dec5854a729b7787aeaecf53605ae5a33b86213c650ac1564fb8fc04e6c27
+S -- main.nomi 110 --
+S group "g"
+S     subtests ["a", "a"], row
+S         test "t"
+S             assert row == row
+S         end
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: duplicate test name "g [a] / t"; first declared at line 3
+T  --> main.nomi:3:14
+T   |
+T 3 |         test "t"
+T   |              ^^^
+T
+C test_names_002@28bd0d5b
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 210 --
+S group "g"
+S     subtests ["a"], row
+S         test "t"
+S             assert row == row
+S         end
+S     end
+S end
+S group "g"
+S     subtests ["b"], row
+S         test "t"
+S             assert row == row
+S         end
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C test_names_003@2ee1eddc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 145 --
+S group "g"
+S     test "t"
+S         assert 1 == 1
+S     end
+S end
+S group "h"
+S     test "t"
+S         assert 1 == 1
+S     end
+S end
+S test "t"
+S     assert 1 == 1
+S end
+S
+S
+T ok main.nomi
+T
+C test_names_004@4f6995de
+A check main.nomi
+E 1
+N 0
+H 9e9feee40a7fadc9d7d645b1484d2c5bcb9aab03ee9528be0dbfde2c68be8645
+S -- main.nomi 215 --
+S group "g"
+S     subtests ["a"], row
+S         test "t"
+S             assert row == row
+S         end
+S     end
+S end
+S group "g"
+S     subtests ["b", "a"], row
+S         test "t"
+S             assert row == row
+S         end
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: duplicate test name "g [a] / t"; first declared at line 3
+T   --> main.nomi:10:14
+T    |
+T 10 |         test "t"
+T    |              ^^^
+T
+C test_names_005@8f96344f
+A check main.nomi
+E 1
+N 0
+H 4ffc71d171e1c846e82dfa1e7c6d4ec4320dde0616456f8243599892b95f59d5
+S -- main.nomi 62 --
+S test "t"
+S     assert 1 == 1
+S end
+S test "t"
+S     assert 1 == 1
+S end
+S
+S
+T --- stderr ---
+T error: duplicate test name "t"; first declared at line 1
+T  --> main.nomi:4:6
+T   |
+T 4 | test "t"
+T   |      ^^^
+T
+C test_names_006@baf8e3e1
+A check main.nomi
+E 1
+N 0
+H 51f4a8bca276ae06b733d75fcb58d3fcda9152f99833bcf95850f467d6f6f2f9
+S -- main.nomi 166 --
+S group "g"
+S     subtests ["a"], row
+S         test "t"
+S             assert row == row
+S         end
+S     end
+S end
+S group "g [a]"
+S     test "t"
+S         assert 1 == 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: duplicate test name "g [a] / t"; first declared at line 3
+T  --> main.nomi:9:10
+T   |
+T 9 |     test "t"
+T   |          ^^^
+T
+C test_names_007@d9519c55
+A check main.nomi
+E 1
+N 0
+H 23489e467bc60a0e5cf3f50659c19dc6351098ac1101ad3183cde790bcee274f
+S -- main.nomi 93 --
+S test "t"
+S     assert 1 == 1
+S end
+S test "t"
+S     assert 1 == 1
+S end
+S test "t"
+S     assert 1 == 1
+S end
+S
+S
+T --- stderr ---
+T error: duplicate test name "t"; first declared at line 1
+T  --> main.nomi:4:6
+T   |
+T 4 | test "t"
+T   |      ^^^
+T
+T error: duplicate test name "t"; first declared at line 1
+T  --> main.nomi:7:6
+T   |
+T 7 | test "t"
+T   |      ^^^
+T
+C test_names_008@fb218b14
+A check main.nomi
+E 1
+N 0
+H e4dae91e59f23c1256f8072367006b183527f3aa4730e1a5d80a85f995e532bd
+S -- main.nomi 114 --
+S group "g"
+S     test "t"
+S         assert 1 == 1
+S     end
+S end
+S group "g"
+S     test "t"
+S         assert 1 == 1
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: duplicate test name "g / t"; first declared at line 2
+T  --> main.nomi:7:10
+T   |
+T 7 |     test "t"
+T   |          ^^^
+T

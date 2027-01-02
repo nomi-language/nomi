@@ -1,0 +1,75 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C subtyperead_001@fea0d525
+A run main.nomi
+E 0
+N 0
+H 59a93e4dcdcdae7d03f293b4d1c5fab7cd085910257af1ad8a2c313f1f25e3e8
+S -- main.nomi 1652 --
+S import
+S     std::http.{Body, Method, Response, Route, Router, Status}
+S     std::http::testing
+S     std::io
+S     std::json.{FromJson, Json}
+S     std::parse
+S end
+S
+S subtype Port Int
+S     when fn p -> p >= 1 and p <= 65535
+S end
+S
+S subtype Many<A> List<A>
+S     when fn xs -> not Iter.empty?(xs)
+S end
+S
+S struct Server
+S     ports: Map<String, Port>
+S     hosts: Many<String>
+S end
+S
+S derive FromJson for Server
+S
+S fn shown<A>(r: Result<A, Json.Error>) -> String
+S     case r
+S         Ok(_)  -> "ok"
+S         Err(e) -> "${e}"
+S     end
+S end
+S
+S fn main()
+S     io.print("${Json.decode_as<{port: Port}>(`{"port": 80}`) == Ok({port: 80})}")
+S     io.print(shown(Json.decode_as<{port: Port}>(`{"port": 0}`)))
+S     io.print("${Json.decode_as<{port: Int}>(`{"port": 0}`) == Ok({port: 0})}")
+S     io.print(shown(Json.decode_as<List<Port>>("[1, 0]")))
+S     io.print(shown(Json.decode_as<Server>(`{"ports": {"a": 1}, "hosts": ["h"]}`)))
+S     io.print(shown(Json.decode_as<Server>(`{"ports": {"a": 0}, "hosts": ["h"]}`)))
+S     io.print(shown(Json.decode_as<Server>(`{"ports": {"a": 1}, "hosts": []}`)))
+S     io.print("${parse.read_fields<{v: Port}>({"v" => "80"}) == Some({v: 80})}")
+S     io.print("${parse.read_fields<{v: Port}>({"v" => "0"}) == None}")
+S     io.print("${parse.read_fields<{v: Int}>({"v" => "0"}) == Some({v: 0})}")
+S     item: Route<{id: Port}> = "GET /items/{id}"
+S     router = must Router.new([Route.to_with(item, fn _, p -> Response{body: Body.Text("item ${p.id}")})])
+S     io.print("${Router.serve(router, testing.request(Method.Get, "/items/7")) |> Response.text() == Ok("item 7")}")
+S     io.print("${Router.serve(router, testing.request(Method.Get, "/items/0")).status == Status.not_found}")
+S end
+S
+S
+T True
+T port: expected Port, got 0
+T True
+T [1]: expected Port, got 0
+T ok
+T ports.a: expected Port, got 0
+T hosts: expected Many<String>, got []
+T True
+T True
+T True
+T True
+T True
+T

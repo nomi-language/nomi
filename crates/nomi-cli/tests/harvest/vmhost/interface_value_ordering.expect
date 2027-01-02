@@ -1,0 +1,72 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C interface_value_ordering_001@b73cb2fd
+A run main.nomi
+E 1
+N 0
+H 2bcf932b283a3407556c0cf99be1782aa276e1107897002e4fe38048d9c23930
+S -- main.nomi 118 --
+S import std::io
+S
+S fn less?(x: Comparable, y: Comparable) -> Bool
+S     x < y
+S end
+S
+S fn main()
+S     io.print(less?(1, 2))
+S end
+S
+S
+T --- stderr ---
+T error: `<` cannot compare `x`, a `Comparable`: its two operands must be one implementing type, and `Comparable` values may hold different ones
+T  --> main.nomi:4:5
+T   |
+T 4 |     x < y
+T   |     ^
+T   = help: take a type parameter bounded by Comparable instead, so the implementor is known: `fn less?<T>(x: T, y: T) -> Bool where T: Comparable`
+T
+C interface_value_ordering_002@80ae3221
+A run main.nomi
+E 0
+N 0
+H 54469b2f5860e71bbcfe1dfbbd57da96c79ae290694158c7b7386129b977e869
+S -- main.nomi 388 --
+S import std::io
+S
+S struct P
+S     a: Int
+S end
+S
+S derive Equatable for P
+S
+S derive Comparable for P
+S
+S fn less?<T>(x: T, y: T) -> Bool where T: Comparable
+S     x < y
+S end
+S
+S fn same?(x: Equatable, y: Equatable) -> Bool
+S     x == y
+S end
+S
+S fn main()
+S     io.print(less?(1, 2))
+S     io.print(less?(P{a: 3}, P{a: 2}))
+S     io.print(same?(1, 1))
+S     io.print(same?(1, "1"))
+S     io.print(same?(P{a: 1}, P{a: 1}))
+S end
+S
+S
+T True
+T False
+T True
+T False
+T True
+T

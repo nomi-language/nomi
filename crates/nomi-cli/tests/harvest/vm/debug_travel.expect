@@ -1,0 +1,59 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C debug_travel_001@2ea47f7a
+A run dbg.nomi
+E 0
+N 0
+H 084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0
+S -- dbg.nomi 229 --
+S import
+S     std::io
+S     std::tasks.Task
+S end
+S
+S fn work(n: Int) -> Int
+S     r = n * 2
+S     r
+S end
+S
+S fn main()
+S     v = concurrent scope
+S         t = Task.spawn(scope, fn -> work(21))
+S         Task.await(t)
+S     end
+S
+S     io.print("${v}")
+S end
+S
+S
+T 42
+T
+C debug_travel_002@ecaf4071
+A run dbg.nomi
+E 0
+N 0
+H 06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7
+S -- dbg.nomi 164 --
+S import std::io
+S
+S fn add(acc: Int, n: Int) -> Int
+S     s = acc + n
+S     s
+S end
+S
+S fn main()
+S     a = add(0, 1)
+S     b = add(a, 2)
+S     c = add(b, 3)
+S     io.print("${c}")
+S end
+S
+S
+T 6
+T

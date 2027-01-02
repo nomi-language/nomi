@@ -1,0 +1,685 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 23
+declared-cases 0
+failing 0
+C impl_conformance_001@1142fff2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 172 --
+S interface OptionMake
+S     fn make(n: Int) -> Option<self>
+S end
+S
+S type Day Int end
+S
+S impl OptionMake for Day
+S     fn make(n: Int) -> Option<Day>
+S         Some(Day(n))
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_002@1363dd54
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 197 --
+S interface OptionMake
+S     fn make(n: Int) -> Option<self>
+S end
+S
+S struct Box<T>
+S     item: T
+S end
+S
+S impl OptionMake for Box<T>
+S     fn make(n: Int) -> Option<Box<T>>
+S         _ = n
+S         None
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_003@1453a777
+A check main.nomi
+E 1
+N 0
+H b3f375a2b08eaa4fe9d29de976041a1a55b0c84608d30143a09a037dbed0888a
+S -- main.nomi 165 --
+S interface Make
+S     fn make(n: Int) -> self
+S end
+S
+S struct Box<T>
+S     item: T
+S end
+S
+S impl Make for Box<T>
+S     fn make(n: Int) -> Box<Int>
+S         Box{item: n}
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'make': return type Box<Int> does not match interface 'Make' return type Box<T>
+T   --> main.nomi:10:8
+T    |
+T 10 |     fn make(n: Int) -> Box<Int>
+T    |        ^^^^
+T    = help: interface 'Make' requires `fn make(n: Int) -> Box<T>`
+T
+C impl_conformance_004@302ce9b9
+A check main.nomi
+E 1
+N 0
+H 54b5558690281f1975b3fa2ad5d4d5d62c045312556fc4c08f7d702ce2c7b642
+S -- main.nomi 167 --
+S interface OptionMake
+S     fn make(n: Int) -> Option<self>
+S end
+S
+S type Day Int end
+S
+S impl OptionMake for Day
+S     fn make(n: Int) -> Option<Int>
+S         Some(n)
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'make': return type Option<Int> does not match interface 'OptionMake' return type Option<Day>
+T  --> main.nomi:8:8
+T   |
+T 8 |     fn make(n: Int) -> Option<Int>
+T   |        ^^^^
+T   = help: interface 'OptionMake' requires `fn make(n: Int) -> Option<Day>`
+T
+C impl_conformance_005@4b4e306a
+A check main.nomi
+E 1
+N 0
+H b714f19b53eb68d27fc0c28d7d32da826c611d21be8f5a47a1bb8d3a63a1006f
+S -- main.nomi 161 --
+S interface Conv<T>
+S     fn conv(x: self) -> T
+S end
+S
+S type Day Int end
+S
+S impl Conv<String> for Day
+S     fn conv(x: Day) -> Int
+S         Day(n) = x
+S         n
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'conv': return type Int does not match interface 'Conv' return type String
+T  --> main.nomi:8:8
+T   |
+T 8 |     fn conv(x: Day) -> Int
+T   |        ^^^^
+T   = help: interface 'Conv<String>' requires `fn conv(x: Day) -> String`
+T
+C impl_conformance_006@4f9d59ff
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 157 --
+S interface Show
+S     fn show(x: self) -> String
+S end
+S
+S type Day Int end
+S
+S impl Show for Day
+S     fn show(x: Day) -> String
+S         _ = x
+S         "day"
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_007@559541f2
+A check main.nomi
+E 1
+N 0
+H 24f0e3b535288e70ac5fafeaab88603de69acb21191e97bb98c2370ace7a9f0b
+S -- main.nomi 240 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Days, Day> for Day
+S     fn add(lhs: Day) -> Day
+S         lhs
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'add' takes 1 parameters, but interface 'Add' declares 2
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn add(lhs: Day) -> Day
+T    |        ^^^
+T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
+T
+C impl_conformance_008@5907b825
+A check main.nomi
+E 1
+N 0
+H 4ce7cdffd8da8fd475c4a1e42523359b34c951e4b8fa730886faf3c3a8789d45
+S -- main.nomi 145 --
+S interface Ping
+S     fn ping(x: self)
+S end
+S
+S type Day Int end
+S
+S impl Ping for Day
+S     fn ping(x: Day) -> Int
+S         Day(n) = x
+S         n
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'ping': return type Int does not match interface 'Ping' return type Unit
+T  --> main.nomi:8:8
+T   |
+T 8 |     fn ping(x: Day) -> Int
+T   |        ^^^^
+T   = help: interface 'Ping' requires `fn ping(x: Day)`
+T
+C impl_conformance_009@657194e0
+A check main.nomi
+E 1
+N 0
+H fe436ddce66692767f64a7a92281374f784466ffc047fb2ce40b5bc90fed53b3
+S -- main.nomi 133 --
+S interface Make
+S     fn make(n: Int) -> self
+S end
+S
+S type Day Int end
+S
+S impl Make for Day
+S     fn make(n: Int) -> Int
+S         n
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'make': return type Int does not match interface 'Make' return type Day
+T  --> main.nomi:8:8
+T   |
+T 8 |     fn make(n: Int) -> Int
+T   |        ^^^^
+T   = help: interface 'Make' requires `fn make(n: Int) -> Day`
+T
+C impl_conformance_010@65a51e9a
+A check main.nomi
+E 1
+N 0
+H 54a5a18b38a4fbf29c49c840e67d9901730495dc3deded3a7bc65e972f6beeb3
+S -- main.nomi 133 --
+S interface Show
+S     fn show(x: self) -> String
+S end
+S
+S type Day Int end
+S
+S impl Show for Day
+S     fn show(x: Day)
+S         _ = x
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'show': return type Unit does not match interface 'Show' return type String
+T  --> main.nomi:8:8
+T   |
+T 8 |     fn show(x: Day)
+T   |        ^^^^
+T   = help: interface 'Show' requires `fn show(x: Day) -> String`
+T
+C impl_conformance_011@695b3c2d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 158 --
+S interface Conv<T>
+S     fn conv(x: self) -> T
+S end
+S
+S type Day Int end
+S
+S impl Conv<Int> for Day
+S     fn conv(x: Day) -> Int
+S         Day(n) = x
+S         n
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_012@832ba0ec
+A check main.nomi
+E 1
+N 0
+H a081b450e38cfbd54fa70d459b2d567825969dbdcf7db694618be2ecf2e49b65
+S -- main.nomi 289 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Days, Day> for Day
+S     fn add(lhs: Day, rhs: Days) -> Days
+S         Days(day_number(lhs) + days_number(rhs))
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'add': return type Days does not match interface 'Add' return type Day
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn add(lhs: Day, rhs: Days) -> Days
+T    |        ^^^
+T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
+T
+C impl_conformance_013@8db3ae21
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 138 --
+S interface Make
+S     fn make(n: Int) -> self
+S end
+S
+S type Day Int end
+S
+S impl Make for Day
+S     fn make(n: Int) -> Day
+S         Day(n)
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_014@9f96ebc0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 167 --
+S interface Make
+S     fn make(n: Int) -> self
+S end
+S
+S struct Box<T>
+S     item: T
+S end
+S
+S impl Make for Box<Int>
+S     fn make(n: Int) -> Box<Int>
+S         Box{item: n}
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_015@c7874e33
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 110 --
+S struct Point
+S     x: Int
+S end
+S
+S derive Equatable for Point
+S derive Hashable for Point
+S derive Comparable for Point
+S
+S
+T ok main.nomi
+T
+C impl_conformance_016@e0ecc3f5
+A check main.nomi
+E 1
+N 0
+H 319569042d6e74abfc43e69258425fe6abaef859f6c38693a85d45c62045b9a1
+S -- main.nomi 289 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Days, Day> for Day
+S     fn add(lhs: Days, rhs: Days) -> Day
+S         Day(days_number(lhs) + days_number(rhs))
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'add': parameter 1 has type Days, but it stands for `self`, which this block implements for Day
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn add(lhs: Days, rhs: Days) -> Day
+T    |        ^^^
+T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
+T
+C impl_conformance_017@e926a20f
+A check main.nomi
+E 1
+N 0
+H 43797bfc9c4a921288279021ded2e2716d39f7479e1561e56c83b37b1e4487d3
+S -- main.nomi 285 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Days, Day> for Day
+S     fn add(lhs: Day, rhs: Day) -> Day
+S         Day(day_number(lhs) + day_number(rhs))
+S     end
+S end
+S
+S
+T --- stderr ---
+T error: impl function 'add': parameter 2 has type Day, but interface 'Add' declares Days
+T   --> main.nomi:16:8
+T    |
+T 16 |     fn add(lhs: Day, rhs: Day) -> Day
+T    |        ^^^
+T    = help: interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day`
+T
+C impl_conformance_018@13983946
+A check main.nomi
+E 1
+N 0
+H 54227db36a9cf779066d3c8664acb1a4cb533e3ab7c1f3a4a6e1255c6d939142
+S -- main.nomi 358 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Map<Int>, Day> for Day
+S     fn add(lhs: Day, rhs: Days) -> Day
+S         Day(day_number(lhs) + days_number(rhs))
+S     end
+S end
+S
+S fn main()
+S     day = Day(10) + Days(4)
+S     dbg day_number(day)
+S end
+S
+S
+T --- stderr ---
+T error: `Map` expects 2 type arguments, got 1
+T   --> main.nomi:15:10
+T    |
+T 15 | impl Add<Map<Int>, Day> for Day
+T    |          ^^^
+T
+C impl_conformance_019@16562e33
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 431 --
+S interface Store<K, V>
+S     fn get(store: self, key: K) -> Option<V>
+S     fn put(store: self, key: K, value: V) -> self
+S end
+S
+S struct Cache<T>
+S     items: Map<String, T>
+S end
+S
+S impl Store<String, T> for Cache<T>
+S     fn get(cache: Cache<T>, key: String) -> Option<T>
+S         Map.get(cache.items, key)
+S     end
+S
+S     fn put(cache: Cache<T>, key: String, value: T) -> Cache<T>
+S         Cache{items: Map.put(cache.items, key, value)}
+S     end
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_020@3a930027
+A check main.nomi
+E 1
+N 0
+H 90ec93ac8adde3904ac165edf04787146917f797de6f670e21dbe250a39bfae1
+S -- main.nomi 360 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<List<Dbys>, Day> for Day
+S     fn add(lhs: Day, rhs: Days) -> Day
+S         Day(day_number(lhs) + days_number(rhs))
+S     end
+S end
+S
+S fn main()
+S     day = Day(10) + Days(4)
+S     dbg day_number(day)
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Dbys"
+T   --> main.nomi:15:15
+T    |
+T 15 | impl Add<List<Dbys>, Day> for Day
+T    |               ^^^^
+T    = help: did you mean 'Days'?
+T
+C impl_conformance_021@814f698d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 354 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Days, Day> for Day
+S     fn add(lhs: Day, rhs: Days) -> Day
+S         Day(day_number(lhs) + days_number(rhs))
+S     end
+S end
+S
+S fn main()
+S     day = Day(10) + Days(4)
+S     dbg day_number(day)
+S end
+S
+S
+T ok main.nomi
+T
+C impl_conformance_022@ab5f9fe5
+A check main.nomi
+E 1
+N 0
+H b6efb372b14f93213c170990c19a99313dfafa5725a9467b93dd180bbe7a5b6e
+S -- main.nomi 354 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Days, Dya> for Day
+S     fn add(lhs: Day, rhs: Days) -> Day
+S         Day(day_number(lhs) + days_number(rhs))
+S     end
+S end
+S
+S fn main()
+S     day = Day(10) + Days(4)
+S     dbg day_number(day)
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Dya"
+T   --> main.nomi:15:16
+T    |
+T 15 | impl Add<Days, Dya> for Day
+T    |                ^^^
+T    = help: did you mean 'Day'?
+T
+C impl_conformance_023@d5c07878
+A check main.nomi
+E 1
+N 0
+H f9913a27d14d7cec7df84e45dbf5cd2963e2cb5fb8c4bdd7b24ba53e6baa609d
+S -- main.nomi 354 --
+S type Day Int end
+S
+S fn day_number(day: Day) -> Int
+S     Day(n) = day
+S     n
+S end
+S
+S type Days Int end
+S
+S fn days_number(days: Days) -> Int
+S     Days(n) = days
+S     n
+S end
+S
+S impl Add<Dbys, Day> for Day
+S     fn add(lhs: Day, rhs: Days) -> Day
+S         Day(day_number(lhs) + days_number(rhs))
+S     end
+S end
+S
+S fn main()
+S     day = Day(10) + Days(4)
+S     dbg day_number(day)
+S end
+S
+S
+T --- stderr ---
+T error: unknown type "Dbys"
+T   --> main.nomi:15:10
+T    |
+T 15 | impl Add<Dbys, Day> for Day
+T    |          ^^^^
+T    = help: did you mean 'Days'?
+T

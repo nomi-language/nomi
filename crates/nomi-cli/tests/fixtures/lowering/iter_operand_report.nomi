@@ -1,0 +1,52 @@
+// A test that FAILS on purpose, so an `Iter<T>` operand has its whole failure
+// REPORT compared byte for byte.
+//
+// # Why it fails
+//
+// An assertion that passes writes none of its operands, so only one that fails
+// shows how an operand is written. No program in `tests/` fails an assertion, and
+// `nomi test tests` does not run this file: `failure.expect` has its report and
+// its exit status, which is not zero. `untyped_list_report.nomi` is here for the
+// same reason.
+//
+// The report names the line of each assertion, so a line that is added or taken
+// away above one moves the record.
+//
+// # Every operand is a name
+//
+// The report leaves out an operand whose value reads as its source text does. An
+// `Iter` expression in the place of the name would have no row of its own, so
+// each is bound to a name first: `x` and `<iter>` do not read alike.
+//
+// # Why one of them has no end
+//
+// An `Iter` is written as `<iter>`, and its elements are not read for it. The
+// second assertion holds that: `endless` is `Iter.from(0)`, a source with no end,
+// so a report that read its elements would never be printed. Over a source that
+// ends, such a report would be printed too, and only its text would differ.
+//
+// # One inside a List
+//
+// The third assertion has two sequences inside a List. A List is written with
+// the text of each element, and the text of each of these is `<iter>`. Nothing
+// is read from them for it.
+//
+test "an Iter operand renders"
+    x = [1, 2, 3, 4, 5] |> Iter.filter(fn x -> x > 2)
+
+    assert Iter.to_list(x) == [3, 4, 5, 9]
+end
+
+test "an unbounded Iter operand renders without being consumed"
+    endless = Iter.from(0)
+
+    assert Iter.count(Iter.take(endless, 3)) == 99
+end
+
+test "an Iter nested in a List renders"
+    x = [1, 2] |> Iter.map(fn x -> x * 2)
+
+    pair = [x, x]
+
+    assert Iter.count(pair) == 99
+end

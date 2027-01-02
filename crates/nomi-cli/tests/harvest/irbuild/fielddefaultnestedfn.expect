@@ -1,0 +1,77 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 1
+declared-cases 0
+failing 0
+C fielddefaultnestedfn_001@42ae00a9
+A run field_default_nested_fn.nomi
+E 0
+N 0
+H a18813244fed2de3518207a74320a01c87a98820d6bd7d07e6a2a171970cf40d
+S -- field_default_nested_fn.nomi 1029 --
+S import std::io
+S
+S // A `fn` declared inside a field's default is checked as one inside a
+S // function body is, so its body and its call have types and the default
+S // runs.
+S struct Defaults
+S     unit: Unit =
+S         begin
+S             fn inner() -> Unit
+S                 Unit
+S             end
+S
+S             inner()
+S         end
+S     twice: (Int) -> Int =
+S         begin
+S             fn double(n: Int) -> Int
+S                 n * 2
+S             end
+S
+S             double
+S         end
+S     word: String =
+S         begin
+S             fn pick(n: Int) -> String
+S                 case n
+S                     1 -> "one"
+S                     _ -> "many"
+S                 end
+S             end
+S
+S             pick(1)
+S         end
+S end
+S
+S enum Job
+S     Run {
+S         label: String =
+S             begin
+S                 fn name() -> String
+S                     "job"
+S                 end
+S
+S                 name()
+S             end,
+S     }
+S     Idle
+S end
+S
+S fn main()
+S     d = Defaults{}
+S     io.inspect(d.unit)
+S     io.inspect(d.twice(4))
+S     io.print(d.word)
+S     io.inspect(Job.Run{})
+S end
+S
+S
+T Unit
+T 8
+T one
+T Run{label: "job"}
+T

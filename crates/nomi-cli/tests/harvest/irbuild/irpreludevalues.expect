@@ -1,0 +1,241 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 9
+declared-cases 0
+failing 0
+C irpreludevalues_001@0f451ef9
+A run main.nomi
+E 0
+N 0
+H b2495ec6486c9ba12fe5676bc07b89f43ce04e57fd19ecc42277ac3654469e00
+S -- main.nomi 203 --
+S import std::io
+S fn read(v: Option<Int> = None) -> Int
+S     case v
+S         Some(n) -> n
+S         None -> 0
+S     end
+S end
+S fn main()
+S     io.print(read(None))
+S     io.print(read())
+S     io.print(read(Some(42)))
+S end
+S
+T 0
+T 0
+T 42
+T
+C irpreludevalues_002@2fcd7e19
+A run main.nomi
+E 0
+N 0
+H 03ed1e43e3a19090ffa84a401d1b99c06179cb432aa01b14975032e720beff85
+S -- main.nomi 428 --
+S import
+S     std::io std::option.Option.{Some as Just, None as Nothing}
+S end
+S fn choose(flag: Bool) -> Option<Int>
+S     if flag then Just(42) else Nothing
+S end
+S fn read(v: Option<Int>) -> Int
+S     case v
+S         Some(n) -> n
+S         None -> 0
+S     end
+S end
+S fn empty() -> Option<Int>
+S     Option.None
+S end
+S fn main()
+S   io.print(read(choose(True)))
+S   io.print(read(choose(False)))
+S   io.print(read(Option.Some(7)))
+S   io.print(read(empty()))
+S end
+S
+T 42
+T 0
+T 7
+T 0
+T
+C irpreludevalues_003@326ca045
+A run main.nomi
+E 0
+N 0
+H cecde83dac7778f96051d2cdb26d3b20668cbb6066028e2e5595a062cc68f80d
+S -- main.nomi 279 --
+S import std::io
+S fn lookup(id: Int) -> Option<String>
+S   case id
+S     1 -> Some("Alice")
+S     _ -> None
+S   end
+S end
+S fn name_for(id: Int) -> String
+S   case lookup(id)
+S     Some(name) -> name
+S     None -> "unknown"
+S   end
+S end
+S fn main()
+S     io.print(name_for(1))
+S     io.print(name_for(99))
+S end
+S
+T Alice
+T unknown
+T
+C irpreludevalues_004@3f0b2954
+A run main.nomi
+E 0
+N 0
+H 7ae15ce3109ab5e210cd4686faef828330a0a1511e789b4ac7b806570071c791
+S -- main.nomi 258 --
+S import
+S     std::io
+S end
+S fn present?(v: Option<PositiveInt>) -> Bool
+S     case v
+S         Some(_) -> True
+S         None -> False
+S     end
+S end
+S fn main()
+S   positive = PositiveInt.option_from
+S   io.inspect(present?(positive(5)))
+S   io.inspect(present?(positive(0)))
+S end
+S
+T True
+T False
+T
+C irpreludevalues_005@9d9a71f2
+A run main.nomi
+E 0
+N 0
+H 3d01ebac441c801c7de25052262c0501b9da10c20bb232b709c363dc26199900
+S -- main.nomi 266 --
+S import std::io
+S fn calculate(ok: Bool) -> Result<Int, String>
+S   if ok then Ok(42) else Err("bad")
+S end
+S fn show(ok: Bool) -> String
+S   case calculate(ok)
+S     Ok(n) -> "value ${n}"
+S     Err(e) -> e
+S   end
+S end
+S fn main()
+S     io.print(show(True))
+S     io.print(show(False))
+S end
+S
+T value 42
+T bad
+T
+C irpreludevalues_006@b2270a74
+A run main.nomi
+E 0
+N 0
+H 8ecd9eec61d6c0d09285ee5ba8c19d1a49f206dcf21c5763b5defdd8ac6d27e9
+S -- main.nomi 395 --
+S import std::io
+S fn mark(n: Int) -> Int
+S     io.print(n)
+S     return n
+S end
+S fn wrap<T>(x: T) -> Option<T>
+S     Some(x)
+S end
+S fn number(v: Option<Int>) -> Int
+S     case v
+S         Some(n) -> n
+S         None -> 0
+S     end
+S end
+S fn text(v: Option<String>) -> String
+S     case v
+S         Some(s) -> s
+S         None -> "empty"
+S     end
+S end
+S fn main()
+S   io.print(number(wrap(mark(42))))
+S   io.print(text(wrap("yes")))
+S end
+S
+T 42
+T 42
+T yes
+T
+C irpreludevalues_007@ca805ecd
+A run main.nomi
+E 0
+N 0
+H 1a2b94fac3118b5e44ced3c5a26fca749a5b8bc39739ac098f7b566515aad845
+S -- main.nomi 272 --
+S import
+S     std::io std::literals.Fragment
+S end
+S fn text(f: Fragment<Int>) -> String
+S   case f
+S     Fragment.Static(s) -> s
+S     Fragment.Dynamic(n) -> "number ${n}"
+S   end
+S end
+S fn main()
+S   io.print(text(Fragment.Static<Int>("literal")))
+S   io.print(text(Fragment.Dynamic(42)))
+S end
+S
+T literal
+T number 42
+T
+C irpreludevalues_008@78c0fa5e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 175 --
+S fn some() -> Option<Int>
+S     Some(42)
+S end
+S fn none() -> Option<Int>
+S     None
+S end
+S fn ok() -> Result<Int, String>
+S     Ok(7)
+S end
+S fn err() -> Result<Int, String>
+S     Err("bad")
+S end
+S
+T ok main.nomi
+T
+C irpreludevalues_009@f9e16749
+A run main.nomi
+E 0
+N 0
+H 084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0
+S -- main.nomi 189 --
+S import std::io
+S fn make() -> Int
+S     x = Some(42)
+S  read(x)
+S end
+S fn read(v: Option<Int>) -> Int
+S     case v
+S         Some(n) -> n
+S         None -> 0
+S     end
+S end
+S fn main()
+S     io.print(make())
+S end
+S
+T 42
+T

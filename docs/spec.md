@@ -796,7 +796,7 @@ the struct a brace literal with no name builds does:
   it. A list literal and a map literal have no name in front, since
   `[...]` and `{...}` are those already: `List[1, 2]` is the error
   ``a list literal has no name in front``, with the help ``write `[1, 2]` ``,
-  and `Map{"a" => 1}` and `Map{}` are the error
+  and `Map{"a" => 1}`, `Map{}` and `Map[]` are the error
   ``a map literal has no name in front``, with the help
   ``write `{"a" => 1}` `` or ``write `{}` ``.
 
@@ -5591,7 +5591,13 @@ its position expects, and its `where` bounds are checked at those types:
 parameter the position solves to a subtype, under a bound of an
 interface that makes a value, is solved to the base, as a call's arguments
 solve it (§4 *Chains and conversion*): `Iter.map(rows, Iter.sum)` with
-`rows` a `List<List<NonNegativeInt>>` sums Ints. A
+`rows` a `List<List<NonNegativeInt>>` sums Ints. An interface's function
+named as a value needs an impl at the type its position gives it, as a call of
+it does: with no `impl Show for User`, `f: (User) -> String = Show.show` is
+``no impl of `Show` for `User` (required by `Show.show`)``. An impl at other
+arguments does not answer either: where `Flag` has only `impl From<Bool> for
+Flag`, `f: (Int) -> Flag = From.from`, or the call `flag: Flag = From.from(1)`,
+is ``Flag does not implement From<Int> (required by `From.from`)``. A
 position that leaves a type parameter unsolved, as `f = ident` does, is
 ``cannot infer type parameter T of generic function 'ident' used as a value: nothing here gives it a function type; annotate one (`f: (Int) -> Int = ident`) or pass it where a function type is expected``.
 
@@ -11189,7 +11195,7 @@ A block also lets its actors and streams finish. After the tasks nobody awaits h
 
 An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its answer. `Actor.send(actor, change)` returns once the change is queued. The actor's inbox holds 64 calls and changes, and a call or `Actor.send` waits while it is full. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
 
-An actor survives a function that traps, and keeps the state it had before that function ran. A call whose function trapped answers its caller `Err(Trapped(message))`. A change sent with `Actor.send` or `Actor.send_after` has no caller to tell, so its trap is reported on standard error (`nomi: an actor's change trapped: ...`), and the actor goes on to the next thing in its inbox. This holds on every scope: a trapped change does not fail a block. An actor stops only when its scope ends or `Actor.stop` is called.
+An actor survives a function that traps, and keeps the state it had before that function ran. A call whose function trapped answers its caller `Err(Trapped(message))`. A function that awaits a task that was canceled traps, since there is no task of its own for the cancellation to end. A change sent with `Actor.send` or `Actor.send_after` has no caller to tell, so its trap is reported on standard error (`nomi: an actor's change trapped: ...`), and the actor goes on to the next thing in its inbox. This holds on every scope: a trapped change does not fail a block. An actor stops only when its scope ends or `Actor.stop` is called.
 
 `Actor.new(scope, initial_state, on_stop: f, on_start: g)` starts an actor in `scope` that holds `initial_state`. It runs `g` with the actor once, in the actor's task, before the first call or change, and `f` once with the last state, after the inbox has closed and everything queued has run. So a block waits for `f`, and the drain bounds it on the program's scope (*Flushing and shutdown*). Both default to doing nothing. A trap in `g` is reported, and the actor runs on with its initial state. A trap in `f` is reported. An actor on a scope that has ended never starts, and neither function runs.
 
@@ -11220,7 +11226,7 @@ end
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a read of standard input); and the end of a block that ran a deferred call, once its last one has run. Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); every operation that waits (`timer.sleep`, `Task.await`, an actor's call, `Emitter.emit`, `Stream.next`, a `once` another task is computing, a read of standard input); and the end of a block that ran a deferred call, once its last one has run. Waiting operations also wait for a cancellation, so one reaches a task blocked in a wait. A task canceled while it waits for a `once` leaves the one that computes it to finish, and the value is there for later reads.
 
 A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
@@ -11591,7 +11597,7 @@ test "leap years"
 end
 ```
 
-**Reports.** After the last row, when any row failed, the statement fails with a report that lists each failed row: the row rendered as a `values:` row renders a value, or its name as a String literal, then that row's assertion report, then the count. Passing rows are not listed. Two rows may share a name.
+**Reports.** After the last row, when any row failed, the statement fails with a report that lists each failed row: the row rendered as a `values:` row renders a value, or its name as a String literal, then that row's assertion report, then the count. Passing rows are not listed. Two rows may share a name. A row that failed in a function with its own `subtests` lists that table's failed rows under it, indented.
 
 ```console
 FAIL palindrome_test.nomi :: determines palindromes
@@ -12228,4 +12234,4 @@ Reading the program's own embedded files (§18 *Embedded files*) is not an effec
 
 A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in a type's body, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
 
-A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates it. A call through a bound counts every implementation in the program, as a call through an interface value does, including a function of the bound that takes no value of the type (`T.from_sql(v)`); a use of `Comparable`, `Debug` or `Display` through a bound counts every implementation, whatever file declares it. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` over a generic type and each generic function of any `impl`. Under a project's `[effects.self]`, a public generic function whose body cannot be read this way is an error at its name with the code `effects-not-determined` and the reason as its help.
+A public generic function runs at whatever types its callers give it, so it is read with each type parameter held as its bounds, whether or not anything instantiates it. A call through a bound counts every implementation in the program, as a call through an interface value does, including a function of the bound that takes no value of the type (`T.from_sql(v)`); a use of `Comparable`, `Debug` or `Display` through a bound counts every implementation, whatever file declares it. A type parameter with no bound is held as any value. A generic function it calls at its type parameters, or at a type made of them (`Option<T>`), is read the same way, and so is each function of an `impl` over a generic type and each generic function of any `impl`. Under a project's `[effects.self]`, a public function is an error at its name with the code `effects-not-determined`, and the reason as its help, when its body cannot be read this way or when it may run an implementation whose body cannot.

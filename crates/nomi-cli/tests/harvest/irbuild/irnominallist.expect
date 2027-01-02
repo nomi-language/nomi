@@ -1,0 +1,69 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 2
+declared-cases 0
+failing 0
+C irnominallist_001@6abbb05c
+A run main.nomi
+E 0
+N 0
+H b09398f51333a8481a3b3966d4b7fc8eae4605bf6e1795d6a5886d23f4373685
+S -- main.nomi 390 --
+S import std::io
+S struct P
+S   x: Int
+S end
+S enum Tag
+S   Plain
+S   Count Int
+S end
+S impl Debug for Tag
+S   fn inspect(t: Tag) -> String
+S     case t
+S       Tag.Plain -> "plain"
+S       Tag.Count(n) -> "count=${n}"
+S     end
+S   end
+S end
+S fn main()
+S   ps = [P{x: 1}, P{x: 2}]
+S   io.inspect(ps)
+S   io.inspect([Tag.Plain, Tag.Count(4)])
+S   io.inspect((P{x: 3}, Tag.Count(5)))
+S   dbg {p: P{x: 4}, n: 1}
+S   io.print("done")
+S end
+S
+S
+T [P{x: 1}, P{x: 2}]
+T [plain, count=4]
+T (P{x: 3}, count=5)
+T dbg line 22: {p: P{x: 4}, n: 1} = {n: 1, p: P{x: 4}}
+T done
+T
+C irnominallist_002@c4db42d4
+A run main.nomi
+E 0
+N 0
+H b4e4fc5f4ce7c0de421fbd8dcb5ac4bb712b36fc5369f8b666c6fd3129d8d497
+S -- main.nomi 207 --
+S struct Money
+S   amount: Int
+S end
+S
+S derive Comparable for Money
+S
+S fn main()
+S   dbg Money{amount: 100} < Money{amount: 250}
+S
+S   ms = [Money{amount: 3}, Money{amount: 1}, Money{amount: 2}]
+S   Iter.sort(ms) |> dbg
+S end
+S
+S
+T dbg line 8: Money{amount: 100} < Money{amount: 250} = True
+T dbg line 11: Iter.sort(ms) = [Money{amount: 1}, Money{amount: 2}, Money{amount: 3}]
+T

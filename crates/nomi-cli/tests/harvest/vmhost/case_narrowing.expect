@@ -1,0 +1,266 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 4
+declared-cases 0
+failing 0
+C case_narrowing_001@09aae254
+A run main.nomi
+E 0
+N 0
+H 051301f02518acc0cef662ebb5ca8b40419e54e2d45499ecda56b2bf040b8961
+S -- main.nomi 1589 --
+S import std::io
+S
+S subtype Small NonNegativeInt
+S     when fn n -> n < 10
+S end
+S
+S fn initial(s: NonEmptyString) -> String
+S     String.take(s, 1)
+S end
+S
+S fn string_forms(s: String) -> String
+S     case s
+S         ""             -> "empty"
+S         "/users/" + id -> "${initial(s)} ${id}"
+S         "yes" or "y"   -> "yes"
+S         _              -> initial(s)
+S     end
+S end
+S
+S fn literal(s: String) -> String
+S     case s
+S         "nomi" -> initial(s)
+S         _      -> "?"
+S     end
+S end
+S
+S fn share(total: Int, parts: Int) -> Option<Int>
+S     case parts
+S         0 -> None
+S         _ -> Some(total / parts)
+S     end
+S end
+S
+S fn power(n: Int) -> Int
+S     case n
+S         3            -> Int.pow(2, n)
+S         0 or -1      -> 0
+S         _ when n > 0 -> Int.pow(10, n)
+S         _            -> 100 / n
+S     end
+S end
+S
+S fn inverse(d: Decimal) -> Decimal
+S     case d
+S         0d -> 0d
+S         _  -> Decimal.divide(1d, d)
+S     end
+S end
+S
+S fn stars(count: NonNegativeInt) -> List<String>
+S     case count
+S         0 -> []
+S         _ -> Iter.map(1..=count, fn i -> String.repeat("*", Int.modulo(i, count))) |> Iter.to_list()
+S     end
+S end
+S
+S fn small(s: Small) -> Int
+S     case s
+S         0 -> 0
+S         _ -> 100 / s
+S     end
+S end
+S
+S fn main()
+S     io.print("${string_forms("")} ${string_forms("/users/7")} ${string_forms("y")} ${string_forms("no")}")
+S     io.print("${literal("nomi")} ${literal("other")}")
+S     io.print("${share(17, 4)} ${share(17, 0)}")
+S     io.print("${power(3)} ${power(0)} ${power(2)} ${power(-4)}")
+S     io.print("${inverse(4d)} ${inverse(0d)}")
+S     io.print("${stars(0)} ${stars(3)}")
+S     io.print("${small(Small(4))} ${small(Small(0))}")
+S end
+S
+S
+T empty / 7 yes n
+T n ?
+T Some(4) None
+T 8 0 100 -25
+T 0.25 0
+T [] [*, **, ]
+T 25 0
+T
+C case_narrowing_002@73fb8dc3
+A run main.nomi
+E 0
+N 0
+H 0537f55a92696768d9e7e05833519abfb2501ca21d49b15933d5994904449bbe
+S -- main.nomi 1400 --
+S import std::io
+S
+S fn list_forms(xs: List<Int>) -> Int
+S     case xs
+S         []         -> 0
+S         [only]     -> NonEmptyList.first(xs) + only
+S         [1, .., 9] -> NonEmptyList.max(xs)
+S         [.., last] -> NonEmptyList.first(xs) * last
+S     end
+S end
+S
+S fn list_rest(xs: List<Int>) -> Int
+S     case xs
+S         [first, ..rest] as all -> NonEmptyList.max(xs) + first + Iter.count(rest) + Iter.count(all)
+S         _                      -> -1
+S     end
+S end
+S
+S fn vector_forms(v: Vector<Int>) -> Int
+S     case v
+S         []                -> 0
+S         [first, .., last] -> NonEmptyVector.first(v) + first + last
+S         _                 -> NonEmptyVector.first(v)
+S     end
+S end
+S
+S fn set_forms(s: Set<String>) -> Int
+S     case s
+S         ["admin", ..] -> NonEmptySet.size(s)
+S         []            -> 0
+S         _             -> NonEmptySet.size(s) * 10
+S     end
+S end
+S
+S fn map_forms(m: Map<String, Int>) -> Int
+S     case m
+S         {"port" => p} -> NonEmptyMap.size(m) + p
+S         _             -> 0
+S     end
+S end
+S
+S fn main()
+S     io.print("${list_forms([])} ${list_forms([4])} ${list_forms([1, 5, 9])} ${list_forms([2, 3])}")
+S     io.print("${list_rest([7, 8, 9])} ${list_rest([])}")
+S     io.print("${vector_forms([])} ${vector_forms([5])} ${vector_forms([1, 2, 3])}")
+S     io.print("${set_forms(["admin", "dev"])} ${set_forms([])} ${set_forms(["dev"])}")
+S     io.print("${map_forms({"port" => 80, "debug" => 1})} ${map_forms({})}")
+S end
+S
+S
+T 0 8 9 6
+T 21 -1
+T 0 5 5
+T 2 0 10
+T 82 0
+T
+C case_narrowing_003@913cb58f
+A run main.nomi
+E 0
+N 0
+H b71b0e1c1c56c7d3b3513c7fbfc7837b6ee03d22526e2be2327972143bd3ae87
+S -- main.nomi 1465 --
+S import std::io
+S
+S fn lookup(key: String) -> Option<List<String>>
+S     if key == "" then None else Some(String.words(key))
+S end
+S
+S fn longest(key: String) -> String
+S     case lookup(key)
+S         Some([_, ..] as words) -> NonEmptyList.max_by(words, String.length)
+S         _                      -> ""
+S     end
+S end
+S
+S fn first(words: List<String>) -> String
+S     case words
+S         [_, ..] as all -> NonEmptyList.first(all) + NonEmptyList.first(words)
+S         []             -> ""
+S     end
+S end
+S
+S fn halves(n: Int) -> Int
+S     case n
+S         0           -> 0
+S         1 or 2 as k -> 10 / k
+S         _           -> 1
+S     end
+S end
+S
+S fn parts(pair: (Vector<Int>, Option<Int>)) -> Int
+S     case pair
+S         ([_, ..] as v, Some(0 as zero))  -> NonEmptyVector.first(v) + Int.pow(2, zero)
+S         ([_, ..] as v, Some(3 as three)) -> NonEmptyVector.first(v) / three
+S         _                                -> -1
+S     end
+S end
+S
+S fn head(xs: List<Int>) -> Int
+S     [_, ..] as all = xs else return 0
+S     NonEmptyList.first(all)
+S end
+S
+S fn initial(path: String) -> String
+S     if "/u/" + _id as whole = path then String.take(whole, 1) else "?"
+S end
+S
+S fn main()
+S     io.print("${longest("a bcd ef")}[${longest("")}]")
+S     io.print("${first(["x", "y"])}[${first([])}]")
+S     io.print("${halves(0)} ${halves(2)} ${halves(7)}")
+S     io.print("${parts(([9], Some(0)))} ${parts(([9], Some(3)))} ${parts(([], None))}")
+S     io.print("${head([9, 8])} ${head([])}")
+S     io.print("${initial("/u/7")} ${initial("x")}")
+S end
+S
+S
+T bcd[]
+T xx[]
+T 0 5 1
+T 10 3 -1
+T 9 0
+T / ?
+T
+C case_narrowing_004@efa0ece3
+A run main.nomi
+E 0
+N 0
+H 75999c7ddab0f580af79da8abab7f70ec1f83c42d4c8065196ea5d97b1a0f40b
+S -- main.nomi 656 --
+S import std::io
+S
+S fn by_check(words: List<String>) -> String
+S     if words == [] then "" else NonEmptyList.max_by(words, String.length)
+S end
+S
+S fn by_pattern(words: List<String>) -> String
+S     case words
+S         []      -> ""
+S         [_, ..] -> NonEmptyList.max_by(words, String.length)
+S     end
+S end
+S
+S fn by_wildcard(words: List<String>) -> String
+S     case words
+S         [] -> ""
+S         _  -> NonEmptyList.max_by(words, String.length)
+S     end
+S end
+S
+S fn main()
+S     words = String.words("a bcd ef")
+S     io.print(by_check(words))
+S     io.print(by_pattern(words))
+S     io.print(by_wildcard(words))
+S     io.print("[${by_check([])}${by_pattern([])}${by_wildcard([])}]")
+S end
+S
+S
+T bcd
+T bcd
+T bcd
+T []
+T

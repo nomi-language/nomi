@@ -1,0 +1,309 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 19
+declared-cases 0
+failing 0
+C open_literal_elems_001@150af07d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S fn run() -> Int
+S     m: Map<Option<Int>, Int> = {Some(1) => 1, None => 2}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_002@830bab9c
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 103 --
+S fn run() -> Int
+S     m: Map<Result<Int, String>, Int> = {Ok(1) => 1, Err("e") => 2}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_003@af8ef448
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 85 --
+S fn run() -> Int
+S     m: Map<Int, List<Int>> = {1 => [], 2 => [1]}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_004@c5c4b0a1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S fn run() -> Int
+S     m: Map<Option<Int>, Int> = {None => 1, Some(2) => 3}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_005@daaacddc
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 93 --
+S fn run() -> Int
+S     m: Map<Int, Option<Int>> = {1 => None, 2 => Some(3)}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_006@240704ab
+A check main.nomi
+E 1
+N 0
+H 41afbe6f3591ef74c0ff4c84d41656d94ccf2a2c04a79887d35d6a06e03fdc89
+S -- main.nomi 86 --
+S fn run() -> Int
+S     _m: Map<Int, Option<Int>> = {1 => None, 2 => Some("a")}
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: map value type mismatch: expected Option<Int>, got Option<String>
+T  --> main.nomi:2:50
+T   |
+T 2 |     _m: Map<Int, Option<Int>> = {1 => None, 2 => Some("a")}
+T   |                                                  ^^^^^^^^^
+T
+C open_literal_elems_007@885201d2
+A check main.nomi
+E 1
+N 0
+H 5832e3f556db4c2230ea3c6194d4ec38f466d973c510f068138c240e62bfef8f
+S -- main.nomi 66 --
+S fn run() -> Int
+S     _m = {Some(1) => 1, Some("a") => 2}
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: map key type mismatch: expected Option<Int>, got Option<String>
+T  --> main.nomi:2:25
+T   |
+T 2 |     _m = {Some(1) => 1, Some("a") => 2}
+T   |                         ^^^^^^^^^
+T
+C open_literal_elems_008@975e7280
+A check main.nomi
+E 1
+N 0
+H 035520864876954d9e08a0c5f79af37fa184f39020fd85c999eff58cd4a5e053
+S -- main.nomi 86 --
+S fn run() -> Int
+S     _m: Map<Option<Int>, Int> = {None => 1, Some("a") => 2}
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: map key type mismatch: expected Option<Int>, got Option<String>
+T  --> main.nomi:2:45
+T   |
+T 2 |     _m: Map<Option<Int>, Int> = {None => 1, Some("a") => 2}
+T   |                                             ^^^^^^^^^
+T
+C open_literal_elems_009@f407433b
+A check main.nomi
+E 1
+N 0
+H 7a2d78475f748a89e7d7d54197799a6eedf41d6d8535289e4cb41cd9323a3e02
+S -- main.nomi 58 --
+S fn run() -> Int
+S     _m = {1 => [1], 2 => ["a"]}
+S     0
+S end
+S
+S
+T --- stderr ---
+T error: map value type mismatch: expected List<Int>, got List<String>
+T  --> main.nomi:2:26
+T   |
+T 2 |     _m = {1 => [1], 2 => ["a"]}
+T   |                          ^^^^^
+T
+C open_literal_elems_010@1b73c8eb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 63 --
+S fn run() -> Int
+S     m = Set[None, Some(1)]
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_011@232d5dd1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 66 --
+S fn run() -> Int
+S     m = Vector[None, Some(1)]
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_012@2b124a8e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 60 --
+S fn run() -> Int
+S     m = [None, Some(1)]
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_013@39c49f50
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S fn run() -> Int
+S     m = {[] => 1, [1] => 2}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_014@3dccfae5
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 97 --
+S fn run() -> Int
+S     m = {1 => {None => [Some(1)]}, 2 => {Some(2) => [None]}}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_015@a81061bf
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 64 --
+S fn run() -> Int
+S     m = {1 => [], 2 => [1]}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_016@b6394b77
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn run() -> Int
+S     m = {1 => None, 2 => Some(1)}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_017@c01ab7eb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 72 --
+S fn run() -> Int
+S     m = {Ok(1) => 1, Err("e") => 2}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_018@daaeb141
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn run() -> Int
+S     m = {None => 1, Some(2) => 3}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T
+C open_literal_elems_019@f58068fb
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 70 --
+S fn run() -> Int
+S     m = {Some(1) => 1, None => 2}
+S     _ = m
+S     0
+S end
+S
+S
+T ok main.nomi
+T

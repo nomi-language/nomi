@@ -1,0 +1,936 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 36
+declared-cases 0
+failing 0
+C instantiation_cycle_001@127af708
+A check main.nomi
+E 1
+N 0
+H e093a0229def9ab1d1dea84aa2dd3a2cebed69ab35fc90bfa3674c2f9cfea788
+S -- main.nomi 146 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn stack<T>(r: Vector<T>, n: Int) -> Int
+S   if n == 0 then 0 else stack(Vector[r], n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `stack` instantiates `stack` at `T = Vector<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T  --> main.nomi:6:25
+T   |
+T 6 |   if n == 0 then 0 else stack(Vector[r], n - 1)
+T   |                         ^^^^^
+T
+C instantiation_cycle_002@1772daf0
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 140 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn swap<T, U>(a: T, b: U, n: Int) -> Int
+S   if n == 0 then 0 else swap(b, a, n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_003@2562182f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn count<T>(x: T, n: Int) -> Int
+S   if n == 0 then 0 else count(x, n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_004@4b99dc0f
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 154 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn wrap<T>(x: T) -> Box<T>
+S   Box{inner: x}
+S end
+S
+S fn twice<T>(x: T) -> Box<Box<T>>
+S   wrap(wrap(x))
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_005@550a76eb
+A check main.nomi
+E 1
+N 0
+H 64d9ceef830e5b5e3dc658c90d8d3297c4cbcc3373b3ec8a6ad29f1effadc3b3
+S -- main.nomi 133 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn pair<T>(x: T, n: Int) -> Int
+S   if n == 0 then 0 else pair((x, x), n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `pair` instantiates `pair` at `T = (T, T)`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T  --> main.nomi:6:25
+T   |
+T 6 |   if n == 0 then 0 else pair((x, x), n - 1)
+T   |                         ^^^^
+T
+C instantiation_cycle_006@9981c025
+A check main.nomi
+E 1
+N 0
+H dc01a63fb9100ccad16cccb68f979391e59608412e321f08f2a0c88f6a2be4ef
+S -- main.nomi 149 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn deeper<T>(r: {v: T}, n: Int) -> Int
+S   if n == 0 then 0 else deeper({v: {v: r.v}}, n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `deeper` instantiates `deeper` at `T = {v: T}`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T  --> main.nomi:6:25
+T   |
+T 6 |   if n == 0 then 0 else deeper({v: {v: r.v}}, n - 1)
+T   |                         ^^^^^^
+T
+C instantiation_cycle_007@c573f9a0
+A check main.nomi
+E 1
+N 0
+H d042931bc2be42d24c57e60061a7566c8e1326552b2d8d01c6ca8eaf55eaa786
+S -- main.nomi 133 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn nest<T>(x: T, n: Int) -> Int
+S   if n == 0 then 0 else nest({v: x}, n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `nest` instantiates `nest` at `T = {v: T}`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T  --> main.nomi:6:25
+T   |
+T 6 |   if n == 0 then 0 else nest({v: x}, n - 1)
+T   |                         ^^^^
+T
+C instantiation_cycle_008@d989bf8a
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 151 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn field<T>(x: T) -> {v: T}
+S   {v: x}
+S end
+S
+S fn fields<T>(x: T) -> {v: {v: T}}
+S   field(field(x))
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_009@dae394a3
+A check main.nomi
+E 1
+N 0
+H 97df6512f742baf8069f41b679583545d70cee2e982cf1f143ab05b296ef24aa
+S -- main.nomi 128 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn once<T>(x: T, n: Int) -> Int
+S   if n == 0 then 0 else once(1, n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: expected function name after 'fn'
+T  --> main.nomi:5:1
+T   |
+T 5 | fn once<T>(x: T, n: Int) -> Int
+T   | ^^
+T
+T error: expected name after 'once'
+T  --> main.nomi:6:25
+T   |
+T 6 |   if n == 0 then 0 else once(1, n - 1)
+T   |                         ^^^^
+T
+C instantiation_cycle_010@dff8fb19
+A check main.nomi
+E 1
+N 0
+H e4ea26cf8a4bf281ad31bcbf148d3614a85702b24777c87d5654bbf436c7c43b
+S -- main.nomi 140 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn grow<T>(x: T, n: Int) -> Int
+S   if n == 0 then 0 else grow(Box{inner: x}, n - 1)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `grow` instantiates `grow` at `T = Box<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T  --> main.nomi:6:25
+T   |
+T 6 |   if n == 0 then 0 else grow(Box{inner: x}, n - 1)
+T   |                         ^^^^
+T
+C instantiation_cycle_011@ff411cb6
+A check main.nomi
+E 1
+N 0
+H 1d975d38815317bc8c15fe26463134df144a537980618a68804291c4f24096ae
+S -- main.nomi 180 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S fn ping<T>(x: T, n: Int) -> Int
+S   if n == 0 then 0 else pong([x], n - 1)
+S end
+S
+S fn pong<U>(y: U, n: Int) -> Int
+S   ping(y, n)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `ping` instantiates `pong` at `U = List<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T  --> main.nomi:6:25
+T   |
+T 6 |   if n == 0 then 0 else pong([x], n - 1)
+T   |                         ^^^^
+T
+C instantiation_cycle_012@ea6f453f
+A check main.nomi
+E 1
+N 0
+H 6a50975372196f3c9d3554dd8e85edefaedd52269bd5f6c3e6a65c795ab103bb
+S -- main.nomi 95 --
+S fn main()
+S   struct Nested<T>
+S     value: T
+S     inner: Option<Nested<List<T>>>
+S   end
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Nested` holds itself at `T = List<T>` in `inner`, so the argument grows at every level and `Nested` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:4:12
+T   |
+T 4 |     inner: Option<Nested<List<T>>>
+T   |            ^^^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_013@05da657f
+A check main.nomi
+E 1
+N 0
+H 9314afbfdc83231f02ef501674a27a5624cedbd6684fd09e29b61ad11a5ffa04
+S -- main.nomi 88 --
+S struct Nested<T>
+S   value: T
+S   inner: Option<Nested<List<T>>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Nested` holds itself at `T = List<T>` in `inner`, so the argument grows at every level and `Nested` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:3:10
+T   |
+T 3 |   inner: Option<Nested<List<T>>>
+T   |          ^^^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_014@1b27f6cc
+A check main.nomi
+E 1
+N 0
+H c908b40ee01325ef0f69337b90cc6e08fd404899d6bd4e0e74e18bc605d40f73
+S -- main.nomi 76 --
+S enum Grow<T>
+S   Stop
+S   More {next: Grow<List<T>>}
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Grow` holds itself at `T = List<T>` in `More.next`, so the argument grows at every level and `Grow` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:3:15
+T   |
+T 3 |   More {next: Grow<List<T>>}
+T   |               ^^^^^^^^^^^^^
+T
+C instantiation_cycle_015@1fdbbbd5
+A check main.nomi
+E 1
+N 0
+H bcb52fb66ab6230db43e6745592623891d045e299857513703b110de773804b4
+S -- main.nomi 89 --
+S struct Pair<A, B>
+S   first: A
+S   rest: Option<Pair<B, List<A>>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Pair` holds itself at `B = List<A>` in `rest`, so the argument grows at every level and `Pair` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:3:9
+T   |
+T 3 |   rest: Option<Pair<B, List<A>>>
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_016@7b77ac67
+A check main.nomi
+E 1
+N 0
+H 8d7d02de2d1eff4b89d193d652e81eb09733388b8bb5e0880b10883033db0b69
+S -- main.nomi 119 --
+S struct Left<T>
+S   right: Option<Right<T>>
+S end
+S
+S struct Right<U>
+S   left: Option<Left<List<U>>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Right` holds `Left` at `T = List<U>` in `left`, and `Left` holds `Right` again (Right → Left → Right), so the argument grows at every level and `Right` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:6:9
+T   |
+T 6 |   left: Option<Left<List<U>>>
+T   |         ^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_017@859b1c14
+A check main.nomi
+E 1
+N 0
+H e3920e21a465cc85458e978687e0db69c2377bd7a834e3154c98d7013f755cef
+S -- main.nomi 77 --
+S enum Perfect<T>
+S   Leaf(T)
+S   Node(Perfect<(T, T)>)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Perfect` holds itself at `T = (T, T)` in `Node`, so the argument grows at every level and `Perfect` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:3:8
+T   |
+T 3 |   Node(Perfect<(T, T)>)
+T   |        ^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_018@8766dcb7
+A check main.nomi
+E 1
+N 0
+H af96869ba782ccf9da59fa133b2530c3c93467a0770988d58e44056052cf79bc
+S -- main.nomi 78 --
+S struct Doubled<T>
+S   inner: Option<Doubled<(T, T)>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Doubled` holds itself at `T = (T, T)` in `inner`, so the argument grows at every level and `Doubled` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:2:10
+T   |
+T 2 |   inner: Option<Doubled<(T, T)>>
+T   |          ^^^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_019@c186d268
+A check main.nomi
+E 1
+N 0
+H 052c47678b11ad105fc2841235918a0a14192cd598814c09ab8b30774d24c9ff
+S -- main.nomi 77 --
+S struct Deeper<T>
+S   inner: List<Deeper<Option<T>>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Deeper` holds itself at `T = Option<T>` in `inner`, so the argument grows at every level and `Deeper` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:2:10
+T   |
+T 2 |   inner: List<Deeper<Option<T>>>
+T   |          ^^^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_020@cd06c2ed
+A check main.nomi
+E 1
+N 0
+H 7ed6e5e6649ff09ec430cb465e754848a40f7af588ff0f73a84575cae81daac5
+S -- main.nomi 79 --
+S struct Lazy<T>
+S   next: Option<(T) -> Lazy<List<T>>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Lazy` holds itself at `T = List<T>` in `next`, so the argument grows at every level and `Lazy` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:2:9
+T   |
+T 2 |   next: Option<(T) -> Lazy<List<T>>>
+T   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_021@cdf5d5b8
+A check main.nomi
+E 1
+N 0
+H 5829f4f96cbf57cc271ed916ea0fdb28f2a41c5e91976d0b80a391c26192b373
+S -- main.nomi 153 --
+S struct Holder<T>
+S   some: Option<Filled<T>>
+S end
+S
+S subtype Filled<T> List<Holder<List<T>>>
+S     when fn xs -> List.length(xs) > 0
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Filled` holds `Holder` at `T = List<T>` in `inner`, and `Holder` holds `Filled` again (Filled → Holder → Filled), so the argument grows at every level and `Filled` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:5:19
+T   |
+T 5 | subtype Filled<T> List<Holder<List<T>>>
+T   |                   ^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_022@e5999f24
+A check main.nomi
+E 1
+N 0
+H bbfbd8865957a3c8416b3e5abc72b8c52efda329726506e695ea9ae116ce06df
+S -- main.nomi 110 --
+S type Wrap<T> Option<Holder<T>> end
+S
+S struct Holder<T>
+S   wrap: Option<Wrap<List<T>>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Holder` holds `Wrap` at `T = List<T>` in `wrap`, and `Wrap` holds `Holder` again (Holder → Wrap → Holder), so the argument grows at every level and `Holder` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:4:9
+T   |
+T 4 |   wrap: Option<Wrap<List<T>>>
+T   |         ^^^^^^^^^^^^^^^^^^^^^
+T
+C instantiation_cycle_023@e93edbf5
+A check main.nomi
+E 1
+N 0
+H 619f542c42e121a70ea013be43fb1704b39c46bd73997f9429359e870ba04381
+S -- main.nomi 113 --
+S typealias Inner<T> Option<Node<List<T>>>
+S
+S struct Node<T>
+S   value: T
+S   inner: Inner<T>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `Node` holds itself at `T = List<T>` in `inner`, so the argument grows at every level and `Node` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> main.nomi:5:10
+T   |
+T 5 |   inner: Inner<T>
+T   |          ^^^^^^^^
+T
+C instantiation_cycle_024@1e30bc3e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 67 --
+S enum Chain<T>
+S   End
+S   Link(T, Chain<T>)
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_025@27389e58
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 83 --
+S struct Pair<A, B>
+S   first: A
+S   rest: Option<Pair<B, A>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_026@447afa60
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 79 --
+S struct Tree<T>
+S   value: T
+S   children: List<Tree<T>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_027@66a1dc42
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 130 --
+S struct Box<T>
+S   inner: T
+S end
+S
+S struct Holder<T>
+S   boxed: Option<Box<List<T>>>
+S   next: Option<Holder<T>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_028@900fed6e
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 82 --
+S struct Tagged<T>
+S   value: T
+S   tag: Option<Tagged<Int>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_029@989c8af1
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 113 --
+S struct Left<T>
+S   right: Option<Right<T>>
+S end
+S
+S struct Right<U>
+S   left: Option<Left<U>>
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_030@0a857103
+A check main.nomi
+E 1
+N 0
+H 629ea34a010ee02b667a14e262cb4b1a769ea9dc2b9fd0450a7da18eb9af5cea
+S -- main.nomi 273 --
+S interface Deep
+S   fn go<T>(d: self, value: T, n: Int) -> Int
+S end
+S
+S struct Leaf
+S   k: Int
+S end
+S
+S fn wrap<T>(held: Deep, value: T) -> Int
+S   Deep.go(held, [value], 0)
+S end
+S
+S impl Deep for Leaf
+S   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+S     d.k + n
+S   end
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T   --> main.nomi:14:21
+T    |
+T 14 |   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+T    |                     ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C instantiation_cycle_031@35f9b786
+A check main.nomi
+E 1
+N 0
+H ec9105db9f4ec7e5281fbda19ec69099f6ff6a64b7e33823047c7b67d65b8507
+S -- main.nomi 265 --
+S interface Deep
+S   fn go<T>(d: self, value: T, n: Int) -> Int
+S end
+S
+S struct Leaf
+S   k: Int
+S end
+S
+S impl Deep for Leaf
+S   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+S     held: Deep = d
+S     if n == 0 then d.k else Deep.go(held, [value], n - 1)
+S   end
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `go` instantiates `Deep.go` at `T = List<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T   --> main.nomi:12:33
+T    |
+T 12 |     if n == 0 then d.k else Deep.go(held, [value], n - 1)
+T    |                                 ^
+T
+C instantiation_cycle_032@5210b8c3
+A check main.nomi
+E 1
+N 0
+H 35b7410ce182187265fd481e76b08aaf933ba2137cba4b3b2ab3d1be559a7975
+S -- main.nomi 470 --
+S interface Deep
+S   fn go<T>(d: self, value: T, n: Int) -> Int
+S end
+S
+S struct Leaf
+S   k: Int
+S end
+S
+S struct Pair
+S   k: Int
+S end
+S
+S impl Deep for Leaf
+S   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+S     held: Deep = Pair{k: d.k}
+S     if n == 0 then d.k else Deep.go(held, value, n - 1)
+S   end
+S end
+S
+S impl Deep for Pair
+S   fn go<U>(d: Pair, value: U, n: Int) -> Int
+S     held: Deep = Leaf{k: d.k}
+S     if n == 0 then d.k else Deep.go(held, (value, value), n - 1)
+S   end
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `go` instantiates `Deep.go` at `T = (U, U)`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T   --> main.nomi:23:33
+T    |
+T 23 |     if n == 0 then d.k else Deep.go(held, (value, value), n - 1)
+T    |                                 ^
+T
+C instantiation_cycle_033@776710dd
+A check main.nomi
+E 1
+N 0
+H 9a7c030331e8d663841dd98610e225c9b768b9ea31b1cf053232549930ff7541
+S -- main.nomi 261 --
+S interface Deep
+S   fn go<T>(d: self, value: T, n: Int) -> Int
+S end
+S
+S struct Leaf
+S   k: Int
+S end
+S
+S impl Deep for Leaf
+S   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+S     held: Deep = d
+S     if n == 0 then d.k else Deep.go(held, [1], n - 1)
+S   end
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: parameter 'value' is never read
+T   --> main.nomi:10:21
+T    |
+T 10 |   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+T    |                     ^^^^^
+T    = help: read it in the body, or prefix it with '_' if the function does not need it
+T
+C instantiation_cycle_034@cbe7a670
+A check main.nomi
+E 1
+N 0
+H 1ac4c55c1d2d024d42ac0650661501ffee3b8ec9bac23c692afe3829546be2ae
+S -- main.nomi 332 --
+S interface Deep
+S   fn go<T>(d: self, value: T, n: Int) -> Int
+S end
+S
+S struct Leaf
+S   k: Int
+S end
+S
+S fn again<T>(held: Deep, value: T, n: Int) -> Int
+S   Deep.go(held, Option.Some(value), n)
+S end
+S
+S impl Deep for Leaf
+S   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+S     if n == 0 then d.k else again(d, value, n - 1)
+S   end
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T --- stderr ---
+T error: `again` instantiates `Deep.go` at `T = Option<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter
+T   --> main.nomi:10:7
+T    |
+T 10 |   Deep.go(held, Option.Some(value), n)
+T    |       ^
+T
+C instantiation_cycle_035@ee09c42d
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 263 --
+S interface Deep
+S   fn go<T>(d: self, value: T, n: Int) -> Int
+S end
+S
+S struct Leaf
+S   k: Int
+S end
+S
+S impl Deep for Leaf
+S   fn go<T>(d: Leaf, value: T, n: Int) -> Int
+S     held: Deep = d
+S     if n == 0 then d.k else Deep.go(held, value, n - 1)
+S   end
+S end
+S
+S fn main()
+S   _ = 1
+S end
+S
+S
+T ok main.nomi
+T
+C instantiation_cycle_036@d9ea94af
+A check main.nomi
+E 1
+N 0
+H c5a2911c134da5287f3e5b45ac4a0d5b8128c70bfbdc4af9a6914e272b8b6af8
+S -- left.nomi 71 --
+S import right.{Right}
+S
+S pub struct Left<T>
+S   right: Option<Right<T>>
+S end
+S
+S -- main.nomi 118 --
+S import left.{Left}
+S import right.{Right}
+S
+S fn main()
+S   _l: Option<Left<Int>> = None
+S   _r: Option<Right<Int>> = None
+S end
+S
+S -- right.nomi 74 --
+S import left.{Left}
+S
+S pub struct Right<U>
+S   left: Option<Left<List<U>>>
+S end
+S
+S
+T --- stderr ---
+T error: `Right` holds `Left` at `T = List<U>` in `left`, and `Left` holds `Right` again (Right → Left → Right), so the argument grows at every level and `Right` needs infinitely many instances (polymorphic recursion); each generic type is laid out per type argument, so this is rejected: hold it at its own type parameters, or at arguments that do not grow
+T  --> right.nomi:4:9
+T   |
+T 4 |   left: Option<Left<List<U>>>
+T   |         ^^^^^^^^^^^^^^^^^^^^^
+T

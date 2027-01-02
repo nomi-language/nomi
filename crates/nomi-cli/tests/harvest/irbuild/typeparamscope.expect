@@ -1,0 +1,418 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 12
+declared-cases 0
+failing 0
+C typeparamscope_001@a6b12ff2
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 207 --
+S struct Box<T>
+S     t: T
+S
+S     fn wrap(b: Box<T>) -> Wrap<(T, T)>
+S         Wrap{w: (b.t, b.t)}
+S     end
+S end
+S
+S struct Wrap<T>
+S     w: T
+S
+S     fn box(w: Wrap<T>) -> Box<(T, T)>
+S         Box{t: (w.w, w.w)}
+S     end
+S end
+S
+S
+S
+T ok main.nomi
+T
+C typeparamscope_002@df6cff70
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 190 --
+S struct Box<T>
+S     t: T
+S
+S     fn wrap(b: Box<T>) -> Wrap<Box<T>>
+S         Wrap{w: b}
+S     end
+S end
+S
+S struct Wrap<T>
+S     w: T
+S
+S     fn box(w: Wrap<T>) -> Box<Wrap<T>>
+S         Box{t: w}
+S     end
+S end
+S
+S
+S
+T ok main.nomi
+T
+C typeparamscope_003@e12bd984
+A check main.nomi
+E 0
+N 0
+H 969fc9aca3165279f167b87d3f06cacd3a9725f60515fd37d466a62f01860025
+S -- main.nomi 226 --
+S struct P<A, B>
+S     a: A
+S     b: B
+S
+S     fn q(p: P<A, B>) -> Q<P<A, B>, P<A, B>>
+S         Q{a: p, b: p}
+S     end
+S end
+S
+S struct Q<A, B>
+S     a: A
+S     b: B
+S
+S     fn p(q: Q<A, B>) -> P<Q<A, B>, Q<A, B>>
+S         P{a: q, b: q}
+S     end
+S end
+S
+S
+S
+T ok main.nomi
+T
+C typeparamscope_004@5a2d883f
+A run main.nomi
+E 0
+N 0
+H 19ce0dddb00caf7c77cdf04dde87f81649b49b4264d754b1b36505e80eff2907
+S -- main.nomi 366 --
+S import std::io
+S
+S interface Holds<T>
+S     fn get(value: self) -> T
+S
+S     fn twice(value: self) -> (T, T)
+S         (Holds.get(value), Holds.get(value))
+S     end
+S end
+S
+S struct Box<T>
+S     t: T
+S end
+S
+S impl Holds<List<T>> for Box<T>
+S     fn get(b: Box<T>) -> List<T>
+S         [b.t]
+S     end
+S end
+S
+S fn main()
+S     io.print(Box.twice(Box{t: 1}))
+S     io.print(Holds.twice(Box{t: "a"}))
+S end
+S
+S
+T ([1], [1])
+T ([a], [a])
+T
+C typeparamscope_005@97444ac0
+A run main.nomi
+E 0
+N 0
+H 856cd38a477bcdbbb6c1ff31ec2ca0f6845bde695b12281aa88b663779fd0650
+S -- main.nomi 724 --
+S import std::io
+S
+S interface Holds<T>
+S     fn holds?(b: self, x: T) -> Bool
+S
+S     fn holds_both?(b: self, x: T, y: T) -> Bool
+S         Holds.holds?(b, x) and Holds.holds?(b, y)
+S     end
+S end
+S
+S struct Box2
+S     n: Int
+S     s: String
+S end
+S
+S impl Holds<Int> for Box2
+S     fn holds?(b: Box2, x: Int) -> Bool
+S         b.n == x
+S     end
+S end
+S
+S impl Holds<String> for Box2
+S     fn holds?(b: Box2, x: String) -> Bool
+S         b.s == x
+S     end
+S end
+S
+S fn held_by?<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+S     C.holds?(c, x)
+S end
+S
+S fn main()
+S     b = Box2{n: 1, s: "a"}
+S     io.print(Box2.holds?(b, 1))
+S     io.print(Holds.holds?(b, "b"))
+S     io.print(held_by?(b, "a"))
+S     io.print(Box2.holds_both?(b, 1, 1))
+S     io.print(Holds.holds_both?(b, "a", "b"))
+S end
+S
+S
+T True
+T False
+T True
+T True
+T False
+T
+C typeparamscope_006@ee4a97eb
+A run main.nomi
+E 0
+N 0
+H a684964c92a80eb12a0b7aacce6ea0cf830e35b489fd16adc3be8a737fdd9bc5
+S -- main.nomi 548 --
+S import std::io
+S
+S struct Bag<T>
+S     items: List<T>
+S end
+S
+S impl Contains<List<T>> for Bag<T>
+S     fn contains?(b: Bag<T>, x: List<T>) -> Bool
+S         b.items == x
+S     end
+S end
+S
+S struct Pairs<T>
+S     items: List<T>
+S end
+S
+S impl Iter<List<T>> for Pairs<T>
+S     fn each_while?(p: Pairs<T>, yield: (List<T>) -> Bool) -> Bool
+S         Iter.each_while?(p.items, fn x -> yield([x, x]))
+S     end
+S end
+S
+S fn main()
+S     b = Bag{items: [1, 2]}
+S     io.print(Contains.contains?(b, [1, 2]))
+S     io.print(Bag.contains?(b, [2]))
+S     io.print(Iter.to_list(Pairs{items: [1, 2]}))
+S end
+S
+S
+T True
+T False
+T [[1, 1], [2, 2]]
+T
+C typeparamscope_007@fd46bd4a
+A run main.nomi
+E 0
+N 0
+H acc07b62f23f458923737c4cd4a66bd05d1e71eb4f384003baaf2dcc760d6349
+S -- main.nomi 237 --
+S import std::io
+S
+S interface Holds<T>
+S     fn get(value: self) -> T
+S end
+S
+S struct Box<T>
+S     t: T
+S end
+S
+S impl Holds<List<T>> for Box<T>
+S     fn get(b: Box<T>) -> List<T>
+S         [b.t]
+S     end
+S end
+S
+S fn main()
+S     io.print(Holds.get(Box{t: 1}))
+S end
+S
+S
+T [1]
+T
+C typeparamscope_008@0d72e215
+A run main.nomi
+E 0
+N 0
+H a885e9efaa83db4092d59e86062940861d73855040c62ab7319ffe1121533041
+S -- main.nomi 222 --
+S import std::io
+S
+S fn twice<T>(xs: List<T>) -> List<T>
+S     List.concat(xs, xs)
+S end
+S
+S fn firsts<T>(xs: List<T>) -> Option<T>
+S     List.first(twice(xs))
+S end
+S
+S fn main()
+S     io.print(firsts([1, 2]))
+S     io.print(firsts(["a"]))
+S end
+S
+S
+T Some(1)
+T Some(a)
+T
+C typeparamscope_009@36d011da
+A run main.nomi
+E 0
+N 0
+H 3c7098aa421a444ae2baa2b7a8ea061903876e85b0d0e999dc59833e9c8aac12
+S -- main.nomi 784 --
+S import std::io
+S
+S struct Letter<M>
+S     message: M
+S end
+S
+S struct Mailbox<M>
+S     letters: List<Letter<M>>
+S
+S     fn start<S>(state: S, handle: (S, M) -> S, message: M) -> (Mailbox<M>, S)
+S         (Mailbox{letters: [Letter{message:}]}, serve(state, handle, message))
+S     end
+S end
+S
+S fn serve<S, M>(state: S, handle: (S, M) -> S, message: M) -> S
+S     handle(state, message)
+S end
+S
+S struct Keeper<S>
+S     mailbox: Mailbox<(S) -> S>
+S     state:   S
+S
+S     fn start(state: S, change: (S) -> S) -> Keeper<S>
+S         (mailbox, next) = Mailbox.start(state, apply, change)
+S         Keeper{mailbox:, state: next}
+S     end
+S end
+S
+S fn apply<S>(state: S, change: (S) -> S) -> S
+S     change(state)
+S end
+S
+S fn main()
+S     io.print(Keeper.start(1, fn n -> n + 1).state)
+S     io.print(Keeper.start("a", fn s -> s + "b").state)
+S end
+S
+S
+T 2
+T ab
+T
+C typeparamscope_010@75e93e8f
+A run main.nomi
+E 0
+N 0
+H a33f0555b2c5b65527bc17c59d3f8b96c3b132ba19e1b6af9fee2811ee3543f1
+S -- main.nomi 256 --
+S import std::io
+S
+S struct Box<T>
+S     t: T
+S
+S     fn pair<U>(b: Box<T>, u: U) -> (T, U)
+S         (id(b.t), id(u))
+S     end
+S end
+S
+S fn id<T>(t: T) -> T
+S     t
+S end
+S
+S fn go<T, U>(t: T, u: U) -> (U, T)
+S     Box.pair(Box{t: u}, t)
+S end
+S
+S fn main()
+S     io.print(go(1, "x"))
+S end
+S
+S
+T (x, 1)
+T
+C typeparamscope_011@e8a95752
+A run main.nomi
+E 0
+N 0
+H a885e9efaa83db4092d59e86062940861d73855040c62ab7319ffe1121533041
+S -- main.nomi 345 --
+S import std::io
+S
+S struct Box<M>
+S     m: M
+S
+S     fn make<S>(s: S, m: M) -> Box<M>
+S         _ = id(s)
+S         Box{m: id(m)}
+S     end
+S end
+S
+S fn id<S>(s: S) -> S
+S     s
+S end
+S
+S fn mid<S>(s: S) -> Box<Option<S>>
+S     Box.make(s, Some(id(s)))
+S end
+S
+S fn top<S>(s: S) -> Box<Option<S>>
+S     mid(id(s))
+S end
+S
+S fn main()
+S     io.print(top(1).m)
+S     io.print(top("a").m)
+S end
+S
+S
+T Some(1)
+T Some(a)
+T
+C typeparamscope_012@fb04a852
+A run main.nomi
+E 0
+N 0
+H d6e36ebf7a67e41cba8650a93a22f4e1fe88e12cf4381d2b15ca5f6adacbdb62
+S -- main.nomi 260 --
+S import std::io
+S
+S struct Box<M>
+S     m: M
+S
+S     fn make<S>(s: S, m: M) -> Box<M>
+S         _ = id(s)
+S         Box{m: id(m)}
+S     end
+S end
+S
+S fn id<T>(t: T) -> T
+S     t
+S end
+S
+S fn mk<S>(s: S) -> Box<Option<S>>
+S     Box.make(s, Some(s))
+S end
+S
+S fn main()
+S     io.print(mk(1).m)
+S end
+S
+S
+T Some(1)
+T

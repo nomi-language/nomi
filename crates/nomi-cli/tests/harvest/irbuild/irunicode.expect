@@ -1,0 +1,115 @@
+# Small programs, each for one rule of the checker, the builder or the engine, and what each prints.
+# crates/nomi-cli/tests/expect checks and writes this file.
+#
+# C <name>@<hash> / A <command> / E <exit> / N <cases> / H <sha256 of T>
+# S <a line of the program's files> / T <a line of what it prints>
+records 5
+declared-cases 0
+failing 0
+C irunicode_001@58d729d5
+A run main.nomi
+E 0
+N 0
+H a27dee01826ad6c31244f32358dca07b7f5412baf71e64630f5abae21816b628
+S -- main.nomi 618 --
+S import std::io
+S fn points(s: String) -> List<Codepoint>
+S     String.to_codepoints(s)
+S end
+S fn numbers(s: String) -> List<Int>
+S  points(s) |> Iter.map(Codepoint.to_int) |> Iter.to_list()
+S end
+S fn main()
+S  io.print(Iter.count(String.graphemes("é👩‍💻")))
+S  io.inspect(Iter.to_list(String.graphemes("é👩‍💻")))
+S  io.inspect(numbers("é👩‍💻"))
+S  io.inspect(numbers(""))
+S  io.inspect(Iter.to_list(String.graphemes("")))
+S  xs = Iter.map(String.graphemes("é👩‍💻x"), fn s ->
+S      io.print(s)
+S      s
+S  end) |> Iter.take(2)
+S  io.print("created")
+S  io.inspect(Iter.to_list(xs))
+S  io.inspect(Iter.to_list(xs))
+S end
+S
+S
+T 2
+T ["é", "👩‍💻"]
+T [101, 769, 128105, 8205, 128187]
+T []
+T []
+T created
+T é
+T 👩‍💻
+T ["é", "👩‍💻"]
+T é
+T 👩‍💻
+T ["é", "👩‍💻"]
+T
+C irunicode_002@cab19d6c
+A run main.nomi
+E 0
+N 0
+H 8c9b6ec1a3feec691ecf16a1e9afc08a4acb432dbc612fbbb08d20367a05097d
+S -- main.nomi 78 --
+S import std::io
+S fn main()
+S     io.inspect(String.to_codepoints("a\u{301}"))
+S end
+S
+S
+T [Codepoint(97), Codepoint(769)]
+T
+C irunicode_003@36c30665
+A run main.nomi
+E 0
+N 0
+H 70752f18de988f11b53b6beff9d4b8dcbd66f56346382cb477612eec9e32870b
+S -- main.nomi 163 --
+S import std::io
+S fn main()
+S   io.print(String.to_codepoints("a") == String.to_codepoints("a"))
+S   io.print(String.to_codepoints("a") != String.to_codepoints("b"))
+S end
+S
+S
+T True
+T True
+T
+C irunicode_004@73aea347
+A run main.nomi
+E 0
+N 0
+H 4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+S -- main.nomi 116 --
+S import std::io
+S fn main()
+S   case String.to_codepoints("a")
+S     [_, ..] -> io.print(1)
+S     _ -> io.print(0)
+S   end
+S end
+S
+S
+T 1
+T
+C irunicode_005@9d6bd3b5
+A run main.nomi
+E 0
+N 0
+H 3b98bef488b3d224763f1e7880ecb0fe28214967e88f1fe5e38e5775ebb10181
+S -- main.nomi 215 --
+S import std::io
+S fn main()
+S  io.print(String.length("café"))
+S  io.inspect(Iter.to_list(String.graphemes("café")))
+S  "café" |> String.to_codepoints() |> Iter.map(Codepoint.to_int) |> Iter.to_list() |> io.inspect()
+S end
+S
+S
+T 4
+T ["c", "a", "f", "é"]
+T [99, 97, 102, 233]
+T
