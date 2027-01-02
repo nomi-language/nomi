@@ -1,0 +1,304 @@
+# The port to Windows, on the branch windows-port alone: what does not
+# compile there, and then what its tests say. The branch is next with this
+# file; it is written again from next at each push.
+name: windows
+
+on:
+  push:
+    branches: [windows-port]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_TERM_COLOR: never
+    steps:
+      # The records are compared byte for byte, so no line end is rewritten.
+      - name: Keep line ends as they are
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: What does not compile
+        run: cargo check --locked --workspace --all-targets --keep-going --message-format short
+      # Each run's whole output is kept as a file: the log of a step loses
+      # its start when it is long.
+      - name: The tests of the command
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: cargo test --locked -p nomi-cli --no-fail-fast > tests-cli.log 2>&1; tail -40 tests-cli.log
+      - name: The tests of the other crates
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: cargo test --locked --workspace --exclude nomi-cli --no-fail-fast > tests-crates.log 2>&1; tail -40 tests-crates.log
+      # A release as scripts/release.sh stages one: the command beside its
+      # engines, which then runs a program and builds one.
+      - name: A release build, and what it runs
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          {
+            set -x
+            cargo build --release --locked -p nomi-cli -p nomi-vm -p nomi-compile || exit 1
+            mkdir stage try
+            cp target/release/nomi-rs.exe stage/nomi.exe
+            cp target/release/nomi-engine.exe target/release/nomi-engine-compiler.exe stage/
+            ls -l stage
+            printf 'import std::io\n\nfn main()\n    io.print("hello from windows")\nend\n' > try/hello.nomi
+            stage/nomi.exe --version
+            stage/nomi.exe run try/hello.nomi
+            stage/nomi.exe check try/hello.nomi
+            stage/nomi.exe build try/hello.nomi -o try/hello.exe
+            ls -l try
+            try/hello.exe
+            stage/nomi.exe test std/lists.nomi
+          } > tests-release.log 2>&1; tail -60 tests-release.log
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: test-logs
+          path: tests-*.log
+
+  # The archives of a release for Windows, installed and upgraded from.
+  winrel:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_TERM_COLOR: never
+    steps:
+      - name: Keep line ends as they are
+        shell: bash
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # (a) The platform step needs dist/parts, which the parts job of release.yml
+      # builds on Linux. The engine's modules are built here. The two editor
+      # extensions are stand-ins, since no step here installs an editor's support;
+      # release.sh takes them by these variables in place of building them.
+      - name: The parts
+        shell: bash
+        run: |
+          exec 3>&1 >>tests-winrel.log 2>&1
+          trap 'tail -40 tests-winrel.log >&3' EXIT
+          set -x
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          rustc -vV
+          rustup target add wasm32-wasip1 x86_64-pc-windows-msvc
+          echo "a stand-in for nomi.vsix" >"$temp/nomi.vsix"
+          echo "a stand-in for extension.wasm" >"$temp/extension.wasm"
+          NOMI_BUILD_VSIX="$temp/nomi.vsix" NOMI_BUILD_ZED_WASM="$temp/extension.wasm" \
+            ./scripts/release.sh v0.0.0-winrel1 parts
+          ls -l dist dist/parts
+
+      # (b) The platform step itself, which also runs the built nomi.exe --version.
+      - name: The platform's archives
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          exec 3>&1 >>tests-winrel.log 2>&1
+          trap 'tail -40 tests-winrel.log >&3' EXIT
+          set -x
+          ./scripts/release.sh v0.0.0-winrel1 x86_64-pc-windows-msvc
+
+      # (c) What the archives hold, and that no executable needs the C runtime of
+      # Visual Studio, which a clean Windows lacks.
+      - name: What the archives hold
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          exec 3>&1 >>tests-winrel.log 2>&1
+          trap 'tail -60 tests-winrel.log >&3' EXIT
+          set -x
+          ls -l dist
+          for archive in dist/*.tar.gz; do
+            tar -tvzf "$archive"
+          done
+          held="$(tar -tzf dist/nomi_v0.0.0-winrel1_windows_amd64.tar.gz | LC_ALL=C sort | tr '\n' ' ')"
+          [ "$held" = "nomi-engine-compiler.exe nomi-engine-web.wasm nomi-engine.exe nomi-engine.wasm nomi.exe nomi_engine_reactor.wasm " ]
+          held="$(tar -tzf dist/nomi_v0.0.0-winrel1_windows_amd64_engines.tar.gz | LC_ALL=C sort | tr '\n' ' ')"
+          [ "$held" = "nomi-engine-compiler.exe nomi-engine.exe " ]
+          mkdir held
+          tar -xzf dist/nomi_v0.0.0-winrel1_windows_amd64.tar.gz -C held
+          # MinGW's objdump, which the runner has on PATH.
+          for exe in held/*.exe; do
+            objdump -p "$exe" >imports.txt
+            grep 'DLL Name' imports.txt
+            if grep -i 'DLL Name: \(vcruntime\|msvcp\|api-ms-win-crt\)' imports.txt; then
+              echo "$exe needs the C runtime of Visual Studio"
+              exit 1
+            fi
+          done
+          rm -rf held imports.txt
+
+      # The archives as GitHub has them, from a server on this machine. v0.0.0-winrel2
+      # is the latest release, and its archives are those of v0.0.0-winrel1 under its
+      # name, so an upgrade has something to install without a second build. The
+      # installed nomi.exe says v0.0.0-winrel1 after it, and so upgrades again.
+      - name: A server of the releases
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          exec 3>&1 >>tests-winrel.log 2>&1
+          trap 'tail -40 tests-winrel.log >&3' EXIT
+          set -x
+          site="$(cygpath -u "$RUNNER_TEMP")/site"
+          for version in v0.0.0-winrel1 v0.0.0-winrel2; do
+            at="$site/releases/download/$version"
+            mkdir -p "$at"
+            for archive in dist/nomi_v0.0.0-winrel1_*.tar.gz; do
+              name="$(basename "$archive")"
+              cp "$archive" "$at/${name/v0.0.0-winrel1/$version}"
+            done
+            (cd "$at" && sha256sum ./*.tar.gz >"nomi_${version}_checksums.txt" && cat ./*_checksums.txt)
+          done
+          cp scripts/install.ps1 "$site/install.ps1"
+          cat >"$site/../serve.py" <<'PYTHON'
+          import http.server
+          import sys
+
+          root, port = sys.argv[1], int(sys.argv[2])
+          latest = "/releases/tag/v0.0.0-winrel2"
+
+
+          class Releases(http.server.SimpleHTTPRequestHandler):
+              extensions_map = {"": "application/octet-stream", ".ps1": "text/plain"}
+
+              def __init__(self, *args):
+                  super().__init__(*args, directory=root)
+
+              def do_GET(self):
+                  if self.path == "/releases/latest":
+                      self.send_response(302)
+                      self.send_header("Location", f"http://127.0.0.1:{port}{latest}")
+                      self.send_header("Content-Length", "0")
+                      self.end_headers()
+                  elif self.path == latest:
+                      self.send_response(200)
+                      self.send_header("Content-Length", "9")
+                      self.end_headers()
+                      self.wfile.write(b"a release")
+                  else:
+                      super().do_GET()
+
+
+          http.server.ThreadingHTTPServer(("127.0.0.1", port), Releases).serve_forever()
+          PYTHON
+
+      # (d) As a user installs it, `irm ... | iex`, in both PowerShells. NOMI_VERSION
+      # names the release in the first; the second asks for the latest.
+      - name: Install from the archives
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          exec 3>&1 >>tests-winrel.log 2>&1
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          python "$temp/serve.py" "$temp/site" 8301 3>&- &
+          trap 'kill $(jobs -p) || true; tail -80 tests-winrel.log >&3' EXIT
+          set -x
+          url=http://127.0.0.1:8301
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null "$url/install.ps1"
+          export NOMI_INSTALL_BASE_URL="$url/releases"
+          bin="$temp/nomi-bin"
+          export NOMI_INSTALL_DIR="$(cygpath -w "$bin")"
+          NOMI_VERSION=v0.0.0-winrel1 NOMI_NO_MODIFY_PATH=1 \
+            powershell -NoProfile -Command "irm $url/install.ps1 | iex"
+          ls -l "$bin"
+          [ "$(ls "$bin" | wc -l)" = 6 ]
+          "$bin/nomi.exe" --version | grep -F 'nomi v0.0.0-winrel1 ('
+
+          # Over an installed one that runs: `nomi lsp` waits for its input.
+          sleep 600 3>&- | "$bin/nomi.exe" lsp 3>&- >/dev/null &
+          sleep 3
+          tasklist //FI "IMAGENAME eq nomi.exe" | grep nomi.exe
+          # The PATH that it adds to is a file's, in place of the registry's.
+          printf '%s' '%USERPROFILE%\bin' >"$temp/user-path"
+          NOMI_INSTALL_USER_PATH_FILE="$(cygpath -w "$temp/user-path")" \
+            pwsh -NoProfile -Command "irm $url/install.ps1 | iex"
+          [ "$(cat "$temp/user-path")" = "$NOMI_INSTALL_DIR;%USERPROFILE%\\bin" ]
+          ls -l "$bin"
+          [ -e "$bin/nomi.exe.old" ]
+          taskkill //F //IM nomi.exe
+          sleep 2
+          # The next run removes the old file.
+          NOMI_NO_MODIFY_PATH=1 powershell -NoProfile -Command "irm $url/install.ps1 | iex"
+          ls -l "$bin"
+          [ ! -e "$bin/nomi.exe.old" ]
+
+      - name: What the installed nomi does
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          exec 3>&1 >>tests-winrel.log 2>&1
+          trap 'tail -60 tests-winrel.log >&3' EXIT
+          set -x
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          nomi="$temp/nomi-bin/nomi.exe"
+          mkdir "$temp/hello"
+          printf 'import std::io\n\nfn main()\n    io.print("hello from windows")\nend\n' >"$temp/hello/hello.nomi"
+          "$nomi" --version
+          [ "$(cd "$temp/hello" && "$nomi" run hello.nomi)" = "hello from windows" ]
+          # With no -o it writes hello.exe, with the engine beside nomi.exe.
+          (cd "$temp/hello" && "$nomi" build hello.nomi && "$nomi" build --target wasip1/wasm hello.nomi)
+          ls -l "$temp/hello"
+          [ "$("$temp/hello/hello.exe")" = "hello from windows" ]
+          [ -s "$temp/hello/hello.wasm" ]
+
+      # (e) NOMI_RELEASE_BASE_URL has `nomi upgrade` read the releases of the server.
+      - name: Upgrade from the archives
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          exec 3>&1 >>tests-winrel.log 2>&1
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          python "$temp/serve.py" "$temp/site" 8302 3>&- &
+          trap 'kill $(jobs -p) || true; tail -80 tests-winrel.log >&3' EXIT
+          set -x
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8302/install.ps1
+          export NOMI_RELEASE_BASE_URL=http://127.0.0.1:8302/releases
+          bin="$temp/nomi-bin"
+          "$bin/nomi.exe" upgrade --check
+          # It replaces itself, and what it cannot remove of itself stays.
+          "$bin/nomi.exe" upgrade | grep -F 'Upgraded nomi from v0.0.0-winrel1 to v0.0.0-winrel2 at '
+          ls -la "$bin"
+          [ -e "$bin/nomi.exe.old" ]
+          "$bin/nomi.exe" --version
+
+          # With `nomi lsp` running, as an editor has it, one upgrade replaces it. The
+          # next is refused, since nomi.exe.old runs, and leaves what is installed.
+          sleep 600 3>&- | "$bin/nomi.exe" lsp 3>&- >/dev/null &
+          sleep 3
+          tasklist //FI "IMAGENAME eq nomi.exe" | grep nomi.exe
+          "$bin/nomi.exe" upgrade
+          if "$bin/nomi.exe" upgrade 2>refused.txt; then
+            echo "an upgrade replaced a nomi.exe.old that runs"
+            exit 1
+          fi
+          cat refused.txt
+          grep -F 'nomi.exe.old' refused.txt
+          "$bin/nomi.exe" --version
+          taskkill //F //IM nomi.exe
+          sleep 2
+          rm refused.txt
+          "$bin/nomi.exe" upgrade
+          ls -la "$bin"
+          # nomi.exe.old, and no file that an upgrade was writing.
+          [ "$(ls -A "$bin" | wc -l)" = 7 ]
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: winrel
+          path: |
+            tests-winrel.log
+            dist/*.tar.gz
