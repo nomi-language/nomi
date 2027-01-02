@@ -4,11 +4,16 @@ This file holds how the tour, its runnable blocks and the generated
 reference, spec, style, tooling and examples pages are written and built,
 and the checks on doc examples and fences; `AGENTS.md` points here.
 
-`tour/` is an Astro Starlight site. Chapters are `src/content/docs/*.md`,
-listed in `astro.config.mjs`'s sidebar. Plain ` ```nomi ` blocks are
-highlighted only. A ` ```nomi-run ` block is doctested and becomes a live
-editor; put what its page shows, its output and then its tests' report, in a
-hidden `<!-- expect ... -->` block right after the fence.
+`tour/` is an Astro Starlight site. A page's address is its path below
+`src/content/docs/`, and `index.md` is its directory's own page:
+`tour/src/content/docs/tour/pipes.md` is `https://nomi-lang.org/tour/pipes/`.
+The tour's chapters are `src/content/docs/tour/*.md`, and the guides for those
+who know another language `src/content/docs/coming-from/*.md`.
+`astro.config.mjs`'s sidebar lists both.
+Plain ` ```nomi ` blocks are highlighted only. A ` ```nomi-run ` block is
+doctested and becomes a live editor; put what its page shows, its output and
+then its tests' report, in a hidden `<!-- expect ... -->` block right after the
+fence.
 `crates/nomi-cli/tests/expect/pages.rs`, the doctest below, holds a page to its
 blocks by the rules here. A page is a record of its source `pages`
 ([harnesses](harnesses.md#golden-files)), and with
@@ -17,8 +22,8 @@ the same blocks print is recorded in `tour.expect` too, by the line that each
 starts on, so a page whose lines moved needs both written:
 
 ```sh
-NOMI_EXPECT=pages:files.md cargo test --release -p nomi-cli --test expect -- --nocapture
-NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='pages:files.md tour:files.md' cargo test --release -p nomi-cli --test expect -- --nocapture
+NOMI_EXPECT=pages:tour/files.md cargo test --release -p nomi-cli --test expect -- --nocapture
+NOMI_REGENERATE_EXPECTATIONS=1 NOMI_EXPECT='pages:tour/files.md tour:tour/files.md' cargo test --release -p nomi-cli --test expect -- --nocapture
 ```
 
 The page shows the expect block as the
@@ -257,7 +262,7 @@ packages run is in `crates/nomi-web/src/block.rs` and
 `crates/nomi-web/src/packages.rs`; the live editor's layout is in
 [`tour/README.md`](../../tour/README.md).
 
-The stdlib reference (`src/content/docs/reference/`, gitignored) is generated
+The stdlib reference (`src/content/docs/std/`, gitignored) is generated
 by `nomi-docgen` from `///` doc comments and `//#` module comments in
 `std/*.nomi`. Edit those comments, never the generated pages. `docgen` does not
 prune: after renaming or removing a stdlib module, delete its old reference

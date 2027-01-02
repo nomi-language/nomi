@@ -83,6 +83,16 @@ fn the_cheat_sheet_is_the_one_in_the_repository() {
 }
 
 #[test]
+fn the_map_of_the_site_says_what_each_page_is_about() {
+    let files = llms::files(&root(), &root().join("tour"), "").unwrap();
+    let map = &files["public/llms.txt"];
+    let items: Vec<&str> = map.lines().filter(|x| x.starts_with("- [")).collect();
+    assert!(items.len() > 40, "{} pages", items.len());
+    let bare: Vec<&&str> = items.iter().filter(|x| !x.contains("): ")).collect();
+    assert_eq!(bare, [&""; 0]);
+}
+
+#[test]
 fn the_examples_are_those_in_the_repository() {
     let own = made(|| examples::files(&root().join("tests/exercism")));
     let had = read(&root().join("tour/src/content/docs/examples"));

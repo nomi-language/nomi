@@ -30,7 +30,7 @@ hero:
   # three in the same order, and says who each is for.
   actions:
     - text: Language Tour
-      link: /introduction/
+      link: /tour/
       variant: secondary
     - text: Coming from…
       link: /coming-from/
@@ -158,7 +158,7 @@ dbg line 18: total_paid(settled) = 13
 loops, and no value ever changes.
 
 In a callback, [`continue` skips an element and `break` stops the
-iteration](/iteration-and-loops/#break-and-continue-in-iter-callbacks),
+iteration](/tour/iteration-and-loops/#break-and-continue-in-iter-callbacks),
 keeping the total so far. `return` leaves a function early.
 
 </div>
@@ -203,9 +203,9 @@ dbg line 13: label(250) = "expensive"
 ## Tests beside the code
 
 A `//!` line above a function is a
-[test attached to it](/testing/#attached-tests), and it doubles as an
+[test attached to it](/tour/testing/#attached-tests), and it doubles as an
 example of how to call it. A longer test is a
-[`test` block](/testing/) in the same file.
+[`test` block](/tour/testing/) in the same file.
 
 `nomi test` runs both. A test with no effects is
 [not run again](/tooling/running-tests/#unchanged-tests) until the code it
@@ -243,7 +243,7 @@ test result: ok. 2 passed, 0 failed
 
 ## Match on shape, miss nothing
 
-A [`case`](/pattern-matching/) takes a value apart by its shape: `.Card`
+A [`case`](/tour/pattern-matching/) takes a value apart by its shape: `.Card`
 binds the text it carries, and `when` adds a condition to an arm.
 
 It also has to cover every possibility. This one forgets `Cash`, so Nomi
@@ -251,10 +251,10 @@ won't run the program and says what is missing. Add the arm and it runs.
 
 There is no null and there are no exceptions. A lookup that can miss gives
 back an
-[`Option`](/pattern-matching/#optiont-and-resultt-e), and a call that can
-fail gives back a [`Result`](/pattern-matching/#optiont-and-resultt-e),
+[`Option`](/tour/pattern-matching/#optiont-and-resultt-e), and a call that can
+fail gives back a [`Result`](/tour/pattern-matching/#optiont-and-resultt-e),
 so both outcomes are cases you have to cover. The tour lists
-[what can still stop a program](/runtime-failures/#where-a-run-can-still-stop).
+[what can still stop a program](/tour/runtime-failures/#where-a-run-can-still-stop).
 
 </div>
 
@@ -293,7 +293,7 @@ main.nomi:13:5: help: add an arm for each missing variant, or a `_` arm
 
 ## A type can carry its rule
 
-A [`subtype`](/validated-types-and-subtypes/#subtypes) is the values of another
+A [`subtype`](/tour/validated-types-and-subtypes/#subtypes) is the values of another
 type that a rule allows. A literal is checked when the program compiles:
 change `8080` to `0` and it won't run. A value known only when the program
 runs, such as text a user typed, goes through `option_from`, which gives back
@@ -344,17 +344,17 @@ dbg line 8: share(120, 4) = 30
 
 ## One place wires the program
 
-[`boot`](/app-fields/) builds one value that holds what the program needs
+[`boot`](/tour/app-fields/) builds one value that holds what the program needs
 everywhere: settings, a database, a logger. The struct's name is yours;
 here it is `Shop`. Any function reads a field as `Shop.tax_percent`. The
 compiler passes the value along, so you don't hand it down through every
 caller.
 
-App fields are arguments, [not globals](/app-fields/#app-fields-are-not-globals),
+App fields are arguments, [not globals](/tour/app-fields/#app-fields-are-not-globals),
 and nothing is assigned. `with` gives the rest of its block, and the
 functions it calls, a value of its own. Nothing outside the block sees it,
 and the earlier value is back when the block ends. That is how a
-[test swaps a real service for a fake](/app-fields/#testing-code-that-reads-app-fields),
+[test swaps a real service for a fake](/tour/app-fields/#testing-code-that-reads-app-fields),
 with no mocking library.
 
 </div>
@@ -408,8 +408,8 @@ it only computes.
 The same knowledge lets `nomi test`
 [skip pure tests whose code did not change](/tooling/running-tests/#unchanged-tests),
 and lets a project
-[hold a dependency to no effects](/effects/#what-a-dependency-may-do).
-[Effects](/effects/) in the tour has the rest.
+[hold a dependency to no effects](/tour/effects/#what-a-dependency-may-do).
+[Effects](/tour/effects/) in the tour has the rest.
 
 </div>
 
@@ -459,13 +459,13 @@ main.nomi:16:8: help: add "std::fs" to effects under [effects.self] in nomi.toml
 
 Nomi is for web services and command-line tools. It manages memory for you,
 runs on its own virtual machine, and comes with a
-[standard library](/reference/) that covers HTTP, SQL, JSON, dates and
+[standard library](/std/) that covers HTTP, SQL, JSON, dates and
 money.
 
 <div class="nomi-home-features">
 <div class="nomi-home-feature">
 <h3>Types that stay out of the way</h3>
-<p><a href="/functions-and-lambdas/">Functions</a> and type declarations state their types, and bindings are inferred. <a href="/interfaces-and-dispatch/">Interfaces</a>, <a href="/generics/">generics</a>, <a href="/structs-enums-distinct/#tuples">tuples</a>, <a href="/structs-enums-distinct/">distinct types</a>, and <a href="/typed-literals/">typed literals</a> such as <code>Url"…"</code>, checked before the program runs.</p>
+<p><a href="/tour/functions-and-lambdas/">Functions</a> and type declarations state their types, and bindings are inferred. <a href="/tour/interfaces-and-dispatch/">Interfaces</a>, <a href="/tour/generics/">generics</a>, <a href="/tour/structs-enums-distinct/#tuples">tuples</a>, <a href="/tour/structs-enums-distinct/">distinct types</a>, and <a href="/tour/typed-literals/">typed literals</a> such as <code>Url"…"</code>, checked before the program runs.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>One file to ship</h3>
@@ -486,7 +486,7 @@ money.
 ## Pick your way in
 
 <div class="nomi-home-paths">
-<a class="nomi-home-path" href="/introduction/">
+<a class="nomi-home-path" href="/tour/">
 <span class="nomi-home-path-for">You program already</span>
 <span class="nomi-home-path-name">Language Tour</span>
 <span class="nomi-home-path-what">The whole language, a chapter at a time, every example runnable.</span>

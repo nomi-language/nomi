@@ -41,7 +41,7 @@ exercised; concurrency, embedding and package management are younger.
 
 ## Learn
 
-- **[The tour](https://nomi-lang.org/introduction/)**: the language a chapter
+- **[The tour](https://nomi-lang.org/tour/)**: the language a chapter
   at a time, with examples that run in the browser.
   [Learn Programming with Nomi](https://nomi-lang.org/book/) is a book for
   someone who has never programmed, and

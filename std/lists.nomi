@@ -30,7 +30,7 @@ end
 //# `length`, `first`, `tail`, `concat`, `remove_at`, `remove`, `starts_with?`,
 //# `ends_with?`, `split_while` and `contains?`. Transforming, filtering,
 //# sorting, folding and reading by index are functions of
-//# [`Iter`](/reference/iter/), which work on a List as on every other
+//# [`Iter`](/std/iter/), which work on a List as on every other
 //# collection. `Iter.map`, `Iter.filter` and the other adapters are lazy:
 //# they do no work until something reads the result. End a pipeline with
 //# `Iter.to_list()` to get a List back.

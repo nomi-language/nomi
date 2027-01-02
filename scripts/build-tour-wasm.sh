@@ -81,13 +81,13 @@ docgen() {
     --manifest-path "$ROOT/Cargo.toml" -p nomi-docgen -- "$@"
 }
 
-# Generate the stdlib API reference (tour/src/content/docs/reference/) from
+# Generate the stdlib API reference (tour/src/content/docs/std/) from
 # the stdlib's /// doc comments. Gitignored; regenerated here.
 echo "==> generate stdlib reference (nomi-docgen)"
-REF_DIR="$ROOT/tour/src/content/docs/reference"
-mkdir -p "$REF_DIR"
-rm -f "$REF_DIR"/*.md
-docgen "$REF_DIR"
+STD_DIR="$ROOT/tour/src/content/docs/std"
+mkdir -p "$STD_DIR"
+rm -f "$STD_DIR"/*.md
+docgen "$STD_DIR"
 
 # The Specification pages (tour/src/content/docs/spec/), one per numbered
 # section of docs/spec.md, which stays the one source. Gitignored; the

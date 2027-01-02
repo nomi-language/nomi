@@ -122,7 +122,7 @@ C handle_equality_006@0497ba3b
 A check main.nomi
 E 1
 N 0
-H ea1c7d449415e127ccb699840bdbc9a585d087815a1aafcec171ee6abf6fd085
+H ccf5d1a28f2a6cc18f74ccc1365a0391e6f95b50baaff296a80500d014ffdc28
 S -- main.nomi 155 --
 S import std::http::host.Certificate
 S
@@ -141,7 +141,7 @@ T  --> main.nomi:1:24
 T   |
 T 1 | import std::http::host.Certificate
 T   |                        ^^^^^^^^^^^
-T   = help: `Certificate` is not part of std's public surface; the public `Certificate` is in `std::tls`, https://nomi-lang.org/reference/tls/
+T   = help: `Certificate` is not part of std's public surface; the public `Certificate` is in `std::tls`, https://nomi-lang.org/std/tls/
 T
 T error: `==` cannot compare `Certificate`: a handle to running state has no equality
 T  --> main.nomi:4:7
@@ -411,7 +411,7 @@ C handle_equality_014@4fae52b6
 A check main.nomi
 E 1
 N 0
-H 4ae360398e9ac85c0f6f9d934154ccffe54c1584e81063e588159de0911b9b66
+H 58e5ab27e9d2d06958d3b42ba45274ee7d84aecaf71dc9d12177b5afafb03549
 S -- main.nomi 135 --
 S import std::http::host.Client
 S
@@ -430,7 +430,7 @@ T  --> main.nomi:1:24
 T   |
 T 1 | import std::http::host.Client
 T   |                        ^^^^^^
-T   = help: `Client` is not part of std's public surface; the public `Client` is in `std::http`, https://nomi-lang.org/reference/http/
+T   = help: `Client` is not part of std's public surface; the public `Client` is in `std::http`, https://nomi-lang.org/std/http/
 T
 T error: `==` cannot compare `Client`: a handle to running state has no equality
 T  --> main.nomi:4:7
@@ -448,7 +448,7 @@ C handle_equality_015@4fedac58
 A check main.nomi
 E 1
 N 0
-H ed196c70d66f7e9ef4331ef2e1f9faae2cf3ff7218e27b9bbb3d1298ae731f5c
+H 5c6e351f5f4232783b5cf420c9eab255821e0c264c741ade88c3393a2dc16ddf
 S -- main.nomi 127 --
 S import std::http::host.Conn
 S
@@ -467,7 +467,7 @@ T  --> main.nomi:1:24
 T   |
 T 1 | import std::http::host.Conn
 T   |                        ^^^^
-T   = help: `Conn` is not part of std's public surface; the public `Conn` is in `std::sql`, https://nomi-lang.org/reference/sql/
+T   = help: `Conn` is not part of std's public surface; the public `Conn` is in `std::sql`, https://nomi-lang.org/std/sql/
 T
 T error: `==` cannot compare `Conn`: a handle to running state has no equality
 T  --> main.nomi:4:7
@@ -515,7 +515,7 @@ C handle_equality_017@58b8212e
 A check main.nomi
 E 1
 N 0
-H 1ae8caa8296ff81e019ad5058c8a4a585f8c87e1c1a46f7bca7babe60e0e4611
+H 31a9e9d3256c5f81045d2be55b41b0c3859eed67eb7bbd91e055e946a26f20d4
 S -- main.nomi 130 --
 S import std::process::host.Fake
 S
@@ -534,7 +534,7 @@ T  --> main.nomi:1:27
 T   |
 T 1 | import std::process::host.Fake
 T   |                           ^^^^
-T   = help: `Fake` is not part of std's public surface; the public `Fake` is in `std::sql::testing`, https://nomi-lang.org/reference/sql/testing/
+T   = help: `Fake` is not part of std's public surface; the public `Fake` is in `std::sql::testing`, https://nomi-lang.org/std/sql/testing/
 T
 T error: `==` cannot compare `Fake`: a handle to running state has no equality
 T  --> main.nomi:4:7
@@ -935,7 +935,7 @@ C handle_equality_029@c3084b68
 A check main.nomi
 E 1
 N 0
-H c594d22b17a67d4fcb664f417e5d1a4be5a6e81edb7526c4a6cfe3d7bb3602f6
+H 9e2f1538257d1dfe5bffdd685511841edcc3fc22d80d5f4777aee5e5bc972bd3
 S -- main.nomi 134 --
 S import std::process::host.Child
 S
@@ -954,7 +954,7 @@ T  --> main.nomi:1:27
 T   |
 T 1 | import std::process::host.Child
 T   |                           ^^^^^
-T   = help: `Child` is not part of std's public surface; the public `Child` is in `std::process`, https://nomi-lang.org/reference/process/
+T   = help: `Child` is not part of std's public surface; the public `Child` is in `std::process`, https://nomi-lang.org/std/process/
 T
 T error: `==` cannot compare `Child`: a handle to running state has no equality
 T  --> main.nomi:4:7

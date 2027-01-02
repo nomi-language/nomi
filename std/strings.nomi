@@ -56,7 +56,7 @@ end
 //# - `String.captures` and `String.captures_all` take a `Regex` rather than
 //#   any `Matcher`, since only a regex has groups, and return each match's
 //#   groups as the regex's capture type
-//#   ([capture types](/reference/regex/#capture-types)).
+//#   ([capture types](/std/regex/#capture-types)).
 //# - `String.split` and the other `Matcher` search functions are generic, so
 //#   a call with a `String` or a `Regex` runs as that type's search directly,
 //#   and naming one as a value needs a function type to settle `M`:

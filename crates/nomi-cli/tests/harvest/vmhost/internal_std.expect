@@ -614,7 +614,7 @@ C internal_std_028@bfd1a1f6
 A run main.nomi
 E 1
 N 0
-H 219feebe4bb613fee45e54658d6c76ffb63c10e868f0f7972f438dd2456aea87
+H 4381f9c7a9d63b55f6e571eea99eed55185544dc48fa90ac78bf193fd0d8601f
 S -- main.nomi 88 --
 S import std::http::host
 S
@@ -633,5 +633,5 @@ T  --> main.nomi:3:15
 T   |
 T 3 | fn f(_c: host.Client) -> Int
 T   |               ^^^^^^
-T   = help: `Client` is not part of std's public surface; the public `Client` is in `std::http`, https://nomi-lang.org/reference/http/
+T   = help: `Client` is not part of std's public surface; the public `Client` is in `std::http`, https://nomi-lang.org/std/http/
 T

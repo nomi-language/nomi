@@ -434,8 +434,8 @@ test file is the next tab. Running the example runs the tests and shows the
 report. Edit either file and the tests run again, so you can break a case and
 see how the failure reads, or try another way to write the solution.
 
-Every example leans on [Testing](/testing/) and
-[Modules & Imports](/modules-and-imports/). The table lists the other
+Every example leans on [Testing](/tour/testing/) and
+[Modules & Imports](/tour/modules-and-imports/). The table lists the other
 chapters each solution uses, and the sidebar groups the examples by subject.
 
 The exercises come from
@@ -477,7 +477,7 @@ fn index(all: &[Exercise]) -> String {
         let chapters: Vec<_> = of.chapters.iter().map(|x| x.names()).collect();
         let link = |(title, name): &(&str, &str)| {
             let title = escaped(title);
-            format!("<a href=\"/{name}/\">{title}</a>")
+            format!("<a href=\"/tour/{name}/\">{title}</a>")
         };
         let links: Vec<String> = chapters.iter().map(link).collect();
         let names: Vec<&str> = chapters.iter().map(|x| x.1).collect();

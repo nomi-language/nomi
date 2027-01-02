@@ -29,7 +29,7 @@ end
 //# ## Map and Iter
 //#
 //# A map iterates as its `(key, value)` pairs, so every
-//# [`Iter`](/reference/iter/) function works on one. A function passed to
+//# [`Iter`](/std/iter/) function works on one. A function passed to
 //# it takes one pair: `Iter.each(ages, fn (name, age) -> ...)`.
 //# `Iter.filter` and `Iter.map` give an `Iter` of pairs, and
 //# `Iter.to_map()` collects it into a map. `Map.map_values` and

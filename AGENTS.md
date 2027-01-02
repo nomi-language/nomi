@@ -354,9 +354,9 @@ cargo run --release -p nomi-docgen -- -llms . tour
 - New authoring conventions go in `style.md`.
 - A change to the language or `std/` updates the cheat sheet
   (`docs/cheatsheet.md`) and the guides for other languages
-  (`tour/src/content/docs/from-rust.md`, `from-go.md`, `from-elixir.md`) in
-  the same change, when it touches a rule or an example there. Their examples
-  are ```` ```nomi-run ```` blocks, which `NOMI_EXPECT=pages` runs.
+  (`tour/src/content/docs/coming-from/`) in the same change, when it touches a
+  rule or an example there. Their examples are ```` ```nomi-run ```` blocks,
+  which `NOMI_EXPECT=pages` runs.
 - A change to how a subsystem works updates that crate's doc in the same
   change, and a change to a test harness updates the harness's own doc comment.
   Revise the text so it says how the crate works now, folding the change into
@@ -368,8 +368,8 @@ cargo run --release -p nomi-docgen -- -llms . tour
   `User-facing:` and says what changed for someone writing or running Nomi,
   in one or two plain sentences, with no internal file paths or commit
   hashes. When the tour or the stdlib reference covers it, add the section's
-  URL (`https://nomi-lang.org/pipes/#the-then-stage`). Internal refactors and
-  test-only changes have none. As branches merge into `next`, the maintainer
+  URL (`https://nomi-lang.org/tour/pipes/#the-then-stage`). Internal refactors
+  and test-only changes have none. As branches merge into `next`, the maintainer
   gathers these into `next-notes.txt` in the clone's common git directory:
   the header lines `Added`, `Changed`, `Fixed` and `Removed`, then one line
   per change (`Added: ...`, `Changed: ...`, `Fixed: ...`, `Removed: ...`),

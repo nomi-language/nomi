@@ -17183,6 +17183,6 @@ changes to try.
 
 The Language Tour covers every idea in this book in full, and many the
 book left out. Start with
-[Pattern Matching, Option & Result](/pattern-matching/),
-[Validated Types & Subtypes](/validated-types-and-subtypes/) and
-[Testing](/testing/).
+[Pattern Matching, Option & Result](/tour/pattern-matching/),
+[Validated Types & Subtypes](/tour/validated-types-and-subtypes/) and
+[Testing](/tour/testing/).

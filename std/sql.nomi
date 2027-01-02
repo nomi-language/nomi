@@ -17,7 +17,7 @@
 //# `github.com/nomi-language/nomi/lib/sql/sqlite`,
 //# `github.com/nomi-language/nomi/lib/sql/postgres` and
 //# `github.com/nomi-language/nomi/lib/sql/sqlkit`
-//# ([Databases](/databases/) shows them in use). `std::sql::testing` has a
+//# ([Databases](/tour/databases/) shows them in use). `std::sql::testing` has a
 //# recording fake `Conn` and the conformance suite every driver runs.
 
 import

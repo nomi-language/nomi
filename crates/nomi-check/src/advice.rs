@@ -436,7 +436,7 @@ impl Problem {
                             let page = home.replace("::", "/");
                             format!(
                                 "{hint}; the public `{name}` is in `std::{home}`, \
-                                 https://nomi-lang.org/reference/{page}/"
+                                 https://nomi-lang.org/std/{page}/"
                             )
                         }
                         None => hint,

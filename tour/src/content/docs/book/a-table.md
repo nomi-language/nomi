@@ -7000,8 +7000,8 @@ gathers sand dollars, and ends each run with a card of its best runs. The
 narwhal cannot fight back yet.
 
 The Language Tour covers these ideas in full, for readers who have
-programmed before: [Collections](/collections/) and
-[Structs, Enums, Distinct Types](/structs-enums-distinct/). It moves
+programmed before: [Collections](/tour/collections/) and
+[Structs, Enums, Distinct Types](/tour/structs-enums-distinct/). It moves
 faster than this book, and you do not need it to go on.
 
 Next: Part 4, Fighting back. It starts with

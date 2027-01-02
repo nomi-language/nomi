@@ -13,13 +13,15 @@
 # CSP audit, 2026-09-07, measured against the 69 built HTML pages and every
 # JS/CSS asset in `dist/` (not assumed):
 #
-# - `script-src` lists nine sha256 hashes instead of `'unsafe-inline'`. All
-#   nine are Starlight's own boot scripts (theme provider + picker, search
+# - `script-src` lists ten sha256 hashes instead of `'unsafe-inline'`. Nine
+#   are Starlight's own boot scripts (theme provider + picker, search
 #   shortcut key, language select, sidebar state persistence + scroll
-#   restore, mobile menu button). None is ours: the tour client loads as
+#   restore, mobile menu button). One is ours: the script in
+#   `astro.config.mjs`'s `head` that leaves only the current page's sidebar
+#   groups open. The tour client loads as
 #   `<script type="module" src="/nomi/tour-client.mjs">`, so it is covered by
 #   `'self'`. The bodies carry no per-page or content-hashed text, so the
-#   nine hashes cover all 69 pages.
+#   ten hashes cover every page.
 # - `script-src 'wasm-unsafe-eval'` is required by the Nomi wasm,
 #   the modules a program runs with std::wasm (compiled in the worker by
 #   the browser's engine), the tree-sitter wasm, and Pagefind's search wasm. `'unsafe-eval'` is NOT
@@ -88,7 +90,7 @@
 # same-origin guarantee + deployment integrity covers what SRI would.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CucRf0bf0xYD/oKdMuRRn1yhi9AJeUlkP4LSbkp47Ls=' 'sha256-f/zAUE74ucc3JYp4r4QQvkJofoQdkOIhHYK+jeZ6eko=' 'sha256-yiTapURQAzVYqJIJXL03Gepg/022hHZUVvS4f8isCN8=' 'sha256-KlZkdHxmrRHt+mv1AZRcT7TvJ61R9Xycxhif1mu0ma8=' 'sha256-hP48sUywTAXyg22qvpdOC/cYIA8MfPdKEbPC/mvGk4M=' 'sha256-VgrgcKBvIM3XpiLJ6fEv1Vy6YHBwlKLkYtFdfBMouTo=' 'sha256-ucPfdYc9FPIvbmnn9ECv3eLKYLt8/heMPFQ+hNTn6jY=' 'sha256-wX2yOADeV+NMngflD5uYi3vl50SHC4sfM1EmylVjlX4=' 'sha256-7eCV4jtsr4t4knb3c4FCRPeu7GGZeOUGE3XvWix0XOQ='; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cAInRBq0tCC2KpcoN4UIigHKvC6nui18faq/jufcQSQ=' 'sha256-CucRf0bf0xYD/oKdMuRRn1yhi9AJeUlkP4LSbkp47Ls=' 'sha256-f/zAUE74ucc3JYp4r4QQvkJofoQdkOIhHYK+jeZ6eko=' 'sha256-yiTapURQAzVYqJIJXL03Gepg/022hHZUVvS4f8isCN8=' 'sha256-KlZkdHxmrRHt+mv1AZRcT7TvJ61R9Xycxhif1mu0ma8=' 'sha256-hP48sUywTAXyg22qvpdOC/cYIA8MfPdKEbPC/mvGk4M=' 'sha256-VgrgcKBvIM3XpiLJ6fEv1Vy6YHBwlKLkYtFdfBMouTo=' 'sha256-ucPfdYc9FPIvbmnn9ECv3eLKYLt8/heMPFQ+hNTn6jY=' 'sha256-wX2yOADeV+NMngflD5uYi3vl50SHC4sfM1EmylVjlX4=' 'sha256-7eCV4jtsr4t4knb3c4FCRPeu7GGZeOUGE3XvWix0XOQ='; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

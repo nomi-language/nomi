@@ -1,0 +1,331 @@
+---
+title: "Iteration & Loops"
+description: "Iter.loop for loops that carry state, what break, continue and return do inside the functions you pass to Iter, and recursion with tail calls."
+---
+
+Nomi has no `for` or `while`. Most loops are calls to
+[`Iter`](/std/iter/#interface-iter) functions such as `Iter.map`,
+`Iter.filter` and `Iter.reduce`. They work on every collection, and on a type of
+your own once it implements `Iter`. This chapter covers what is left: a loop with
+its own state, stopping early, and recursion.
+
+## Loops with `Iter.loop`
+
+[`Iter.loop`](/std/iter/#iterloop) runs a loop that carries a value, its
+**state**, from one round to the next. Here are two loops, a countdown and a
+search through Fibonacci numbers:
+
+```nomi-run
+fn main()
+    // Countdown: break when n reaches 0.
+    countdown = Iter.loop(5, fn n ->
+        if n == 0 then break
+        n - 1
+    end)
+
+    dbg countdown
+
+    // Tuple state: the first Fibonacci pair whose second number is over 100.
+    (a, b) = Iter.loop((0, 1), fn (x, y) ->
+        if y > 100 then break (x, y)
+        (y, x + y)
+    end)
+
+    dbg a
+    dbg b
+end
+```
+<!-- expect
+dbg line 8: countdown = 0
+dbg line 16: a = 89
+dbg line 17: b = 144
+-->
+
+`Iter.loop` calls the function you give it again and again. The function's
+parameter is the loop's state, and the value before the function is the
+starting state. In the countdown, `n` starts at 5.
+
+Each round, the function returns the state for the next round. A bare `break`
+ends the loop with the current state as its result. `break value` ends it with
+`value`, which has the same type as the state.
+
+The state is a single value. To carry more than one thing, use a
+[tuple](/tour/structs-enums-distinct/#tuples), a group of values in parentheses. The
+Fibonacci loop carries a pair, and its parameter is a pattern that takes the
+pair apart.
+
+A loop with nothing to carry takes no parameter: `Iter.loop(fn -> ...)`. It
+ends with a bare `break`, and its result is `Unit`. This loop prints
+the lines it reads until it reads `quit` or runs out of input:
+
+```nomi-run no-run
+import std::io
+
+fn main()
+    Iter.loop(fn ->
+        Ok(Some(line)) = io.read_line() else break
+        if line == "" then continue
+        if line == "quit" then break
+        io.print(line)
+    end)
+end
+```
+
+`Ok(Some(line)) = io.read_line() else break` binds `line` when the read
+gives a line, and runs the `else` otherwise
+([Binding with `else`](/tour/pattern-matching/#binding-with-else)).
+
+`continue` ends the round early and starts the next one with the same state.
+Here it skips a blank line and reads the next. In a loop that reads nothing new,
+the next round would do exactly the same thing, and the loop would never end.
+
+## Keeping every step with `Iter.scan`
+
+`Iter.reduce` gives back only the final total.
+[`Iter.scan`](/std/iter/#iterscan) gives back the total after each
+element. Like `Iter.map`, it is lazy: it computes each total only when
+something asks for it. Its starting value comes before the function, as a
+loop's does:
+
+```nomi-run
+fn main()
+    running =
+        [3, 1, 4, 1, 5]
+        |> Iter.scan(0, fn total, x -> total + x)
+        |> Iter.to_list()
+
+    dbg running
+end
+```
+<!-- expect
+dbg line 7: running = [3, 4, 8, 9, 14]
+-->
+
+The starting value itself is not in the output, so there is one total per
+element. [`Iter.map_reduce`](/std/iter/#itermap_reduce) is for when each
+element should give a result of its own while a value is carried along.
+
+## `break` and `continue` in iter callbacks
+
+Inside a callback you pass to an `Iter` function, you can use `break` to
+stop early and `continue` to skip an element:
+
+```nomi-run
+fn main()
+    // break in reduce: stop adding once the total would pass 60.
+    partial_sum = Iter.reduce([10, 20, 30, 40, 50], 0, fn acc, x ->
+        if acc + x > 60 then break
+        acc + x
+    end)
+
+    dbg partial_sum
+
+    // continue in map: leave odd numbers out of the output.
+    evens_doubled =
+        [1, 2, 3, 4, 5]
+        |> Iter.map(fn x ->
+            if Int.remainder(x, 2) != 0 then continue
+            x * 2
+        end)
+        |> Iter.to_list()
+
+    dbg evens_doubled
+end
+```
+<!-- expect
+dbg line 8: partial_sum = 60
+dbg line 19: evens_doubled = [4, 8]
+-->
+
+The `reduce` stops when adding 40 would take the total past 60, and gives back
+the total so far. The `map` skips the odd numbers.
+
+**`continue`** skips the current element. `map` leaves it out of the output,
+and `reduce` keeps the total as it was.
+
+**`break`** stops the iteration and gives back what has been built so far.
+`reduce` gives the total so far, `map` and `filter` give the items so far,
+`Iter.loop` gives the current state, and `each` gives `Unit`.
+
+**`break value`** uses `value` as the result for this element, then stops. In
+`reduce`, `value` is the final total. In `map`, it is the last item of the
+output. In `filter`, `break True` keeps this element and `break False` drops
+it.
+
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- Only these functions' callbacks take `break` and `continue`: `Iter.map`,
+  `scan`, `filter`, `take_while`, `drop_while`, `flat_map`, `iterate`,
+  `reduce`, `map_reduce`, `each`, `find`, `any_match?`, `all_match?`,
+  `Iter.loop`, `Map.map_values` and `Map.map_keys`. In any other lambda
+  they are an error.
+- `continue` takes no value. To carry a new value forward, make it the
+  callback's result.
+- A bare `break` in `find`, `any_match?` and `all_match?` returns `None`,
+  `False` and `True`.
+- A `defer` in a callback runs at the end of each round, before the next
+  one starts.
+
+Spec: [Callbacks that take `break` and `continue`](/spec/iteration/#callbacks-that-take-break-and-continue),
+[`break` and `continue`](/spec/statements-and-control-flow/#break-and-continue).
+
+</div>
+
+## Helper functions that `break` or `continue`
+
+`break` and `continue` act on the function they are written in, and then on the
+`Iter` call that called it. So a helper that a callback calls can't `break` the
+callback's loop. Have the helper return an `Option`, and write the `continue` or
+`break` in the callback:
+
+```nomi-run
+fn main()
+    [5, 500, 7]
+    |> Iter.map(fn x ->
+        Some(n) = small(x) else continue
+        n * 2
+    end)
+    |> Iter.to_list()
+    |> dbg
+end
+
+fn small(x: Int) -> Option<Int>
+    if x > 100 then None else Some(x)
+end
+```
+<!-- expect
+dbg line 8:
+  [5, 500, 7]
+  |> Iter.map(fn x ->
+      Some(n) = small(x) else continue
+      n * 2
+  end)
+  |> Iter.to_list()
+  = [10, 14]
+-->
+
+`small` gives `None` for 500. The callback skips that element with its own
+`continue` and doubles the others.
+
+A named function can use `break` and `continue` when you pass it as the callback
+itself, as in `Iter.reduce(numbers, 0, add_until_zero)`. Calling such a function
+is a compile error.
+
+## `return` inside a lambda
+
+`return` inside a lambda leaves that lambda, not the function the lambda is
+written in:
+
+```nomi-run
+fn main()
+    mapped =
+        [1, 2, 3, 4, 5]
+        |> Iter.map(fn x ->
+            if x == 3 then return 300
+            x * 10
+        end)
+        |> Iter.to_list()
+
+    dbg mapped
+end
+```
+<!-- expect
+dbg line 10: mapped = [10, 20, 300, 40, 50]
+-->
+
+In a callback, `return value` makes `value` the result for this element, and
+the iteration moves on to the next one. Here `map` puts 300 where 30 would
+have gone.
+
+`try` follows the same rule. Inside a lambda, a `try` that fails returns from
+the lambda.
+
+A lambda can't return from the function it is written in. To stop a whole
+iteration because of something a callback saw, `break` from the callback and
+check the result afterward.
+
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- A `return` in a nested `fn` or a `concurrent` block also belongs to that
+  inner boundary.
+- A bare `return` as the last statement does nothing, and is an error:
+  ``this `return` does nothing``.
+- A statement after a `return`, `break`, `continue` or `unreachable` can
+  never run, and is an error. So is one after an `Iter.loop` with no
+  `break`.
+
+Spec: [Returning](/spec/functions-and-closures/#returning).
+
+</div>
+
+## Recursion and tail calls
+
+A function may call itself. Recursion fits a problem that breaks into a
+smaller copy of itself, such as counting the digits of a number:
+
+```nomi-run
+fn main()
+    dbg digits(2026)
+    dbg sum_to(200_000, 0)
+end
+
+fn digits(n: Int) -> Int
+    if n < 10 then 1 else 1 + digits(n / 10)
+end
+
+fn sum_to(n: Int, total: Int) -> Int
+    if n == 0 then total else sum_to(n - 1, total + n)
+end
+```
+<!-- expect
+dbg line 2: digits(2026) = 4
+dbg line 3: sum_to(200_000, 0) = 20000100000
+-->
+
+A call is a tail call when its result is the function's result, with
+nothing left to do after it. `sum_to` ends in a tail call. Nomi runs a tail
+call in place of the caller, so it uses no extra memory however many times
+it repeats. Carrying the running total as a parameter is what makes the
+call a tail call.
+
+`digits` adds 1 after its call returns, so each call waits for the next.
+At most 100,000 calls can wait at once. One more stops the program with
+`stack overflow: more than 100000 nested calls`. `digits` never gets near
+that, but a call like it that walks 200,000 steps would.
+
+For a loop over a collection, the `Iter` functions are still the first
+choice. Recursion is for steps that `Iter` doesn't describe well.
+
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- A tail call is the last expression of a body, either branch of an `if`
+  or any arm of a `case` in tail position, the last stage of a pipe, the
+  operand of `return`, and the right side of `and` and `or`.
+- A call inside a lambda is in the lambda's tail position, not the outer
+  function's. A default and the operand of `try` are never in tail position.
+- A pending `defer` cancels a tail call, so recursion that defers each
+  round keeps a frame per round.
+- Each task has its own 100,000-call limit.
+- A function that always calls itself with the arguments it was given is a
+  compile error: ``every path through grow calls grow(x) with the arguments it was given, so it never returns``.
+
+Spec: [Tail-call optimization](/spec/functions-and-closures/#tail-call-optimization),
+[Recursion depth](/spec/functions-and-closures/#recursion-depth).
+
+</div>
+
+## See it in action
+
+<div class="tour-examples">
+<a href="/examples/pascals-triangle/"><span class="tour-example-name">Pascal's Triangle</span><span class="tour-example-what">Build each row from the one above.</span></a>
+<a href="/examples/flatten-array/"><span class="tour-example-name">Flatten Array</span><span class="tour-example-what">Flatten a nested array into one list.</span></a>
+<a href="/examples/killer-sudoku-helper/"><span class="tour-example-name">Killer Sudoku Helper</span><span class="tour-example-what">List every way to fill a cage.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=iteration-and-loops">Every example that uses Iteration &amp; Loops</a>
+
+Next: [Structs, Enums, Distinct Types](/tour/structs-enums-distinct/), where you
+declare your own data types.

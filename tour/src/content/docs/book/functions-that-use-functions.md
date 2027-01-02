@@ -4019,9 +4019,9 @@ Restore
   chapter).
 
 The Language Tour covers these ideas in full, for readers who have
-programmed before: [Bindings & Expressions](/bindings-and-expressions/),
-[Functions & Lambdas](/functions-and-lambdas/), [Pipes](/pipes/) and
-[Collections](/collections/). It moves faster than this book, and you do
+programmed before: [Bindings & Expressions](/tour/bindings-and-expressions/),
+[Functions & Lambdas](/tour/functions-and-lambdas/), [Pipes](/tour/pipes/) and
+[Collections](/tour/collections/). It moves faster than this book, and you do
 not need it to go on.
 
 Next: [Time is a number](/book/time-is-a-number/), the first chapter of

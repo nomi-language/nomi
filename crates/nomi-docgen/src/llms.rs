@@ -107,7 +107,22 @@ fn group<'c>(config: &'c str, label: &str) -> Vec<(&'c str, &'c str)> {
     let Some((_, rest)) = config.split_once(&start) else {
         return Vec::new();
     };
-    let of = rest.split_once("],").map_or(rest, |x| x.0);
+    links(rest.split_once("],").map_or(rest, |x| x.0))
+}
+
+/// The labels and the links of the tour's sidebar from the group `from` to
+/// the group `to`, whatever groups are between them.
+fn span<'c>(config: &'c str, from: &str, to: &str) -> Vec<(&'c str, &'c str)> {
+    let start = format!("label: '{from}',");
+    let Some((_, rest)) = config.split_once(&start) else {
+        return Vec::new();
+    };
+    let end = format!("label: '{to}',");
+    links(rest.split_once(&end).map_or(rest, |x| x.0))
+}
+
+/// The label and the link of each item that `of` has.
+fn links(of: &str) -> Vec<(&str, &str)> {
     let items = of.split("{ label: '").skip(1).filter_map(|x| {
         let (label, rest) = x.split_once("', link: '")?;
         Some((label, rest.split_once("' }")?.0))
@@ -117,11 +132,10 @@ fn group<'c>(config: &'c str, label: &str) -> Vec<(&'c str, &'c str)> {
 
 /// What the front matter of the tour's page at `link` says it is about.
 fn description(tour: &Path, link: &str) -> Option<String> {
-    let name = match link.trim_matches('/') {
-        "" => "index",
-        name => name,
-    };
-    let text = read(&tour.join("src/content/docs").join(format!("{name}.md"))).ok()?;
+    // A section's own page is the `index.md` of its directory.
+    let page = tour.join("src/content/docs").join(link.trim_matches('/'));
+    let files = [page.with_extension("md"), page.join("index.md")];
+    let text = files.iter().find_map(|x| read(x).ok())?;
     let text = text.strip_prefix("---\n").unwrap_or(&text);
     let front = text.split_once("\n---").map_or(text, |x| x.0);
     let mut lines = front.lines();
@@ -144,8 +158,7 @@ fn index(config: &str, tour: &Path) -> String {
          - [Full text]({SITE}/llms-full.txt): the cheat sheet, the specification, Writing Nomi \
          and the standard library in one file\n"
     );
-    let mut add = |heading: &str, of: &str, before: &str| {
-        let items = group(config, of);
+    let mut add = |heading: &str, items: Vec<(&str, &str)>, before: &str| {
         if !items.is_empty() {
             out += heading;
         }
@@ -156,18 +169,17 @@ fn index(config: &str, tour: &Path) -> String {
         }
     };
     // Its heading is part of what each of these is called.
-    add("", COMING_FROM, "Coming from ");
-    // The tour's parts are groups of the sidebar, under one heading here.
-    add("\n## Language Tour\n\n", "Basics", "");
-    for part in ["Types", "Programs", "Concurrency"] {
-        add("", part, "");
-    }
-    add("\n## Libraries\n\n", "Libraries", "");
+    add("", group(config, COMING_FROM), "Coming from ");
+    // The tour's parts are groups of the sidebar, under one heading here, with
+    // the pages that stand between them.
+    let tour_pages = span(config, "Language Tour", "Libraries");
+    add("\n## Language Tour\n\n", tour_pages, "");
+    add("\n## Libraries\n\n", group(config, "Libraries"), "");
     out + &format!(
         "\n## Reference\n\n\
          - [Specification]({SITE}/spec/): what the language does, section by section\n\
          - [Writing Nomi]({SITE}/writing/): idiom and API design\n\
-         - [Standard library]({SITE}/reference/): every module's API, generated from its doc \
+         - [Standard library]({SITE}/std/): every module's API, generated from its doc \
          comments\n\
          - [Tooling]({SITE}/tooling/): the `nomi` command, the editors and the language server\n\
          \n## Optional\n\n\
@@ -281,5 +293,12 @@ mod tests {
                       { label: 'c d', link: '/c/' },\n],\n{ label: 'e', link: '/e/' }";
         assert_eq!(group(config, "A"), [("b", "/b/"), ("c d", "/c/")]);
         assert_eq!(group(config, "B"), []);
+        let config = "label: 'A',\n{ label: 'b', link: '/b/' },\n{\nlabel: 'C',\nitems: [\n\
+                      { label: 'd', link: '/d/' },\n],\n},\n{ label: 'e', link: '/e/' },\n\
+                      {\nlabel: 'F',";
+        assert_eq!(
+            span(config, "A", "F"),
+            [("b", "/b/"), ("d", "/d/"), ("e", "/e/")]
+        );
     }
 }

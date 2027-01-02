@@ -8,15 +8,13 @@ use std::path::{Path, PathBuf};
 
 use nomi_compile::command::on_its_own_stack;
 use nomi_docgen::markdown::{code_span, heading, heading_text, lines, Slugs};
-use nomi_docgen::site::{SPEC, TOOLING, WRITING};
+use nomi_docgen::site::{SPEC, STD, TOOLING, WRITING};
 use nomi_docgen::{guide, of_std, reference, spec, Files};
 use nomi_hover::keyword_docs::DOCS;
 
-const REFERENCE: &str = "/reference/";
-
 /// The sections that are written below the tour's pages and are in no
 /// repository, so that what is there is of an earlier build.
-const GENERATED: [&str; 4] = ["spec", "writing", "tooling", "reference"];
+const GENERATED: [&str; 4] = ["spec", "writing", "tooling", "std"];
 
 /// The page that reads the query of a link to it, for its table's filters.
 const EXAMPLES: &str = "/examples/";
@@ -76,7 +74,7 @@ impl Site {
                 Some(folder) if folder.is_empty() || folder.ends_with('/') => folder.to_string(),
                 _ => format!("{name}/"),
             };
-            let ids = ids(&text, section == REFERENCE);
+            let ids = ids(&text, section == STD);
             self.pages
                 .insert(format!("{section}{name}"), Page { text, ids });
         }
@@ -270,7 +268,7 @@ fn each_link_of_the_site_leads_to_a_place_that_it_has() {
         .filter(|x| *x != "index")
         .map(str::to_string)
         .collect();
-    site.add(REFERENCE, made);
+    site.add(STD, made);
 
     for (page, (line, target)) in &found {
         let to = target.trim_start_matches('/').split(['/', '#']).next();
@@ -293,10 +291,7 @@ fn each_link_of_the_site_leads_to_a_place_that_it_has() {
         site.pages.len(),
         listed.len()
     );
-    assert!(
-        counts["reference"] >= 100 && counts["pipes"] >= 20,
-        "{counts:?}"
-    );
+    assert!(counts["std"] >= 100 && counts["tour"] >= 200, "{counts:?}");
     assert_eq!(wrong, [""; 0]);
     assert_eq!(
         listed, modules,

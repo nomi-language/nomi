@@ -16,7 +16,7 @@ Other documents cover the rest:
 
 - The [tour](/) teaches the language in learning order.
 - [Writing Nomi](/writing/) says which of several legal forms to choose.
-- The [standard library reference](/reference/) documents std's types and
+- The [standard library reference](/std/) documents std's types and
   functions. This document names a std type only where a language rule
   depends on it.
 - The [tooling reference](/tooling/) documents the `nomi` command,
@@ -82,7 +82,7 @@ end
 
 ### Comments
 
-Taught in [Bindings & Expressions](/bindings-and-expressions/#comments).
+Taught in [Bindings & Expressions](/tour/bindings-and-expressions/#comments).
 
 Every comment runs from its marker to the end of the line. There are no
 block comments.
@@ -400,7 +400,7 @@ vectors and their patterns and types (§3). A `{` always begins data.
 
 ### Integers
 
-Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#number-literal-forms).
 
 An integer literal is decimal, or hexadecimal, binary or octal after a `0x`,
 `0b` or `0o` prefix (either case). A `_` may stand between two digits. Its
@@ -427,7 +427,7 @@ holds for a float, a decimal and a percent literal (`007.5`, `010d`, `05%`).
 
 ### Floats
 
-Taught in [Scalars & Strings](/scalars-and-strings/#number-literal-forms).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#number-literal-forms).
 
 A float literal is digits, a `.` and digits, with an optional exponent
 (`e` or `E`, an optional sign, digits). Digits with an exponent and no `.`
@@ -447,7 +447,7 @@ Both sides of the `.` need a digit: `.5` and `1.` are not float literals.
 
 ### Decimal literals
 
-Taught in [Scalars & Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#exact-arithmetic-with-decimal).
 
 A decimal literal is an integer or a float without an exponent, followed by
 `d` or `D`. Its type is always `Decimal` (§4), and its text sets its scale:
@@ -457,7 +457,7 @@ two digits, as in other number literals (`1_000.00d`); `1__0.5d` is
 
 ### Percent literals
 
-Taught in [Scalars & Strings](/scalars-and-strings/#literals-take-the-type-they-need).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#literals-take-the-type-they-need).
 
 A percent literal is a base-10 integer or a float without an exponent,
 followed at once by `%`: `250%`, `12.5%`, `1_000%`. Its value is the number
@@ -488,7 +488,7 @@ and `0xFF%` is `` a percent literal is written in base 10, as in `250%` ``.
 
 ### Number literals by position
 
-Taught in [Scalars & Strings](/scalars-and-strings/#literals-take-the-type-they-need).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#literals-take-the-type-they-need).
 
 A number literal takes the number type expected where it is written:
 
@@ -611,7 +611,7 @@ its base's and the subtype's rule is checked when the program is compiled
 
 ### String Literals
 
-Taught in [Scalars & Strings](/scalars-and-strings/#string-interpolation-and-concatenation).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#string-interpolation-and-concatenation).
 
 A string literal is a `String`. Every form, raw and typed ones included,
 holds UTF-8 text: a byte in its body that is not part of a UTF-8 sequence is
@@ -685,7 +685,7 @@ lines indented more keep the difference.
 
 ### Raw strings
 
-Taught in [Scalars & Strings](/scalars-and-strings/#raw-strings).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#raw-strings).
 
 A backtick literal, `` `...` ``, is a raw string. Its body is the text as
 written: no escapes, so every backslash is text, and no interpolation, so
@@ -707,7 +707,7 @@ forms* below).
 
 ### Codepoint literals
 
-Taught in [Scalars & Strings](/scalars-and-strings/#text-model).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#text-model).
 
 A single-quoted literal holding one ASCII character (U+0000 to U+007F) is a
 `Codepoint`, the type of a Unicode scalar value. Its type is std's
@@ -749,7 +749,7 @@ escape, and a literal with no closing quote on its line.
 
 ### Literal forms
 
-Taught in [Collections](/collections/).
+Taught in [Collections](/tour/collections/).
 
 A named struct is built by its name, with the `{` against it: `Point{x: 1}`,
 as a variant (`Some(1)`) or a distinct type (`UserId(5)`) is built by its
@@ -896,7 +896,7 @@ right as written, each once. A map entry's key is evaluated before its value.
 
 ### Spreads
 
-Taught in [Collections](/collections/#spreads).
+Taught in [Collections](/tour/collections/#spreads).
 
 `..e` inside a literal is a spread: the literal holds the parts of `e`. A
 list, vector, set or map literal takes any number of spreads, anywhere among
@@ -1064,7 +1064,7 @@ end
 
 ### Range literals
 
-Taught in [Collections](/collections/#ranges).
+Taught in [Collections](/tour/collections/#ranges).
 
 `a..b` is a half-open range and `a..=b` a closed one. Both operands must have
 the same `Comparable` type, and the literal is a `Range<T>` (§4 *Built-in
@@ -1086,8 +1086,8 @@ a range of a `Discrete` type walks its values with it. `Steppable<S>`'s
 `step_by(v, by)` moves `v` by a step of type `S`, and `Range.step_by` walks
 a range of a `Steppable` type by a step the caller gives, as
 `Range.step_by(0d..1d, 0.25d)` does for `Decimal`.
-[std::discrete](/reference/discrete/) and
-[std::steppable](/reference/steppable/) list their implementors.
+[std::discrete](/std/discrete/) and
+[std::steppable](/std/steppable/) list their implementors.
 
 ```nomi
 fn main()
@@ -1102,7 +1102,7 @@ end
 
 Reversed bounds give an empty range. An unbounded range comes from
 `Range.from(n)`, of `n`'s type, or `Range.naturals()`, and a step from `Range.step_by`
-([std::ranges](/reference/ranges/)). A range's parts are
+([std::ranges](/std/ranges/)). A range's parts are
 `Range.start(r)`, `Range.stop(r)` (its end, `None` when unbounded) and
 `Range.inclusive?(r)`.
 
@@ -1129,7 +1129,7 @@ value, since no Float is `<=` NaN, so it is none of the three.
 
 ### Typed literal forms
 
-Taught in [Typed Literals](/typed-literals/).
+Taught in [Typed Literals](/tour/typed-literals/).
 
 A string literal with a type name written against its opening delimiter is a
 typed literal: `Date"2026-05-04"`, `Sql"""..."""`, `` Regex`\d+` ``. The name
@@ -1226,7 +1226,7 @@ end
 
 ### Primitive Types
 
-Taught in [Scalars & Strings](/scalars-and-strings/#numbers-booleans-operators).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#numbers-booleans-operators).
 
 The primitive types are `Int`, `Float`, `Decimal`, `Bool`, `String`,
 `Codepoint`, `Byte` and `Unit`. Each implements `Display` and `Debug`
@@ -1248,7 +1248,7 @@ and `Float`.
 
 - `+`, `-` and `*` never round; the scale grows as needed
   (`1.50d * 1.5d == 2.250d`). Rounding happens only in functions that name a
-  `RoundingMode` ([std::decimal](/reference/decimal/)). There is no global
+  `RoundingMode` ([std::decimal](/std/decimal/)). There is no global
   precision or rounding context.
 - `/` rounds a quotient that does not end to 34 significant digits,
   half-even (`10d / 3d` is `3.333333333333333333333333333333333d`), and an
@@ -1297,7 +1297,7 @@ Bytes` concatenates.
 
 ### Strings
 
-Taught in [Scalars & Strings](/scalars-and-strings/#text-model).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#text-model).
 
 A `String` is UTF-8 text, always. It is a sequence of graphemes, the
 characters a reader sees, and `String.length` counts them. A `String` is not
@@ -1319,7 +1319,7 @@ Equality, hashing and ordering compare the UTF-8 bytes, with no
 normalization; byte order is codepoint order. A precomposed `"é"` (U+00E9)
 and a decomposed `"e"` followed by U+0301 are one grapheme each and are not
 `==`. `String.normalize` converts between forms. The functions over strings
-are in [std::strings](/reference/strings/).
+are in [std::strings](/std/strings/).
 
 ### Float Special Values
 
@@ -1344,11 +1344,11 @@ NaN and the infinities pass through arithmetic and rounding as IEEE 754
 says. `-0.0` and `0.0` are two values that are `==`. How `==`, `compare` and
 `<` treat NaN is §5 *Equality and Ordering Semantics*. No `Float` function
 traps on a NaN operand. The functions over floats are in
-[std::float](/reference/float/).
+[std::float](/std/float/).
 
 ### Built-in Types
 
-Taught in [Collections](/collections/).
+Taught in [Collections](/tour/collections/).
 
 The built-in types are immutable: every operation on a value returns a new
 value.
@@ -1359,20 +1359,20 @@ value.
   (below).
 - `Range<T>` is a range of a `Comparable` type, written `a..b` or `a..=b`
   (§3 *Range literals*). It is opaque: its parts are reached through
-  [std::ranges](/reference/ranges/). It implements `Iter<T>` when `T`
+  [std::ranges](/std/ranges/). It implements `Iter<T>` when `T`
   implements `Discrete`.
 - `(A, B, ...)` is a tuple and `{name: A, ...}` an anonymous struct
   (below).
 - `(A, B) -> C` is a function type (§7).
 
 The functions over each type are in the standard library reference:
-[std::lists](/reference/lists/), [std::vectors](/reference/vectors/),
-[std::maps](/reference/maps/), [std::sets](/reference/sets/),
-[std::ranges](/reference/ranges/) and [std::iter](/reference/iter/).
+[std::lists](/std/lists/), [std::vectors](/std/vectors/),
+[std::maps](/std/maps/), [std::sets](/std/sets/),
+[std::ranges](/std/ranges/) and [std::iter](/std/iter/).
 
 #### Tuples
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#tuples).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#tuples).
 
 A tuple is written `(a, b, ...)`: fixed-size, positional, of mixed types,
 with at least two items. Its type is written the same way, `(Int, String)`,
@@ -1426,7 +1426,7 @@ A tuple has no `#`: `#(1, 2)`, as a value, a pattern or a type, is
 
 #### Anonymous Structs
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#anonymous-structs).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#anonymous-structs).
 
 An anonymous struct is written `{...}` with named fields and no type name.
 A field may be punned: `{name:}` is `{name: name}`. Its type is its
@@ -1479,7 +1479,7 @@ A bracket pattern over a set tests membership and never covers every set
 
 ### Structs
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#structs).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#structs).
 
 A `struct` body is a list of fields, one `name: Type` per line, with an
 optional default, then the struct's rule and its functions
@@ -1699,7 +1699,7 @@ An enum takes none: `c: Color = {street: "x"}` is
 
 #### Struct Updates
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#updating-a-struct).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#updating-a-struct).
 
 A struct update builds a new struct from an old one with some fields
 replaced. It is written as a literal, `{..base, field: value}`, or as a
@@ -1899,7 +1899,7 @@ its fields and is legal.
 
 ### Enums (Algebraic Data Types)
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#enums).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#enums).
 
 An `enum` body lists its variants, one per line. There is no `|` and no
 single-line form. Variant names are PascalCase and unique within the enum.
@@ -1994,7 +1994,7 @@ bare spelling means that other name. The variant stays reachable as
 
 #### Variant Resolution
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#dot-leading-shorthand).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#dot-leading-shorthand).
 
 A `.Variant` expression, in any spelling (`.V`, `.V(x)`, `.V{...}` for a
 struct-shaped variant or a map payload, `.V[...]` for a list, vector or set
@@ -2095,7 +2095,7 @@ The errors:
 
 #### Embedded Types
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#embedding-existing-types).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#embedding-existing-types).
 
 `embeds T` makes a struct or distinct type `T`, declared on its own, a
 variant of the enum. One type may be embedded in several enums, and it stays
@@ -2238,7 +2238,7 @@ is `unknown type "Shape.Circle"`, with the help
 
 ### Distinct Types
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#distinct-types).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#distinct-types).
 
 A `type` declaration makes a new nominal type, distinct from every other
 type, its representation included. What follows the name decides its kind:
@@ -2391,7 +2391,7 @@ and builds one through `Span.option_from`.
 
 #### Opaque distinct types
 
-Taught in [Modules & Imports](/modules-and-imports/#opaque-types).
+Taught in [Modules & Imports](/tour/modules-and-imports/#opaque-types).
 
 `opaque` before `struct`, `enum` or `type` keeps a type's representation
 private to its defining file. It is written with `pub`, which makes the
@@ -2484,7 +2484,7 @@ outside can reach it (§14).
 
 ### Subtypes
 
-Taught in [Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes).
+Taught in [Validated Types & Subtypes](/tour/validated-types-and-subtypes/#subtypes).
 
 A `subtype` declaration names a narrower set of another type's values:
 its name, the types it narrows, its *parents*, joined by `and`, and in
@@ -3808,7 +3808,7 @@ A narrowed value is its base at run time, as every subtype's is.
 
 ### Validated types
 
-Taught in [Validated Types & Subtypes](/validated-types-and-subtypes/#validated-types).
+Taught in [Validated Types & Subtypes](/tour/validated-types-and-subtypes/#validated-types).
 
 A `type` with a `when` rule is a *validated type*: a new type, which
 converts to nothing and which nothing converts to, whose values all
@@ -3997,7 +3997,7 @@ their impl (§12 *Defaults over distinct types*).
 
 ### Type Aliases
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#type-aliases).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#type-aliases).
 
 `typealias Name Target` makes `Name` another spelling of `Target` in type
 positions. The two are one type, and nothing converts between them since
@@ -4071,7 +4071,7 @@ through one, `P.get(p)` (`` `P` is a typealias for `Pt`; call `Pt.get` ``).
 
 ### Generics
 
-Taught in [Generics](/generics/).
+Taught in [Generics](/tour/generics/).
 
 A struct, enum, distinct type, interface or function may take type
 parameters, in angle brackets after its name: `struct Pair<A, B>`,
@@ -4496,7 +4496,7 @@ elements of a list literal beside a spread: `[1, Some(2)] + ds` and
 
 ### Annotations and local inference
 
-Taught in [Bindings & Expressions](/bindings-and-expressions/#type-annotations).
+Taught in [Bindings & Expressions](/tour/bindings-and-expressions/#type-annotations).
 
 #### Type Annotations
 
@@ -4523,7 +4523,7 @@ end
 
 #### Locally-determined bindings and turbofish
 
-Taught in [Bindings & Expressions](/bindings-and-expressions/#type-annotations).
+Taught in [Bindings & Expressions](/tour/bindings-and-expressions/#type-annotations).
 
 The checker infers types as far as it can, but a binding must be locally
 determined: its own statement settles its whole type, and how the binding is
@@ -4807,7 +4807,7 @@ unnecessary.
 
 ### No Implicit Conversion
 
-Taught in [Scalars & Strings](/scalars-and-strings/#numbers-booleans-operators).
+Taught in [Scalars & Strings](/tour/scalars-and-strings/#numbers-booleans-operators).
 
 No value converts to another type implicitly. `Int`, `Float` and `Decimal`
 are three types, and arithmetic needs one: `x + y` with an `Int` and a
@@ -4817,11 +4817,11 @@ gives it one: `x + 1` with `x` a `Float` adds two `Float`s (§3 *Number
 literals by position*). Conversions are
 functions: `Int.to_float(x)` is total, and `Float.to_int(y)` is an
 `Option<Int>` that truncates toward zero and is `None` for NaN and the
-infinities ([std::int](/reference/int/), [std::float](/reference/float/)).
+infinities ([std::int](/std/int/), [std::float](/std/float/)).
 
 ### Equality and Ordering Semantics
 
-Taught in [Interfaces & Dispatch](/interfaces-and-dispatch/#structural-equality).
+Taught in [Interfaces & Dispatch](/tour/interfaces-and-dispatch/#structural-equality).
 
 #### Equality
 
@@ -5086,7 +5086,7 @@ A top-level declaration is internal to its package unless it is `pub` or `privat
 
 ### Bindings
 
-Taught in [Bindings & Expressions](/bindings-and-expressions/#bindings).
+Taught in [Bindings & Expressions](/tour/bindings-and-expressions/#bindings).
 
 Inside a body, `pattern = value` evaluates `value`, matches it against the
 pattern and binds the names the pattern introduces. A binding is immutable;
@@ -5143,7 +5143,7 @@ too (§14). There is no last-wins rule.
 
 ### `once` Bindings
 
-Taught in [Bindings & Expressions](/bindings-and-expressions/#file-level-values-with-once).
+Taught in [Bindings & Expressions](/tour/bindings-and-expressions/#file-level-values-with-once).
 
 `once name = expression` declares a value computed the first time it is read
 and kept for every later read. It stands at file scope, in a type's body or in
@@ -5239,7 +5239,7 @@ binding exists. The same order holds for a pipe stage.
 
 ### Function declarations
 
-Taught in [Functions & Lambdas](/functions-and-lambdas/#defining-a-function).
+Taught in [Functions & Lambdas](/tour/functions-and-lambdas/#defining-a-function).
 
 `fn name(parameters) -> Result`, the body on the lines below and `end`,
 declares a function (§2 *Bodies*). A generic function writes its type
@@ -5297,7 +5297,7 @@ declaration may not:
 
 #### Default Arguments
 
-Taught in [Functions & Lambdas](/functions-and-lambdas/#default-parameter-values).
+Taught in [Functions & Lambdas](/tour/functions-and-lambdas/#default-parameter-values).
 
 Any parameter may have a default, `port: Int = 8080`. A call that leaves the
 argument out evaluates the default, after the written arguments, in
@@ -5405,7 +5405,7 @@ parameter may not take a private type from its default
 
 #### Parameter Destructuring
 
-Taught in [Functions & Lambdas](/functions-and-lambdas/#destructuring-parameters).
+Taught in [Functions & Lambdas](/tour/functions-and-lambdas/#destructuring-parameters).
 
 A parameter of a function or lambda may be an irrefutable pattern instead
 of a name. The body sees the names it binds.
@@ -5492,7 +5492,7 @@ distinct from the variant.
 
 ### Calls
 
-Taught in [Functions & Lambdas](/functions-and-lambdas/#named-arguments).
+Taught in [Functions & Lambdas](/tour/functions-and-lambdas/#named-arguments).
 
 A call is a callee followed by arguments in parentheses. Only a function
 value can be called: `1()` is `` `Int` is not a function ``, and so is
@@ -5533,7 +5533,7 @@ interface-qualified call takes the interface function's own parameter names
 
 #### Lambdas at Call Sites
 
-Taught in [Functions & Lambdas](/functions-and-lambdas/#trailing-callbacks).
+Taught in [Functions & Lambdas](/tour/functions-and-lambdas/#trailing-callbacks).
 
 A lambda is passed inside the parentheses like any argument; there is no
 trailing-block syntax. When the callee's last parameter is still empty, the
@@ -5600,7 +5600,7 @@ types, but each call is qualified by a type or an interface (§8).
 
 ### Lambdas
 
-Taught in [Functions & Lambdas](/functions-and-lambdas/#lambdas).
+Taught in [Functions & Lambdas](/tour/functions-and-lambdas/#lambdas).
 
 `fn parameters -> body` is a lambda. Its parameters are written as a
 function's are, without parentheses: names, annotations, defaults and
@@ -5701,7 +5701,7 @@ and turbofish*). A type argument in the body settles it,
 
 ### Closures
 
-Taught in [Functions & Lambdas](/functions-and-lambdas/#lambdas).
+Taught in [Functions & Lambdas](/tour/functions-and-lambdas/#lambdas).
 
 A lambda, a nested `fn` and a task's body are closures. A closure copies the
 value of each name it reads when it is made, and reads those copies from
@@ -5748,7 +5748,7 @@ position that leaves a type parameter unsolved, as `f = ident` does, is
 
 #### Constructors as Function Values
 
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#enums).
+Taught in [Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#enums).
 
 A positional variant named without a call is its constructor:
 `Shape.Circle` is a `(Float) -> Shape`, and `Some` a `(T) -> Option<T>`. So is
@@ -5955,7 +5955,7 @@ another file are not checked.
 
 ### Exported Functions
 
-Taught in [Building & Shipping](/building-and-shipping/#calling-nomi-from-a-page).
+Taught in [Building & Shipping](/tour/building-and-shipping/#calling-nomi-from-a-page).
 
 `export fn` declares a top-level function that a host calls by name: a web
 page, a Rust program, or a WASI runtime. Its arguments and result cross as JSON, through
@@ -6122,7 +6122,7 @@ qualification, *Field access*).
 
 ### Arithmetic operators
 
-Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators).
+Taught in [Scalars and Strings](/tour/scalars-and-strings/#numbers-booleans-operators).
 
 `+`, `-`, `*` and `/`, and prefix `-`.
 
@@ -6198,18 +6198,18 @@ Where a value must fit a machine integer, the boundary says so:
   out of range does.
 - A library type with a 64-bit range says so in its reference: a
   database driver refuses an `Int` its engine cannot store. A
-  [`Duration`](/reference/duration/) is an `Int` of nanoseconds with no
-  range, and an [`Instant`](/reference/instant/) an `Int` of nanoseconds
+  [`Duration`](/std/duration/) is an `Int` of nanoseconds with no
+  range, and an [`Instant`](/std/instant/) an `Int` of nanoseconds
   from the epoch with none, so `Instant + Duration` never faults; a wait
   past the 64 bits the clock counts (about 292 years) never ends, and a
   deadline past 2262 never comes. The calendar types have no range either:
-  a [`Date`](/reference/calendar/)'s year is an `Int` of any size, an
+  a [`Date`](/std/calendar/)'s year is an `Int` of any size, an
   `OffsetDateTime` or `DateTime` holds any `Instant`, and no construction,
   conversion or arithmetic on them faults for how far it goes. A year
   outside 0000 to 9999 is written in ISO 8601's expanded form, a sign and
   at least six digits (`+010000-01-01`, `-000001-12-31`), and every `parse`
   reads it back.
-  [std::json](/reference/json/) reads and writes an `Int` of any size, and an
+  [std::json](/std/json/) reads and writes an `Int` of any size, and an
   `export fn` takes and returns one exactly (§7 *Exported Functions*).
 
 #### Integer division and remainder
@@ -6275,11 +6275,11 @@ end
   or an infinite dividend gives NaN, and an infinite divisor gives `a`.
 
 Floored division and modulo, powers, roots and digits are functions in
-[std::int](/reference/int/).
+[std::int](/std/int/).
 
 #### Decimal arithmetic
 
-Taught in [Scalars and Strings](/scalars-and-strings/#exact-arithmetic-with-decimal).
+Taught in [Scalars and Strings](/tour/scalars-and-strings/#exact-arithmetic-with-decimal).
 
 `Decimal` (§4 *Primitive Types*) has `+`, `-`, `*`, `/`, the comparisons
 and equality, and `Decimal.remainder`. `+`, `-` and `*` never round. The scale grows as needed: `1.50d +
@@ -6313,7 +6313,7 @@ enough for any amount of money and any rate applied to it.
   whose help names `Int.to_decimal`. A literal divisor is a `Decimal`:
   `1d / 3` divides by `3d`.
 
-[std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
+[std::decimal](/std/decimal/)'s `Decimal.divide(a, b, scale, mode)`
 rounds to a scale and `RoundingMode` you name, for an answer whose digits are
 fixed (cents, a rate to four places). `Decimal.divide_exact` returns `None`
 for a quotient that does not end, and `Decimal.round_exact` and
@@ -6334,7 +6334,7 @@ Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 
 ### Operators through interfaces
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#operators-that-dispatch).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#operators-that-dispatch).
 
 `+`, `-`, `*` and `/` are the prelude interfaces `Add<Rhs, Out>`,
 `Subtract<Rhs, Out>`, `Multiply<Rhs, Out>` and `Divide<Rhs, Out>`. The left
@@ -6407,11 +6407,11 @@ end
 
 Interfaces do not extend one another (§12), so code that sums names both
 bounds, `where T: Add<T, T> and Summable`, as `Iter.sum` does.
-[std::summable](/reference/summable/) lists the std types that implement it.
+[std::summable](/std/summable/) lists the std types that implement it.
 
 **Productable.** The same for `*`: `empty_product()` is the product of no
 values. `Iter.product` is bounded by `where T: Multiply<T, T> and
-Productable`, and [std::productable](/reference/productable/) lists the std
+Productable`, and [std::productable](/std/productable/) lists the std
 types that implement it.
 
 ```nomi
@@ -6427,7 +6427,7 @@ solves it from the element type. Int's mean is a Float, the exact sum over
 the count rounded once; Float's sums with compensation; Decimal's is a
 Decimal and Duration's a Duration. A subtype has its base's impl, so the
 mean of `NonNegativeInt`s is a Float.
-[std::averageable](/reference/averageable/) gives each std impl's rounding.
+[std::averageable](/std/averageable/) gives each std impl's rounding.
 
 ```nomi
 interface Averageable<R>
@@ -6568,7 +6568,7 @@ end
 
 ### Pattern test: `is`
 
-Taught in [Pattern Matching](/pattern-matching/#testing-a-match-with-is).
+Taught in [Pattern Matching](/tour/pattern-matching/#testing-a-match-with-is).
 
 `value is Pattern` is a `Bool`: whether the value matches the pattern. It has
 the value of a `case` with a `True` arm for the pattern and a `_ -> False`
@@ -6643,7 +6643,7 @@ end
 The std collections implement it: a `Set` holds its members, a `Map` its
 keys, a `Range` the values between its ends, a `List`, `Vector` or `Bytes`
 its elements, and a `String` a substring, a `Regex` match or a `Codepoint`.
-[std::contains](/reference/contains/) says how each one looks and what it
+[std::contains](/std/contains/) says how each one looks and what it
 costs.
 
 ```nomi
@@ -6698,7 +6698,7 @@ end
 
 ### Field access
 
-Taught in [Structs, Enums and Distinct Types](/structs-enums-distinct/#structs).
+Taught in [Structs, Enums and Distinct Types](/tour/structs-enums-distinct/#structs).
 
 `value.field` reads a struct's or an anonymous struct's field, and
 `value.first`, `value.second`, ... a tuple's item (§4 *Tuples*). Access
@@ -6714,7 +6714,7 @@ chains: `user.address.city`. A value of a subtype is read as its base's
 
 ### Calls and qualification
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#qualified-call-shapes).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#qualified-call-shapes).
 
 Nomi has no methods. Every call of a declared function is a qualified call
 `Q.f(args)` or a bare call of a name in scope, never `x.f()`. The qualifier
@@ -6765,7 +6765,7 @@ A pipe chains qualified calls: `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
 
-Taught in [Pipes](/pipes/#the-pipe-operator).
+Taught in [Pipes](/tour/pipes/#the-pipe-operator).
 
 `x |> stage` passes `x` to the stage. The value of the pipeline is the last
 stage's.
@@ -6817,7 +6817,7 @@ stage's.
 
 #### The `then` stage
 
-Taught in [Pipes](/pipes/#the-then-stage).
+Taught in [Pipes](/tour/pipes/#the-then-stage).
 
 `x |> then fn v -> body` applies the lambda to the piped value, as `(fn v ->
 body)(x)` would.
@@ -6864,7 +6864,7 @@ end
 
 #### The `tap` stage
 
-Taught in [Pipes](/pipes/#the-tap-stage).
+Taught in [Pipes](/tour/pipes/#the-tap-stage).
 
 `x |> tap fn v -> body` runs the lambda on the piped value for its effect and
 passes the value on unchanged. `x |> tap io.print` does the same with a
@@ -6921,7 +6921,7 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
 
 #### Keyword stages
 
-Taught in [Pipes](/pipes/#other-stages).
+Taught in [Pipes](/tour/pipes/#other-stages).
 
 `dbg`, `if` and `case` consume one piped value. `dbg` is a bare stage only
 (*`dbg`*). `if` and `case` are each a bare stage, or prefix the one call
@@ -6946,7 +6946,7 @@ its head (`assert message |> String.contains?("ready")`, §17).
 
 ### Block expressions
 
-Taught in [Bindings and Expressions](/bindings-and-expressions/#blocks-are-expressions).
+Taught in [Bindings and Expressions](/tour/bindings-and-expressions/#blocks-are-expressions).
 
 `begin`, statements on the lines below, and `end` is an expression whose
 value is its last statement's. A block stands anywhere an expression does: a
@@ -6977,7 +6977,7 @@ end
 
 ### `if`/`else`
 
-Taught in [Bindings and Expressions](/bindings-and-expressions/#ifelse-and-case-are-expressions).
+Taught in [Bindings and Expressions](/tour/bindings-and-expressions/#ifelse-and-case-are-expressions).
 
 `if condition then ... else ...` is an expression. The condition is a
 `Bool`, written without parentheses. It has two forms, told apart by what
@@ -7132,7 +7132,7 @@ NonEmptyList.first(xs)`, `xs` is a `NonEmptyList` in the `else`.
 
 ### `case`
 
-Taught in [Pattern Matching](/pattern-matching/#binding-patterns-and-guards).
+Taught in [Pattern Matching](/tour/pattern-matching/#binding-patterns-and-guards).
 
 `case value`, its arms on the lines below and `end`, matches the value
 against each arm's pattern in order and has the value of the first arm that
@@ -7288,7 +7288,7 @@ end
 
 ### `defer`
 
-Taught in [Defer](/defer/).
+Taught in [Defer](/tour/defer/).
 
 `defer call(args)` registers a call to run when the enclosing block ends.
 
@@ -7403,7 +7403,7 @@ end
 
 ### Releasing resources
 
-Taught in [Files](/files/#streams).
+Taught in [Files](/tour/files/#streams).
 
 A type that holds something outside the program (a file, a process, a
 connection) implements the prelude interface `Release`, and a type whose
@@ -7614,7 +7614,7 @@ that leaks writes the release before it, when the return starts its line.
 
 ### `break` and `continue`
 
-Taught in [Iteration and Loops](/iteration-and-loops/#break-and-continue-in-iter-callbacks).
+Taught in [Iteration and Loops](/tour/iteration-and-loops/#break-and-continue-in-iter-callbacks).
 
 `break` and `continue` act on an iteration. They are valid only in a callback
 passed to one of the iteration functions that take them (§13 *Callbacks that
@@ -7683,7 +7683,7 @@ end
 
 ## 10. Patterns
 
-Taught in [Pattern Matching](/pattern-matching/).
+Taught in [Pattern Matching](/tour/pattern-matching/).
 
 ### Where patterns appear
 
@@ -7926,7 +7926,7 @@ end
 
 ### List Destructuring
 
-Taught in [Pattern Matching](/pattern-matching/#lists-vectors-and-sets).
+Taught in [Pattern Matching](/tour/pattern-matching/#lists-vectors-and-sets).
 
 A bracket pattern takes apart the collection its subject is: a list or a
 vector by position (this section and *Vector Destructuring*), a set by
@@ -8142,7 +8142,7 @@ pattern's names are in scope in the condition.
 
 ### Alternatives: `or`
 
-Taught in [Pattern Matching](/pattern-matching/#matching-alternatives-with-or).
+Taught in [Pattern Matching](/tour/pattern-matching/#matching-alternatives-with-or).
 
 `A or B` matches a value that `A` or `B` matches.
 
@@ -8198,7 +8198,7 @@ end
 
 ### Naming the Whole Match: `as`
 
-Taught in [Pattern Matching](/pattern-matching/#naming-the-whole-match-with-as).
+Taught in [Pattern Matching](/tour/pattern-matching/#naming-the-whole-match-with-as).
 
 `P as name` matches `P` and binds the whole value `P` matched to `name`.
 
@@ -8371,7 +8371,7 @@ end
 
 ### Bindings with `else`
 
-Taught in [Pattern Matching](/pattern-matching/#binding-with-else).
+Taught in [Pattern Matching](/tour/pattern-matching/#binding-with-else).
 
 `Pattern = value else ...` binds the pattern's names for the rest of the
 enclosing block when the value matches, and runs the `else` when it does
@@ -8452,7 +8452,7 @@ end
 
 ## 11. Failure
 
-Taught in [Pattern Matching](/pattern-matching/#optiont-and-resultt-e).
+Taught in [Pattern Matching](/tour/pattern-matching/#optiont-and-resultt-e).
 
 ### Option and Result
 
@@ -8474,20 +8474,20 @@ end
 
 A program handles one with `case`, a pattern `if`, a binding with `else` (§10
 *Bindings with `else`*), `try` (*Propagating with `try`*) or `must`
-(*Unwrapping with `must`*). The functions over them are in [std::option](/reference/option/) and
-[std::results](/reference/results/).
+(*Unwrapping with `must`*). The functions over them are in [std::option](/std/option/) and
+[std::results](/std/results/).
 
 std::presence's `Presence<T>`, `Present(value)` or `Absent`, says whether an
 input gave a value at all, so `Presence<Option<T>>` tells a JSON key left out
 (`Absent`) from one set to `null` (`Present(None)`). It is not in the
-prelude, and its functions are in [std::presence](/reference/presence/).
+prelude, and its functions are in [std::presence](/std/presence/).
 `Absent` is no failure, so `try` and `must` do not take a `Presence`: `try p`
 is the error `` `try` requires a Result or Option, got Presence<Int> ``, and
 where absence is a failure the program writes `try Presence.to_option(p)`.
 
 ### Propagating with `try`
 
-Taught in [Pattern Matching](/pattern-matching/#passing-failures-up).
+Taught in [Pattern Matching](/tour/pattern-matching/#passing-failures-up).
 
 `try expr` unwraps a `Result` or an `Option`. On `Ok(v)` or `Some(v)` its value
 is `v`. On `Err(e)` or `None` the nearest function boundary returns `Err(e)` or
@@ -8650,7 +8650,7 @@ total = fn -> Ok(try fetch() + 1) // fetch(): Result<Int, String>
 
 ### Unwrapping with `must`
 
-Taught in [Pattern Matching](/pattern-matching/#calls-that-cannot-fail).
+Taught in [Pattern Matching](/tour/pattern-matching/#calls-that-cannot-fail).
 
 `must expr` unwraps a `Result<T, E>` or an `Option<T>`. Its value is the `T` in
 `Ok` or `Some`. An `Err` or a `None` traps at the `must`'s line. It states that
@@ -8782,7 +8782,7 @@ A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2
 
 ### Unwritten code: `todo`
 
-Taught in [Functions and Lambdas](/functions-and-lambdas/#unwritten-code).
+Taught in [Functions and Lambdas](/tour/functions-and-lambdas/#unwritten-code).
 
 `todo` is a placeholder for code not written yet. It is an expression, bare or
 with a reason: `todo` or `todo "parse the header"`.
@@ -8819,7 +8819,7 @@ end
 
 ### Unreachable code: `unreachable`
 
-Taught in [Functions and Lambdas](/functions-and-lambdas/#code-that-cannot-be-reached).
+Taught in [Functions and Lambdas](/tour/functions-and-lambdas/#code-that-cannot-be-reached).
 
 `unreachable "reason"` claims that the program never reaches this point.
 Reaching it traps.
@@ -8879,11 +8879,11 @@ end
 
 ## 12. Interfaces, implementations and derive
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/).
 
 ### Interface declarations
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#defining-and-implementing-an-interface).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#defining-and-implementing-an-interface).
 
 `interface Name`, its items on the lines below and `end`, declares a
 contract. Every item is a function.
@@ -9017,7 +9017,7 @@ type parameters. `where` is a keyword, and every function form may have one.
 
 #### `where self` on a default
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#defaults-that-need-another-interface).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#defaults-that-need-another-interface).
 
 A default runs for each implementor, so its body may use only what every
 implementor has: the interface's own functions, `Debug`, and `==`. Any other
@@ -9060,7 +9060,7 @@ end
 
 #### Defaults over distinct types
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#defaults-that-need-another-interface).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#defaults-that-need-another-interface).
 
 In a default bounded by `where self: Distinct<T>` (§4 *Distinct Types*), the
 pattern `self(p)` takes a `self` value apart, binding what it wraps to `p`, and
@@ -9170,7 +9170,7 @@ on one is an error (§14 *Member access is fail-loud*).
 
 ### Implementations
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#defining-and-implementing-an-interface).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#defining-and-implementing-an-interface).
 
 `impl Iface for Type`, its functions below and `end`, implements one
 interface for one type. Its body holds that interface's functions as plain
@@ -9405,7 +9405,7 @@ supply their own types (*Interface values*).
 
 ### Bounds and dispatch in generic code
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#interface-bounded-generics).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#interface-bounded-generics).
 
 `where T: Iface` requires every type argument for `T` to implement `Iface`.
 For `Equatable` and `Hashable` that means having equality: a declared type
@@ -9661,7 +9661,7 @@ end
 
 ### Foreign Types
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#one-impl-per-type-and-interface).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#one-impl-per-type-and-interface).
 
 An impl may implement an imported interface for a local type, a local
 interface for an imported type, or both local, as the orphan rule permits. A
@@ -9745,7 +9745,7 @@ std's `Contains<T>` for `List` is generic in its type arguments, so it covers
 
 ### Interface values
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#interfaces-as-types).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#interfaces-as-types).
 
 A value of interface type holds a value of any implementor. An interface
 requires nothing of its implementors but its own functions, so the interfaces
@@ -9969,7 +9969,7 @@ counts only in the type's file (§4 *Opaque distinct types*); outside it,
 
 ### Display and Debug
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#universal-debug).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#universal-debug).
 
 `Display` renders a value for users and `Debug` for developers:
 
@@ -10067,7 +10067,7 @@ that use:
 
 ### Derive
 
-Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#deriving-impls).
+Taught in [Interfaces and Dispatch](/tour/interfaces-and-dispatch/#deriving-impls).
 
 `derive Iface for Type` asks the compiler to synthesize `Type`'s impl of
 `Iface` from its fields or variants. One declaration derives one interface. The
@@ -10234,7 +10234,7 @@ Variants ``.
   (`User.from_json(value)`), an explicit type argument
   (`FromJson.from_json<User>(value)`) or an expected type. `Json.encode_as` and
   `Json.decode_as` convert and encode or decode in one call
-  ([std::json](/reference/json/)). A field of a subtype is read at its
+  ([std::json](/std/json/)). A field of a subtype is read at its
   base and checked against the subtype's rules, a value that breaks one
   the shape error `port: expected Port, got 0` (§4 *Subtypes*).
 - `derive FromJson` for a validated struct (§4 *Subtypes*) reads the
@@ -10311,11 +10311,11 @@ the bare type name. There are no fields to check. A host type that carries a val
 
 ## 13. Iteration
 
-Taught in [Iteration and Loops](/iteration-and-loops/).
+Taught in [Iteration and Loops](/tour/iteration-and-loops/).
 
 ### The Iter protocol
 
-Taught in [Collections](/collections/#iter).
+Taught in [Collections](/tour/collections/#iter).
 
 `Iter<T>` in `std::iter` is the one iteration protocol. It is a push iterator:
 
@@ -10351,7 +10351,7 @@ end
 - `each_while?` reads a value it never changes, so an iterator can be run
   again. A stream's iterators (`Reader.lines`, `Reader.chunks`, `io.lines`) are
   the exception: they read the stream as they run
-  ([std::io](/reference/io/#standard-streams)).
+  ([std::io](/std/io/#standard-streams)).
 - An `Iter<T>` is an ordinary value: a binding, a parameter, a result, a
   field, a tuple or record part, a payload, a list element and a closure can
   hold one. Holding it runs nothing, and each consumer runs it from its start.
@@ -10361,7 +10361,7 @@ end
 
 `Map<K, V>` is an `Iter<(K, V)>`. A range is an `Iter` when its element type is
 `Discrete` (§3 *Range literals*). What each std source yields is in
-[std::iter](/reference/iter/).
+[std::iter](/std/iter/).
 
 A `String` is not an `Iter`, so `Iter.count("abc")` and a `String` passed for
 an `Iter<String>` are type errors, whose help is ``a String is walked by
@@ -10410,7 +10410,7 @@ line 6: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; l
 A terminal that may stop early (`first`, `find`, `any_match?`, ...) does not trap.
 An iterator that never ends without saying so (a type that does not write
 `infinite?`, a `take_while` whose predicate never fails) runs until
-something stops it. [std::iter](/reference/iter/) lists when each adapter is
+something stops it. [std::iter](/std/iter/) lists when each adapter is
 infinite and which terminals trap.
 
 When the whole pipeline is written where the terminal is, the checker reports
@@ -10441,7 +10441,7 @@ end
 
 Every generic iteration algorithm is an owner function of `Iter` over any
 `Iter<T>`: `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, and the rest
-([std::iter](/reference/iter/)). They are owner functions, not interface
+([std::iter](/std/iter/)). They are owner functions, not interface
 functions, and do not dispatch; `known_count` and `infinite?` are the only
 dispatched defaults.
 
@@ -10498,7 +10498,7 @@ end
 
 ### `loop`
 
-Taught in [Iteration and Loops](/iteration-and-loops/#loops-with-iterloop).
+Taught in [Iteration and Loops](/tour/iteration-and-loops/#loops-with-iterloop).
 
 `Iter.loop(start, step)` calls `step` with a state, `start` first, and takes
 its result as the next state, until a `break`. `import std::iter.Iter.{loop}` allows the bare `loop`.
@@ -10557,7 +10557,7 @@ end
 
 ### Callbacks that take `break` and `continue`
 
-Taught in [Iteration and Loops](/iteration-and-loops/#break-and-continue-in-iter-callbacks).
+Taught in [Iteration and Loops](/tour/iteration-and-loops/#break-and-continue-in-iter-callbacks).
 
 `break` and `continue` work in the callbacks of a closed set of functions:
 `Iter.map`, `Iter.scan`, `Iter.filter`, `Iter.take_while`, `Iter.drop_while`,
@@ -10606,7 +10606,7 @@ end
 
 ### Named Functions as Callbacks
 
-Taught in [Iteration and Loops](/iteration-and-loops/#helper-functions-that-break-or-continue).
+Taught in [Iteration and Loops](/tour/iteration-and-loops/#helper-functions-that-break-or-continue).
 
 A named function passes as a callback wherever a function type fits:
 `Iter.map(numbers, double)`. A named function may use `break` and `continue`
@@ -10660,7 +10660,7 @@ A fold or loop takes its starting value before the callback:
 
 ### Modules and packages
 
-Taught in [Modules & Imports](/modules-and-imports/#modules-and-packages).
+Taught in [Modules & Imports](/tour/modules-and-imports/#modules-and-packages).
 
 A **module** is one `.nomi` source file, named by its import path (`users::helpers`, `std::fs`). It is what an `import` names, and the unit of scope and of private visibility. A **package** is the directory tree rooted at a `nomi.toml`, whose `[dependencies]` table names the packages it uses. It is what ships together under one version, the unit of internal visibility, and the unit the orphan rule (§12) checks. The standard library is one package of many modules. A **workspace** is several packages developed together, named by a `nomi-workspace.toml` above them, whose builds take one version of each dependency; each member is still its own package for names and visibility ([Workspaces](/tooling/packages-and-dependencies/#workspaces)). Projects, `nomi.toml` and dependencies are in the [tooling reference](/tooling/packages-and-dependencies/).
 
@@ -10682,7 +10682,7 @@ An import that is a short name alone is an ordinary path inside its own package:
 
 ### Import forms
 
-Taught in [Modules & Imports](/modules-and-imports/#import-syntax).
+Taught in [Modules & Imports](/tour/modules-and-imports/#import-syntax).
 
 Import paths separate segments with `::`, written with no space around it. An import takes one of these forms:
 
@@ -10725,7 +10725,7 @@ A top-level declaration may not share a name with an imported item: `import othe
 
 ### Short names
 
-Taught in [Modules & Imports](/modules-and-imports/#short-names-and-directory-imports).
+Taught in [Modules & Imports](/tour/modules-and-imports/#short-names-and-directory-imports).
 
 A path-only import binds one name, its **short name**: the last segment of its path or its `as` alias. `import db::posts` binds `posts`, and `posts.post_by_id(1)` calls the file's `pub fn post_by_id`. The import's path is not a name at a use: after `import db::posts`, `db::posts.post_by_id(1)` is the error `` `db::posts` is not a name in this file: `import db::posts` binds the file as `posts` ``, with the hint `` write `posts.post_by_id`, or import its directory (`import db`) and keep `db::posts.post_by_id` ``. The editor's quick fix, and its `source.fixAll`, write the short name. A path at a use starts with the name an import binds (*Directory imports* below); any other path is the error `` `views::admin::reports` is not imported ``, whose hint names the file import and the directory import that would reach the file.
 
@@ -10739,7 +10739,7 @@ Prefer the short name. Where it is ambiguous or taken, import what is above the 
 
 ### Directory imports
 
-Taught in [Modules & Imports](/modules-and-imports/#short-names-and-directory-imports).
+Taught in [Modules & Imports](/tour/modules-and-imports/#short-names-and-directory-imports).
 
 After an import whose path is P and which binds the name B, a path `B::rest` written at a use names the file `import P::rest` names, whether P names a directory, a file or a package. `.` after a name reaches a member of a file and `::` another file, so a path is never ambiguous.
 
@@ -10799,11 +10799,11 @@ Owner functions on a prelude type need no import (`Iter.map`, `Map.get`, `Result
 
 Standard library files do not get the prelude; each imports what it uses. A std file's `//!` prompts (§17 *Attached tests*) see the file's scope, so a prompt that writes a bare `False` needs the file to import it.
 
-The standard library's modules and their contents are in the [standard library reference](/reference/).
+The standard library's modules and their contents are in the [standard library reference](/std/).
 
 ### Cyclic imports
 
-Taught in [Modules & Imports](/modules-and-imports/#declaration-order-and-cycles).
+Taught in [Modules & Imports](/tour/modules-and-imports/#declaration-order-and-cycles).
 
 Files may import each other in a cycle. Names resolve across the whole program, so the order of imports and declarations never matters. A parent file may import a child and the child the parent:
 
@@ -10866,7 +10866,7 @@ These are not re-imports:
 
 ### Visibility
 
-Taught in [Modules & Imports](/modules-and-imports/#visibility).
+Taught in [Modules & Imports](/tour/modules-and-imports/#visibility).
 
 A top-level declaration has one of three levels of visibility, which say which files may name it:
 
@@ -10943,7 +10943,7 @@ An `opaque` type is the exception: its representation (the inner type, its field
 
 ### Re-exporting imported names
 
-Taught in [Modules & Imports](/modules-and-imports/#re-exports).
+Taught in [Modules & Imports](/tour/modules-and-imports/#re-exports).
 
 `pub import` makes every item the statement selects part of the file's public surface, under its local name: the alias when there is one, the imported name otherwise. In a block, every entry is re-exported. A file that re-exports some items and imports others privately writes an `import` and a `pub import`.
 
@@ -11020,7 +11020,7 @@ A program that `SIGINT` or `SIGTERM` stops exits with status 130 or 143, the sta
 
 ### Scoped application fields
 
-Taught in [App Fields](/app-fields/#the-basic-shape).
+Taught in [App Fields](/tour/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
@@ -11080,7 +11080,7 @@ An entry boot is called in two places: a `group`'s `boot` line, which publishes 
 
 #### `with`
 
-Taught in [App Fields](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
+Taught in [App Fields](/tour/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
 `with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `try`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = FakeStore{}`.
 
@@ -11157,7 +11157,7 @@ Each entry's `main` runs under its file's boot, or none, and each test under its
 
 #### Cleanup and boot failure
 
-Taught in [App Fields](/app-fields/#cleanup-and-failure-in-boot).
+Taught in [App Fields](/tour/app-fields/#cleanup-and-failure-in-boot).
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work, and so does one in a boot a test calls directly. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 
@@ -11185,7 +11185,7 @@ Every task, actor and stream runs in a scope and cannot outlive it. The call tha
 
 ### `concurrent` and tasks
 
-Taught in [Concurrency](/concurrency/#different-things-at-once).
+Taught in [Tasks](/tour/tasks/#different-things-at-once).
 
 `concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `ConcurrentScope`, a prelude type that `std::concurrency` declares, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
 
@@ -11205,9 +11205,9 @@ fn handle_order(id: Int) -> Result<String, String>
 end
 ```
 
-`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of `scope`, here the block's, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/reference/tasks/).
+`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of `scope`, here the block's, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. `Task.outcome` and `Task.cancel` are in [std::tasks](/std/tasks/).
 
-`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`Task.with_timeout`](/reference/tasks/#taskwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
+`Task.map(source, f, max_running: n)` runs `f` on each element of any `Iter`, each call a task, at most `n` at once. Without `max_running`, `n` is the number of CPUs the program may use, read at each call of `Task.map`. It takes no scope: it answers a lazy `Iter` of the results, and each walk of that runs its tasks in a block of its own, which ends with the walk. The results come in the source's order, or with `ordered: False` as the calls finish. The source is read in a task of its own, and only when there is room to start the element's call. A reader that stops early cancels the calls still running. Since nothing runs until the results are read, and `Iter.run()` reads them for a walk run only for what its calls do, `_ = Task.map(...)` is an error. `Task.map_ok` reads every result of an `f` that answers a `Result`, and answers `Ok` with the values in order or the first `Err` to arrive, after canceling the rest. [`Task.with_timeout`](/std/tasks/#taskwith_timeout), which runs one function with a time limit, also takes no scope and runs it in a block of its own.
 
 A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: ConcurrentScope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
@@ -11326,7 +11326,7 @@ end
 
 ### Errors and cancellation
 
-Taught in [Concurrency](/concurrency/#it-returns-an-err).
+Taught in [Tasks](/tour/tasks/#it-returns-an-err).
 
 A task's error is a value. A fallible body returns `Result<T, E>`, and the code that awaits it decides what to do:
 
@@ -11395,7 +11395,7 @@ A deferred call has no safe point, however its block ended, and its waits do not
 
 ### Actors
 
-Taught in [Shared State](/shared-state/).
+Taught in [Shared State](/tour/shared-state/).
 
 An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive.
 
@@ -11422,7 +11422,7 @@ An actor survives a function that traps, and keeps the state it had before that 
 
 ### Streams
 
-Taught in [Concurrency](/concurrency/#values-that-arrive-over-time).
+Taught in [Tasks](/tour/tasks/#values-that-arrive-over-time).
 
 `Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(scope, produce)` runs `produce` as a task of `scope`, and returns the stream at once. The producer hands each value over with `Emitter.emit`, which waits until the reader takes the value. So the producer is one value ahead of its reader: it makes the next value while the reader handles the last. A call that gives `buffer: n` lets `emit` return while fewer than `n` values are unread, which puts the producer up to `n` more ahead. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
 
@@ -11483,7 +11483,7 @@ The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.m
 
 ### The program's scope
 
-Taught in [Background Work](/background-work/).
+Taught in [Background Work](/tour/background-work/).
 
 Work that outlives the call that starts it runs in the program's scope. A program has one. The runtime makes it before it calls `boot`, whose `Startup` holds it: `Startup.scope(startup)` (§15 *Boot and `Startup`*). A test has one of its own, which ends with the test. It lasts until the program has shut down. It is usually kept in an application field, and a function that boot calls and that needs it takes it as a parameter. A program with no boot starts its work in `concurrent` blocks.
 
@@ -11528,9 +11528,9 @@ The program's scope drains when `main` returns or the process receives `SIGINT` 
 1. Streams close, and the scope's tasks and producers get five seconds to finish. When the five seconds run out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Actors stay open through this phase, so a task's last calls and changes are answered.
 2. The actors close one at a time, the one started last first, each running what is queued and running its `on_stop` function before the next closes, as a block closes its own. An actor's `on_stop` function can therefore call what was started before it: a worker started in `main` can still reach a queue `boot` made. The actors have five seconds between them. When it runs out, those still open are canceled as the first phase's work is. No actor starts once this phase has begun, except on `Actor.as_scope` of an actor still open. Such an actor closes just before the one it belongs to, as in a block.
 
-Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/std/terminal/)).
 
-`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
+`SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/std/signals/)'s `signals.stream` makes each arrival a value of a stream instead (*Streams*). `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain ends those streams as it closes a listener, and a signal that arrives during it is dropped.
 
 On Windows, Ctrl-C and Ctrl-Break are `SIGINT`, and the console closing, the user logging off and the machine shutting down are `SIGTERM`. Windows ends the process about five seconds after one of the last three, whether or not the drain is over. It has none of the other signals.
 
@@ -11561,7 +11561,7 @@ Work that should go on after a trap runs each step as a task and reads its outco
 
 ### Tests
 
-Taught in [Testing](/testing/).
+Taught in [Testing](/tour/testing/).
 
 `test "name"`, its body below and `end`, declares one test. Tests may be declared in any `.nomi` file. They are checked with the program but run only under `nomi test`; an ordinary run ignores them. How `nomi test` finds, selects, times and reports tests is in the [tooling reference](/tooling/running-tests/).
 
@@ -11580,7 +11580,7 @@ end
 
 ### Groups
 
-Taught in [Testing](/testing/#groups-and-setup).
+Taught in [Testing](/tour/testing/#groups-and-setup).
 
 `group "name"`, its lines and tests below and `end`, holds tests that share a clock, a boot or a setup. It holds at most one `clock` line, at most one `boot` line, at most one `setup`, and its `test` blocks, or a `subtests` block that holds them all and runs them once per row (*Subtests in a group* below). Each part is optional and may stand anywhere among the tests; they run in a fixed order whatever their position.
 
@@ -11658,11 +11658,11 @@ group "store"
 end
 ```
 
-A test's standard input and output are captured with `io.capture` and `io.replay` ([std::io](/reference/io/)), and its files with [std::fs::testing](/reference/fs/testing/).
+A test's standard input and output are captured with `io.capture` and `io.replay` ([std::io](/std/io/)), and its files with [std::fs::testing](/std/fs/testing/).
 
 ### Attached tests
 
-Taught in [Testing](/testing/#attached-tests).
+Taught in [Testing](/tour/testing/#attached-tests).
 
 An **attached test** is a run of `//!` lines immediately before a declaration. It runs under `nomi test` like a `test`, and its lines are checked in the scope of the declaration that follows. Its lines hold what a test body holds, `subtests` included, and it too needs an assertion: `attached test must contain at least one assert or refute`.
 
@@ -11683,7 +11683,7 @@ end
 
 ### Assertions
 
-Taught in [Testing](/testing/#assertions).
+Taught in [Testing](/tour/testing/#assertions).
 
 `assert expr` and `refute expr` are language forms, not functions. A failure leaves the nearest enclosing test, or `Result`-returning function, with `Err(AssertionFailure)`; in `main`, declared `-> Result<Unit, AssertionFailure>`, it ends the program with the report. In a function with another result, an assertion is the error `` `assert` can return AssertionFailure, but the enclosing function returns Int ``. An assertion in a lambda is an error, since it would only be the lambda's value.
 
@@ -11735,7 +11735,7 @@ A failed assertion's report shows the assertion and, under `values:`, each opera
 
 ### Subtests
 
-Taught in [Testing](/testing/#subtests).
+Taught in [Testing](/tour/testing/#subtests).
 
 `subtests rows, pattern`, its body below and `end`, runs the body once per row of a table, in order, with `pattern` bound to the row. `rows` is anything `Iter` accepts: a `List`, `Vector`, `Set`, `Range` or `Iter`, or a `Map`, whose rows are its `(key, value)` pairs.
 
@@ -11815,7 +11815,7 @@ A row whose name trapped is listed under the rendered row with `its name trapped
 
 ### Subtests in a group
 
-Taught in [Testing](/testing/#subtests-in-a-group).
+Taught in [Testing](/tour/testing/#subtests-in-a-group).
 
 `subtests rows, pattern`, written in a `group` with its items below and `end`, holds the group's `clock`, `boot` and `setup` lines and its tests, and runs all of them once per row, with `pattern` bound to the row in the `boot` line, the `setup` and every test. Each row's tests are cases of their own, and each starts fresh as any test of a group does: for each row and each test, the clock is selected, the `boot` line runs with that row, then the `setup`, then the test's body. The boot is the entry's `fn boot`, run once for each case.
 
@@ -11852,7 +11852,7 @@ The rows are read when the tests are collected, before anything runs, because ea
 
 ### Typed literals
 
-Taught in [Typed Literals](/typed-literals/#writing-your-own).
+Taught in [Typed Literals](/tour/typed-literals/#writing-your-own).
 
 A typed literal is a type name written directly against a string literal: `Date"2026-05-04"`, ``Regex`\d+` ``. Its surface forms are in §3 *Typed literal forms*. This section says what one means.
 
@@ -11942,11 +11942,11 @@ Joiner.from_fragments(
 
 A triple-quoted typed literal strips its leading newline, common indentation and trailing newline as a triple-quoted string does, and the `${...}` and `\${` rules of strings apply inside a non-raw body (§3 *String Literals*). A raw (backtick) body has no slots: it is one `Static` holding the text as written.
 
-The type of a typed literal with a `${...}` slot is `R`: `Date"2026-${month}-04"` is a `Result<Date, Error>`, built when the program runs. A literal without slots is checked at compile time, and when its handler returns `Result<T, E>` its type is `T` (below): `Date"2026-05-04"` is a `Date`. A checked literal's type is its `build`'s result with or without slots (*Checked literals* below), and an `Html` literal is always an `Html`. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is a `Regex<String>`, while `Regex"room ${n}"` is `Result<Regex<List<Option<String>>>, String>` ([std::regex](/reference/regex/#capture-types)).
+The type of a typed literal with a `${...}` slot is `R`: `Date"2026-${month}-04"` is a `Result<Date, Error>`, built when the program runs. A literal without slots is checked at compile time, and when its handler returns `Result<T, E>` its type is `T` (below): `Date"2026-05-04"` is a `Date`. A checked literal's type is its `build`'s result with or without slots (*Checked literals* below), and an `Html` literal is always an `Html`. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is a `Regex<String>`, while `Regex"room ${n}"` is `Result<Regex<List<Option<String>>>, String>` ([std::regex](/std/regex/#capture-types)).
 
 #### A literal without slots is checked at compile time
 
-Taught in [Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time).
+Taught in [Typed Literals](/tour/typed-literals/#a-literal-without-slots-is-checked-at-compile-time).
 
 A typed literal with no `${...}` slot, written with double quotes, triple quotes or backticks, gives its handler fixed text. The compiler runs the handler while it checks the program. When the handler returns `Result<T, E>`, the literal's type is `T`:
 
@@ -12220,11 +12220,11 @@ Each part after the name may be left out, and the body is a backtick string. Two
 | A tag on a `phrase` body | `` a `phrase` body is MessageFormat 2 text and takes no tag: remove `Mf2` `` |
 | A result type on a `phrase` | ``a `phrase` declaration returns a `Phrase`, so it is written with no `-> String` `` |
 
-Nomi has no macros. Code a library would generate from data, such as functions from SQL queries, is written by a tool the library ships into ordinary `.nomi` files that a program imports and commits (`nomi tool`, [tooling reference](/tooling/commands/); taught in [Generating Code](/generating-code/#a-tool)).
+Nomi has no macros. Code a library would generate from data, such as functions from SQL queries, is written by a tool the library ships into ordinary `.nomi` files that a program imports and commits (`nomi tool`, [tooling reference](/tooling/commands/); taught in [Generating Code](/tour/generating-code/#a-tool)).
 
 ### Phrases
 
-Taught in [Translating Text](/translating-text/#declaring-a-phrase).
+Taught in [Translating Text](/tour/translating-text/#declaring-a-phrase).
 
 Text a person reads is declared once, in the program's source language, with `phrase`, and translated in catalogs, one TOML file per locale and Nomi file. The text is [MessageFormat 2](https://www.unicode.org/reports/tr35/tr35-messageFormat.html) (MF2). Catalogs and `[i18n]` are in the [tooling reference](/tooling/projects/#i18n).
 
@@ -12244,7 +12244,7 @@ A `phrase` declares a function of the same name whose parameters are the phrase'
 
 A `Phrase` holds which phrase and its arguments, and no locale; `Phrase.format(phrase, locale)` writes it in one. Two phrases are equal when they are the same declaration with equal arguments, `Debug` shows `cart.cart_items(3)`, and `Phrase` implements `Localize`, so a phrase passed to another phrase is formatted in the same locale.
 
-MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:percent` and `:currency`, the draft `:date`, `:time` and `:datetime`, and Nomi's own `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`. Each takes a parameter of the types and the options [std::phrase](/reference/phrase/#functions-in-a-text) lists, and anything else is a compile error at the placeholder:
+MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:percent` and `:currency`, the draft `:date`, `:time` and `:datetime`, and Nomi's own `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`. Each takes a parameter of the types and the options [std::phrase](/std/phrase/#functions-in-a-text) lists, and anything else is a compile error at the placeholder:
 
 - A field the value lacks is an error at the option, ``en: `hour` names a time of day, and `$day` is a `Date`, which has none``, and so are styles beside fields. `:date`, `:time` and `:datetime` select nothing: ``en: `:date` writes a calendar value and selects nothing``, whose help points to `:nomi:weekday`.
 - `:nomi:weekday` only selects. A selector that names one day needs all seven, and a placeholder that writes it is ``en: `:nomi:weekday` selects by the day of the week and writes nothing``.
@@ -12254,7 +12254,7 @@ MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:p
 
 #### Nouns and agreement
 
-Taught in [Translating Text](/translating-text/#nouns).
+Taught in [Translating Text](/tour/translating-text/#nouns).
 
 A sentence often agrees with a noun: in Polish, the possessive, auxiliary and participle of "Your book has shipped" follow the noun's gender. A `noun` declaration names such a thing as a `Noun`, a prelude type:
 
@@ -12293,7 +12293,7 @@ The set of nouns is closed: every `Noun` is a declaration in a file the program 
 
 #### What the compiler checks
 
-Taught in [Translating Text](/translating-text/#what-the-compiler-checks).
+Taught in [Translating Text](/tour/translating-text/#what-the-compiler-checks).
 
 Each check is an error at the declaration, in its text, or in the catalog entry it is about:
 
@@ -12318,7 +12318,7 @@ Each check is an error at the declaration, in its text, or in the catalog entry 
 
 ### Embedded files
 
-Taught in [Building & Shipping](/building-and-shipping/#executables).
+Taught in [Building & Shipping](/tour/building-and-shipping/#executables).
 
 An `embed` declaration names files a program carries inside itself:
 
@@ -12326,7 +12326,7 @@ An `embed` declaration names files a program carries inside itself:
 [pub] embed name `pattern ...`
 ```
 
-The compiler finds the files the patterns match when it compiles the program, and records each one's size and SHA-256, and `name` is a value of std::embed's `Files`, a read-only tree of them ([std::embed](/reference/embed/)). It is read like a `once` value (`site`, `web.site` from another file). A program reaches an embedded file only through the declaration that names it, and a built image holds the files of the declarations the program reaches.
+The compiler finds the files the patterns match when it compiles the program, and records each one's size and SHA-256, and `name` is a value of std::embed's `Files`, a read-only tree of them ([std::embed](/std/embed/)). It is read like a `once` value (`site`, `web.site` from another file). A program reaches an embedded file only through the declaration that names it, and a built image holds the files of the declarations the program reaches.
 
 **When a file is read.** The tree, each file's path, size and SHA-256, is in the program from the start: `paths`, `list`, `walk`, `metadata`, `exists?`, `sum` and `sub` read no file, and `metadata` reports the Unix epoch as every file's modification time. A file's contents are read when the program reads that file (`read`, `read_text`), each time it does, and are kept only as long as the program keeps the `Bytes`. A built program holds the contents in its image, after the code it starts from, so `nomi build`'s executable, its WebAssembly modules and a `.nomic` read no file but their own, and starting one costs the same however much it embeds. `nomi run`, `nomi test` and the REPL read a file's contents from the file, and a file whose size or SHA-256 is not what the program was compiled with stops the program with an error naming the file (`static/a.css changed after the program was compiled`); the next run compiles the new contents. A build checks each file the same way when it writes it into the image.
 
@@ -12415,7 +12415,7 @@ Another program runs a Nomi program in one of two ways. A Rust program links the
 
 ### Effects
 
-Taught in [Effects](/effects/#pure-or-has-effects).
+Taught in [Effects](/tour/effects/#pure-or-has-effects).
 
 A function is pure when its result depends only on its inputs and nothing else happens. Its inputs are its arguments and the app fields it reads (§15 *Scoped application fields*). An effect is a call to a host function that is not marked pure (below): output, files, the network, the clock, the system's entropy, tasks and actors. Reading an app field is not an effect, and neither is replacing one with `with`, which rebinds an input for the rest of a block as a local binding shadows another. An effect reached through a field's value still counts: a function that calls `App.logger` and so reaches std::io has std::io's effect.
 

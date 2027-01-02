@@ -65,9 +65,9 @@ NOMI_EXPECT='corpus:02-testing/ stdlib:lists failure tour:40' cargo test --relea
 ```
 
 A record of `tour` is named by its page and the line that the block starts on,
-one of `pages` by the page (`pages:book/`, `pages:files.md`), one of `reference`
-by the module (`reference:bytes/cursor`), and one of `harvest` by its file and
-its own name (`harvest:vmhost/todo`).
+one of `pages` by the page (`pages:book/`, `pages:tour/files.md`), one of
+`reference` by the module (`reference:bytes/cursor`), and one of `harvest` by
+its file and its own name (`harvest:vmhost/todo`).
 
 With `NOMI_REGENERATE_EXPECTATIONS=1` the harness writes the records that
 `NOMI_EXPECT` names and leaves the others of the file as they are.

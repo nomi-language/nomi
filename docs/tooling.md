@@ -3,7 +3,7 @@
 This reference covers the `nomi` command: its flags, the files it reads
 and writes, and its editor and debugger support. The language is in the
 [specification](spec.md), and the standard library in the [standard
-library reference](/reference/). To install `nomi`, see [Installing
+library reference](/std/). To install `nomi`, see [Installing
 Nomi](install.md).
 
 ## Commands
@@ -466,7 +466,7 @@ helpers = { dir = "../helpers" }
 | | `source_locale` | The locale of `phrase` declarations' own text. `en` when left out. |
 | | `catalogs` | The catalog directory under the package root. `locales` when left out. |
 | | `web_embedded` | The locales a browser build puts in `app.wasm`, the source locale when left out ([Locales in the browser](#locales-in-the-browser)). |
-| `[money]` | `custom_currencies` | The custom currencies the package's literals may write, each as its literal writes it: `["PTS:0", "BTC:8"]` ([std::currency](/reference/currency/)). Each package's list covers its own literals only. |
+| `[money]` | `custom_currencies` | The custom currencies the package's literals may write, each as its literal writes it: `["PTS:0", "BTC:8"]` ([std::currency](/std/currency/)). Each package's list covers its own literals only. |
 | `[effects.self]` | `effects`, `effects_in_tests`, `entries_required` | The effects the package's own code may have ([The tables](#the-tables)). |
 | `[effects.self.modules]` | one key per module | The effects one module's own file may have. |
 | `[effects.dependencies]` | `effects`, `effects_in_tests`, `entries_required` | The most effects any dependency may have. |
@@ -509,7 +509,7 @@ order written. A program with no `[i18n]` table carries every locale.
 Each translation is an entry in a catalog: a TOML file at the declaring
 file's path under the catalog directory, in a directory per locale. So
 `shop/cart.nomi`'s Polish catalog is `locales/pl/shop/cart.toml`. What a
-catalog holds is in [std::phrase](/reference/phrase/).
+catalog holds is in [std::phrase](/std/phrase/).
 
 After a phrase's text changes, its translations are stale. Once a
 translation says what the new text says, `nomi phrases accept <locale>
@@ -523,7 +523,7 @@ A function is pure, or it has effects: it reads or changes something
 outside the program, such as files, the network or the clock. A project
 can list in `nomi.toml` the effects its program may have. `nomi check`,
 `run`, `test` and `build` then refuse a program that has more, before it
-runs. The tour's [Effects](/effects/) page introduces them.
+runs. The tour's [Effects](/tour/effects/) page introduces them.
 
 ### Effects lists
 
@@ -681,7 +681,7 @@ names `std::instant` or `std::net`.
 If an upgrade of `reports` starts sending a request, `nomi check`, `run`,
 `test` and `build` refuse the program with an error at the call, which
 names the package and the list ([What a dependency may
-do](/effects/#what-a-dependency-may-do)).
+do](/tour/effects/#what-a-dependency-may-do)).
 
 ### The tables
 
@@ -743,7 +743,7 @@ given is not one: the call that made the handle is (spec §19 *Effects*).
 
 ### Functions with effects
 
-The [standard library reference](/reference/) marks each function that has
+The [standard library reference](/std/) marks each function that has
 an effect, with the name a list must hold for it: "Has effects:
 `std::fs`." In the editor, hover says the same of a call. A function that
 acts only through a handle it is passed, such as `Dir.write_text` or
@@ -1164,7 +1164,7 @@ named. There is no `nomi publish` command and no registry.
 
 `nomi test` runs the `test` blocks of a program (spec §17). This page
 covers how it finds, runs and reports them. The tour's
-[Testing](/testing/) page shows how to write them.
+[Testing](/tour/testing/) page shows how to write them.
 
 ```console
 $ nomi test
@@ -1305,7 +1305,7 @@ expected value on the right:
 A program the tests start reads it from `Startup.env`. A `boot` that a
 test group's `boot` line calls gets the `Startup` that line builds, so a
 test passes the variable itself: `boot boot(Startup.new(env: {"NOMI_ENV"
-=> "test"}))` ([App Fields](/app-fields/#settings-per-environment)).
+=> "test"}))` ([App Fields](/tour/app-fields/#settings-per-environment)).
 
 **The working directory.** A test file's working directory is its package
 root: the nearest directory at or above the file that holds a
@@ -1768,7 +1768,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
   draw.
 - Standard input is a string, served and then ended; an async function,
   asked for one line at a time, with `null` ending the input; or absent.
-- The file system is in memory ([std::fs](/reference/fs/)), with the
+- The file system is in memory ([std::fs](/std/fs/)), with the
   working directory `/work`.
 - The exit code is `nomi run`'s. When the runtime itself stops, as on an
   allocation past 1 GiB, the run resolves with exit code 2 and the
@@ -1806,7 +1806,7 @@ this program draws, so it runs in your browser at http://localhost:8000/
 ### Frontend builds
 
 A JavaScript frontend's static build is embedded and served with
-`http.file_server_embedded` ([Frontends](/frontends/#a-javascript-frontend)).
+`http.file_server_embedded` ([Frontends](/tour/frontends/#a-javascript-frontend)).
 Each bundler needs three settings to match:
 
 - the folder it writes, which the `embed` names and `Files.sub` makes the
@@ -1851,7 +1851,7 @@ table carries every locale.
 
 - A locale the program does not list formats as its nearest listed parent or
   else as the source locale. A `Locale"…"` literal of one is a compile error.
-  [`Locale.available`](/reference/locale/#localeavailable) has the lookup
+  [`Locale.available`](/std/locale/#localeavailable) has the lookup
   rules.
 - A built program carries only the parts of the data it reaches.
 - `std::calendar` carries the IANA time zone database, so zone lookups
@@ -1866,7 +1866,7 @@ locale to `locales/<tag>.nomil` beside it. The file holds the parts of the
 locale's data that the program reads, and the program's translations.
 
 A program shows a page in such a locale only after
-[`Locale.load`](/reference/locale/#localeload) has fetched its file, once
+[`Locale.load`](/std/locale/#localeload) has fetched its file, once
 for each run. Anywhere but a browser build, `Locale.load` returns at once.
 A program that formats no number, list or phrase has every listed locale
 in `app.wasm` and no `locales/` folder. A build removes the locale files
@@ -1892,7 +1892,7 @@ the tests do not import.
 In a folder that `nomi build --web` writes, `nomi.js` loads the program
 once and calls its exported functions any number of times. The tour has an
 example ([Calling Nomi from a
-page](/building-and-shipping/#calling-nomi-from-a-page)).
+page](/tour/building-and-shipping/#calling-nomi-from-a-page)).
 
 - `load(url, options)` starts the program in its own worker and runs its
   `main` first when it has one. It takes `args`, `env`, `stdout`, `stderr` and

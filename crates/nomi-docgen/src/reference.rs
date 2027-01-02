@@ -13,6 +13,7 @@ use nomi_syntax::shape::cast;
 use crate::effects::{names, Lowered};
 use crate::entries::{entries, groups, shared_labels, Entry, Group, Module, Std};
 use crate::markdown::{escaped, lines};
+use crate::site::{link, STD};
 use crate::Files;
 
 /// The pages, by file name, and the index that lists them.
@@ -28,10 +29,15 @@ pub fn pages(std: Std) -> Result<Files, Refused> {
             continue;
         };
         out.insert(format!("{}.md", module.name), page);
-        index += &format!("- [std::{}](/reference/{}/)\n", module.path(), module.name);
+        index += &format!("- [std::{}]({})\n", module.path(), address(module));
     }
     out.insert("index.md".to_string(), index);
     Ok(out)
+}
+
+/// The address of a module's page on the site.
+fn address(module: Module) -> String {
+    link(STD, module.name, "", false)
 }
 
 /// Where each function of an interface is, by `Add.add`.
@@ -42,7 +48,7 @@ fn links(std: Std, modules: &[Module]) -> Links {
     for &module in modules {
         for entry in entries(std, module) {
             if entry.kind == DeclKind::Member {
-                let link = format!("/reference/{}/#{}", module.name, anchor(module, &entry));
+                let link = link(STD, module.name, &anchor(module, &entry), false);
                 out.insert(format!("{}.{}", entry.group.name, entry.name), link);
             }
         }
@@ -71,7 +77,7 @@ fn page(std: Std, module: Module, links: &Links) -> Result<Option<String>, Refus
     // A link to the page's own function names no page.
     let link = |of: &str| {
         let link = links.get(of)?;
-        let own = link.strip_prefix(&format!("/reference/{}/", module.name));
+        let own = link.strip_prefix(&address(module));
         Some(own.unwrap_or(link))
     };
     let shared = shared_labels(module, &entries);

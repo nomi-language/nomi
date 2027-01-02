@@ -100,7 +100,7 @@ hello
 
 `nomi new` writes `main.nomi`, which prints `hello`, and a `nomi.toml`.
 Edit `main.nomi` and run it again. From here, the [Language
-Tour](/introduction/) teaches the language. If you have never programmed,
+Tour](/tour/) teaches the language. If you have never programmed,
 [the book](/book/) teaches programming from the beginning.
 
 ## Update

@@ -10,7 +10,7 @@
       "match": "divides by a NonZeroInt",
       "note": "Nomi won't divide by a number that might be zero, since that has no answer. Name the number, check it first, and divide only when it isn't zero: `if count == 0 then ... else total / count`.",
       "link": {
-        "href": "/scalars-and-strings/",
+        "href": "/tour/scalars-and-strings/",
         "label": "Numbers in the Language Tour has more"
       },
       "example": "fn average(xs: List<Int>) -> Int\n    Iter.sum(xs) / Iter.count(xs)\nend\n"
@@ -151,7 +151,7 @@
       "match": "^execution timed out",
       "note": "A loop whose step never reaches its `break` repeats forever. Check that each step moves toward the stop.",
       "link": {
-        "href": "/iteration-and-loops/",
+        "href": "/tour/iteration-and-loops/",
         "label": "Iteration & Loops in the Language Tour has more"
       },
       "page": true

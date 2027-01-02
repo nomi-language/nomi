@@ -15,6 +15,7 @@ pub type Made = Result<(Files, Vec<String>), String>;
 pub const SPEC: &str = "/spec/";
 pub const WRITING: &str = "/writing/";
 pub const TOOLING: &str = "/tooling/";
+pub const STD: &str = "/std/";
 
 /// Where a file of the repository is.
 pub const REPOSITORY: &str = "https://github.com/nomi-language/nomi/blob/main/";

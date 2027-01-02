@@ -263,6 +263,13 @@ tour/public/llms.txt
 |- [Full text](https://nomi-lang.org/llms-full.txt): the cheat sheet, the specification, Writing Nomi and the standard library in one file
 |- [Coming from Go](https://nomi-lang.org/from-go/)
 |
+|## Language Tour
+|
+|- [Introduction](https://nomi-lang.org/introduction/): What Nomi is.
+|- [Pipes](https://nomi-lang.org/pipes/): The "pipe" and its stages
+|- [Not written](https://nomi-lang.org/not-written/)
+|- [Go](https://nomi-lang.org/from-go/)
+|
 |## Libraries
 |
 |- [sql](https://nomi-lang.org/sql/)
@@ -271,7 +278,7 @@ tour/public/llms.txt
 |
 |- [Specification](https://nomi-lang.org/spec/): what the language does, section by section
 |- [Writing Nomi](https://nomi-lang.org/writing/): idiom and API design
-|- [Standard library](https://nomi-lang.org/reference/): every module's API, generated from its doc comments
+|- [Standard library](https://nomi-lang.org/std/): every module's API, generated from its doc comments
 |- [Tooling](https://nomi-lang.org/tooling/): the `nomi` command, the editors and the language server
 |
 |## Optional
@@ -2187,7 +2194,7 @@ page
 |fn inspect(value: Startup) -> String
 |```
 |
-|*impl* [`Debug.inspect`](/reference/debug/#debuginspect)
+|*impl* [`Debug.inspect`](/std/debug/#debuginspect)
 |
 |
 api
@@ -2999,7 +3006,7 @@ page
 |fn parse(text: String) -> Result<Uuid, Error>
 |```
 |
-|*impl* [`Parse.parse`](/reference/parse/#parseparse)
+|*impl* [`Parse.parse`](/std/parse/#parseparse)
 |
 |Read the 36-character hyphenated form, in either case. Braces, a
 |`urn:uuid:` prefix and the 32-digit form without hyphens are not
@@ -3023,7 +3030,7 @@ page
 |fn compare(a: Uuid, b: Uuid) -> Ordering
 |```
 |
-|*impl* [`Comparable.compare`](/reference/comparable/#comparablecompare)
+|*impl* [`Comparable.compare`](/std/comparable/#comparablecompare)
 |
 |By the 128 bits as an unsigned number, which is the order of the
 |text and of the bytes.
@@ -3038,7 +3045,7 @@ page
 |fn from_fragments(fragments: List<Fragment<String>>) -> Result<Uuid, Error>
 |```
 |
-|*impl* [`Literal.from_fragments`](/reference/literals/#literalfrom_fragments)
+|*impl* [`Literal.from_fragments`](/std/literals/#literalfrom_fragments)
 |
 |`Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8"` is the UUID
 |`Uuid.parse` reads from its text. A literal without slots is checked
@@ -3053,7 +3060,7 @@ page
 |fn to_json(value: Uuid) -> Json
 |```
 |
-|*impl* [`ToJson.to_json`](/reference/json/#tojsonto_json)
+|*impl* [`ToJson.to_json`](/std/json/#tojsonto_json)
 |
 |Writes the canonical lowercase text, 8-4-4-4-12 hex digits.
 |
@@ -3068,7 +3075,7 @@ page
 |fn from_json(json: Json) -> Result<Uuid, Json.ShapeError>
 |```
 |
-|*impl* [`FromJson.from_json`](/reference/json/#fromjsonfrom_json)
+|*impl* [`FromJson.from_json`](/std/json/#fromjsonfrom_json)
 |
 |Reads UUID text in either case.
 |
@@ -3088,7 +3095,7 @@ page
 |fn to_string(id: Uuid) -> String
 |```
 |
-|*impl* [`Display.to_string`](/reference/display/#displayto_string)
+|*impl* [`Display.to_string`](/std/display/#displayto_string)
 |
 |The lowercase hyphenated form.
 |
@@ -3100,7 +3107,7 @@ page
 |fn inspect(id: Uuid) -> String
 |```
 |
-|*impl* [`Debug.inspect`](/reference/debug/#debuginspect)
+|*impl* [`Debug.inspect`](/std/debug/#debuginspect)
 |
 |The typed literal that builds the UUID.
 |
@@ -3138,7 +3145,7 @@ page
 |fn to_string(e: Error) -> String
 |```
 |
-|*impl* [`Display.to_string`](/reference/display/#displayto_string)
+|*impl* [`Display.to_string`](/std/display/#displayto_string)
 |
 |
 api
@@ -3517,7 +3524,7 @@ page
 |fn to_string(level: Level) -> String
 |```
 |
-|*impl* [`Display.to_string`](/reference/display/#displayto_string)
+|*impl* [`Display.to_string`](/std/display/#displayto_string)
 |
 |<pre data-nomi-stdlib-module="log"><code class="language-nomi-test">assert &#34;${Level.Warn}&#34; == &#34;WARN&#34;</code></pre>
 |
@@ -3704,7 +3711,7 @@ page
 |fn inspect(value: Logger) -> String
 |```
 |
-|*impl* [`Debug.inspect`](/reference/debug/#debuginspect)
+|*impl* [`Debug.inspect`](/std/debug/#debuginspect)
 |
 |## <span class="nomi-ref-owner">log.</span><span class="nomi-ref-name">log</span>
 |
@@ -4269,7 +4276,7 @@ page
 |fn add(Instant(nanos), rhs: Duration) -> Instant
 |```
 |
-|*impl* [`Add.add`](/reference/add/#addadd)
+|*impl* [`Add.add`](/std/add/#addadd)
 |
 |`instant + duration`: the Instant that long after `instant`, or
 |before it for a negative Duration. An Instant has no largest value,
@@ -4286,7 +4293,7 @@ page
 |fn subtract(Instant(nanos), rhs: Duration) -> Instant
 |```
 |
-|*impl* [`Subtract.subtract`](/reference/subtract/#subtractsubtract)
+|*impl* [`Subtract.subtract`](/std/subtract/#subtractsubtract)
 |
 |`instant - duration`: the Instant that long before `instant`.
 |
@@ -4300,7 +4307,7 @@ page
 |fn subtract(lhs: Instant, rhs: Instant) -> Duration
 |```
 |
-|*impl* [`Subtract.subtract`](/reference/subtract/#subtractsubtract)
+|*impl* [`Subtract.subtract`](/std/subtract/#subtractsubtract)
 |
 |`a - b`: the Duration from `b` to `a`, which is
 |`Instant.between(b, a)`. It is negative when `a` is before `b`.
@@ -4320,7 +4327,7 @@ page
 |fn inspect(value: Instant) -> String
 |```
 |
-|*impl* [`Debug.inspect`](/reference/debug/#debuginspect)
+|*impl* [`Debug.inspect`](/std/debug/#debuginspect)
 |
 |## <span class="nomi-ref-detail">type </span><span class="nomi-ref-name">Monotonic</span>
 |
@@ -4414,7 +4421,7 @@ page
 |fn inspect(Monotonic(nanos)) -> String
 |```
 |
-|*impl* [`Debug.inspect`](/reference/debug/#debuginspect)
+|*impl* [`Debug.inspect`](/std/debug/#debuginspect)
 |
 |`Monotonic(+<duration>)`: the time since the point the process
 |counts its readings from, in `Duration`'s form, and no date.
@@ -4430,7 +4437,7 @@ page
 |fn add(Monotonic(nanos), rhs: Duration) -> Monotonic
 |```
 |
-|*impl* [`Add.add`](/reference/add/#addadd)
+|*impl* [`Add.add`](/std/add/#addadd)
 |
 |`reading + duration`: the reading that long after `reading`, or
 |before it for a negative Duration.
@@ -4446,7 +4453,7 @@ page
 |fn subtract(Monotonic(nanos), rhs: Duration) -> Monotonic
 |```
 |
-|*impl* [`Subtract.subtract`](/reference/subtract/#subtractsubtract)
+|*impl* [`Subtract.subtract`](/std/subtract/#subtractsubtract)
 |
 |`reading - duration`: the reading that long before `reading`.
 |
@@ -4461,7 +4468,7 @@ page
 |fn subtract(lhs: Monotonic, rhs: Monotonic) -> Duration
 |```
 |
-|*impl* [`Subtract.subtract`](/reference/subtract/#subtractsubtract)
+|*impl* [`Subtract.subtract`](/std/subtract/#subtractsubtract)
 |
 |`a - b`: the Duration from `b` to `a`, which is
 |`Monotonic.between(b, a)`. It is negative when `a` is before `b`.
@@ -4477,7 +4484,7 @@ page
 |fn compare(a: Monotonic, b: Monotonic) -> Ordering
 |```
 |
-|*impl* [`Comparable.compare`](/reference/comparable/#comparablecompare)
+|*impl* [`Comparable.compare`](/std/comparable/#comparablecompare)
 |
 |
 api
@@ -4975,7 +4982,7 @@ page
 |fn to_string(e: Error) -> String
 |```
 |
-|*impl* [`Display.to_string`](/reference/display/#displayto_string)
+|*impl* [`Display.to_string`](/std/display/#displayto_string)
 |
 |## <span class="nomi-ref-detail">type </span><span class="nomi-ref-name">Seed</span>
 |
@@ -5028,7 +5035,7 @@ page
 |fn inspect(value: Seed) -> String
 |```
 |
-|*impl* [`Debug.inspect`](/reference/debug/#debuginspect)
+|*impl* [`Debug.inspect`](/std/debug/#debuginspect)
 |
 |## <span class="nomi-ref-owner">random.</span><span class="nomi-ref-name">secure_bytes</span>
 |
@@ -5312,7 +5319,7 @@ page
 |fn inspect<T>(value: Generator<T>) -> String where T: Debug
 |```
 |
-|*impl* [`Debug.inspect`](/reference/debug/#debuginspect)
+|*impl* [`Debug.inspect`](/std/debug/#debuginspect)
 |
 |
 api

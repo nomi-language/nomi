@@ -681,7 +681,7 @@ answer
 |{"id":33,"jsonrpc":"2.0","result":{"content":[{"text":"<below>","type":"text"}],"structuredContent":"<below>"}}
 |{
 |  "found": true,
-|  "text": "module `std::io`\n\nInput and output: the standard streams, readers and writers, files\nopened at a position, and the one error type they all return.\n`io.print`, `io.write` and `io.inspect` write to standard output,\n`io.eprint` and `io.ewrite` to standard error, and `io.read_line` reads\nstandard input. `Reader` and `Writer` are streams: the standard ones\n(`io.stdin`, `io.stdout`, `io.stderr`), files that `std::fs` opens, and\nreaders and writers the program makes over data or functions. A `File`\nis a file read and written at a position. `io.capture` and `io.replay`\nrun a function against given input and return what it printed, which is\nhow a test checks a program's output.\n\nMore in the [reference](https://nomi-lang.org/reference/io/)"
+|  "text": "module `std::io`\n\nInput and output: the standard streams, readers and writers, files\nopened at a position, and the one error type they all return.\n`io.print`, `io.write` and `io.inspect` write to standard output,\n`io.eprint` and `io.ewrite` to standard error, and `io.read_line` reads\nstandard input. `Reader` and `Writer` are streams: the standard ones\n(`io.stdin`, `io.stdout`, `io.stderr`), files that `std::fs` opens, and\nreaders and writers the program makes over data or functions. A `File`\nis a file read and written at a position. `io.capture` and `io.replay`\nrun a function against given input and return what it printed, which is\nhow a test checks a program's output.\n\nMore in the [reference](https://nomi-lang.org/std/io/)"
 |}
 == send type_at {"file":"main.nomi","line":6,"col":1}
 source

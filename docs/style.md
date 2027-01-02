@@ -129,7 +129,7 @@ views::admin`, then `admin::users.index(rows)` and
 import the file.
 
 See spec §14 *Import forms*, spec §14 *Short names* and spec §14 *Directory
-imports*; tour: [Modules & Imports](/modules-and-imports/#import-syntax).
+imports*; tour: [Modules & Imports](/tour/modules-and-imports/#import-syntax).
 
 ## Names and bindings
 
@@ -193,7 +193,7 @@ so a reader sees it without looking up the function.
 
 See spec §5 *Annotations and local inference*, spec §4 *Field types from
 defaults* and spec §7 *Parameter types from defaults*; tour: [Bindings &
-Expressions](/bindings-and-expressions/#type-annotations).
+Expressions](/tour/bindings-and-expressions/#type-annotations).
 
 ### 6. Thread one binding instead of inventing name ladders
 
@@ -227,7 +227,7 @@ not `fn health(_request: Request) -> Response`.
 
 See spec §6 *Shadowing and redeclaration*, spec §2 *Discard names* and spec
 §7 *Parameter Destructuring*; tour: [Bindings &
-Expressions](/bindings-and-expressions/#bindings).
+Expressions](/tour/bindings-and-expressions/#bindings).
 
 ## Calls and functions
 
@@ -332,7 +332,7 @@ port =
     |> try then fn t -> parse_port(t, config)
 ```
 
-See spec §8 *Pipes*; tour: [Pipes](/pipes/#the-pipe-operator).
+See spec §8 *Pipes*; tour: [Pipes](/tour/pipes/#the-pipe-operator).
 
 ### 8. Tracing with `dbg`
 
@@ -359,7 +359,7 @@ command =
 ```
 
 See spec §8 *`dbg`* and spec §8 *The `tap` stage*; tour:
-[Pipes](/pipes/#other-stages).
+[Pipes](/tour/pipes/#other-stages).
 
 ### 9. Call style
 
@@ -390,7 +390,7 @@ end
 value: `"total: ${x}"`.
 
 See spec §8 *Calls and qualification*; tour: [Interfaces &
-Dispatch](/interfaces-and-dispatch/#qualified-call-shapes).
+Dispatch](/tour/interfaces-and-dispatch/#qualified-call-shapes).
 
 ### 10. Pass a function by its name, and anything else as a lambda
 
@@ -424,7 +424,7 @@ variant with named fields, which has no function value
 (`fn w -> Shape.Rect{w:, h: w}`).
 
 See spec §7 *Constructors as Function Values*; tour: [Structs, Enums &
-Distinct Types](/structs-enums-distinct/#enums).
+Distinct Types](/tour/structs-enums-distinct/#enums).
 
 ### 12. `return` is for leaving early
 
@@ -486,7 +486,7 @@ end
 ```
 
 See spec §12 *Implementations*; tour: [Interfaces &
-Dispatch](/interfaces-and-dispatch/#defining-and-implementing-an-interface).
+Dispatch](/tour/interfaces-and-dispatch/#defining-and-implementing-an-interface).
 
 ### 14. Write one derive declaration per interface
 
@@ -513,7 +513,7 @@ Every type already has a `Debug`, so write `derive Debug` only on an `opaque`
 type, to show its structure in place of `<opaque T>`.
 
 See spec §12 *Derive*; tour: [Interfaces &
-Dispatch](/interfaces-and-dispatch/#deriving-impls).
+Dispatch](/tour/interfaces-and-dispatch/#deriving-impls).
 
 ### 15. List an enum's variants with `derive Variants`
 
@@ -552,7 +552,7 @@ end
 ```
 
 See spec §12 *Derivable interfaces*; tour: [Interfaces &
-Dispatch](/interfaces-and-dispatch/#listing-an-enums-variants).
+Dispatch](/tour/interfaces-and-dispatch/#listing-an-enums-variants).
 
 ### 16. Leave out a literal's type name where the context names it
 
@@ -592,7 +592,7 @@ where the literal stands, such as an argument to a function declared far
 away.
 
 See spec §4 *Target-typed construction* and spec §3 *Literal forms*; tour:
-[Structs, Enums & Distinct Types](/structs-enums-distinct/#structs).
+[Structs, Enums & Distinct Types](/tour/structs-enums-distinct/#structs).
 
 ### 17. Use a tuple for a local pairing and a struct once it travels
 
@@ -618,7 +618,7 @@ a bare `..` to change part of a nested value:
 field already names.
 
 See spec §4 *Tuples* and spec §4 *Struct Updates*; tour: [Structs, Enums &
-Distinct Types](/structs-enums-distinct/#tuples).
+Distinct Types](/tour/structs-enums-distinct/#tuples).
 
 ### 18. Read a distinct's value by destructuring
 
@@ -637,7 +637,7 @@ end
 An opaque distinct needs one, since other files cannot take it apart.
 
 See spec §10 *Distinct Type Destructuring*; tour: [Structs, Enums & Distinct
-Types](/structs-enums-distinct/#distinct-types).
+Types](/tour/structs-enums-distinct/#distinct-types).
 
 ### 19. Use `typealias` only to shorten a long anonymous shape
 
@@ -654,7 +654,7 @@ which the checker tells apart from others. An alias of a named type, such as
 `typealias UserList List<User>`, only hides what it stands for.
 
 See spec §4 *Type Aliases*; tour: [Structs, Enums & Distinct
-Types](/structs-enums-distinct/#type-aliases).
+Types](/tour/structs-enums-distinct/#type-aliases).
 
 ### 20. Use a codepoint literal for codepoint work and a string for text
 
@@ -677,7 +677,7 @@ several codepoints. Converting back and forth (`Codepoint.to_string('a')`) is
 a sign the value wanted to be a string.
 
 See spec §3 *Codepoint literals*; tour: [Scalars &
-Strings](/scalars-and-strings/#text-model).
+Strings](/tour/scalars-and-strings/#text-model).
 
 ### 21. Write a typed literal with backticks only when its text has backslashes
 
@@ -696,7 +696,7 @@ checks it, so it needs no `must`: `Date"2026-05-04"`, not
 `must Date.parse("2026-05-04")`.
 
 See spec §18 *A literal without slots is checked at compile time*; tour:
-[Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time).
+[Typed Literals](/tour/typed-literals/#a-literal-without-slots-is-checked-at-compile-time).
 
 ### 22. Reach for the type that holds the value exactly: `DateTime`, and `Decimal` over `Float`
 
@@ -718,7 +718,7 @@ compare, such as a measurement or a percentage. Its `+`, `-` and `*` are
 exact: `0.1d + 0.2d` is `0.3d`, where the same sum of Floats is
 `0.30000000000000004`. `Float` is for science, graphics and statistics, where
 speed and range matter more than the last digit. An amount in a currency is a
-[`Money`](/money/).
+[`Money`](/tour/money/).
 
 ```nomi
 // read by people
@@ -728,7 +728,7 @@ discounted = 19.99d * (1d - 15%)
 velocity = velocity + acceleration * dt
 ```
 
-See spec §3 *Decimal literals*; tour: [Dates & Times](/dates-and-times/).
+See spec §3 *Decimal literals*; tour: [Dates & Times](/tour/dates-and-times/).
 
 ### 23. Write bit operations with the operators
 
@@ -745,7 +745,7 @@ value = value <<< 7 ||| low
 `Iter.reduce(flags, 0, Int.bitwise_or)`.
 
 See spec §8 *Bitwise operators*; tour: [Scalars &
-Strings](/scalars-and-strings/#numbers-booleans-operators).
+Strings](/tour/scalars-and-strings/#numbers-booleans-operators).
 
 ## Patterns and conditions
 
@@ -789,7 +789,7 @@ end
 ```
 
 See spec §8 *Pattern test* and spec §10 *Naming the Whole Match*; tour:
-[Pattern Matching](/pattern-matching/#testing-a-match-with-is).
+[Pattern Matching](/tour/pattern-matching/#testing-a-match-with-is).
 
 ### 25. Join arms with one body by `or`
 
@@ -807,7 +807,7 @@ not `Some(.Equilateral) or Some(.Isosceles)`. Keep separate arms when their
 bodies agree only by chance.
 
 See spec §10 *Alternatives*; tour: [Pattern
-Matching](/pattern-matching/#matching-alternatives-with-or).
+Matching](/tour/pattern-matching/#matching-alternatives-with-or).
 
 ### 26. Take a vector apart with a pattern when its shape decides
 
@@ -829,7 +829,7 @@ Keep `Vector.get` for an index that comes from arithmetic, such as a grid's
 row and column.
 
 See spec §10 *Vector Destructuring*; tour: [Pattern
-Matching](/pattern-matching/#lists-vectors-and-sets).
+Matching](/tour/pattern-matching/#lists-vectors-and-sets).
 
 ### 27. Write a `case` of conditions with no subject
 
@@ -857,7 +857,7 @@ count = if unread > 0 then Some(Html" <b>${unread}</b>") else None
 ```
 
 See spec §8 *`case`*; tour: [Pattern
-Matching](/pattern-matching/#binding-patterns-and-guards).
+Matching](/tour/pattern-matching/#binding-patterns-and-guards).
 
 ### 28. Negate with `!=`, `refute` and `Iter.reject` before `not`
 
@@ -1015,8 +1015,8 @@ one the code may cancel. `Task.await` fits every other task: it traps when the
 task trapped, which was a bug.
 
 See spec §11 *Traps, `Option` and `Result`*, spec §4 *Subtypes* and spec §4
-*Narrowing*; tour: [Pattern Matching](/pattern-matching/#optiont-and-resultt-e)
-and [Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes).
+*Narrowing*; tour: [Pattern Matching](/tour/pattern-matching/#optiont-and-resultt-e)
+and [Validated Types & Subtypes](/tour/validated-types-and-subtypes/#subtypes).
 
 ### 30. Stub unwritten code with `todo`
 
@@ -1035,7 +1035,7 @@ nothing flags. `todo` stops the program there, the editor lists it, and
 (§29).
 
 See spec §11 *Unwritten code*; tour: [Functions &
-Lambdas](/functions-and-lambdas/#unwritten-code).
+Lambdas](/tour/functions-and-lambdas/#unwritten-code).
 
 ## Collections and iteration
 
@@ -1062,7 +1062,7 @@ look up repeatedly into a `Set` once, with `Iter.to_set`.
 Write a bounds check as a range too: `not square in 1..=64`, not
 `square < 1 or square > 64`. The range states the valid values once.
 
-See spec §8 *Membership*; tour: [Collections](/collections/#sets).
+See spec §8 *Membership*; tour: [Collections](/tour/collections/#sets).
 
 ### 32. Collect a grid into a `Set` or `Map` once
 
@@ -1089,11 +1089,11 @@ count = Iter.count_by(neighbors, fn (dr, dc) -> (row + dr, column + dc) in flowe
 Keep a `Vector<Vector<T>>` when the code reads whole rows and columns by
 index, as a matrix does.
 
-See [std::sets](/reference/sets/) and [std::maps](/reference/maps/).
+See [std::sets](/std/sets/) and [std::maps](/std/maps/).
 
 ### 33. Reach for a named fold before `Iter.reduce`
 
-[`std::iter`](/reference/iter/) names the common folds, and the name says what
+[`std::iter`](/std/iter/) names the common folds, and the name says what
 the reader would have to work out from a lambda:
 
 | The fold | Write |
@@ -1125,7 +1125,7 @@ the lambda's parameter: `Iter.reduce(xs, ([], 0), fn (found, n), x -> ...)`.
 Pass a step that is a function by its name (§10):
 `Iter.reduce(orders, 0, add_order)`.
 
-Tour: [Iteration & Loops](/iteration-and-loops/#keeping-every-step-with-iterscan).
+Tour: [Iteration & Loops](/tour/iteration-and-loops/#keeping-every-step-with-iterscan).
 
 ### 34. Number elements with `Iter.with_index`, not a counter in the state
 
@@ -1176,7 +1176,7 @@ end
 ```
 
 See spec §13 *`loop`* and spec §7 *Tail-call optimization*; tour: [Iteration &
-Loops](/iteration-and-loops/#loops-with-iterloop).
+Loops](/tour/iteration-and-loops/#loops-with-iterloop).
 
 ### 36. Build a list newest first and reverse it once
 
@@ -1212,7 +1212,7 @@ See spec §4 *List*.
 
 Tuples compare item by item, so a sort by several keys is one `Iter.sort_by`
 whose key is a tuple, most significant first. Wrap an item in `Reverse.of`
-from [std::reverse](/reference/reverse/) to sort by it descending:
+from [std::reverse](/std/reverse/) to sort by it descending:
 
 ```nomi
 // most points first, then by name
@@ -1224,7 +1224,7 @@ list descending, pass `.Descending`. `Iter.sort_with` is for a comparison
 that is not by a key.
 
 See spec §5 *Ordering requires a declared `Comparable`*; tour: [Interfaces &
-Dispatch](/interfaces-and-dispatch/#ordering).
+Dispatch](/tour/interfaces-and-dispatch/#ordering).
 
 ## Applications and tests
 
@@ -1272,7 +1272,7 @@ end
 ```
 
 See spec §15 *Scoped application fields* and spec §11 *Propagating with
-`try`*; tour: [App Fields](/app-fields/#the-basic-shape).
+`try`*; tour: [App Fields](/tour/app-fields/#the-basic-shape).
 
 ### 39. Write tests as ordinary code with direct assertions
 
@@ -1295,9 +1295,9 @@ end
 - Keep the code that computes apart from the code that reads files or prints.
   A test of a function with no effects needs no fakes, and `nomi test` skips
   it while nothing it runs has changed
-  ([Effects](/effects/#what-a-test-can-rely-on)).
+  ([Effects](/tour/effects/#what-a-test-can-rely-on)).
 
-See spec §17 *Tests*; tour: [Testing](/testing/).
+See spec §17 *Tests*; tour: [Testing](/tour/testing/).
 
 ### 40. Assert the value under test
 
@@ -1339,7 +1339,7 @@ assert values
     |> Iter.all_match?(valid?)
 ```
 
-See spec §17 *Assertions*; tour: [Testing](/testing/#assertions).
+See spec §17 *Assertions*; tour: [Testing](/tour/testing/#assertions).
 
 ### 41. Check a table of inputs with `subtests`
 
@@ -1378,7 +1378,7 @@ needs it (`Err(Error.InvalidBase)`) and leave it out of the others
 Write separate tests when rows need different setup or different assertions.
 A `subtests` body that branches on its row is several tests in one.
 
-See spec §17 *Subtests*; tour: [Testing](/testing/#subtests).
+See spec §17 *Subtests*; tour: [Testing](/tour/testing/#subtests).
 
 ### 42. Keep expected values the tests share in a `once`
 
@@ -1411,7 +1411,7 @@ end
 Keep a value that one test uses in that test.
 
 See spec §6 *`once` Bindings*; tour: [Bindings &
-Expressions](/bindings-and-expressions/#file-level-values-with-once).
+Expressions](/tour/bindings-and-expressions/#file-level-values-with-once).
 
 ### 43. Test an interactive program with `io.replay`
 
@@ -1443,8 +1443,8 @@ A program that reads nothing is tested the same way, with a script of its
 output alone. Use `io.capture` for a program that reads its input in one go,
 or when the value `main` returns matters.
 
-See [`io.replay`](/reference/io/#ioreplay); tour:
-[Testing](/testing/#input-and-output).
+See [`io.replay`](/std/io/#ioreplay); tour:
+[Testing](/tour/testing/#input-and-output).
 
 ### 44. Share a group's boot and fakes through a helper file
 
@@ -1494,7 +1494,7 @@ end
 Groups do not nest. Write sibling groups, and share their setup through a
 function.
 
-See spec §17 *Groups*; tour: [Testing](/testing/#groups-and-setup).
+See spec §17 *Groups*; tour: [Testing](/tour/testing/#groups-and-setup).
 
 ## Designing a module's API
 
@@ -1509,7 +1509,7 @@ new one: `fn require_admin(handler: Handler) -> (Request) -> Response`. One
 that hands the handler a value, such as the signed-in user, says so in the
 handler's type, `(Request, User) -> ToResponse`. A route that needs a user
 then cannot be registered without the middleware that finds one
-([HTTP](/http/#middleware)).
+([HTTP](/tour/http/#middleware)).
 
 ### 46. Name conversions and locale functions by their shape
 
@@ -1534,7 +1534,7 @@ locale is the second parameter, before the options:
 `Decimal.parse_in(text, locale, lenient: True)`.
 
 See spec §12 *Foreign Types*; tour: [Locales &
-Formatting](/locales-and-formatting/).
+Formatting](/tour/locales-and-formatting/).
 
 ### 47. Make a type opaque to keep an invariant
 
@@ -1589,7 +1589,7 @@ user id. It converts to nothing.
 
 See spec §4 *Opaque distinct types*, spec §4 *Subtypes* and spec §4 *Validated
 types*; tour: [Validated Types &
-Subtypes](/validated-types-and-subtypes/#which-one-to-write).
+Subtypes](/tour/validated-types-and-subtypes/#which-one-to-write).
 
 ### 48. Give a module's errors an enum
 
@@ -1621,7 +1621,7 @@ script's or a `boot`'s. A variant carries the data its message needs
 
 In an HTTP app, implement `ToResponse` for the error enum, so a handler
 returns `Result<Response, AppError>` and passes failures up with `try`
-([HTTP](/http/#errors)).
+([HTTP](/tour/http/#errors)).
 
 See spec §11 *Error types*.
 
@@ -1663,7 +1663,7 @@ end
 ```
 
 See spec §2 *Comments* and spec §17 *Attached tests*; tour:
-[Testing](/testing/#attached-tests).
+[Testing](/tour/testing/#attached-tests).
 
 ### 50. Write generated code a reader can trust
 
@@ -1680,7 +1680,7 @@ These rules are for the author of a tool that generates Nomi code:
   checksum of the inputs with the one recorded in the generated file.
 
 Tour: [Generating
-Code](/generating-code/#keeping-generated-files-current).
+Code](/tour/generating-code/#keeping-generated-files-current).
 
 ### 51. Acquire a resource, then `defer` its release on the next line
 
@@ -1704,7 +1704,7 @@ The checker requires the release for a type that implements `Release`. A type
 of your own that holds something to give back implements it too, rather than
 offering a function that takes a lambda and runs it with the resource.
 
-See spec §9 *Releasing resources*; tour: [Defer](/defer/).
+See spec §9 *Releasing resources*; tour: [Defer](/tour/defer/).
 
 ### 52. Take an interface value unless the caller's type comes back
 
@@ -1731,7 +1731,7 @@ end
 parameter that needs no such thing.
 
 See spec §12 *Interface values*; tour: [Interfaces &
-Dispatch](/interfaces-and-dispatch/#interfaces-as-types).
+Dispatch](/tour/interfaces-and-dispatch/#interfaces-as-types).
 
 ### 53. Pass a handle, or hold it in an app field, rather than a `once`
 
@@ -1752,7 +1752,7 @@ replace it. The standard streams, `io.stdout` and its siblings, are std's own
 `once` values. Read them where the program starts, as in
 `report(io.stdout, 3)`.
 
-See spec §19 *Effects*; tour: [App Fields](/app-fields/).
+See spec §19 *Effects*; tour: [App Fields](/tour/app-fields/).
 
 ## Building a value step by step
 
@@ -1833,14 +1833,14 @@ early.
 ### 56. Reach for a task function before building one
 
 Running a batch, taking the first few answers or waiting with a limit is a
-call to [std::tasks](/reference/tasks/). Each would otherwise be tasks, a
+call to [std::tasks](/std/tasks/). Each would otherwise be tasks, a
 cancel and a wait put together by hand:
 
 ```nomi
 quote = Task.with_timeout(Duration.seconds(2), fetch_quote)
 ```
 
-See spec §16 *`concurrent` and tasks*; tour: [Concurrency](/concurrency/).
+See spec §16 *`concurrent` and tasks*; tour: [Tasks](/tour/tasks/).
 
 ### 57. Keep shared state in an `Actor` inside an opaque type
 
@@ -1864,7 +1864,7 @@ Make each change in one step, with `Actor.update` or `Actor.get_and_update`.
 A `get`, some work and then an `update` with the result loses what another
 task changed in between.
 
-Tour: [Shared State](/shared-state/#an-actor-behind-a-type).
+Tour: [Shared State](/tour/shared-state/#an-actor-behind-a-type).
 
 ### 58. Await in the function that spawns
 
@@ -1881,7 +1881,7 @@ end
 ```
 
 See spec §16 *Static guarantees*; tour:
-[Concurrency](/concurrency/#different-things-at-once).
+[Tasks](/tour/tasks/#different-things-at-once).
 
 ### 59. Run a function over many items with `Task.map`
 
@@ -1893,7 +1893,7 @@ talk to can take more or fewer, such as an API with a rate limit:
 ids |> Task.map(fetch_user, max_running: 8) |> Iter.to_list()
 ```
 
-Tour: [Concurrency](/concurrency/#one-function-over-a-list).
+Tour: [Tasks](/tour/tasks/#one-function-over-a-list).
 
 ### 60. Read values that arrive over time from a stream
 
@@ -1912,7 +1912,7 @@ A stream ends with its scope. Make one that should last as long as the
 program on the program's scope, and shutdown ends it.
 
 See spec §16 *Streams*; tour:
-[Concurrency](/concurrency/#values-that-arrive-over-time).
+[Tasks](/tour/tasks/#values-that-arrive-over-time).
 
 ## Visibility
 
@@ -1948,4 +1948,4 @@ functions `private`. No other file can then build or take apart a value,
 whichever functions it can call.
 
 See spec §14 *Visibility*; tour: [Modules &
-Imports](/modules-and-imports/#visibility).
+Imports](/tour/modules-and-imports/#visibility).

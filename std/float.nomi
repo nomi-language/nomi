@@ -32,13 +32,13 @@ end
 //# `Float.from_bits_32`) that binary formats store. Its `Equatable`, `Hashable` and `Comparable` impls
 //# give `Float` a total order and hashing that agrees with `==` (NaN equals
 //# NaN, and `-0.0` equals `0.0`). The trigonometric functions take and give
-//# an `Angle`, so they are [std::angle](/reference/angle/)'s.
+//# an `Angle`, so they are [std::angle](/std/angle/)'s.
 //#
 //# `Float.format` and `Float.format_percent` write a float as a reader of a
 //# locale writes it, and `Float.parse_in` and `Float.parse_percent_in` read
 //# it back, by the rules std::int's page gives for
-//# [formatting](/reference/int/#formatting-numbers-for-a-reader) and
-//# [parsing](/reference/int/#parsing-numbers-a-reader-wrote) numbers.
+//# [formatting](/std/int/#formatting-numbers-for-a-reader) and
+//# [parsing](/std/int/#parsing-numbers-a-reader-wrote) numbers.
 
 /// 64-bit floating point number.
 pub host type Float

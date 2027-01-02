@@ -42,8 +42,8 @@ end
 //# `Decimal.format` and `Decimal.format_percent` write a decimal as a reader
 //# of a locale writes it, and `Decimal.parse_in` and
 //# `Decimal.parse_percent_in` read it back, by the rules std::int's page gives
-//# for [formatting](/reference/int/#formatting-numbers-for-a-reader) and
-//# [parsing](/reference/int/#parsing-numbers-a-reader-wrote) numbers.
+//# for [formatting](/std/int/#formatting-numbers-for-a-reader) and
+//# [parsing](/std/int/#parsing-numbers-a-reader-wrote) numbers.
 
 /// An exact base-10 number of any size, the third numeric type beside
 /// `Int` and `Float`: `+ - *` are always exact, `/` rounds to 34

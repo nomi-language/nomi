@@ -13,7 +13,7 @@ use nomi_syntax::token::Pos;
 use crate::{add, fence, At, Hover};
 
 /// Where the site has a page for each module of std.
-const REFERENCE: &str = "https://nomi-lang.org/reference/";
+const REFERENCE: &str = "https://nomi-lang.org/std/";
 
 /// How many names of a directory a hover shows.
 const LISTED: usize = 8;

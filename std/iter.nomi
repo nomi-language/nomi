@@ -87,7 +87,7 @@
 //# it is directly the callback of, so it is passed as the callback itself and
 //# never called: `Iter.map(xs, keep)`, or after the starting value for a
 //# fold, `Iter.reduce(xs, 0, add_until_zero)`. See
-//# [helper functions that break or continue](/iteration-and-loops/#helper-functions-that-break-or-continue).
+//# [helper functions that break or continue](/tour/iteration-and-loops/#helper-functions-that-break-or-continue).
 //#
 //# ## Infinite sources
 //#
