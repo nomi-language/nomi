@@ -270,7 +270,7 @@ ended:
 case Task.outcome(worker)
     .Completed(v) -> io.print("done: ${v}")
     .Canceled     -> io.print("we stopped it")
-    .Failed(e)    -> io.print("broke: ${e}")
+    .Failed(e)    -> io.inspect(e)
 end
 ```
 
@@ -448,7 +448,7 @@ The program finishes right away. It doesn't wait 30 seconds for `fetch_price`.
 If the cache had answered `None`, `main` would have waited for the request
 instead.
 
-A canceled task has no result, so you can't `Task.await` it.
+A canceled task has no result, so a `Task.await` of it traps.
 [`Task.outcome`](/reference/tasks/#taskoutcome) tells you how any task ended,
 and for this one it answers `Canceled`.
 
