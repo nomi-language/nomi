@@ -251,5 +251,6 @@ Not yet implemented:
   - `nomi editor install helix` has `hx` build every grammar that it knows, and not Nomi's alone.
   - A kill reaches the program alone and not those that it started, since Windows sends no signal to a process group.
   - No test checks the color of a report at a console, since a pseudoconsole writes sequences of its own in place of the program's.
+  - At a console, a program of the REPL that waits for a line waits until Enter, past a time limit on its task too, where the REPL of another system gives the read up.
   - `std::net` looks up a host's addresses and a service's port there, and no other DNS record.
   - The editor extensions, the grammar and the site are not checked there.
