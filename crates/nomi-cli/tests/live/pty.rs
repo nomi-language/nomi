@@ -117,6 +117,11 @@ impl Pty {
         self.types(system::INTERRUPTS);
     }
 
+    /// Types the key that ends the input of a program that reads lines.
+    pub fn ends_input(&mut self) {
+        self.types(system::ENDS_INPUT);
+    }
+
     pub fn mode(&self) -> Seen {
         self.terminal.mode()
     }
@@ -189,6 +194,9 @@ mod system {
 
     /// Ctrl-C.
     pub(super) const INTERRUPTS: &str = "\x03";
+
+    /// Ctrl-D.
+    pub(super) const ENDS_INPUT: &str = "\x04";
 
     /// The command has the signal's default action.
     const SHELL: &str = r#"trap : INT; "$@"; echo "[exited $?]"; read line"#;
@@ -287,6 +295,10 @@ mod system {
     /// that is made with a process group of its own, and is then off for what it
     /// starts. Ctrl-Break never is, and `nomi_vm` takes it as the same signal.
     pub(super) const INTERRUPTS: &str = "\x1b[3;70;0;1;8;1_";
+
+    /// Ctrl-Z, at which a console ends a read at once, with no Enter. Ctrl-D is a
+    /// character of the line there.
+    pub(super) const ENDS_INPUT: &str = "\x1a";
 
     /// Runs the command, and answers each octet that comes from the address `to`
     /// with the modes of the console's input and output.
