@@ -6756,12 +6756,12 @@ T
 C shared-state.md:L89
 E 0
 N 1
-H 859becd912cac93f16f4b08ee2331cbdef8b2f2c397e6b2e8b72265db015d6bd
+H d78e3f4a9bf4e4b7ddafb0960dde9291bf493149e9ac0d908d51d68e51a8f159
 T first: Ok(True)
 T second: Ok(True)
 T third: Ok(False)
 T after a refill: Ok(True)
-T ok a second caller finds no token left
+T ok a second take finds no token left
 T test result: ok. 1 passed, 0 failed
 T
 C structs-enums-distinct.md:L111
@@ -6979,8 +6979,8 @@ T
 C testing.md:L563
 E 0
 N 1
-H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
-T ok retry policy / gives up after backing off
+H 815c402fb55fa48128bab982e4b54c744922b4f4662a13ef1c80937e0a5a1347
+T ok a long wait / a five-minute sleep takes no real time
 T test result: ok. 1 passed, 0 failed
 T
 C testing.md:L69
