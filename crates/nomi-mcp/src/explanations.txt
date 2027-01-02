@@ -519,7 +519,7 @@ recursive-render
 redundant-nested-spread
     A nested struct update spells the value its field already holds as a
     path: `{..ada, address: {..ada.address, city: "NYC"}}`. Inside an update
-    a bare `..` stands for that value, so write `.{..ada, address: .{..,
+    a bare `..` stands for that value, so write `{..ada, address: {..,
     city: "NYC"}}`; the fix does. A spread naming another value
     (`..bob.address`) or a base that is a call is not affected.
 
@@ -728,10 +728,10 @@ useless-with
     `setup` it may come last, since it holds for the test's body.
 
 variant-carries-no-data
-    A variant declared with no payload is written with parentheses or braces
-    after it (`Shape.Dot()`, `Shape.Dot{}`), as a constructor is. Such a
-    variant is a value, not a constructor: write its name alone,
-    `Shape.Dot`.
+    A variant declared with no payload is written with parentheses, braces
+    or brackets after it (`Shape.Dot()`, `Shape.Dot{}`, `Shape.Dot[1]`), as
+    a constructor is. Such a variant is a value, not a constructor: write
+    its name alone, `Shape.Dot`.
 
 variant-pattern-needs-payload
     A pattern writes a variant that carries data by its name alone (`Err`,

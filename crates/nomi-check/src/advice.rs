@@ -9,6 +9,7 @@ use crate::conformance::{Nonconforming, Nonconformity};
 use crate::coverage::Coverage;
 use crate::diagnostic::{Case, Problem};
 use crate::exit::{BadExit, Closed};
+use crate::known::Item;
 use crate::lack::Lack;
 use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
@@ -116,7 +117,7 @@ impl Problem {
                 variants: true,
                 ..
             }) => values.iter().map(|x| x.to_string()).collect(),
-            Problem::Refused(Refusal::NoData { label } | Refusal::NoBraces { label }) => {
+            Problem::Refused(Refusal::NoData { label } | Refusal::NoBraces { label, .. }) => {
                 vec![label.to_string()]
             }
             Problem::Refused(Refusal::Opaque { whole, .. }) => vec![text(whole)],
@@ -160,7 +161,7 @@ impl Problem {
         let one = match self {
             Problem::Misdeclared(x) => return x.hints(program),
             Problem::Mistested(x) => return x.hints(),
-            Problem::Misshapen(x) => return x.hints(),
+            Problem::Misshapen(x) => return x.hints(program),
             Problem::Unproven(x) => return x.hints(program),
             Problem::Unworded(x) => return x.hints(),
             Problem::Unembedded(x) => return x.hints(),
@@ -335,7 +336,14 @@ impl Problem {
             }
             Problem::NotAStruct { opaque: true, .. } => return Vec::new(),
             Problem::NotAStruct { ty, base, .. } => {
-                return of_no_struct(program, *ty, *base).into_iter().collect()
+                return match how_built(program, *ty, *base) {
+                    None if !is_interface(program, *ty) => vec![format!(
+                        "`{}` has no fields to fill in; its values come from its own functions \
+                         or literals",
+                        program.display(*ty)
+                    )],
+                    help => help.into_iter().collect(),
+                }
             }
             Problem::Coverage(Coverage::Missing { variants, .. }) => match variants {
                 true => "add an arm for each missing variant, or a `_` arm".into(),
@@ -493,31 +501,98 @@ fn of_pattern(program: &Program, what: &Mispattern) -> Vec<String> {
     whole.into_iter().chain([each]).collect()
 }
 
-/// What to write for a struct literal of `ty`, which is no struct.
-fn of_no_struct(program: &Program, ty: TypeId, base: TypeId) -> Option<String> {
-    let name = program.display(ty);
-    let shape = match program.types.kind(ty) {
-        TypeKind::Named(decl, _) => program.type_decl(*decl).map(|x| &x.shape),
-        _ => None,
-    };
-    Some(match shape {
-        Some(Shape::Interface { .. }) => return None,
-        Some(Shape::Enum { .. }) => format!(
+/// What the declaration of `ty` says it is, for a type that has one.
+fn shape_of(program: &Program, ty: TypeId) -> Option<&Shape> {
+    let (decl, _) = program.types.as_named(ty)?;
+    program.type_decl(decl).map(|x| &x.shape)
+}
+
+fn is_interface(program: &Program, ty: TypeId) -> bool {
+    matches!(shape_of(program, ty), Some(Shape::Interface { .. }))
+}
+
+/// How a value of `ty`, which is a `base` in the end, is written, for a type
+/// that a file declares.
+pub(crate) fn how_built(program: &Program, ty: TypeId, base: TypeId) -> Option<String> {
+    let name = program.display_decl(ty);
+    let form = after_name(program, ty);
+    Some(match shape_of(program, ty)? {
+        Shape::Enum { .. } => format!(
             "build one of its variants, as `{name}.Variant{{...}}` or `{name}.Variant(...)`"
         ),
-        Some(Shape::Distinct { .. }) => format!("build one with `{name}(...)`"),
-        Some(Shape::Subtype { .. }) => {
+        Shape::Struct { .. } | Shape::Distinct { .. } => {
+            format!("build one with `{name}{form}`")
+        }
+        Shape::Subtype { .. } => {
             let base = program.display(base);
             let a = crate::diagnostic::article_for(&base);
+            let on = if form == CALL { " on one" } else { "" };
             format!(
-                "its literal is {a} {base}'s: write `{name}(...)` on one, or check a value with \
+                "its literal is {a} {base}'s: write `{name}{form}`{on}, or check a value with \
                  `{name}.option_from(...)`"
             )
         }
-        _ => format!(
-            "`{name}` has no fields to fill in; its values come from its own functions or literals"
-        ),
+        _ => return None,
     })
+}
+
+const CALL: &str = "(...)";
+
+/// What stands after the name of `ty` in a literal of one.
+pub(crate) fn after_name(program: &Program, ty: TypeId) -> &'static str {
+    let (mut ty, mut seen, mut wrapped) = (ty, Vec::new(), false);
+    loop {
+        if let TypeKind::Record(_) = program.types.kind(ty) {
+            return "{field: value}";
+        }
+        let Some((decl, _)) = program.types.as_named(ty) else {
+            return CALL;
+        };
+        match program.known.item(decl) {
+            Some(Item::List | Item::Vector | Item::Set) => return "[...]",
+            Some(Item::Map) => return "{key => value}",
+            _ => {}
+        }
+        // One that is over itself has its own error.
+        if seen.contains(&decl) {
+            return CALL;
+        }
+        seen.push(decl);
+        ty = match shape_of(program, ty) {
+            Some(Shape::Struct { .. }) => return "{field: value}",
+            // The literal of one is written of what it is over, and no deeper.
+            Some(Shape::Distinct { inner: Some(x), .. }) if !wrapped => {
+                wrapped = true;
+                *x
+            }
+            Some(Shape::Subtype { parents, .. }) if !parents.is_empty() => parents[0],
+            _ => return CALL,
+        };
+    }
+}
+
+/// A literal of `ty`, with the name in front that it has.
+pub(crate) fn literal_of(program: &Program, ty: TypeId) -> Option<String> {
+    let form = after_name(program, ty);
+    let decl = match program.types.kind(ty) {
+        TypeKind::Record(_) | TypeKind::Tuple(_) => return Some(form.into()),
+        TypeKind::Func(_) => return Some("fn ... -> ...".into()),
+        TypeKind::Named(decl, _) => *decl,
+        _ => return None,
+    };
+    let name = program.display_decl(ty);
+    match program.known.item(decl) {
+        Some(Item::List | Item::Map) => return Some(form.into()),
+        Some(Item::Vector | Item::Set) => return Some(format!("{name}{form}")),
+        _ => {}
+    }
+    match shape_of(program, ty)? {
+        Shape::Enum { .. } => Some(format!("{name}.Variant(...)")),
+        Shape::Struct { .. } | Shape::Distinct { .. } | Shape::Subtype { .. } => {
+            Some(format!("{name}{form}"))
+        }
+        _ => None,
+    }
 }
 
 fn of_exit(program: &Program, what: &str, place: &Closed) -> String {

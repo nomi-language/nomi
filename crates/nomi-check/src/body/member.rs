@@ -1526,6 +1526,15 @@ impl<'a> Checker<'_, 'a> {
         self.problem_helped(pos, Problem::VariantWithoutEnum { name, place }, help, None);
     }
 
+    /// Reports that the enum `whole` has no variant called `text`.
+    pub(super) fn lacks_variant(&mut self, pos: Pos, whole: TypeId, text: &str) {
+        if let Some((decl, _)) = self.named(whole) {
+            let (owner, name) = (self.name_of(decl), self.intern(text));
+            let help = self.closest_variant(decl, text);
+            self.problem_helped(pos, Problem::NoVariant { owner, name }, help, None);
+        }
+    }
+
     /// `.Name`, whose enum is what its place asks for.
     pub(super) fn dot_variant(&mut self, pos: Pos, text: &str, callee: bool) -> Ty {
         let name = self.intern(text);
@@ -1536,10 +1545,7 @@ impl<'a> Checker<'_, 'a> {
             return None;
         };
         let Some(variant) = self.variant_named(whole, text) else {
-            let decl = self.named(whole)?.0;
-            let owner = self.name_of(decl);
-            let help = self.closest_variant(decl, text);
-            self.problem_helped(pos, Problem::NoVariant { owner, name }, help, None);
+            self.lacks_variant(pos, whole, text);
             return None;
         };
         self.used(pos.right(1), Means::Decl(variant), None);

@@ -93,8 +93,8 @@ the doctest:
 - **`tool:<package>/<name>`** (repeatable): runs `nomi tool <package> <name>`
   in the block's project before each run, as a reader runs `sqlkit generate`
   before `nomi run`.
-- **`lesson`**: a task the reader finishes (`tour/src/content/docs/learn/` and
-  `tour/src/content/docs/book/`). It is one file or several (`// FILE:`
+- **`lesson`**: a task the reader finishes, as in the book's chapters
+  (`tour/src/content/docs/book/`). It is one file or several (`// FILE:`
   sections, as in any block): its Nomi files hold the code, and in a lesson
   with tests one of them holds the `test` blocks that check it, with a comment
   saying the tests need no change. A lesson with tests runs only on its Check

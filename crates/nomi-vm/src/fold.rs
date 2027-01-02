@@ -12,12 +12,15 @@
 //! never made. The read of a slot gives a name to what the slot was made from,
 //! and that name is as good as any other.
 //!
+//! An `if` or a `case` that ends a function writes its answer in each arm and
+//! goes on to a block that returns it. Each arm returns its own instead.
+//!
 //! The cells are numbered anew, the parameters' first, so a frame has none
 //! that nothing uses and a call's arguments stand where they were given.
 
 use std::collections::HashMap;
 
-use nomi_image::{BlockId, Temp};
+use nomi_image::{BlockId, Ctl, Temp};
 use nomi_rt::Value;
 
 use crate::link::{Code, Exit, Link, Operand, Step, Steps, NOWHERE};
@@ -29,6 +32,8 @@ pub(crate) struct Folding {
     params: usize,
     /// How many cells are numbered, the one that nothing reads counted.
     cells: usize,
+    /// Each temporary keeps its cell, and each step stays.
+    whole: bool,
 }
 
 struct Named {
@@ -74,6 +79,7 @@ impl Folding {
             blocks: Vec::new(),
             params: params.len(),
             cells: params.len() + 1,
+            whole,
         };
         for (only, is_scalar) in types {
             let means = match only {
@@ -274,6 +280,9 @@ impl Folding {
             block.exit.operands(&mut |temp| *temp = self.operand(*temp));
         }
         skip_empty(&mut blocks);
+        if !self.whole {
+            return_at_once(&mut blocks);
+        }
         let owns = |named: &Named| named.cell.filter(|_| !named.is_scalar);
         let owning = self.temps.iter().filter_map(owns).map(|cell| cell as u32);
         Code {
@@ -290,6 +299,34 @@ impl Folding {
             seen: Vec::new(),
             app: None,
         }
+    }
+}
+
+/// Returns from a block that jumps to one that only returns, and the same of a
+/// region's. What the block wrote last for the other to return is returned
+/// from where it stood, since nothing reads it after that.
+fn return_at_once(blocks: &mut [Steps]) {
+    type Ends = fn(Option<Temp>, Ctl, Box<[u32]>) -> Exit;
+    let returns = |block: &Steps| match block.exit {
+        _ if !block.steps.is_empty() => None,
+        Exit::Return(value, ctl, _) => Some((Exit::Return as Ends, value, ctl)),
+        Exit::Yields(value, ctl, _) => Some((Exit::Yields as Ends, value, ctl)),
+        _ => None,
+    };
+    let returns: Vec<_> = blocks.iter().map(returns).collect();
+    for block in blocks {
+        let Exit::Jump(to) = block.exit else { continue };
+        let Some(&Some((ends, mut value, ctl))) = returns.get(to.0 as usize) else {
+            continue;
+        };
+        let last = block.steps.last().map(|step| (&step.link, step.dst));
+        if let Some((&Link::Move(from), dst)) = last {
+            if value == Some(dst) {
+                value = Some(from);
+                block.steps.pop();
+            }
+        }
+        block.exit = ends(value, ctl, Box::default());
     }
 }
 
@@ -377,6 +414,38 @@ mod tests {
         let program = b.program();
         assert_eq!(operands(&program, apart), ["2! 1! 3 3!"]);
         assert_eq!(operands(&program, whole), ["1! 2! 3 3 4 3!"]);
+    }
+
+    /// Each arm of a branch writes the answer, and the block where they meet
+    /// returns it. Only the one that does more than return is still gone to.
+    #[test]
+    fn an_arm_returns_its_own_answer() {
+        for more in [false, true] {
+            let mut b = Build::new();
+            let arms = b.symbol("arms");
+            let arms = b.func(arms, 2, false, |f| {
+                let (x, y) = (nomi_image::Temp(1), nomi_image::Temp(2));
+                let answer = f.temp();
+                let less = f.less(x, y);
+                let other = f.branch(less);
+                f.set(answer, x);
+                let meets = f.again();
+                f.otherwise(other);
+                let sum = f.arith(ArithOp::Add, x, y);
+                f.set(answer, sum);
+                f.jump(meets);
+                f.otherwise(meets);
+                if more {
+                    f.list(&[y]);
+                }
+                f.ret(answer);
+            });
+            let want: &[&str] = match more {
+                false => &["1 2", "1!", "1! 2! 5 5!", "4!"],
+                true => &["1 2", "1! 4", "1! 2 5 5! 4", "2! 6 4!"],
+            };
+            assert_eq!(operands(&b.program(), arms), want);
+        }
     }
 
     #[test]

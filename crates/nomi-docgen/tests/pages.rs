@@ -1,8 +1,9 @@
 //! Holds the pages that the generator writes.
 //!
 //! The Examples section and the cheat sheet's page are in the repository. For
-//! the others, `cases/pages.txt` has a small set of documents with the pages
-//! of each, and modules of std with what the reference and the text for models
+//! the others, `cases/pages.txt` has short documents written for this test,
+//! each with the pages made of it, which hold every construct that the
+//! generator rewrites, and modules of std with what the reference and the text for models
 //! say of each. A module has the digest of the text that they are of, and one
 //! that was edited since fails the test until the cases are written again.
 

@@ -3,13 +3,14 @@ title: "Input & Output"
 description: "Print to standard output and standard error, read input, read the arguments and environment, exit with a status, run other programs, and read keys from the terminal."
 ---
 
-A program talks to the world outside it through [`std::io`](/reference/io/)
-and [`std::process`](/reference/process/). It prints to standard output,
-reports problems on standard error, reads standard input, reads its
-arguments and environment, and runs other programs. When it ends, its exit
-status tells the shell whether it worked. Reading and writing files is the
-[Files](/files/) chapter, and [HTTP](/http/) covers sending requests and
-serving them.
+The Libraries pages show programs built on the standard library and the
+packages that go with it, one subject to a page. They assume you have read
+the Language Tour.
+
+[`std::io`](/reference/io/) prints to standard output, reports problems on
+standard error and reads standard input. [`std::process`](/reference/process/)
+sets the exit status, which tells the shell whether the program worked, and
+runs other programs.
 
 ## Printing
 
@@ -26,6 +27,7 @@ fn main()
     io.write("so this continues the line\n")
     io.inspect({name: "Ada", langs: ["en", "fr"]})
     io.print((1, "x"))
+    io.inspect((1, "x"))
 end
 ```
 <!-- expect
@@ -33,12 +35,13 @@ hello
 no newline, so this continues the line
 {langs: ["en", "fr"], name: "Ada"}
 (1, x)
+(1, "x")
 -->
 
 `io.print` and `io.write` take any value whose type has `Display`, and
-`io.inspect` takes any value at all. The last line shows the difference: a
-string inside a tuple prints as its text through `Display`, and as `"x"`
-through `Debug`.
+`io.inspect` takes any value at all. The last two lines show the difference:
+`Display` writes a string inside a tuple as its text, and `Debug` writes it
+with its quotes.
 
 ## Standard error
 
@@ -73,17 +76,18 @@ end
 -->
 
 In a terminal both lines appear, but `nomi run report.nomi > /dev/null`
-shows only the second. This page shows both streams in one box.
-
-A test checks what such a function writes with `Writer.collect(fn w ->
-report(w, 3))`, which hands it a writer into memory and returns a pair: what
-the function returned, and the bytes it wrote.
+shows only the second. This page shows both streams in one box. In a test,
+[`Writer.collect`](/reference/io/#writercollect) hands such a function a
+writer into memory and returns what it wrote.
 
 ## Reading input
 
 `io.read_line` reads one line of standard input, without its newline. It
 returns `Ok(Some(line))`, `Ok(None)` when the input has ended, or an `Err`
-when reading fails. A loop over the input stops at `None`:
+when reading fails. A loop over the input stops at `None`.
+
+A page has no keyboard, so `main` below hands `count_lines` its input with
+[`io.capture`](/testing/#input-and-output), as a test does:
 
 ```nomi-run
 import std::io
@@ -106,9 +110,8 @@ end
 dbg line 5: run.value = Ok(3)
 -->
 
-A page has no keyboard, so `main` hands `count_lines` its input with
-`io.capture`, as a test does. Run with `nomi run`, `count_lines(0)` would
-read what you type, or a file sent with `nomi run count.nomi < list.txt`.
+In a program run with `nomi run`, `count_lines(0)` reads what you type, or a
+file sent with `nomi run count.nomi < list.txt`.
 
 ## Arguments and the environment
 
@@ -138,9 +141,9 @@ end
 -->
 
 `nomi run args.nomi a b` prints `2 arguments: a, b`. Only `boot` sees
-`Startup`, so the rest of the program reads the environment through the app
-struct, and a test can give it different arguments on its group's `boot`
-line.
+`Startup`, so the rest of the program reads its arguments and environment
+through the app struct. A test gives it different ones on its group's
+[`boot` line](/app-fields/#testing-code-that-reads-app-fields).
 
 ## Exit codes
 
@@ -179,7 +182,7 @@ runs.
 
 There is no function that exits on the spot. Returning an `Exit`, through
 `try` from deep in the program if needed, ends the program as returning from
-`main` does: deferred calls run and background tasks finish first.
+`main` does: deferred calls run, and background tasks get up to five seconds.
 
 ## Running other programs
 
@@ -192,7 +195,11 @@ not expanded. `process.output` runs the command to its end and returns an
 A program that runs and fails is not an error. Its exit code is in the
 status, and `Status.success?` says whether it was 0. An `Err` means the
 program could not be started at all, such as `NotFound` when nothing on the
-`PATH` has its name:
+`PATH` has its name.
+
+A page cannot start programs, so `main` below runs `current_branch` under
+[`std::process::testing`](/reference/process/testing/), as a test does. It
+starts nothing, and responds to each command from a list of `Answer`s:
 
 ```nomi-run
 import
@@ -231,25 +238,22 @@ dbg line 9: in_repo.value = Ok(Some("main"))
 dbg line 16: outside.value = Ok(None)
 -->
 
-The page cannot start programs, so `main` runs `current_branch` under
-[`std::process::testing`](/reference/process/testing/), which responds to each command
-from a list of `Answer`s instead of starting it, as a test does. For the
-same reason, `nomi build` refuses to build a program that starts others for
-WebAssembly.
+Two other functions run a command. `process.run` sends what the command
+prints to your program's own output and returns only its status, which suits
+a build step. `process.spawn` starts the command and returns it as a
+`Child`, whose input you write and whose output you read while it runs.
+`defer Child.kill(child)` on the next line kills it if it is still running
+when the function ends.
 
-Two other functions run a command. `process.run` lets the program write
-straight to your program's own output and returns only its status, as a
-build step would. `process.spawn(command)` starts the program and returns
-it as a `Child`, whose input you write and whose output you read as it
-goes. `defer Child.kill(child)` on the next line kills it if it is still
-running when the function ends.
+A WebAssembly program cannot start others, so `nomi build` refuses to build
+one that does for `--web` or `wasip1/wasm`.
 
 ## The terminal
 
-`io.terminal?(.Stdout)` says whether a person is watching the output
-rather than a pipe or a file, which decides whether to draw a progress bar.
-[`std::terminal`](/reference/terminal/) has the rest for interactive
-programs: the window's size, a password read without echo, and raw mode, in
+`io.terminal?(.Stdout)` is `True` when the output goes to a terminal and
+`False` when it goes to a pipe or a file. A program checks it before it
+draws a progress bar. [`std::terminal`](/reference/terminal/) reads the
+window's size, reads a password without showing it, and has raw mode, in
 which each key reaches the program as it is pressed:
 
 ```nomi
@@ -263,9 +267,8 @@ case try terminal.read_key()
 end
 ```
 
-Raw mode is released as a file is, with `defer`, and the runtime also puts
-the terminal back when the program is interrupted, so a program stopped with
-Ctrl-C does not leave the shell broken. On this page and in a test nothing is
-a terminal, so `terminal.raw_mode()` is `Err(Error.NotATerminal)`.
+`defer` puts the terminal back when the function ends. The runtime also puts
+it back when the program is interrupted, so Ctrl-C does not leave the shell
+in raw mode.
 
-[Files](/files/) is next. It reads and writes files.
+[Files](/files/) is next. It reads and writes files and directories.

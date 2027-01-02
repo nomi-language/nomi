@@ -3,7 +3,7 @@ title: "Shared State"
 description: "Keep state that changes while a program runs in an actor, which holds the state and runs each change in turn, behind a type of your own."
 ---
 
-Values in Nomi never change. You can't assign to a variable twice, and the
+Values in Nomi never change. Binding a name again gives it another value, and the
 fields of your app struct are fixed once `boot` returns.
 
 But some things have to change while a program runs. A hit counter goes up.
@@ -135,7 +135,7 @@ pub opaque struct Limiter
     end
 end
 
-test "a second caller finds no token left"
+test "a second take finds no token left"
     taken =
         concurrent scope
             limiter = Limiter.new(scope, 1)
@@ -150,7 +150,7 @@ first: Ok(True)
 second: Ok(True)
 third: Ok(False)
 after a refill: Ok(True)
-ok a second caller finds no token left
+ok a second take finds no token left
 test result: ok. 1 passed, 0 failed
 -->
 
@@ -261,7 +261,7 @@ returns.
 
 ## The five functions
 
-Those are all five ways to use an actor:
+Those are the five main ways to use an actor:
 
 | Function | What your function returns | The caller waits |
 | --- | --- | --- |

@@ -815,6 +815,14 @@ impl Program {
         }
     }
 
+    /// The type `decl` is another name of, or itself.
+    pub(crate) fn unaliased(&self, decl: DeclId) -> DeclId {
+        match self.type_decl(decl).map(|x| &x.shape) {
+            Some(&Shape::Alias { target }) => self.types.as_named(target).map_or(decl, |x| x.0),
+            _ => decl,
+        }
+    }
+
     pub fn head(&self, id: ImplId) -> Option<&ImplHead> {
         self.heads.get(id.index())?.as_ref()
     }

@@ -10,12 +10,12 @@ C current_value_001@0d2de7a8
 A check main.nomi
 E 1
 N 0
-H b9d2915c4554ed83d5099ebc687ad7ba3dce3029385196e09cea2328704c0281
+H 82cd5127974a1adaf5b6d2922ba443f2449a693ce269c8bcc051f7e1e2db4817
 S -- main.nomi 3 --
 S ..5
 S
 T --- stderr ---
-T error: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0
+T error: a range needs a start: write `0..n`, or `0..=n` to include `n`
 T  --> main.nomi:1:1
 T   |
 T 1 | ..5
@@ -25,12 +25,12 @@ C current_value_002@eb33efa0
 A check main.nomi
 E 1
 N 0
-H 06775a107d809efd90ca772ee69bdf08a6c4635f31b4ed075ed326fbb38acbdc
+H 4b8af760ea3f918f743182f7ef96d18a9434bb316da4262aca5eb837cbedd837
 S -- main.nomi 6 --
 S f(..x)
 S
 T --- stderr ---
-T error: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0
+T error: a range needs a start: write `0..n`, or `0..=n` to include `n`
 T  --> main.nomi:1:3
 T   |
 T 1 | f(..x)

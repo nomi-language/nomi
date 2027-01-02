@@ -196,7 +196,7 @@ impl<'t> Parser<'t> {
                     left = self.call(left, type_args)?;
                     continue;
                 }
-                self.type_owner_call(&left)?;
+                self.type_owner(&left)?;
             }
             if stop_at_pipe && op.kind == T::Pipe {
                 return Ok(left);
@@ -479,7 +479,10 @@ impl<'t> Parser<'t> {
     fn range(&mut self, left: Node, stop_at_pipe: bool) -> Parsed<Node> {
         let op = self.next();
         if !can_start_operand(self.kind()) {
-            return fail(op.pos, "range requires a right-hand operand; open-ended ranges have been removed — use `Range.from(N)` for unbounded ascending from N");
+            return fail(
+                op.pos,
+                "a range needs an end: write `a..b`, or `Range.from(a)` for a range without one",
+            );
         }
         let min = precedence::operand(&op.text, Side::Right);
         let end = self.expr_stop(min, stop_at_pipe)?;

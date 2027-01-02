@@ -13,7 +13,9 @@
 //! reaches, a constant's value, the shape of the record it builds, and
 //! the cell or the constant each operand reads (`fold.rs`). For a field or a
 //! variant it settles the place that the static type keeps it (`parts.rs`): a
-//! record of that shape is read at once, and any other by its names. When one
+//! record of that shape is read at once, and any other by its names. So it does
+//! for the elements that a pattern such as `[x, ..rest]` counts from a List's
+//! start, and for the rest after them. When one
 //! step reads the field and the record is still needed, the field is that
 //! step's operand (`fields.rs`): `a.x * b.x` is one step, which looks at both
 //! numbers where they stand. A tuple that is only taken apart where it was
@@ -23,7 +25,8 @@
 //! a map that no one else holds copies nothing. A field that an update
 //! replaces is taken out of its record the same way, so `{..p, m: Map.put(p.m,
 //! k, v)}` copies nothing either. A comparison or a match that only a branch
-//! reads is the branch's own question, and no step.
+//! reads is the branch's own question, and no step. An arm that goes on only to
+//! return its answer returns it itself.
 //!
 //! The machine (`machine.rs`) owns a stack of frames (`frame.rs`) and steps the
 //! function on top of it, one instruction after another. A Nomi call is a
@@ -576,19 +579,19 @@
 //! | Permute | 28% | 15% | dropping a `Value` 5, `Plan::run` 4, native calls 3, `Search::run` 3, `Arc::make_mut` 3, `Temps::all` 3, `Pipeline::close` 2 |
 //! | Queens | 36% | 12% | dropping a `Value` 7, `release::add` 4, `Machine::enter` 3, `Search::run` 3, `parts::matches` 2 |
 //! | Towers | 48% | 12% | `Temps::all` 7, dropping a `Value` 6, `Arc::make_mut` 4, `Plan::run` 4, native calls 3, `Search::run` 3 |
-//! | n-body | 33% | 14% | `parts::project` 14, `Plan::run` 4, freeing the values of a record 4, dropping a `Value` 3, `Machine::enter` 2, `Arc::make_mut` 2, copying a `Value` 2 |
+//! | n-body | 41% | 7% | `Temps::part` 8, `Plan::run` 7, `Machine::go_on` 4, `Drive::resume` 3, `Temps::all` 2, `Pipeline::settle` 2 |
 //! | spectral-norm | 62% | under 1% | `Pipeline::go` 10, `Cx::asks_of` 9, `Drive::resume` 5, `Drive::go` 3, `Pipeline::input` 2 |
 //! | k-nucleotide | 10% | 23% | `Pipeline::go` 7, dropping a `Value` 5, copying a `Value` 3, `Find::step` 3, `Machine::enter` 3, `Drive::go` 2, `Drive::resume` 2, freeing the values of a record 2 |
 //! | pidigits | 2% | 5% | `scalar_mul` 36, adding 24, moving memory 19, subtracting 8, shifting 4 |
-//! | fannkuch-redux | 44% | 19% | dropping a `Value` 7, `Plan::run` 5, `owns_more` 5, `release::add` 3, `parts::matches` 3 |
+//! | fannkuch-redux | 46% | 5% | `Plan::run` 6, `List::copied` 5, `List::cons` 5, `List::into_skipped` 4, `Temps::part` 4, `release_all` 3, `parts::matches` 3, keeping spare memory 3, `Temps::all` 3 |
 //! | reverse-complement | 17% | 14% | `Pipeline::go` 9, `parts::matches` 8, comparing texts 7, `Machine::enter` 5, writing 4, `follow` 3 |
 //! | NBody | 31% | 14% | `Plan::run` 6, dropping a `Value` 4, `Temps::field` 4, copying a `Value` 4, `release::add` 3 |
-//! | Richards | 47% | 9% | `parts::project` 12, dropping a `Value` 5, `Plan::run` 4, freeing the values of a record 4, `Search::run` 3, copying a `Value` 3, `parts::matches` 2 |
+//! | Richards | 53% | 4% | `Plan::run` 6, copying a record 5, `parts::matches` 4, copying a `Value` 3, `Value::let_go` 3, `Temps::part` 3, freeing the values of a record 2, `Search::run` 2 |
 //! | Storage | 15% | 18% | `Pipeline::go` 6, `Machine::enter` 4, `Plan::run` 4, dropping a `Value` 4, `release::add` 4 |
 //! | Bounce | 33% | 17% | dropping a `Record` 6, `Plan::run` 5, dropping a `Value` 3, `Temps::field` 3 |
 //! | Json | 43% | 12% | `Plan::run` 7, dropping a `Value` 5, `Temps::field` 3, `parts::matches` 3 |
 //! | CD | 55% | 9% | copying a `Value` 5, `Temps::field` 5, dropping a `Value` 4, `parts::matches` 4 |
-//! | binary-trees | 61% | 14% | `parts::project` 7, `Plan::run` 5, freeing the values of a record 5, `parts::matches` 3, dropping a `Value` 2 |
+//! | binary-trees | 75% | 1% | `Plan::run` 6, `parts::matches` 5, freeing the values of a record 3, `Value::as_variant` 2, `Value::let_go` 2, keeping spare memory 2 |
 //! | mandelbrot | 87% | 2% | `Machine::enter` 2, comparing floats 1 |
 //!
 //! "malloc and free" counts the clearing of memory and the clock that the
@@ -596,19 +599,18 @@
 //!
 //! What they have in common:
 //!
-//! - The system allocator is a tenth to a fifth of the time of most of them. A
-//!   record is one allocation, a String two, and a record of more than 32
-//!   fields two.
-//! - Reading a field is a step of its own. In n-body a third of the steps are
-//!   field reads (3.8 of 11.6 million), nearly all of them of a Float that the
-//!   next arithmetic step takes. In binary-trees and Richards these steps are
-//!   a fifth of the time, with the freeing of a record at its last read.
-//! - A call and its return are over a quarter of binary-trees, which at size
-//!   16 makes 45 million calls, and near a quarter of Richards. A tenth of
-//!   binary-trees is the step loop's own: the function's block, the steps it
-//!   may still take, the answer it waited for. Finding the innermost frame is
-//!   5%, and writing the new frame, which is 56 bytes, and moving the
-//!   arguments to their cells are 3% each.
+//! - The system allocator has little to do in a program whose values are
+//!   records and Lists, since their memory serves again (nomi-rt crate doc,
+//!   "Memory that serves again"). What is left to it is a String, which is two
+//!   allocations, a Vector's nodes, a Map, a function value and a stage of a
+//!   pipeline.
+//! - The last read of a record is a step, which frees the record. These steps
+//!   are a sixth of Richards' instructions.
+//! - A call and its return are 40% of the instructions of binary-trees, which at
+//!   size 16 makes 45 million calls, and a third of Richards'. A call takes
+//!   about 280 and a return 200. They go to finding the innermost frame, its
+//!   code and its block again, to writing the new frame, which is 72 bytes, and
+//!   to moving each argument to its cell.
 //! - Each element that a lambda is called with goes through `Pipeline`,
 //!   `Cx::asks_of` and `Drive`. In spectral-norm, whose lambdas are regions,
 //!   that is 27% of the samples. One that is no region also takes `follow`,
@@ -619,14 +621,13 @@
 //! None of these is built. The gains are read off the profiles above, but for
 //! those that say they were measured.
 //!
-//! - **An arithmetic operand that is a field.** Linking could make one step of
-//!   a field read and the arithmetic that takes it. It would take away up to a
-//!   third of n-body's steps. It needs an `Operand` of its own, which the
-//!   liveness pass and the debugger must know.
-//! - **Another allocator.** `mimalloc` takes 11% of the time away, and
-//!   binary-trees then needs 26% more memory or 59%, by the version ("Tried,
-//!   and not kept"). No safe Rust in the engine can do it, since `Arc` owns
-//!   its memory.
+//! - **From the builder: a small function's body where it is called.** It would
+//!   take away the 480 instructions of a call and its return. Richards calls
+//!   functions of one field read or one update all the time. A fault's trace
+//!   and the debugger must still show the call.
+//! - **Another allocator.** `mimalloc` took 11% of the time away when every
+//!   record was the allocator's, and binary-trees needed 26% more memory or
+//!   59%, by the version ("Tried, and not kept").
 //! - **From the builder: a lambda's body in the loop that calls it.** A
 //!   `reduce`, `map` or `each` over a Range, List or Vector with a lambda
 //!   written in place could be blocks of the function around it. That takes

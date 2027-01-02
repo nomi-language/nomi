@@ -40,9 +40,19 @@
 //! that are plain ([`Value::is_plain`]) need nothing, and the rest go on a list
 //! of their own, so that a deep value is freed without deep calls.
 //!
+//! # Memory that serves again
+//!
+//! The memory of a record or a list cell that is freed is kept for the next one
+//! of its size (`spare.rs`), which a program makes sooner than the system's
+//! allocator answers. Each thread keeps its own, up to a megabyte of a size. A
+//! spare one holds nothing that has to be freed but its last descriptor, which a
+//! new record of the same type leaves as it is. A record of more than 32 fields
+//! is not kept. [`Value::free`] is how the engine lets go of a value, and what a
+//! plain drop frees goes back to the system.
+//!
 //! # Collections
 //!
-//! A [`List`] is cons cells. A [`Vector`] is a window onto a tree of shared
+//! A [`List`] is cons cells, whose memory serves again. A [`Vector`] is a window onto a tree of shared
 //! nodes of up to 32 parts, and a change copies the few nodes above its
 //! element. A [`Map`] is a window onto a shared `Vec` of entries in the order
 //! their keys were first put, with an index by hash. Its window leaves out
@@ -118,6 +128,7 @@ mod prelude;
 mod record;
 mod render;
 mod seq;
+mod spare;
 mod stack;
 mod value;
 mod values;

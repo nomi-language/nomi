@@ -1653,7 +1653,7 @@ C subtype_named_lit_029@3c8a8386
 A check main.nomi
 E 1
 N 0
-H e009295806e0eef8996ade6dee3a02369e0591db2919a19d55d67e342e9687a4
+H cfc9a80b5e1612732d0ffebe2626a2f90b3f1c1a8d2125518df307638163d640
 S -- main.nomi 830 --
 S subtype Short<T> List<T>
 S     when fn xs -> List.length(xs) <= 3
@@ -1709,11 +1709,12 @@ S end
 S
 S
 T --- stderr ---
-T error: Pair is a subtype of List<Int>, which is no map; `Pair{...}` requires a subtype of one
+T error: Pair is a subtype of List<Int>, which is no map; `Pair{key => value}` requires a subtype of one
 T   --> main.nomi:50:10
 T    |
 T 50 |     _a = Pair{"a" => 1}
 T    |          ^^^^
+T    = help: its literal is a List<Int>'s: write `Pair[...]`, or check a value with `Pair.option_from(...)`
 T
 C subtype_named_lit_030@465b01bb
 A check main.nomi
@@ -1751,7 +1752,7 @@ C subtype_named_lit_032@7bfbac65
 A check main.nomi
 E 1
 N 0
-H 0b6b3550de82a5366459a9edac749bce5517656ee2d1bec7822a0694b93aa9fd
+H 91ec3612057a42c1492692ebf798d195855a45187f124c487b2026ad83b38518
 S -- main.nomi 823 --
 S subtype Short<T> List<T>
 S     when fn xs -> List.length(xs) <= 3
@@ -1812,6 +1813,7 @@ T   --> main.nomi:50:10
 T    |
 T 50 |     _a = Port[1]
 T    |          ^^^^
+T    = help: its literal is an Int's: write `Port(...)` on one, or check a value with `Port.option_from(...)`
 T
 C subtype_named_lit_033@b1989998
 A check main.nomi
@@ -1834,7 +1836,7 @@ C subtype_named_lit_034@c367ff13
 A check main.nomi
 E 1
 N 0
-H f2129858872792499c9ce52c10f59ca567669b3123d582c2d54b831facb48a93
+H a49b80645c320aee93d16344f4210e8cdc24ea4d083f4c11a71670fb0635c3fa
 S -- main.nomi 825 --
 S subtype Short<T> List<T>
 S     when fn xs -> List.length(xs) <= 3
@@ -1895,6 +1897,7 @@ T   --> main.nomi:50:10
 T    |
 T 50 |     _a = Scores[1]
 T    |          ^^^^^^
+T    = help: its literal is a Map<String, Int>'s: write `Scores{key => value}`, or check a value with `Scores.option_from(...)`
 T
 C subtype_named_lit_035@dcc4cf01
 A check main.nomi

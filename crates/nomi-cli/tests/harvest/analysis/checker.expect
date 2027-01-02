@@ -4921,7 +4921,7 @@ C checker_228@d9bd157d
 A check main.nomi
 E 1
 N 0
-H 683dbc34e5abe37b73eb9d246fad4c362572abd6475dd0f814f9a2f0bbb7513c
+H c6e5939a845b548d7db77c4ae3fca749cdc94dd4cab97a0dd2a81f52be740132
 S -- main.nomi 48 --
 S type Id Int end
 S fn main()
@@ -4936,11 +4936,12 @@ T 3 |   x = Id{"a" => 1}
 T   |   ^
 T   = help: prefix it with '_' if the value is intentionally ignored
 T
-T error: Id wraps Int, not a map; type-prefixed map literal requires `type Id Map<K, V>`
+T error: Id wraps Int, which is no map; `Id{key => value}` requires a type over one
 T  --> main.nomi:3:7
 T   |
 T 3 |   x = Id{"a" => 1}
 T   |       ^^
+T   = help: build one with `Id(...)`
 T
 C checker_229@31d0143c
 A check main.nomi

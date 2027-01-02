@@ -70,7 +70,7 @@ C shape_patterns_003@f593e409
 A check main.nomi
 E 1
 N 0
-H 68e5009e410c8a012f42ffdb0fffafe2731501c2fa544c6fbe310e38c4648a23
+H dd3f9900e555ce38eb8b08719fed953144ef24014293eb3f1bf31d295eda711b
 S -- main.nomi 121 --
 S type Pair (Int, String) end
 S
@@ -91,6 +91,7 @@ T  --> main.nomi:9:9
 T   |
 T 9 |     _ = Point[1, 2]
 T   |         ^^^^^
+T   = help: build one with `Point{field: value}`
 T
 C shape_patterns_004@089b6576
 A check main.nomi

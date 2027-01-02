@@ -43,9 +43,10 @@ exercised; concurrency, embedding and package management are younger.
 
 - **[The tour](https://nomi-lang.org/introduction/)**: the language a chapter
   at a time, with examples that run in the browser.
-  [First Steps](https://nomi-lang.org/learn/values/) is for someone new to
-  programming, and [Coming from…](https://nomi-lang.org/coming-from/) has a
-  guide for each of several languages.
+  [Learn Programming with Nomi](https://nomi-lang.org/book/) is a book for
+  someone who has never programmed, and
+  [Coming from…](https://nomi-lang.org/coming-from/) has a guide for each of
+  several languages.
 - **[The cheat sheet](docs/cheatsheet.md)**: the rules most often written
   wrong, with checked examples.
 - **[The language spec](docs/spec.md)**: canonical for what the language

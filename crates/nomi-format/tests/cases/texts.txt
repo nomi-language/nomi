@@ -761,7 +761,7 @@ out
 source
 |    ..point,
 |
-err 'line 1, col 5: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0'
+err 'line 1, col 5: a range needs a start: write `0..n`, or `0..=n` to include `n`'
 == test anon struct opening comment 13
 source
 |    x: 3.0,
@@ -786,7 +786,7 @@ out
 source
 |    ..m,
 |
-err 'line 1, col 5: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0'
+err 'line 1, col 5: a range needs a start: write `0..n`, or `0..=n` to include `n`'
 == test anon struct opening comment 17
 source
 |    "x" => 3.0,
@@ -23491,7 +23491,7 @@ err 'line 1, col 11: expected \'}\' to close struct literal'
 source
 |        ..unlocked,
 |
-err 'line 1, col 9: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0'
+err 'line 1, col 9: a range needs a start: write `0..n`, or `0..=n` to include `n`'
 == test open element blank 53
 source
 |        run_at: at,

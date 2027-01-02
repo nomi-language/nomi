@@ -10,7 +10,7 @@ pub enum Refusal {
     /// `.None(1)`, where the variant holds nothing.
     NoData { label: Box<str> },
     /// `.None{}`, where the variant holds nothing.
-    NoBraces { label: Box<str> },
+    NoBraces { label: Box<str>, brackets: bool },
     /// A call of a type, or of a variant over one, that has one value.
     OneValue { label: Box<str>, variant: bool },
     /// A variant with fields that is not given one record.
@@ -95,8 +95,9 @@ impl Refusal {
             Refusal::NoData { label } => {
                 format!("variant {label} carries no data; write {label} without parentheses")
             }
-            Refusal::NoBraces { label } => {
-                format!("variant {label} carries no data; write {label} without braces")
+            Refusal::NoBraces { label, brackets } => {
+                let after = if *brackets { "brackets" } else { "braces" };
+                format!("variant {label} carries no data; write {label} without {after}")
             }
             Refusal::OneValue { label, variant } => {
                 let what = if *variant { "variant" } else { "type" };

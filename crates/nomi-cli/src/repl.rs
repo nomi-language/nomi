@@ -49,7 +49,7 @@ pub fn repl(args: &[String]) -> Ended {
     let mut editor = Editor::new(history);
     run(&mut session, |goes_on| {
         let prompt = if goes_on { ".. " } else { ">> " };
-        // A Ctrl-D was for the program that ran.
+        // An end that was typed was for the program that ran.
         reopen();
         let mut terminal = Standing { raw: raw_mode() };
         if terminal.raw.is_none() {
@@ -67,7 +67,8 @@ pub fn repl(args: &[String]) -> Ended {
 }
 
 /// What is typed for an input's program. A read never waits for it, since one
-/// that its program gave up would take what is typed at the next prompt. It has
+/// that its program gave up would take what is typed at the next prompt, but at a
+/// console of Windows, where it goes on until Enter ([`input_is_ready`]). It has
 /// a line at most, as what comes after may be for that prompt.
 struct Typed(Box<dyn Read + Send>);
 

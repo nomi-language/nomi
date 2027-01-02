@@ -70,13 +70,8 @@ end
 If writing the first line fails, the file is closed. If it succeeds, the
 caller gets the open file and closes it later.
 
-The checker holds these rules for every resource. An opened value that is
-neither released by a `defer` nor returned is an error. So is a `try` between
-opening a value and handing it on, with nothing that releases it on that
-path, and a path that returns normally without the value, such as
-`return Ok(None)`, unless it calls the release first. A value that a plain `defer` releases can't leave
-its block, since it is closed by the time anything outside sees it.
-[Files](/files/#streams) shows the errors.
+The compiler checks that every file you open is closed by a `defer` or
+returned to the caller. [Files](/files/#streams) shows the errors.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

@@ -218,7 +218,7 @@ field with `?` when it reads as a question, never with `is_`:
 
 That covers local bindings, `once` values (`pub` ones included) and lambda
 parameters, including an `Iter.reduce` seed (spec §5 *Annotations and local
-inference*; tour: [Bindings & Expressions](/bindings-and-expressions/#how-far-type-inference-reaches)):
+inference*; tour: [Bindings & Expressions](/bindings-and-expressions/#type-annotations)):
 
 ```nomi
 once upto    = 400

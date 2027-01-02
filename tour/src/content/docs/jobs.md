@@ -87,8 +87,10 @@ sending the receipt for tea
 -->
 
 `boot` passes the program's scope to the database, the job store and the
-worker. Each of them starts tasks that run as long as the program does
-([Background Work](/background-work/)).
+worker, and each of them starts tasks that run as long as the program does.
+The `defer` in `boot` runs after `main` returns, so the database stays open
+until then
+([Databases](/databases/#one-connection-for-the-whole-program)).
 
 The cake order enqueues its job first, and then the database refuses the
 price. The transaction rolls back and takes the job with it, so only the
@@ -108,6 +110,19 @@ store with `postgres::jobs.store(db, url)`. The manuals for
 and
 [Postgres](https://github.com/nomi-language/nomi/blob/main/lib/sql/postgres/JOBS.md)
 say how to create the tables in a migration, and what else each store does.
+
+## Failures and restarts
+
+A handler returns a [`Failure`](/reference/jobs/#enum-failure) in its `Err` to
+say what happens to the job next:
+
+- `Retry` runs it again later, and waits longer after each failed attempt.
+- `Snooze` runs it again after a delay you give, and doesn't count as an
+  attempt.
+- `Discard` gives up on it.
+
+A handler that traps, or runs past the job's `timeout`, counts as a `Retry`.
+A job that has failed `max_attempts` times is discarded.
 
 When the program shuts down, the worker takes no more jobs, and the ones it
 is running get five seconds to finish. A job that doesn't finish stays in the
@@ -157,10 +172,13 @@ test result: ok. 1 passed, 0 failed
 -->
 
 This handler only checks the order. A real one sends the email with
-[`std::mail`](/reference/mail/) ([Sending email](/http/#sending-email)).
+[`std::mail`](/reference/mail/).
 
 The [`std::jobs`](/reference/jobs/) reference has the rest:
 
 - **Unique jobs:** a `Unique` key keeps the same job from being stored twice.
 - **Priorities:** a worker runs the job with the highest `priority` first.
 - **Schedules:** a `Schedule` runs a job every hour, or every night at 3:00.
+
+[Pictures, Animation & Sound](/pictures-animation-and-sound/) is next. It
+draws in the browser, and plays sounds there.

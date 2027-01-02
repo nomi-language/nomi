@@ -3,11 +3,10 @@ title: "Pattern Matching, Option & Result"
 description: "`case` takes values apart by shape. Option and Result hold a result or its absence, and `try` passes a failure up."
 ---
 
-A `case` expression takes a value and runs the first arm whose pattern matches
-it. You saw simple `case` expressions in
-[Bindings & Expressions](/bindings-and-expressions/). This chapter covers more
-kinds of pattern, then [`Option<T>`](/reference/option/),
-[`Result<T, E>`](/reference/results/), and the `try` that passes a failure up.
+A `case` takes a value and runs the first arm whose pattern matches it. This
+chapter covers the kinds of pattern, the other places a pattern can go, and then
+[`Option`](/reference/option/) and [`Result`](/reference/results/), with the
+ways to handle a failure or pass it up.
 
 A `case` must cover every possible value, and every arm must be able to run.
 If you leave out a variant of an enum, or put an arm below others that already
@@ -35,9 +34,6 @@ dbg line 2: label("") = "empty"
 dbg line 3: label("hello") = "5 characters"
 dbg line 4: label("hello there, world") = "long, 18 characters"
 -->
-
-Each arm starts its own line. An arm whose `->` ends its line takes the lines
-below as its body, up to the next arm or the `case`'s `end`.
 
 A plain name in a pattern, like `n`, matches any value and gives it that name,
 here the length. `when` adds a condition, called a guard. The arm runs only if
@@ -102,17 +98,13 @@ rectangle.
 
 ### Lists, vectors and sets
 
-A bracket pattern takes apart the list, vector or set it matches. Over a
-list or a vector it names items from the front, `..` stands for the rest,
-and items after the `..` are named from the end. Over a set it checks which
-values the set holds:
+A bracket pattern takes a list or a vector apart. It names items from the front,
+`..` stands for the rest, and items after the `..` are named from the end:
 
 ```nomi-run
 fn main()
     dbg first_two(["hello", "big", "world"])
     dbg last([1, 2, 3])
-    dbg access(["viewer", "editor"])
-    dbg access(["viewer"])
 end
 
 fn first_two(words: List<String>) -> String
@@ -129,34 +121,18 @@ fn last(v: Vector<Int>) -> Option<Int>
         [.., z] -> Some(z)
     end
 end
-
-fn access(roles: Set<String>) -> String
-    case roles
-        ["admin", ..]            -> "everything"
-        ["editor", "viewer", ..] -> "write and read"
-        _                        -> "read only"
-    end
-end
 ```
 <!-- expect
 dbg line 2: first_two(["hello", "big", "world"]) = "hello big"
 dbg line 3: last([1, 2, 3]) = Some(3)
-dbg line 4: access(["viewer", "editor"]) = "write and read"
-dbg line 5: access(["viewer"]) = "read only"
 -->
 
 `[a, b, ..]` matches a list of two or more items and ignores the rest;
-`..rest` would name it. `[.., z]` matches a vector of at least one item and
-names the last, and `["graph {", ..body, "}"]` names the lines between two
-others. Reaching a list's last items walks the list once. The compiler checks
-list and vector arms by length, so `first_two` and `last` need no `_` arm.
+`..rest` would name it. The compiler checks the arms by length, so neither
+function needs a `_` arm.
 
-Over a set, the pattern matches when the set holds every value it lists, in
-any order. `..others` names the values it did not list, and without a `..`
-the set must hold exactly the values written. The values are constants,
-looked up rather than bound, so a set pattern can never cover every set, and
-`access` needs its `_` arm. The arguments need no `Vector` or `Set`: each
-parameter's type says which collection `[...]` is.
+Over a set, a bracket pattern asks which values the set holds: `["admin", ..]`
+matches any set with `"admin"` in it.
 
 A string pattern can match a prefix: the arm `"/users/" + id -> ...` matches
 a string that starts with `/users/` and names the rest `id`.
@@ -164,17 +140,17 @@ a string that starts with `/users/` and names the rest `id`.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
+- A set pattern matches when the set holds every value it lists, in any order.
+  `..others` names the values it did not list, and without a `..` the set must
+  hold exactly the values written.
 - A map pattern, `{"port" => p}`, matches a map that holds every key it
-  names; other keys are ignored. A missing key just fails to match. Like a
-  set pattern, it needs a `_` arm.
-- Map keys and set elements are values to look up, never names to bind:
-  `[_, ..]` over a set is an error. A set's elements are constants, and a
-  guard tests a value in scope: `[..] when Set.contains?(roles, role)`.
-- In a string prefix pattern the left side is a plain string literal and
-  the right side a name. The rest may be empty, and the pattern can nest:
+  names, whatever other keys it has.
+- The elements of a set pattern and the keys of a map pattern are values to
+  look up, never names to bind. Neither kind can cover every set or map, so a
+  `case` with them needs a `_` arm.
+- In a string prefix pattern the left side is a string literal and the right
+  side a name. The rest may be empty, and the pattern can nest:
   `Some("/users/" + id)`.
-- A list pattern takes one `..`. Items before it match from the front, and
-  items after it from the end.
 
 ```nomi
 fn route(path: String) -> String
@@ -246,9 +222,7 @@ instead ([Type annotations](/bindings-and-expressions/#type-annotations)).
   alternative matched. To name one alternative, use parentheses:
   `(A as a) or B`.
 - The pattern narrows the name to no variant: `Ok(_) as r` over a
-  `Result<Int, String>` binds a `Result<Int, String>`. A pattern that
-  proves a [subtype](/validated-types-and-subtypes/#narrowing) does narrow it:
-  `[_, ..] as all` over a list binds a `NonEmptyList`.
+  `Result<Int, String>` binds a `Result<Int, String>`.
 - It must add a name: `_ as x` is an error that asks for `x`.
 - A guard's names come from the pattern, and the guard applies to the
   whole arm.
@@ -328,49 +302,13 @@ dbg line 10: not Some(3) is None = True
 -->
 
 An `or` pattern after `is` goes in parentheses, since a bare `or` there joins
-two `Bool`s. A name in the pattern is an error: to use the payload, bind it
-with a `case` or with `if Some(n) = x`, as
-[`Option<T>` and `Result<T, E>`](#optiont-and-resultt-e) shows.
+two `Bool`s. A name in the pattern is an error: to use the value inside, bind it
+with a `case` or with [`if Pattern = value`](#matching-one-pattern-with-if).
 
-## `Option<T>` and `Result<T, E>`
+### Matching one pattern with `if`
 
-Nomi uses two enums for operations that might not have a result:
-
-- [`Option<T>`](/reference/option/) is either `Some(value)` or `None`. Use it
-  when there may be no result and there is nothing more to say about why.
-- [`Result<T, E>`](/reference/results/) is either `Ok(value)` or `Err(error)`.
-  Use it when a failure comes with an error that explains it.
-
-Both types and their variants are always available. You do not import them.
-
-```nomi-run
-fn main()
-    dbg name_for(1)
-    dbg name_for(99)
-end
-
-fn name_for(id: Int) -> String
-    case lookup(id)
-        Some(name) -> name
-        None       -> "unknown"
-    end
-end
-
-fn lookup(id: Int) -> Option<String>
-    case id
-        1 -> Some("Alice")
-        2 -> Some("Bob")
-        _ -> None
-    end
-end
-```
-<!-- expect
-dbg line 2: name_for(1) = "Alice"
-dbg line 3: name_for(99) = "unknown"
--->
-
-For a quick check of a single pattern, `if` can match it directly. The names
-the pattern binds exist only in the first branch:
+When only one pattern matters, `if` can match it directly. The names the
+pattern binds exist only in the first branch:
 
 ```nomi-run
 fn main()
@@ -398,6 +336,38 @@ dbg line 2: label_for(1) = "Alice"
 dbg line 3: label_for(9) = "unknown"
 -->
 
+## `Option<T>` and `Result<T, E>`
+
+[Bindings & Expressions](/bindings-and-expressions/#option-and-result) introduced
+both. They are ordinary enums, so every pattern in this chapter works on them.
+
+- Return an [`Option<T>`](/reference/option/), `Some(value)` or `None`, when
+  there may be no value and nothing more to say about why.
+- Return a [`Result<T, E>`](/reference/results/), `Ok(value)` or `Err(error)`,
+  when a failure comes with an error that explains it. `E` can be any type. An
+  enum with a variant for each way to fail lets the caller match on them.
+
+Both have functions for common steps, so you don't always need a `case`:
+
+```nomi-run
+fn main()
+    port = String.to_int("80 80")
+
+    dbg Option.with_default(port, 8080)
+    dbg Option.map(Some(3), fn n -> n * 2)
+    dbg Option.to_result(port, "not a port")
+end
+```
+<!-- expect
+dbg line 4: Option.with_default(port, 8080) = 8080
+dbg line 5: Option.map(Some(3), fn n -> n * 2) = Some(6)
+dbg line 6: Option.to_result(port, "not a port") = Err("not a port")
+-->
+
+`Option.with_default` gives the value or the default. `Option.map` changes the
+value inside a `Some` and leaves a `None` alone. `Option.to_result` turns a
+`None` into an `Err` that says what was wrong.
+
 ## Passing failures up
 
 ```nomi-run
@@ -421,54 +391,39 @@ dbg line 2: calculate(100, 5) = Ok(11)
 dbg line 3: calculate(100, 0) = Err("div by zero")
 -->
 
-`try` in front of an `Option` or `Result` value gives you the value inside, or
-returns the `None` or `Err` from the whole function at once. The function must
-return the same kind: a `try` on an `Option` needs a function that returns an
-`Option`. To turn one into the other, use `Option.to_result`, as below. When the
-`Err`'s type is not the function's error type, `try` applies that type's `From`
-impl ([spec](/spec/failure/#propagating-with-try)).
+`try` gives you the value inside, or returns the `None` or `Err` from the
+function at once. In `calculate(100, 0)`, the second `safe_div` fails, so
+`calculate` returns `Err("div by zero")` and never reaches `Ok(ratio + 1)`.
 
-In `calculate(100, 0)`, the second `safe_div` fails, so `calculate` returns
-`Err("div by zero")` and never reaches `Ok(ratio + 1)`.
+The function must return the same kind: a `try` on an `Option` needs a function
+that returns an `Option`. Inside a lambda, a `try` returns from the lambda, as
+`return` does.
 
 `main` can return `Result<Unit, E>`, and then you can use `try` in it:
 
 ```nomi-run error
 fn main() -> Result<Unit, String>
-    ratio = try calculate(100, 0)
-    dbg ratio
+    dbg try half(10)
+    dbg try half(7)
     Ok(Unit)
 end
 
-fn calculate(x: Int, y: Int) -> Result<Int, String>
-    half = try safe_div(x, 2)
-    ratio = try safe_div(half, y)
-    Ok(ratio + 1)
-end
-
-fn safe_div(a: Int, b: Int) -> Result<Int, String>
-    if b == 0 then Err("div by zero") else Ok(a / b)
+fn half(n: Int) -> Result<Int, String>
+    if Int.remainder(n, 2) == 0 then
+        Ok(n / 2)
+    else
+        Err("${n} is odd")
+    end
 end
 ```
 <!-- expect
-error: div by zero
+dbg line 2: try half(10) = 5
+error: 7 is odd
 -->
 
-This `main` prints `error: div by zero` to stderr and exits with status 1.
-That is what happens whenever `main` returns an `Err`. The error is printed
-with `Display` if its type has it, so a `String` prints as itself. Otherwise it
-is printed with `Debug`.
-
-`main` must return either nothing or a `Result<Unit, E>`. Any other return
-type is a compile error, because nothing would use the value. To show a value,
-print it with `io.print` and return `Ok(Unit)`.
-
-To exit with a status other than 1, make `E` an `Exit` from `std::process` and
-return it in an `Err`, as [Input & Output](/input-and-output/#exit-codes)
-shows.
-
-Inside a lambda, a `try` returns from the lambda, not from the function around
-it, just as `return` does.
+When `main` returns an `Err`, the program prints it to stderr and exits with
+status 1. [Input & Output](/input-and-output/#exit-codes) shows how to choose the
+status.
 
 To parse a list of inputs, map each one to a `Result` and end the pipe with
 `try Result.collect()`:
@@ -508,25 +463,25 @@ dbg line 11: errors = ["not a number: x", "not a number: y"]
 gives the first `Err`, and stops reading at that input.
 
 When you want every error, not just the first, `Result.partition` splits the
-results into two lists: the values and the errors. For `Option`,
-`Option.collect` gives `Some` of every value or `None`, and `Option.values` keeps
-the `Some` values and drops the rest.
+results into two lists: the values and the errors.
 
-`Iter.filter_map` maps and drops in one step: it takes a function that returns
-an `Option` and keeps the `Some` values. An `Option` is not an `Iter` itself.
-Where a collection is wanted, `Option.to_list(Some(3))` is `[3]`, and
-`Option.to_list(None)` is `[]`.
+`Option.collect` and `Option.values` do the same for `Option`s: the first gives
+`Some` of every value or `None`, and the second keeps the values and drops the
+rest. `Iter.filter_map` maps with a function that returns an `Option` and keeps
+the `Some` values.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- `try` converts an error only through a `From` impl. With none, an `Err` of
-  another type is an error that suggests converting first:
-  `status(text) |> try Result.map_err(fn code -> "error ${code}")`.
+- The `Err`'s type must be the function's. Convert another one first:
+  `status(text) |> try Result.map_err(fn code -> "error ${code}")`. `try` also
+  converts through a [`From`](/reference/convert/) impl of the function's error
+  type.
+- An `Option` is not an `Iter`. Where a collection is wanted,
+  `Option.to_list(Some(3))` is `[3]`, and `Option.to_list(None)` is `[]`.
 - `try` binds as prefix `-` does: `try load().name` tries the field `name`,
   and `(try load()).name` reads `name` from the loaded value. `try a() +
   b()` is `(try a()) + b()`.
-- A `?` is only ever part of a `Bool`'s name, such as `found?`.
 - A `try` can't stand directly in a `once` initializer or a default value.
   There is no function for it to return from.
 - In a test body, a failing `try` ends the test and reports the value.
@@ -577,15 +532,11 @@ dbg line 9: port(None) = Ok(8080)
 -->
 
 When the value matches, the names in the pattern can be used for the rest of
-the block. When it does not, the `else` part runs. On the `else`'s own line it
-is a value or a jump. On the lines below, closed by `end`, it is statements,
-or `case` arms over the value that did not match.
-
-`parse_port` writes it on the `else`'s line. Each one returns an error.
-
-`port` uses `case` arms over the error that came back. A missing port gives
-`8080`, which takes the place of the `Ok` value, so `n` is `8080`. An invalid
-port returns an error naming the bad text.
+the block. When it does not, the `else` runs. It can be one thing on the `else`'s
+own line, as in `parse_port`, which returns an error each time. Or it can be
+`case` arms on the lines below, as in `port`, over the value that did not match.
+There, a missing port gives `8080`, which becomes `n`, and an invalid one returns
+an error.
 
 Each path through the `else` must do one of two things. It can leave, with
 `return` (or `break` or `continue` inside a loop callback). Or it can give a
@@ -597,7 +548,7 @@ binds two, so its `else` must leave.
 <p class="tour-details-label">Fine print</p>
 
 - The pattern's names are not in scope inside the `else`.
-- A path that traps, with `unreachable "..."` or `todo`, counts as leaving.
+- `unreachable "..."` and `todo` count as leaving.
 - A fallback stands in for one variant's payload. A nested pattern such as
   `Ok(Some(x))` has no single payload, so its `else` must leave.
 - A pattern that always matches takes no `else`:
@@ -609,45 +560,29 @@ Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
 
 ## Calls that cannot fail
 
-`must` in front of an expression unwraps its `Option` or `Result`:
+`must` takes the value out too, and stops the program when there is none:
 
 ```nomi-run error
 fn main()
     ages = {"Ada" => 36, "Grace" => 45}
     dbg must Map.get(ages, "Ada")
-    dbg must half(10)
     "8" |> must String.to_int() |> dbg
     dbg must Map.get(ages, "Alan")
-end
-
-fn half(n: Int) -> Result<Int, String>
-    if Int.remainder(n, 2) == 0 then
-        Ok(n / 2)
-    else
-        Err("${n} is odd")
-    end
 end
 ```
 <!-- expect
 dbg line 3: must Map.get(ages, "Ada") = 36
-dbg line 4: must half(10) = 5
-dbg line 5: "8" |> must String.to_int() = 8
-line 6: `Map.get(ages, "Alan")` found nothing
+dbg line 4: "8" |> must String.to_int() = 8
+line 5: `Map.get(ages, "Alan")` found nothing
 -->
 
-`must Map.get(ages, "Ada")` is `36`, not `Some(36)`. When the value is `None`
-or `Err`, the program stops at that line and quotes the expression. A `None`
-says it found nothing, as above, and an `Err` shows the error: `must half(3)`
-stops with ``line 4: `half(3)` failed: 3 is odd``.
+On a `None` or an `Err`, the program stops at that line and quotes the
+expression. An `Err`'s message has the error as well.
 
 Use `must` when a failure would be a bug in your own code: the arguments are
 constants, the key came from the map itself, or the input was checked
 already. When the failure can really happen, pass it up with `try` or handle
 it with `case` or `else`.
-
-`must` works on any expression that is an `Option` or a `Result`: a call, a
-pipe stage (`"8" |> must String.to_int()`), a field (`must user.nickname`)
-or a name.
 
 ## See it in action
 
@@ -659,7 +594,5 @@ or a name.
 
 <a class="tour-examples-all" href="/examples/?chapter=pattern-matching">Every example that uses Pattern Matching, Option &amp; Result</a>
 
-The next chapter, [Testing](/testing/), shows how to write and run tests.
-[Interfaces & Dispatch](/interfaces-and-dispatch/) later covers how types
-share behavior, and the `Debug` that `dbg` has been using to print every value
-so far.
+Next: [Validated Types & Subtypes](/validated-types-and-subtypes/), which puts a
+rule on a type that every value has to pass.

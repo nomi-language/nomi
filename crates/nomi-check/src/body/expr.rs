@@ -761,8 +761,8 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports the head of a literal, which names no type. One that an import
     /// did not find has the import's error.
-    pub(super) fn unresolved(&mut self, head: &nomi_syntax::ast::TypeExpr) {
-        if !self.is_headed_by_nothing(head) {
+    pub(super) fn unresolved(&mut self, head: &'a nomi_syntax::ast::TypeExpr) {
+        if !self.is_headed_by_nothing(head) && !self.no_literal_name(head.head.pos, head) {
             self.annotated_bare(head);
         }
     }
@@ -784,12 +784,18 @@ impl<'a> Checker<'_, 'a> {
         &mut self,
         head: &nomi_syntax::ast::TypeExpr,
     ) -> Option<crate::arena::DeclId> {
-        let before = self.program().diagnostics.len();
-        let ty = self.annotated_bare(head);
-        self.program().diagnostics.truncate(before);
-        match ty {
+        match self.head_ty(head) {
             Some(ty) => self.named(ty).map(|x| x.0),
             None => self.dotted_head(head),
         }
+    }
+
+    /// The type a literal's head is, without its arguments unless an alias
+    /// says them. It reports nothing.
+    pub(super) fn head_ty(&mut self, head: &nomi_syntax::ast::TypeExpr) -> Ty {
+        let before = self.program().diagnostics.len();
+        let ty = self.annotated_bare(head);
+        self.program().diagnostics.truncate(before);
+        ty
     }
 }

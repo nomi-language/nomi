@@ -61,7 +61,8 @@ use std::any::{Any, TypeId as ShapeType};
 
 use nomi_syntax::ast::{
     Assertion, Binary, Binding, Block, Call as WrittenCall, Defer, FieldAccess, FuncDef, Head,
-    Ident, Node, NodeKind, PatternBinding, PatternDestructure, Syntax, TypeIdent, With,
+    Ident, Node, NodeKind, PatternBinding, PatternDestructure, Syntax, TypeExpr, TypeIdent,
+    TypeKind as Written, With,
 };
 use nomi_syntax::shape::{cast, walk, Shape};
 use nomi_syntax::token::Pos;
@@ -404,6 +405,20 @@ impl<'a> Rules<'_, 'a> {
     fn means(&self, pos: Pos) -> Option<Means> {
         let used = self.program().uses.get(&(self.file, pos))?;
         Some(used.means)
+    }
+
+    /// The type of std that the name before a literal is, itself or through
+    /// an alias.
+    fn head_item(&self, head: &TypeExpr) -> Option<Item> {
+        let pos = match &head.kind {
+            Written::QualifiedType(x) => x.member.head.pos,
+            _ => head.head.pos,
+        };
+        let Means::Decl(decl) = self.means(pos)? else {
+            return None;
+        };
+        let decl = self.program().unaliased(decl);
+        self.program().known.item(decl)
     }
 
     /// The function outside any type that `at` names, wherever its file.

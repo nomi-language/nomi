@@ -9,8 +9,8 @@ pictures, [`std::sound`](/reference/sound/) builds sounds, and
 keyboard and the pointer. A picture and a sound are values made with
 pipelines, and making one draws or plays nothing. A program hands the
 runtime pure functions, and each tick the runtime asks them for the next
-picture and for what is sounding. So a test checks every part of a game
-with plain assertions.
+picture and for what is sounding. A test calls those functions and checks
+their answers with assertions.
 
 Only a browser has a screen. On this site a block that draws shows its
 picture above its output. On your machine, `nomi run game.nomi` serves a
@@ -182,10 +182,10 @@ function, so a test can call `orbit(90)` and check what it draws.
 ## State and input
 
 A game keeps state from one tick to the next.
-`canvas.run(start, step, scene)` takes a starting state and two functions. At each tick it passes
-the state and that tick's `Input` to `step`, and shows `scene` of the state
-`step` returns. Click the picture below and hold the arrow keys, or press
-the pointer and drag:
+`canvas.run(start, step, scene)` takes a starting state and two functions.
+At each tick it passes the state and that tick's `Input` to `step`, and shows
+`scene` of the state `step` returns. Click the picture below and hold the
+arrow keys, or press the pointer and drag:
 
 ```nomi-run
 import
@@ -231,71 +231,19 @@ Restore
 reads input
 -->
 
-`input.keys` is a `Set<Key>` of the keys held down, and `input.keys_pressed` the keys that
-went down since the tick before, so a press acts once. A key is named for its place on the
-keyboard, so `.W` is the key above `.S` on every layout. `pointer_x` and `pointer_y` are
-where the mouse or the finger is, in stage units. `pointer_down` says the button is held,
-and `pointer_pressed` says it went down since the tick before.
-
-`input.controllers` lists each game controller connected, in order of its `slot`. A browser
-lists one only after a button on it is pressed. `left` and `right` are its sticks, each a
-`Stick` whose `x` and `y` run from -1 to 1, with y up as in a picture. `buttons` and
-`buttons_pressed` are sets of `Button`, named by where each sits, so `.South` is the bottom
-face button on every controller. `left_trigger` and `right_trigger` say how far each trigger
-is pressed, from 0 to 1. Tilt a controller's left stick to steer this rocket, and press South
-to bring it back:
-
-```nomi-run
-import
-    std::canvas.{self, Input}
-    std::picture.{self, Picture}
-end
-
-struct Ship
-    x: Float
-    y: Float
-end
-
-fn main()
-    canvas.run(Ship{x: 0, y: 0}, step, scene)
-end
-
-fn step(ship: Ship, input: Input) -> Ship
-    case input.controllers
-        [] ->
-            ship
-
-        [pad, ..] ->
-            if Set.contains?(pad.buttons_pressed, .South) then return Ship{x: 0, y: 0}
-
-            Ship{x: ship.x + 4 * pad.left.x, y: ship.y + 4 * pad.left.y}
-    end
-end
-
-fn scene(ship: Ship) -> Picture
-    picture.text("🚀", size: 40) |> picture.move(ship.x, ship.y)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Save
-Move{x: 0.0, y: 0.0}
-Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Save
-Move{x: 0.0, y: 0.0}
-Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
-Restore
-reads input
--->
+`input.keys` is a `Set<Key>` of the keys held down, and `input.keys_pressed`
+the keys that went down since the tick before, so a press acts once. A key is
+named for its place on the keyboard, so `.W` is the key above `.S` on every
+layout. `pointer_x` and `pointer_y` are where the mouse or the finger is, in
+stage units. `pointer_down` says the button is held, and `pointer_pressed`
+says it went down since the tick before.
+[`Input`](/reference/canvas/#struct-input) has the game controllers too, with
+their sticks and buttons.
 
 `step` and `scene` are pure: each computes its answer from its arguments
-and changes nothing. Showing frames and reading input is `canvas.run`'s
-job, and the display is the program's only effect. For a stage of another
-shape, pass `stage: Stage{width: 640, height: 360}` before `scene`.
+and changes nothing. `canvas.run` shows the frames and reads the input. For a
+stage of another shape, pass it `stage: Stage{width: 640, height: 360}` as
+well.
 
 ## A sound is a value
 
@@ -403,6 +351,7 @@ fn heard(bell: Bell) -> List<Playing>
 end
 
 fn scene(bell: Bell) -> Picture
+    // The ring lasts 600 ms, which is 36 ticks.
     ringing? = if Some(tick) = bell.struck then bell.tick - tick < 36 else False
     picture.text("🔔", size: 80) |> picture.turn(Angle.degrees(if ringing? then 15 else 0))
 end
@@ -425,10 +374,9 @@ reads input
 
 Each tick the runtime compares the list with the one before. A sound
 starts when it joins the list, plays on while the list keeps it with the
-same tick, and stops when it leaves. So the state records when the bell
-was struck, not an order to play. A second click replaces the tick, and the
-ring starts over. `scene` reads the same tick to tilt the bell while it
-rings, and `heard` is as pure as `step` and `scene`.
+same tick, and stops when it leaves. So the state records the tick at which
+the bell was struck. A second click replaces the tick, and the ring starts
+over. `scene` reads the same tick to tilt the bell while it rings.
 `canvas.animate` takes `sound:` too, a function of the count of ticks.
 
 ## Testing
@@ -502,4 +450,5 @@ functions a program hands them.
   these modules, with waves of enemies, a shop, sound and a tune, in files
   you can read and change.
 
-[Databases](/databases/) is next. It stores and queries data with SQL.
+This is the last of the Libraries pages. The
+[Standard Library](/reference/) reference lists every module.

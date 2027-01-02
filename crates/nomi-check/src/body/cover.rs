@@ -313,7 +313,7 @@ impl<'a> Checker<'_, 'a> {
             let name = self.name_of(decl);
             return *x.name == *self.text(name);
         }
-        let named = self.head_type(head).map(|x| self.unaliased(x));
+        let named = self.head_type(head).map(|x| self.program().unaliased(x));
         named.is_some_and(|x| x == decl || self.over_subtype(x, decl))
     }
 

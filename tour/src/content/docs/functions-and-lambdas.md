@@ -4,8 +4,8 @@ description: Named functions and lambdas, with default values, named arguments, 
 ---
 
 A function is a named piece of code. A lambda is a function without a name.
-Both are called the same way and take the same kinds of parameters. Either
-one can go into a pipe or be passed to another function.
+Both are called the same way and take the same kinds of parameters, and either
+one can be passed to another function.
 
 ## Defining a function
 
@@ -66,46 +66,40 @@ commas. A body of more than one line goes on the lines below the `->`, closed
 by `end`, as `describe`'s does.
 
 Write a parameter's type when nothing else tells the compiler what it is, as
-for a lambda bound to a name. A lambda passed to a function that expects a
-certain type gets its parameter types from there. In a list of lambdas,
-writing the type in one element is enough:
-`[("a", fn n: Int -> n), ("b", fn n -> n * 2)]`.
+for a lambda bound to a name. A lambda passed to another function gets its
+parameter types from there, so `Iter.map(prices, fn n -> n * 2)` needs none.
+([`Iter.map`](/reference/iter/#itermap) calls a function on each item of a
+list.)
 
 A lambda is a value. You can bind it to a name, pass it to a function, or
 return it from one.
 
 Named functions are values too. After `f = add`, the call `f(3, 4)` works
-the same as `add(3, 4)`. A function that takes the value as it is passes by
-its name, `Iter.map(words, String.length)`. Anything else is a lambda, a
-field read too: `Iter.map(users, fn user -> user.name)`.
+the same as `add(3, 4)`. To pass a function that already does what you want,
+pass its name: `Iter.map(words, String.length)`.
 
 ## No function overloads
 
 Two functions in the same scope can't have the same name. Nomi never picks
-between functions by the types of the arguments, so this is an error.
-(`type UserId String end` declares a distinct type, which
-[Structs, Enums, Distinct Types](/structs-enums-distinct/#distinct-types)
-covers.)
+between functions by the types of the arguments, so this is an error:
 
 ```nomi-run error
-type UserId String end
-
-fn parse(_text: String) -> Int
-    0
-end
-
-fn parse(_id: UserId) -> Int
-    0
-end
-
 fn main()
-    Unit
+    dbg label("Ada")
+end
+
+fn label(name: String) -> String
+    name
+end
+
+fn label(id: Int) -> String
+    "#${id}"
 end
 ```
 <!-- expect
-main.nomi:7:4: 'parse' is already defined in this scope as a function
-main.nomi:7:4: help: pick a different name
-main.nomi:3:4: note: 'parse' is first defined here
+main.nomi:9:4: 'label' is already defined in this scope as a function
+main.nomi:9:4: help: pick a different name
+main.nomi:5:4: note: 'label' is first defined here
 -->
 
 Give each function a name that says what it does, as the standard library
@@ -147,12 +141,7 @@ or pass a value to replace the default.
 
 A parameter with a default can leave its type off when the default says
 it: `greeting = "Hello"` makes `greeting` a `String`, and the lambda's
-`y = 10` makes `y` an `Int`. An empty list or `None` says no type, so a
-parameter with one of those as its default keeps the type written.
-
-Passed to a function such as `Iter.map`, `greet` still fills `greeting` from
-its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
-`"Hello"`.
+`y = 10` makes `y` an `Int`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -165,8 +154,8 @@ its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
   argument for `c`; write `middle(1, c: 2)`.
 - Defaults belong to the function's name and the local names that copy it:
   after `g = greet`, `g("World")` fills the rest, as it does for a lambda
-  bound to a name. A function passed to another one, or kept in a list or
-  a field, is called with every argument.
+  bound to a name. Passing `greet` where a one-argument function is wanted
+  fills the default too: `["Ada", "Lin"] |> Iter.map(greet)`.
 - `try` and `return` can't stand directly in a default. It has no function
   to return from.
 
@@ -204,8 +193,7 @@ default `port` without writing it.
 
 - Naming a parameter that already has a value, by position or by an
   earlier name, is `parameter 'port' already has a value`.
-- Only a declared function, or a lambda or partial application bound to a
-  name, has parameter names. A parameter or field of function type has
+- Only a declared function, or a lambda bound to a name, has parameter names. A parameter or field of function type has
   none: `f("a", port: 1)` through one is `no parameter named 'port'`.
 - A variant's payload is positional: `Some(value: 1)` is an error.
 
@@ -216,63 +204,39 @@ Spec: [Named Arguments](/spec/functions-and-closures/#named-arguments).
 ## Destructuring parameters
 
 ```nomi-run
-type Dur Int end
-
-struct Point
-    x: Int
-    y: Int
-end
-
 fn main()
-    Dur(diff) = subtract(Dur(10), Dur(3))
-    dbg diff
-    dbg sum_point(Point{x: 4, y: 5})
-    dbg add_pair((20, 22))
+    dbg distance((2, 3), (10, 9))
 end
 
-fn subtract(Dur(a), Dur(b)) -> Dur
-    Dur(a - b)
-end
-
-fn sum_point(Point{x:, y:}) -> Int
-    x + y
-end
-
-fn add_pair((a, b): (Int, Int)) -> Int
-    a + b
+fn distance((x1, y1): (Int, Int), (x2, y2): (Int, Int)) -> Int
+    Int.abs(x2 - x1) + Int.abs(y2 - y1)
 end
 ```
 <!-- expect
-dbg line 10: diff = 7
-dbg line 11: sum_point(Point{x: 4, y: 5}) = 9
-dbg line 12: add_pair((20, 22)) = 42
+dbg line 2: distance((2, 3), (10, 9)) = 14
 -->
 
-A parameter can be a pattern instead of a plain name. The pattern unpacks the
-argument as the function is called. `sum_point` gets the `x` and `y` fields
-of its `Point` directly.
+A parameter can be a pattern instead of a plain name. The pattern takes the
+argument apart as the function is called. Here each argument is a pair, a
+[tuple](/structs-enums-distinct/#tuples) of two values written `(2, 3)`, and
+the pattern names both. The type goes after the pattern, as it does after a
+name.
 
-The pattern must match every possible value of its type. Patterns like that
-are called irrefutable. Tuples, structs, distinct types such as `Dur`, and
-enums with one variant all qualify.
+A parameter's pattern must match every possible value of its type. When a value
+can have several shapes, take a plain name and use `case` in the body.
 
-When the pattern names a type, as `Dur(a)` and `Point{x:, y:}` do, you don't
-write the type again. A tuple or an anonymous struct pattern names no type,
-so it needs one, as in `(a, b): (Int, Int)`.
-
-A type name with nothing after it is a pattern too. It names the type and
-binds nothing, so `fn health(Request) -> Response` takes a `Request` it
-never reads.
+[Structs, Enums, Distinct Types](/structs-enums-distinct/) has patterns for the
+types you declare, which also work as parameters. There the pattern names its
+type, as in `fn area(Size{width:, height:}) -> Int`, so you don't write the
+type again.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
 - A pattern that can fail is
   ``refutable pattern in parameter; bind the parameter and use a `case` in the body``.
-  That covers literals, a variant of an enum with more than one, and any
-  list, map, vector or set pattern.
-- A type name alone must name a type, not a variant: `fn f(None)` is
-  `parameter 'None' needs a name`.
+- A type name alone is a pattern that binds nothing, so
+  `fn health(Request) -> Response` takes a `Request` it never reads.
 - Lambdas take the same patterns: `fn (_, n) -> n`.
 
 Spec: [Parameter Destructuring](/spec/functions-and-closures/#parameter-destructuring).
@@ -311,76 +275,70 @@ argument, as in the second call.
 The last call passes `double`, an existing function, instead of a lambda. It
 goes to `f` the same way.
 
-This happens only when the last parameter takes a function and the skipped
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+The skip happens only when the last parameter takes a function and the skipped
 one does not. When both take functions, the arguments fill the parameters in
-order. A variable that holds something else, such as an `Int`, always fills
-the parameter it is written at.
+order. An argument that is not a function always fills the parameter it is
+written at.
+
+Spec: [Lambdas at Call Sites](/spec/functions-and-closures/#lambdas-at-call-sites).
+
+</div>
 
 ## Unwritten code
 
 ```nomi-run error
-struct Header
-    title: String
-end
-
 fn main()
-    dbg parse("# Notes")
+    dbg word_count("go north now")
 end
 
-fn parse(text: String) -> Header
-    todo "parse the header"
+fn word_count(text: String) -> Int
+    todo "split the text at spaces"
 end
 ```
 <!-- expect
-todo reached at main.nomi:10: parse the header
+todo reached at main.nomi:6: split the text at spaces
 -->
 
 `todo` marks a body or a value you haven't written yet. It fits any type, so
 the rest of the program still checks and runs.
 
-If the program reaches it, the program stops with
-`todo reached at main.nomi:6: parse the header`. The editor shows each
-`todo` as a warning, and `nomi build` refuses a program that still has one.
-
-`todo` is still free as a name: `fn apply(todo: Todo)` works, and inside it
-a bare `todo` reads the parameter. Write the placeholder with a reason there.
+If the program reaches it, the program stops with the message above. The editor
+shows each `todo` as a warning, and `nomi build` refuses a program that still
+has one.
 
 ## Code that cannot be reached
 
 ```nomi-run
 fn main()
-    dbg letter(0)
-    dbg letter(27)
+    dbg seat(4)
+    dbg seat(7)
 end
 
-fn letter(n: Int) -> String
-    case Int.to_codepoint(Int.modulo(n, 26) + 97)
-        Some(c) -> Codepoint.to_string(c)
-        None    -> unreachable "97 to 122 are the code points of a to z"
+fn seat(row: Int) -> String
+    case Int.modulo(row, 2)
+        0 -> "window"
+        1 -> "aisle"
+        _ -> unreachable "a whole number modulo 2 is 0 or 1"
     end
 end
 ```
 <!-- expect
-dbg line 2: letter(0) = "a"
-dbg line 3: letter(27) = "b"
+dbg line 2: seat(4) = "window"
+dbg line 3: seat(7) = "aisle"
 -->
 
 `unreachable` marks a place your own code guarantees it never gets to, and
 its reason says why. Like `todo`, it fits any type. Unlike `todo`, it is
-finished code: `nomi build` accepts it.
+finished code: `nomi build` accepts it. If the program does reach it, the
+guarantee was wrong, and the program stops with the reason.
 
-If the program does reach it, the guarantee was wrong, so the program stops
-with `line 9: unreachable: 97 to 122 are the code points of a to z`. Use it
-only for what the program itself makes true, as here: `Int.modulo(n, 26)`
-is 0 to 25. Input a user typed makes no such promise, so a missing value
-there needs real handling. A guarantee a type can carry needs neither:
-`String.split` returns a `NonEmptyList`, so `NonEmptyList.first` reads its
-first piece with no `Option`.
-
-When the guarantee is that one call succeeds, a
-[`must`](/pattern-matching/#calls-that-cannot-fail) says it in front of the
-call: `must Date.new(2024, 1, 1)`. Keep `unreachable` for a reason the reader
-cannot see from the call, like the one above.
+Use it only for what the program itself makes true, as here, where
+`Int.modulo(row, 2)` is always 0 or 1. Input a user typed makes no such promise, so handle that case. When the
+guarantee is that one call succeeds, write `must` in front of the call
+instead: `must String.to_int("7")`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -389,9 +347,10 @@ cannot see from the call, like the one above.
   `unreachable` is `` `unreachable` needs a reason ``.
 - It counts as an exit: a statement after it is
   ``unreachable code after `unreachable` ``.
-- It traps in every build, and the compiler never optimizes on it.
-- `todo` is different: as a statement it is `Unit`, so code after it stays
-  legal, and a body holding one may leave its parameters unread.
+- `todo` is different: code after it stays legal, and a body holding one may
+  leave its parameters unread.
+- `todo` can still be a name: `fn save(todo: Todo)` works. Inside it, write
+  the placeholder with a reason.
 
 Spec: [Unreachable code](/spec/failure/#unreachable-code-unreachable),
 [Unwritten code](/spec/failure/#unwritten-code-todo).

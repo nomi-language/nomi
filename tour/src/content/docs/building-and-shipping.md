@@ -4,7 +4,7 @@ description: "Build a Nomi program into an executable, a web page, or a WebAssem
 ---
 
 `nomi run` runs a program while you work on it. When you want to give the
-program to someone else, `nomi build` packages it. This chapter covers each
+program to someone else, `nomi build` packages it. This page covers each
 way to package it, starting with the most common. The tooling reference's
 [Building](/tooling/building/) page lists every flag and every file each
 build writes.
@@ -32,12 +32,17 @@ $ nomi build --no-vm app.nomi                # writes app.nomic
 code your program uses. To run it, you need the VM: `nomi-vm app.nomic`, or
 `nomi run app.nomic`. `nomi build-vm` writes `nomi-vm` for you.
 
-A program that reads files it ships with, such as pages, templates or
-migrations, can carry them inside itself. An `embed` declaration names
-them by pattern, from the package root as imports are, and the build carries
-them, so the executable needs no other file. It reads a file's bytes from
-itself when the program reads that file, so a large embed costs nothing at
-startup:
+A `.nomi` file can also run as a script. Make its first line
+`#!/usr/bin/env nomi` and make the file executable. Then `./hi.nomi a b`
+runs it, the same as `nomi run hi.nomi a b`. [Scripts](/tooling/commands/#scripts-nomi-file)
+says how a script finds the files it imports.
+
+## Embedded files
+
+Some programs need files of their own, such as web pages, templates or
+database migrations. An `embed` declaration puts them in the executable, so it
+still needs no other file. The pattern names them from the package's
+directory:
 
 ```nomi-run
 // FILE: main.nomi
@@ -66,11 +71,6 @@ h1 { color: teal }
 
 [Embedded files](/spec/typed-literals-and-keyword-declarations/#embedded-files)
 has the pattern rules, and [std::embed](/reference/embed/) the `Files` API.
-
-A `.nomi` file can also run as a script. Make its first line
-`#!/usr/bin/env nomi` and make the file executable. Then `./hi.nomi a b`
-runs it, the same as `nomi run hi.nomi a b`. [Scripts](/tooling/commands/#scripts-nomi-file)
-says how a script finds the files it imports.
 
 ## Web pages
 
@@ -113,11 +113,9 @@ const report = new TextDecoder().decode(files["report.txt"]);
 ```
 
 `nomi build --web` notes when a program uses files, since in the browser it
-sees only the ones `files` gives it. A command-line program that reads
-real files belongs on `--target wasip1/wasm`, which has the directories
-its runner opens for it, and which Node, wasmtime and other WASI runners
-run. Every option `run` takes, and what
-the folder holds, is in [A program in the browser](/tooling/building/#a-program-in-the-browser).
+sees only the ones `files` gives it. Every option `run` takes, and what the
+folder holds, is in
+[A program in the browser](/tooling/building/#a-program-in-the-browser).
 
 ## Calling Nomi from a page
 
@@ -170,26 +168,17 @@ exported functions in a small file of their own that calls your other code.
 
 ## WebAssembly runners
 
-A `--web` page suits one program that drives the page. For other
-WebAssembly hosts, build for `wasip1/wasm`:
+A command-line program can also run as WebAssembly outside a browser.
+`nomi build --target wasip1/wasm app.nomi` writes one module that holds the
+program and the VM. Node, wasmtime and other WASI runners run it, with the
+directories they open for it.
 
-- `nomi build-vm --reactor` writes a VM, `nomi-vm-reactor.wasm`, with
-  `nomi-wasi.js` beside it. A page or a Node program loads the VM once and
-  then loads many small scripts into it, each one written by
-  `nomi build --no-vm` as a `.nomic` file, and calls their exported
-  functions or runs their `main`.
-- `nomi build --target wasip1/wasm app.nomi` writes one module with the VM
-  inside. `nomi-wasi.js` can load it, and a WASI runner such as wasmtime runs
-  its `main` like any command-line program.
+A program written in another language can load Nomi code and call its
+exported functions. A Rust program links the crate `nomi-embed`, and other
+hosts load the VM as WebAssembly. [Embedding](/tooling/embedding/) covers
+both.
 
-A Rust program needs no WebAssembly: it links the crate `nomi-embed`, which
-loads a `.nomic` file or compiles the source.
-
-[Embedding](/tooling/embedding/)
-covers that crate, `nomi-wasi.js`'s API and the functions a module provides to
-a host of your own.
-
-That ends the language tour. The Libraries chapters, starting with
-[Dates & Times](/dates-and-times/), show programs built on the standard
-library, and the [Standard Library](/reference/) reference covers every
-module.
+This is the last page of the Language Tour. The Libraries group is next. Its
+pages show the standard library at work, starting with
+[Input & Output](/input-and-output/). The [Standard Library](/reference/)
+reference covers every module.

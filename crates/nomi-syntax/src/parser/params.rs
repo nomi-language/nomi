@@ -5,7 +5,7 @@ use super::literal::set_enum;
 use super::*;
 use crate::shape::{cast, walk, Field};
 
-const NO_BAR: &str = "'|' separator in function params is not supported; read app fields as `AppEnv.field` in the body";
+const NO_BAR: &str = "a parameter list has no `|`: a comma separates the parameters, and the body reads an app field as `App.field`";
 
 /// Whether every name in `ty` starts with a capital letter, as a type's does.
 fn is_spelled_as_type(ty: &TypeExpr) -> bool {

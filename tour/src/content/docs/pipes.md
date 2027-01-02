@@ -33,6 +33,29 @@ dbg line 4: 5 |> add(3) = 8
 When the call takes more arguments, you write the rest in the parentheses.
 `5 |> add(3)` is `add(5, 3)`.
 
+A longer pipeline puts one stage on each line:
+
+```nomi-run
+fn main()
+    [1, 2, 3, 4, 5]
+    |> Iter.filter(fn n -> n > 2)
+    |> Iter.count()
+    |> dbg
+end
+```
+<!-- expect
+dbg line 5:
+  [1, 2, 3, 4, 5]
+  |> Iter.filter(fn n -> n > 2)
+  |> Iter.count()
+  = 3
+-->
+
+`Iter.filter` keeps the items its function returns `True` for, and
+`Iter.count` counts them. Written as nested calls, this is
+`Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2))`, which you read from
+the inside out. The pipeline runs in the order you read it.
+
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
@@ -41,9 +64,6 @@ When the call takes more arguments, you write the rest in the parentheses.
   parentheses is a function value.
 - A lambda is a stage only after `then` or `tap`.
   `5 |> fn n -> n * 2` is an error that suggests `then`.
-- A variant stage names its enum: `5 |> Shape.Dot()`. A bare `.Dot()`
-  works only where the pipeline's type is expected, as in
-  `s: Shape = 5 |> .Dot()`.
 - `|> if` and `|> case` may prefix the call that computes their operand:
   `input |> case parse_id()` is `input |> parse_id() |> case`, each above the
   same arms.
@@ -52,53 +72,6 @@ Spec: [Pipes](/spec/expressions/#pipes),
 [Keyword stages](/spec/expressions/#keyword-stages).
 
 </div>
-
-A longer pipeline puts one stage on each line:
-
-```nomi-run
-fn main()
-    [1, 2, 3]
-    |> Iter.map(fn n -> n * n)
-    |> Iter.to_list()
-    |> dbg
-end
-```
-<!-- expect
-dbg line 5:
-  [1, 2, 3]
-  |> Iter.map(fn n -> n * n)
-  |> Iter.to_list()
-  = [1, 4, 9]
--->
-
-## Pipes start from data
-
-A pipeline reads best when it starts with the data and ends where the result
-is used. Here is the same calculation written both ways:
-
-```nomi-run
-fn main()
-    // inside-out
-    dbg Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2))
-
-    // pipeline
-    [1, 2, 3, 4, 5]
-    |> Iter.filter(fn n -> n > 2)
-    |> Iter.count()
-    |> dbg
-end
-```
-<!-- expect
-dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2)) = 3
-dbg line 9:
-  [1, 2, 3, 4, 5]
-  |> Iter.filter(fn n -> n > 2)
-  |> Iter.count()
-  = 3
--->
-
-Both give `3`. The nested version runs from the inside out, so you read it
-backward. The pipeline runs in the order you read it.
 
 ## The `then` stage
 
@@ -225,18 +198,11 @@ Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
 
 </div>
 
-## Other stages
+## The `try` stage
 
-A `dbg` stage prints the value and passes it on. In a pipe, `dbg` is always a
-stage of its own: `dbg xs |> f()` is an error, and `(dbg xs) |> f()` prints
-the head. A stage that starts
-with `not` negates the stage's result: `name |> not String.empty?()` is
-`not String.empty?(name)`.
-
-A [`try`](/pattern-matching/#passing-failures-up) in front of a stage unwraps
-its [`Option`](/reference/option/) or [`Result`](/reference/results/). It
-passes on the value inside a `Some` or an `Ok`. On `None` or `Err`, it returns
-that from the function straight away:
+`try` in front of a stage takes the value out of the
+[`Option` or `Result`](/bindings-and-expressions/#option-and-result) the stage
+gives. On a `None` or an `Err`, it returns that from the function at once:
 
 ```nomi-run
 fn main()
@@ -258,27 +224,14 @@ dbg line 3: parse("abc") = None
 -->
 
 When a `then` lambda's result is what can fail, write `try then`:
-`|> try then fn n -> half(n)` passes on the value inside, or returns the
-`None` or `Err` from the function.
+`|> try then fn n -> half(n)`.
 
-An [assertion](/testing/#assertions) can check the result of a whole
-pipeline:
+## Other stages
 
-```nomi-run
-test "pipeline result is true"
-    assert "  Ada Lovelace  "
-        |> String.trim()
-        |> String.contains?("Ada")
-end
-```
-<!-- expect
-ok pipeline result is true
-test result: ok. 1 passed, 0 failed
--->
-
-`if` and `case` can take the piped value as well. Here the value becomes the
-first argument of `String.contains?`, the call that computes the `if`
-condition. The `case` matches its arms against the piped value:
+`if` and `case` can take the piped value too. The value becomes the first
+argument of the call in the `if`'s condition, so the first pipeline below
+asks `String.contains?("Ada", "A")`. A `case` matches its arms against the
+value:
 
 ```nomi-run
 fn main()
@@ -315,6 +268,27 @@ dbg line 15:
   end
   = "named Ada"
 -->
+
+A stage that starts with `not` negates its result:
+`names |> not Iter.empty?()` is `not Iter.empty?(names)`.
+
+An [assertion](/testing/#assertions) in front of a pipeline checks its result:
+
+```nomi-run
+test "pipeline result is true"
+    assert "  Ada Lovelace  "
+        |> String.trim()
+        |> String.contains?("Ada")
+end
+```
+<!-- expect
+ok pipeline result is true
+test result: ok. 1 passed, 0 failed
+-->
+
+`dbg` can stand between two stages as well as at the end. It prints the value
+and passes it on. In a pipe it is always a stage of its own: `dbg xs |> f()` is
+an error.
 
 ## See it in action
 

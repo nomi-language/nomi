@@ -3,20 +3,15 @@ title: "Locales & Formatting"
 description: "Write numbers, prices, dates, durations and lists the way a reader's language writes them, read what people type, pick the reader's locale, and sort names as their language orders them."
 ---
 
-This chapter writes numbers, prices, dates and lists the way a reader's
-language writes them, and reads back what they type. A **locale** names one
-way of writing: a language, and sometimes a region, such as English as
-written in the United States. An American writes `1,299.50`, a German
-`1.299,50`.
+An American writes `1,299.50` and a German writes `1.299,50`. A **locale**
+names one such way of writing: a language, and sometimes a region. This page
+writes numbers, dates and lists for a locale, and reads back what people
+type.
 
 Nomi never guesses the locale. Every function whose result depends on one
 takes the locale as an argument. The rules for each locale come from
 [CLDR](https://cldr.unicode.org/), a shared collection of locale data kept
 by the Unicode project.
-
-The examples come from a shop's order page: what the items cost, when they
-ship, and who else is looking at them. The next chapter,
-[Translating Text](/translating-text/), translates the page's sentences.
 
 ## Numbers
 
@@ -29,8 +24,8 @@ Portuguese as written in Brazil. The language comes first, then the region.
 `Int.format`, `Float.format` and `Decimal.format` write a number the way a
 reader of a locale expects. `Float.format_percent` and
 `Decimal.format_percent` write a fraction as a percentage, so `0.15`
-becomes `15%`. Use `Decimal` for amounts that must stay exact. A price in
-a currency is a `Money`, shown below.
+becomes `15%`. `Money.format` writes a price, as
+[Money](/money/#showing-an-amount-to-a-reader) shows.
 
 ```nomi-run
 import std::io
@@ -75,20 +70,11 @@ Putting a number in a string, as in `"${sold}"`, always gives `1234567`.
 That text often ends up in web addresses, headers or CSV files, which a
 program reads, so it must not change from reader to reader.
 
-Each format function takes named arguments for the digits:
-`Float.format(rating, locale, fraction: 0..=1)` writes `4.8125` as `4,8`
-in German. The digits after the point are one range, at least its start
-and at most its end, so a backward range is a compile error. [`Int.format`](/reference/int/#intformat),
+`fraction:` sets how many digits follow the point.
+`Float.format(4.8125, Locale"de", fraction: 0..=1)` writes at least 0 and at
+most 1, so it gives `4,8`. [`Int.format`](/reference/int/#intformat),
 [`Float.format`](/reference/float/#floatformat) and
-[`Decimal.format`](/reference/decimal/#decimalformat) list every option
-and how each type rounds.
-
-## Money
-
-`Money.format` writes a price the way a reader of a locale expects:
-`$1,299.50` in American English and `1.299,50 $` in German.
-[Money](/money/#showing-an-amount-to-a-reader) shows it, with the ways to
-show the currency, and how to read a price someone typed.
+[`Decimal.format`](/reference/decimal/#decimalformat) list every option.
 
 ## Dates and times
 
@@ -135,12 +121,11 @@ UTC, here four hours behind.
 
 ### Choosing the fields
 
-A style decides which fields appear. To choose them yourself, say what you
-want with a **skeleton**: a few letters for each field, in any order, where
-the number of letters sets the width: `MMMM` is the month's full name and
-`MMM` its short name, `EEEE` the weekday's name, `d` the day of the month,
-and `y` the year. CLDR then finds the order and punctuation each
-locale uses for those fields.
+A style decides which fields appear. To choose them yourself, write a
+**skeleton**: letters for each field, in any order. The number of
+letters sets the width: `MMMM` is the month's full name and `MMM` its short
+name. `EEEE` is the weekday's name, `d` the day of the month and `y` the
+year. CLDR gives the order and punctuation each locale uses:
 
 ```nomi-run
 import
@@ -167,26 +152,11 @@ The skeleton is a `DateFields` for a `Date`, a `TimeFields` for a `Time`,
 and a `DateTimeFields` for both. The compiler checks its letters, so a time
 field in a `DateFields` is an error.
 
-### Fixed patterns
-
-A file name, a log line or another program's input needs a date that is the
-same for every reader. A `DatePattern` spells out the exact layout, with
-`yyyy` for the year, `MM` for the month and `dd` for the day:
-`Date.to_string_with(ships, DatePattern"yyyyMMdd")` is `20261020`, and
-`Date.parse_with` reads such text back. A fixed pattern holds numbers only.
-A month's name belongs to a language, so the compiler refuses one in a
-pattern and points you to a skeleton:
-
-```console
-error: typed literal DatePattern"dd MMM yyyy" is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields"yMMMd")
-```
-
 ## Durations and relative time
 
 `TimeUnit.format_relative` writes a time relative to now: "in 3 days", or
-"yesterday" when the language has a word for it. It takes the count, the
-locale and the unit. `Duration.format` writes a length of time, such as how
-long delivery takes.
+"yesterday" when the language has a word for it. `Duration.format` writes a
+length of time:
 
 ```nomi-run
 import
@@ -196,34 +166,28 @@ import
 end
 
 fn main()
-    Iter.each([-1, 3, -3], fn n ->
-        en = TimeUnit.format_relative(n, Locale"en-US", .Day)
-        pl = TimeUnit.format_relative(n, Locale"pl", .Day)
-        io.print("${n}: ${en} | ${pl}")
+    Iter.each([Locale"en-US", Locale"pl"], fn locale ->
+        io.print(TimeUnit.format_relative(-1, locale, .Day))
+        io.print(TimeUnit.format_relative(3, locale, .Day))
+        io.print(Duration.format(Duration.minutes(90), locale))
     end)
-
-    delivery = Duration.minutes(90)
-    io.print(Duration.format(delivery, Locale"en-US"))
-    io.print(Duration.format(delivery, Locale"pl"))
-    io.print(Duration.format(delivery, Locale"en-US", width: .Narrow))
 end
 ```
 <!-- expect
--1: yesterday | wczoraj
-3: in 3 days | za 3 dni
--3: 3 days ago | 3 dni temu
+yesterday
+in 3 days
 1 hour, 30 minutes
+wczoraj
+za 3 dni
 1 godzina i 30 minut
-1h 30m
 -->
 
-`width:` takes a [`DurationWidth`](/reference/duration/#enum-durationwidth):
-`.Long` (the default), `.Short` or `.Narrow` (`1h 30m`).
+`width: .Narrow` writes the duration as `1h 30m`.
 
 ## Lists
 
-The page shows who else is looking at an item. `String.join_list` joins the
-names the way the reader's language joins them:
+`String.join_list` joins a list of strings the way the reader's language
+joins them:
 
 ```nomi-run
 import std::io
@@ -235,29 +199,20 @@ fn main()
         io.print("${locale}: ${String.join_list(watching, locale)}")
     end)
 
-    dbg String.join_list(["Anna", "Ben"], Locale"en-US")
     dbg String.join_list(["S", "M", "L"], Locale"en-US", style: .Or)
-    dbg String.join_list(["S", "M", "L"], Locale"pl", style: .Or)
-    dbg String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit)
 end
 ```
 <!-- expect
 en-US: Anna, Ben, and Chloé
 en-GB: Anna, Ben and Chloé
 pl: Anna, Ben i Chloé
-dbg line 10: String.join_list(["Anna", "Ben"], Locale"en-US") = "Anna and Ben"
-dbg line 11: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S, M, or L"
-dbg line 12: String.join_list(["S", "M", "L"], Locale"pl", style: .Or) = "S, M lub L"
-dbg line 13: String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit) = "2 lb, 3 oz"
+dbg line 10: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S, M, or L"
 -->
 
 American English puts a comma before "and", and British English doesn't.
-Polish uses "i" for "and" and "lub" for "or".
-
-The `style` argument ([`ListStyle`](/reference/strings/#enum-liststyle))
-says what the list means: all of the items (`And`, the default), one of
-them (`Or`), or the parts of one amount (`Unit`). To join numbers, format
-each number first, then join the strings.
+`style:` takes a [`ListStyle`](/reference/strings/#enum-liststyle): `And`,
+the default, `Or`, or `Unit` for the parts of one amount, such as `2 lb, 3
+oz`.
 
 ## Reading what people type
 
@@ -266,48 +221,33 @@ and the same locale you used to show it to them. The locale matters:
 `1.200` means twelve hundred in German but one point two in English.
 
 ```nomi-run
-import std::io
-
 fn main()
-    dbg Int.parse_in("1,200", Locale"en-US")
     dbg Int.parse_in("1.200", Locale"de")
     dbg Int.parse_in("1200", Locale"de")
-    dbg Int.parse_in("1.200", Locale"en-US")
     dbg Decimal.parse_in("49,90", Locale"de")
+    dbg Int.parse_in("1.200", Locale"en-US")
     dbg Int.parse_in(" 3 ", Locale"en-US")
     dbg Int.parse_in(" 3 ", Locale"en-US", lenient: True)
-
-    case Int.parse_in("2.5", Locale"en-US")
-        Ok(n)  -> io.print("quantity ${n}")
-        Err(e) -> io.print("not a quantity: ${e}")
-    end
 end
 ```
 <!-- expect
-dbg line 4: Int.parse_in("1,200", Locale"en-US") = Ok(1200)
-dbg line 5: Int.parse_in("1.200", Locale"de") = Ok(1200)
-dbg line 6: Int.parse_in("1200", Locale"de") = Ok(1200)
-dbg line 7: Int.parse_in("1.200", Locale"en-US") = Err(Unexpected{at: 1, text: "."})
-dbg line 8: Decimal.parse_in("49,90", Locale"de") = Ok(49.90d)
-dbg line 9: Int.parse_in(" 3 ", Locale"en-US") = Err(Unexpected{at: 0, text: " "})
-dbg line 10: Int.parse_in(" 3 ", Locale"en-US", lenient: True) = Ok(3)
-not a quantity: unexpected `.` at 1
+dbg line 2: Int.parse_in("1.200", Locale"de") = Ok(1200)
+dbg line 3: Int.parse_in("1200", Locale"de") = Ok(1200)
+dbg line 4: Decimal.parse_in("49,90", Locale"de") = Ok(49.90d)
+dbg line 5: Int.parse_in("1.200", Locale"en-US") = Err(Unexpected{at: 1, text: "."})
+dbg line 6: Int.parse_in(" 3 ", Locale"en-US") = Err(Unexpected{at: 0, text: " "})
+dbg line 7: Int.parse_in(" 3 ", Locale"en-US", lenient: True) = Ok(3)
 -->
 
-By default `parse_in` is strict: it reads what `format` writes, so `" 3 "`
-with its spaces is an error, though `1200` without its separator reads. An
-error is a
-[`NumberParseError`](/reference/localize/#enum-numberparseerror), which says
-what went wrong and where. `at` counts characters from the start of the text.
-
-`lenient: True` accepts more, such as spaces around the number.
+By default `parse_in` takes the digits, with or without the locale's
+separators, and nothing around them. Its error says what it found and where:
+`at` counts characters from the start of the text. `lenient: True` accepts
+more, such as spaces around the number.
 [`Int.parse_in`](/reference/int/#intparse_in) lists what each way takes.
-`Decimal.parse_in` keeps the digits the reader typed, so `49,90` becomes
-`49.90d`.
 
-`Money.parse_in` reads a price the same way, as the
-[Money](/money/#reading-what-people-type) chapter shows. `Date.parse_in`
-reads a date written in a locale's style, `.Short` unless you pass another:
+`Money.parse_in` reads a [price](/money/#reading-what-people-type) the same
+way. `Date.parse_in` reads a date written in a locale's style, `.Short`
+unless you pass another:
 
 ```nomi-run
 import std::calendar.Date
@@ -316,7 +256,6 @@ fn main()
     us = Locale"en-US"
 
     dbg Date.parse_in("10/20/26", us)
-    dbg Date.parse_in("10/20/2026", us)
     dbg Date.parse_in("10/20/2026", us, lenient: True)
     dbg Date.parse_in("2/31/26", us)
     dbg Date.parse_in("Oct 20, 2026", us, style: .Medium)
@@ -324,16 +263,14 @@ end
 ```
 <!-- expect
 dbg line 6: Date.parse_in("10/20/26", us) = Ok(2026-10-20)
-dbg line 7: Date.parse_in("10/20/2026", us) = Err(InvalidFormat("unexpected `2` at 8 after the date"))
-dbg line 8: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
-dbg line 9: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
-dbg line 10: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
+dbg line 7: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
+dbg line 8: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
+dbg line 9: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
 -->
 
-`lenient: True` also accepts a four-digit year where the locale writes two.
-A date that doesn't exist, such as February 31, is an error even when it is
-written correctly. [`Date.parse_in`](/reference/calendar/#dateparse_in)
-lists the rest.
+American English writes the year with two digits in a short date, so a
+four-digit year needs `lenient: True`. A date that doesn't exist, such as
+February 31, is an error.
 
 ## The reader's locale
 
@@ -342,9 +279,9 @@ the reader's locale while it runs.
 
 ### Reading a locale from text
 
-When the locale comes from outside, such as a web address or a setting, use
-`Locale.parse`. The `LANG` environment variable on Linux and macOS uses a
-different spelling, such as `pl_PL.UTF-8`, which `Locale.from_posix` reads.
+`Locale.parse` reads a language tag, such as one in a web address.
+`Locale.from_posix` reads the spelling of the `LANG` environment variable on
+Linux and macOS:
 
 ```nomi-run
 fn main()
@@ -361,28 +298,15 @@ dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale"pl-PL")
 dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale"es-MX", Locale"es-419", Locale"es"]
 -->
 
-`Locale.parse` fixes the capital letters, so `EN-us` becomes `en-US`.
-`pt_BR`, with an underscore, is the `LANG` spelling, so `Locale.parse` turns
-it down and suggests `pt-BR`. `Locale.from_posix` accepts it and ignores the
-`.UTF-8` at the end.
-
 When Nomi has no rules for a locale, it uses the nearest one that it has.
 `Locale.fallbacks` shows the order it tries. Mexican Spanish (`es-MX`) falls
 back to Latin American Spanish (`es-419`), then to Spanish (`es`).
 
-The compiler checks a literal without slots, as
-[Typed Literals](/typed-literals/#a-literal-without-slots-is-checked-at-compile-time)
-explains. `Locale"pt_BR"` gives this error:
-
-```console
-error: typed literal Locale"pt_BR" is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)
-```
-
 ### Picking the reader's locale
 
-A browser tells each website which languages its reader prefers, best first.
-The shop has pages in only a few languages. `Locale.negotiate` picks the one
-that suits the reader best, or a default when none comes close:
+A browser tells each website which languages its reader prefers, best first,
+and a site has pages in only a few languages. `Locale.negotiate` picks the
+one that suits the reader best, or a default when none comes close:
 
 ```nomi-run
 once shop = [Locale"en", Locale"de", Locale"pl", Locale"pt"]
@@ -407,15 +331,13 @@ dbg line 7: page_locale([Locale"ja"]) = Locale"en"
 
 A reader from Brazil gets Portuguese, and a reader from Austria gets German.
 The third reader wants Japanese first. The shop has no Japanese, so they get
-their second choice, Polish. The last reader wants only Japanese and gets the
-default, English.
+their second choice, Polish.
 
 ### Where the locale lives
 
 A program usually keeps the reader's locale in an
-[app field](/app-fields/). You can call the field anything;
-`locale` is the usual name. `boot` sets a default. Code that handles one
-request replaces it with a `with` line, which lasts until the request is
+[app field](/app-fields/). `boot` sets a default, and the code that handles
+one request replaces it with a `with` line, which lasts until the request is
 done. Std's format functions don't read the field, so pass `App.locale` to
 them, as `cart_total` does:
 
@@ -426,31 +348,18 @@ struct App
     locale: Locale
 end
 
-struct Request
-    path:   String
-    accept: List<Locale>
-end
-
-once shop = [Locale"en", Locale"de", Locale"pl"]
-
 fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{locale: Locale"en"})
 end
 
 fn main()
-    [
-        Request{path: "/cart", accept: [Locale"de-AT", Locale"en"]},
-        Request{path: "/cart", accept: [Locale"ja"]},
-    ]
-    |> Iter.each(handle)
+    io.print(cart_total(1299.50d))
+    show_cart(Locale"de")
 end
 
-fn handle(request: Request)
-    reader = Locale.negotiate(request.accept, shop, App.locale)
+fn show_cart(reader: Locale)
     with App.locale = reader
-
-    total = cart_total(1299.50d)
-    io.print("${request.path} in ${App.locale}: ${total}")
+    io.print(cart_total(1299.50d))
 end
 
 fn cart_total(total: Decimal) -> String
@@ -458,26 +367,19 @@ fn cart_total(total: Decimal) -> String
 end
 ```
 <!-- expect
-/cart in de: 1.299,50
-/cart in en: 1,299.50
+1,299.50
+1.299,50
 -->
 
-`accept` stands in for the list of languages a browser sends. In a real
-program, `boot` would take the default from the `LANG` environment variable
-with `Locale.from_posix`. A library can't see your app fields, so a library
-function that writes text for people should take a `Locale` argument.
-
-A program carries the CLDR data of only the locales its `nomi.toml` lists,
-as [Translating Text](/translating-text/#the-i18n-settings) explains; each
-example here lists none, so it carries every locale.
+A library can't see your app fields, so a library function that writes text
+for people takes a `Locale` argument.
 
 ## Sorting and case
 
-The shop's staff page lists customers by name. `Iter.sort` puts strings in
-the order of their bytes, which is no language's order: every name that
-starts with an accented letter comes after `Z`. Each language also has its own
-alphabet. German puts `Ä` with `A`, Swedish puts `Å`, `Ä` and `Ö` after
-`Z`, and Polish puts `Ś` after `S` and `Ż` after `Z`.
+`Iter.sort` puts strings in the order of their bytes, which is no language's
+order: every name that starts with an accented letter comes after `Z`. Each
+language also has its own alphabet. German puts `Ä` with `A`, Swedish puts
+`Å`, `Ä` and `Ö` after `Z`, and Polish puts `Ś` after `S` and `Ż` after `Z`.
 
 A [`Collator`](/reference/collation/) compares strings the way readers of
 one language order them. Make one for the locale, then sort with its
@@ -508,34 +410,15 @@ pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
 bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
 -->
 
-In German, `Śliwa` sorts as if it were `Sliwa`, so it comes before
-`Sowa`. In Polish, `Ś` is a letter of its own after `S`, so `Śliwa` comes
-after `Sowa`. Make a collator once and use it for the whole sort.
+In German, `Śliwa` sorts as if it were `Sliwa`, so it comes before `Sowa`.
+In Polish, it comes after. `Collator.new` takes
+[options](/reference/collation/), such as `numeric: True`, which puts
+`order-9` before `order-10`.
 
-`Collator.new` takes options, such as `numeric: True`, which puts
-`order-9` before `order-10`. The [`Collator` reference](/reference/collation/)
-lists the rest.
-
-Upper and lower case depend on the language too. `String.uppercase` and
-`String.lowercase` follow one rule for every language. Turkish has a dotted
-`İ` and a dotless `ı`, so `String.uppercase_in` and `String.lowercase_in`
-take the locale. To match text without regard to case, compare the
-results of `String.fold_case`:
-
-```nomi-run
-fn main()
-    dbg String.uppercase("istanbul")
-    dbg String.uppercase_in("istanbul", Locale"tr")
-    dbg String.lowercase_in("KIRMIZI", Locale"tr")
-    dbg String.fold_case("Straße") == String.fold_case("STRASSE")
-end
-```
-<!-- expect
-dbg line 2: String.uppercase("istanbul") = "ISTANBUL"
-dbg line 3: String.uppercase_in("istanbul", Locale"tr") = "İSTANBUL"
-dbg line 4: String.lowercase_in("KIRMIZI", Locale"tr") = "kırmızı"
-dbg line 5: String.fold_case("Straße") == String.fold_case("STRASSE") = True
--->
+Upper and lower case depend on the language too. Turkish writes the capital
+of `i` as `İ`, so `String.uppercase_in("istanbul", Locale"tr")` is
+`İSTANBUL`. `String.uppercase` follows one rule for every language. To match
+text without regard to case, compare the results of `String.fold_case`.
 
 ## `Localize`
 
@@ -586,5 +469,6 @@ de: ships at 1,25 kg
 
 The first line is a CSV row for another program, so it uses `Display`. The
 other two are for people, so they use `Localize` with each reader's locale.
-The [next chapter](/translating-text/) uses `Localize` to put values into
-translated sentences.
+
+[Translating Text](/translating-text/) is next. It translates whole
+sentences, and uses `Localize` to put values into them.

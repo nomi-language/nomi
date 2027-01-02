@@ -82,7 +82,7 @@ end
 
 ### Comments
 
-Taught in [Bindings & Expressions](/bindings-and-expressions/#comments-and-tiny-tests).
+Taught in [Bindings & Expressions](/bindings-and-expressions/#comments).
 
 Every comment runs from its marker to the end of the line. There are no
 block comments.
@@ -819,7 +819,14 @@ defaults, `Kvs{}` the empty map of a type over one.
   shape: `Ids[1, 2]` is an `Ids` even where a `List<Int>` is expected, where
   it is a type mismatch. A name that names no type is an error, and so is a
   name of a type over no list, vector or set before a bracket:
-  `` Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>` ``.
+  `` Point is not a type over a list, vector or set; `Point[...]` requires `type Point List<T>`, `Vector<T>` or `Set<T>` ``,
+  with the help that shows how a `Point` is written. `Vector` and `Set` are
+  written in brackets and never in braces: `Set{"a"}` is the error ``a set is
+  written in brackets, not in braces``, with the help ``write `Set["a"]` ``.
+- The name before a literal takes no type arguments, as `<` after a name is
+  a comparison: `Vector<Int>[1, 2]` is the error
+  `` `Vector<Int>[...]` names a type with arguments before a literal, which Nomi reads as comparisons ``.
+  The literal says them, or an annotation does.
 - A named literal of a `type` over a list, vector, set or map takes
   spreads anywhere, as the unnamed literal does, and a spread there may be
   a value of the type itself: `Ids[..xs, 3]`, `Ids[0, ..ids]` and
@@ -1121,7 +1128,7 @@ value, since no Float is `<=` NaN, so it is none of the three.
 
 ### Typed literal forms
 
-Taught in [Typed Literals](/typed-literals/#the-shape).
+Taught in [Typed Literals](/typed-literals/).
 
 A string literal with a type name written against its opening delimiter is a
 typed literal: `Date"2026-05-04"`, `Sql"""..."""`, `` Regex`\d+` ``. The
@@ -1572,7 +1579,7 @@ whose value is a binding of the same name may be punned: `User{name:, age:}`
 is `User{name: name, age: age}`, and punned and named fields mix. A struct
 has no positional construction. The name must be a struct's (or a
 struct-shaped variant's, `Shape.Rect{...}`): std::concurrency's `ConcurrentScope{}` is `` `ConcurrentScope` is
-a host type, not a struct, so a struct literal cannot build it ``, and an
+a built-in type, not a struct, so a struct literal cannot build it ``, and an
 enum or an interface is the same error. A distinct type over a struct, or
 over a subtype of one, is named in front of the struct's braces: for
 `type Admin User end`, `Admin{name: "Ada", age: 36}` is
@@ -3925,6 +3932,32 @@ argument breaks the bound is an error at the use:
 A use without its arguments, `Pair`, is
 ``typealias Pair takes 1 type argument: write `Pair<T>` ``.
 
+A literal takes an alias's name in front where it takes the target's (§3
+*Literal forms*), and its parts are checked against the type arguments that
+the alias gives a collection. An alias of a list or a map has no literal of
+its own, as `List` and `Map` have none: with `typealias Ints List<Int>`,
+`Ints[1, 2]` is the error ``a list literal has no name in front``. An
+alias of an anonymous struct, a tuple or a function type stands before no
+literal either, and nor does one with type parameters, since a name before a
+bracket or a brace takes no type arguments: with `typealias Point {x: Int}`, `Point{x: 1}` is
+`` `Point` is a typealias for {x: Int}, which is written with no name in front ``.
+
+```nomi
+typealias Path Vector<Int>
+
+fn main()
+    dbg Path[1, 2]          // Vector[1, 2]
+    dbg ends(Path[3, 4, 5]) // 8
+end
+
+fn ends(path: Path) -> Int
+    case path
+        Path[first, .., last] -> first + last
+        _                     -> 0
+    end
+end
+```
+
 An alias has no rule, since it is its target under another name:
 `typealias Small Int when fn n -> n < 10` is
 ``a typealias has no rule, since it is its target under another name: for the values of Int that satisfy a rule, declare `subtype Small Int` with a `when` rule as the first line of its body``.
@@ -4389,7 +4422,7 @@ end
 
 #### Locally-determined bindings and turbofish
 
-Taught in [Bindings & Expressions](/bindings-and-expressions/#how-far-type-inference-reaches).
+Taught in [Bindings & Expressions](/bindings-and-expressions/#type-annotations).
 
 The checker infers types as far as it can, but a binding must be locally
 determined: its own statement settles its whole type, and how the binding is
@@ -11661,7 +11694,7 @@ The rows are read when the tests are collected, before anything runs, because ea
 
 ### Typed literals
 
-Taught in [Typed Literals](/typed-literals/#any-type-can-be-the-prefix).
+Taught in [Typed Literals](/typed-literals/#writing-your-own).
 
 A typed literal is a type name written directly against a string literal: `Date"2026-05-04"`, ``Regex`\d+` ``. Its surface forms are in §3 *Typed literal forms*. This section says what one means.
 
@@ -12221,6 +12254,8 @@ Another program runs a Nomi program in one of two ways. A Rust program links the
 - A `host fn`'s default is Nomi code like a `fn`'s, evaluated before the call leaves Nomi.
 
 ### Effects
+
+Taught in [Effects](/effects/#pure-or-has-effects).
 
 A function is pure when its result depends only on its inputs and nothing else happens. Its inputs are its arguments and the app fields it reads (§15 *Scoped application fields*). An effect is a call to a host function that is not marked pure (below): output, files, the network, the clock, the system's entropy, tasks and actors. Reading an app field is not an effect, and neither is replacing one with `with`, which rebinds an input for the rest of a block as a local binding shadows another. An effect reached through a field's value still counts: a function that calls `App.logger` and so reaches std::io has std::io's effect.
 

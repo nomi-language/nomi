@@ -1,40 +1,63 @@
 ---
 title: Introduction
-description: What Nomi is like, how to run it, and how it is built, before the tour's first chapter.
+description: What Nomi is like, how to run it, and a first look at the code, before the tour's first chapter.
 ---
 
 The Language Tour covers the whole language, a chapter at a time, each
-building on the one before. It assumes you program already; if you don't,
-start with [First Steps](/learn/values/).
+building on the ones before it. It assumes you program already. If you have
+never programmed, start with the book,
+[Learn Programming with Nomi](/book/).
 
 ## Nomi at a glance
 
-- **Static types.** Named functions write out their parameter types and any
-  return type other than `Unit`. Bindings and lambdas infer their types.
+```nomi-run
+import std::io
+
+struct Item
+    name:  String
+    count: Int
+end
+
+fn main()
+    [Item{name: "tea", count: 3}, Item{name: "rice", count: 0}]
+    |> Iter.map(describe)
+    |> String.join(", ")
+    |> io.print()
+end
+
+fn describe(item: Item) -> String
+    case item.count
+        0 -> "no ${item.name}"
+        n -> "${n} ${item.name}"
+    end
+end
+```
+<!-- expect
+3 tea, no rice
+-->
+
+This program builds two structs, turns each one into text with a `case`, and
+prints the result. The examples on this site are editors: change one and it
+runs again.
+
+- **Static types.** A function writes out its parameter types and its return
+  type. Inside the function, Nomi works the types out.
 - **Immutable values.** Bindings, structs and collections never change. To
   "modify" a value, you make a new one.
-- **Functional style.** Functions are values, types can be sums of variants,
-  and [`case`](/pattern-matching/) must cover every shape a value can take.
-  Tail calls run in constant stack space.
-- **Plain control flow.** `return`, `break`, `continue` and `try` are
-  there when they make a function easier to read.
-- **Explicit interfaces.** A type implements an interface with
-  `impl Interface for Type`, or gets a generated implementation with
-  `derive`.
-- **Qualified calls.** A function is called through the type, interface or
-  file that owns it: `User.rename(user)`, `String.length(name)`,
-  `Display.to_string(value)`. There is no `user.rename()`.
-- **Pipes.** `x |> f()` lets data flow read from top to bottom.
-- **Structured concurrency.** Tasks are started inside a
-  [`concurrent` block](/concurrency/), which keeps them scoped to it.
-  Actors, streams, cancellation and time limits are built in.
-- **App fields.** Configuration and dependencies live on one
-  [app value](/app-fields/). A test can swap one with a line
-  such as `with App.logger = ...`.
-- **Web apps.** A server renders checked HTML templates, or serves a React
-  or Vue build and its JSON API; [Frontends](/frontends/) compares the ways.
-- **Built-in tests.** [`test` blocks](/testing/), assertions and `//!`
-  examples are ordinary Nomi code, and `nomi test` runs them.
+- **No null and no exceptions.** A value that may be missing is an `Option`,
+  and a call that can fail returns a `Result`.
+- **Every case covered.** A [`case`](/pattern-matching/) must handle every
+  shape its value can take, or the program does not compile.
+- **Qualified calls.** A function is called through the type or file that
+  owns it: `String.join(names, ", ")`, `io.print(text)`. There is no
+  `names.join()`.
+- **Pipes.** `x |> f()` is `f(x)`, so a series of calls reads from top to
+  bottom.
+- **Structured concurrency.** Tasks start inside a
+  [`concurrent` block](/concurrency/), which waits for them before it ends.
+
+The standard library also has an HTTP server, HTML templates, SQL, JSON and
+dates, and `nomi test` runs the [tests](/testing/) you write beside your code.
 
 ## Running Nomi
 
@@ -52,36 +75,21 @@ $ nomi build app.nomi         # write a standalone executable
 ```
 
 `nomi build` writes one executable file that needs nothing else installed.
-`--target` builds it for another platform. `nomi build --web` writes a web
-page that runs the program in the browser, the way the examples on this site
-run. [Building & Shipping](/building-and-shipping/) covers these and the other
-ways to ship a program.
+[Building & Shipping](/building-and-shipping/) covers building for another
+platform and for a web page.
 
 ### The Nomi VM
 
 Nomi compiles your program and runs it on its own virtual machine (VM), as
-Lua and Python do. Each function becomes bytecode the first time it runs:
+Lua and Python do. It is the same VM wherever a program runs:
 
 - `nomi run`, `nomi test` and the REPL run your program on it.
 - `nomi build` puts it in the executable beside your program.
-- You can edit most examples on this site, and they run on the VM in your
-  browser.
+- The examples on this site run on it in your browser.
 - Another application can embed it to load a Nomi program and call its
   functions.
 
-## How Nomi is built
-
-The compiler and runtime are written in Rust. You don't need Rust to write,
+The compiler and the VM are written in Rust. You don't need Rust to write,
 run or ship Nomi.
-
-- A package is a directory tree with a manifest, `nomi.toml`, versioned and
-  used as one unit. Inside a package you import a module, one file, and
-  `pub` marks what other packages can use.
-- A library that needs native code, such as the
-  [SQLite driver](/databases/), carries it as WebAssembly and runs it
-  through [std::wasm](/reference/wasm/).
-- Another program can host Nomi and supply functions to it, from
-  any language with a WebAssembly runtime. A
-  [`host fn`](/spec/host-declarations/) declares one.
 
 The tour starts with [Bindings & Expressions](/bindings-and-expressions/).

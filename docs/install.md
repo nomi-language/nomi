@@ -93,10 +93,11 @@ hello
 ```
 
 `nomi new` writes `main.nomi`, which prints `hello`, and a `nomi.toml`.
-Edit `main.nomi` and run it again. From here, [First Steps](/learn/values/)
-teaches the language, `nomi` with no arguments starts the REPL, and
-`nomi build` writes an executable that needs nothing installed
-where it runs.
+Edit `main.nomi` and run it again. From here, the
+[Language Tour](/introduction/) teaches the language, or
+[a book](/book/) teaches programming from the beginning if you have never
+programmed. `nomi` with no arguments starts the REPL, and `nomi build`
+writes an executable that needs nothing installed where it runs.
 
 ## Update
 

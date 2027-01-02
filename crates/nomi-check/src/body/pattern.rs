@@ -11,6 +11,7 @@ use crate::arena::{DeclId, TypeId};
 use crate::declare::annotation::Bare;
 use crate::diagnostic::{Edit, Fix, Matched, Problem};
 use crate::elaborate::{Pattern, Step};
+use crate::infer::Mode;
 use crate::known::Item;
 use crate::misfit::Misfit;
 use crate::mispattern::Mispattern;
@@ -25,7 +26,7 @@ use super::flow::Above;
 use super::instead::{compare_with, Compared};
 use super::literal::kind_name;
 use super::names::Found;
-use super::syntax::{names_among, names_in, pattern_text, Bound};
+use super::syntax::{is_collection_name, names_among, names_in, pattern_text, Bound};
 use super::{Checker, Ty};
 use crate::source::{before, Extent};
 
@@ -290,16 +291,8 @@ impl<'a> Checker<'_, 'a> {
             }
             _ => return None,
         };
-        let decl = self.unaliased(decl);
+        let decl = self.program().unaliased(decl);
         Some(self.program().types.named(decl, &[]))
-    }
-
-    /// The type `decl` is another name of, or itself.
-    pub(super) fn unaliased(&mut self, decl: DeclId) -> DeclId {
-        match self.program().type_decl(decl).map(|x| &x.shape) {
-            Some(&Shape::Alias { target }) => self.named(target).map_or(decl, |x| x.0),
-            _ => decl,
-        }
     }
 
     /// Checks `pattern` against a value of `ty`, and notes what it is.
@@ -376,7 +369,7 @@ impl<'a> Checker<'_, 'a> {
             NodeKind::ListPattern(x) => self.list_pattern(pattern, x, value, whole),
             NodeKind::MapPattern(x) => {
                 let head = x.type_name.as_deref();
-                let shape = self.under_head(pattern, head, value, whole, "map");
+                let shape = self.under_head(pattern, head, value, whole);
                 let args = shape.and_then(|ty| self.args_of(ty, Item::Map).map(<[TypeId]>::to_vec));
                 if let (Some(ty), None) = (shape, &args) {
                     self.needs(pos, "map pattern requires a map type", ty);
@@ -569,29 +562,39 @@ impl<'a> Checker<'_, 'a> {
 
     /// Reports a head that names another type than `dt`, a value's own.
     fn names_other(&mut self, pos: Pos, head: &'a TypeExpr, dt: DeclId, ty: TypeId) -> bool {
-        let (named, of) = match &head.kind {
-            Written::DotVariantType(x) => {
-                let name = self.name_of(dt);
-                if *x.name == *self.text(name) {
-                    return false;
-                }
-                (x.name.clone(), None)
-            }
-            _ => {
-                let Some(decl) = self.head_type(head) else {
-                    self.unresolved(head);
-                    return true;
-                };
-                let decl = self.unaliased(decl);
-                if decl == dt || self.over_subtype(decl, dt) {
-                    return false;
-                }
+        let other = !self.names_type(head, dt);
+        if other {
+            self.of_another(pos, head, ty);
+        }
+        other
+    }
+
+    /// Whether `head` names the type `dt`, or a subtype of it.
+    fn names_type(&mut self, head: &'a TypeExpr, dt: DeclId) -> bool {
+        match &head.kind {
+            Written::DotVariantType(x) => *x.name == *self.text(self.name_of(dt)),
+            _ => self.head_type(head).is_some_and(|x| {
+                let decl = self.program().unaliased(x);
+                decl == dt || self.over_subtype(decl, dt)
+            }),
+        }
+    }
+
+    /// Reports a head that is not the type of the value, a `ty`.
+    fn of_another(&mut self, pos: Pos, head: &'a TypeExpr, ty: TypeId) {
+        if self.no_literal_name(head.head.pos, head) {
+            return;
+        }
+        let (named, of) = match (&head.kind, self.head_type(head)) {
+            (Written::DotVariantType(x), _) => (x.name.clone(), None),
+            (_, None) => return self.unresolved(head),
+            (_, Some(decl)) => {
+                let decl = self.program().unaliased(decl);
                 let of = self.program().types.named(decl, &[]);
                 (spelled(head).into(), Some(of))
             }
         };
         self.mispattern(pos, Mispattern::NamesOther { named, of, ty });
-        true
     }
 
     /// Reports a variant of `whole` whose name nothing brought here alone.
@@ -642,7 +645,7 @@ impl<'a> Checker<'_, 'a> {
             Some(Found::Module(_)) => Problem::Pattern(no_type("a module")),
             Some(Found::Decl(named)) => {
                 self.used(start, Means::Decl(named), None);
-                let of = self.unaliased(named);
+                let of = self.program().unaliased(named);
                 if of == whole {
                     return false;
                 }
@@ -887,6 +890,7 @@ impl<'a> Checker<'_, 'a> {
                 let payload = self.payload_of(variant, whole);
                 bind(self, payload);
             }
+            _ if self.no_literal_name(pos, &x.variant) => bind(self, None),
             _ => {
                 let named = self.head_type(&x.variant);
                 let shape = named.and_then(|x| self.program().type_decl(x));
@@ -1028,16 +1032,9 @@ impl<'a> Checker<'_, 'a> {
         self.program().inner_of(ty)
     }
 
-    /// The type under the head of a pattern of a `kind`, a list or a map: a
+    /// The type under the head of a pattern of a list or a map: a
     /// variant's payload, or what a `type` is over.
-    fn under_head(
-        &mut self,
-        node: &Node,
-        head: Option<&'a TypeExpr>,
-        value: Ty,
-        whole: Ty,
-        kind: &str,
-    ) -> Ty {
+    fn under_head(&mut self, node: &Node, head: Option<&'a TypeExpr>, value: Ty, whole: Ty) -> Ty {
         let Some(head) = head else {
             let inner = self.inner_of(whole?).or(whole)?;
             return Some(self.base(inner));
@@ -1065,29 +1062,31 @@ impl<'a> Checker<'_, 'a> {
                 }
                 Some(inner)
             }
+            (None, None) if self.names_collection(head, whole) => Some(whole),
             (None, None) => {
-                let same = self.std_head(head).is_some();
-                if !same {
-                    let head = spelled(head);
-                    let of = match kind {
-                        "map" => "map",
-                        _ => self.sequence_of(whole).map_or("list", kind_name),
-                    };
-                    let what = match of == kind {
-                        true => format!(
-                            "{kind} pattern with type prefix {head} requires a {kind}-distinct \
-                             scrutinee"
-                        ),
-                        false => {
-                            format!("{of} pattern `{head}[...]` requires a type over a {of}")
-                        }
-                    };
-                    self.needs(node.head.pos, what, whole);
+                // The value's own name before what it is not is no wrong name.
+                let collects = self.sequence_of(whole).is_some() || self.is(Some(whole), Item::Map);
+                let own = !collects && named.is_some_and(|x| self.names_type(head, x.0));
+                if !own {
+                    self.of_another(node.head.pos, head, whole);
                 }
-                Some(whole)
+                (own || collects).then_some(whole)
             }
         };
         under.map(|ty| self.base(ty))
+    }
+
+    /// Whether `head` names the collection of std that `whole` is. `List`
+    /// itself, or another of them, stands before a pattern over any, and an
+    /// alias is the type that it says.
+    fn names_collection(&mut self, head: &'a TypeExpr, whole: TypeId) -> bool {
+        let Some(kind) = self.std_head(head) else {
+            return false;
+        };
+        let said = self.said_by_alias(head);
+        is_collection_name(head)
+            || self.is(Some(whole), kind)
+                && said.is_none_or(|said| self.attempt(Mode::Same, whole, said))
     }
 
     /// Reports `P as name` where `P` alone would name the value.
@@ -1128,7 +1127,7 @@ impl<'a> Checker<'_, 'a> {
 
     fn list_pattern(&mut self, node: &Node, x: &'a ListPattern, value: Ty, whole: Ty) {
         let head = x.type_name.as_deref();
-        let mut shape = self.under_head(node, head, value, whole, "list");
+        let mut shape = self.under_head(node, head, value, whole);
         let mut item = None;
         let mut is_set = false;
         if let Some(ty) = shape {
@@ -1355,7 +1354,7 @@ impl<'a> Checker<'_, 'a> {
                     return None;
                 }
                 if let Some(head) = head.filter(|x| *last_name(x) != *self.shown(whole)) {
-                    match self.head_type(head).map(|x| self.unaliased(x)) {
+                    match self.head_type(head).map(|x| self.program().unaliased(x)) {
                         Some(named) if named == decl => {}
                         Some(named) if self.over_subtype(named, decl) => {}
                         Some(_) => {

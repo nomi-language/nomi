@@ -319,7 +319,8 @@ fn a_session_edits_its_lines() {
 }
 
 /// The program of an input reads the terminal, which gives the next prompt what
-/// is typed after it. A read that the program gave up takes nothing.
+/// is typed after it. A read that the program gave up takes nothing, but for a
+/// console of Windows, where one that has begun goes on until Enter.
 #[test]
 fn an_input_of_a_session_reads_what_is_typed() {
     let dir = directory("typed", &[]);
@@ -350,7 +351,13 @@ fn an_input_of_a_session_reads_what_is_typed() {
     pty.shows("Ok(Ok(Some(");
     pty.shows(">>");
     pty.types("ask(Duration.milliseconds(1))\r");
-    pty.shows("Err(TimedOut");
+    if cfg!(windows) {
+        pty.shows("asks");
+        pty.types("Bob\r");
+        pty.shows("Ok(Ok(Some(");
+    } else {
+        pty.shows("Err(TimedOut");
+    }
     pty.shows(">>");
     pty.types("40 + 2\r");
     pty.shows("42");
@@ -359,8 +366,8 @@ fn an_input_of_a_session_reads_what_is_typed() {
     pty.exits(0);
 }
 
-/// Ctrl-D ends the input of the program that reads it and of no other, and each
-/// line that is typed ahead goes to what reads next.
+/// Ctrl-D, or Ctrl-Z on Windows, ends the input of the program that reads it and
+/// of no other, and each line that is typed ahead goes to what reads next.
 #[test]
 fn each_input_of_a_session_reads_from_an_open_terminal() {
     let dir = directory("open", &[]);
@@ -378,7 +385,7 @@ fn each_input_of_a_session_reads_from_an_open_terminal() {
     }
     pty.shows("asks");
     pty.is_as_it_was();
-    pty.types("\x04");
+    pty.ends_input();
     pty.shows("[Ok(None), Ok(None)]");
     pty.shows(">>");
     // All of it is there before the first line runs.

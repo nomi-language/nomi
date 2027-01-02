@@ -114,7 +114,9 @@ fn gather(typed: &mut Typed, waits: bool) -> Result<(), Error> {
 }
 
 /// Whether a read of standard input would answer at once, or does within this
-/// time. One of a whole line, a file or a pipe waits as long as it takes.
+/// time. One of a whole line, a file or a pipe waits as long as it takes: what is
+/// typed of a line is shown only once a read has begun, and no call here looks at
+/// an event without taking it from that read.
 pub(super) fn is_ready(within: Duration) -> bool {
     let is_typed = || {
         let mut typed = locked(&TYPED);

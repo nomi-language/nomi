@@ -1660,7 +1660,7 @@ C subtype_base_forms_018@e42a0256
 A check main.nomi
 E 1
 N 0
-H 319a0f6c3ddffbc037285d58c85b4fdc73438eb3aa3435bc22e65ce2b0fe07df
+H cb589df0da2e662edd94ac76354788b8f6033c4c82f53c764f09dbd54f0cf07e
 S -- main.nomi 1142 --
 S struct Point
 S     x: Int
@@ -1744,7 +1744,7 @@ S end
 S
 S
 T --- stderr ---
-T error: vector pattern `Short[...]` requires a type over a vector, got Vector<Int>
+T error: pattern names Short, but the value is a Vector<Int>
 T   --> main.nomi:76:9
 T    |
 T 76 |         Short[a] -> a

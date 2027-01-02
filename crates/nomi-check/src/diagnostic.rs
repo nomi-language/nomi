@@ -1919,7 +1919,7 @@ impl Problem {
                     }
                     // One with parameters is a type over another.
                     _ if *opaque => "a distinct type".to_string(),
-                    _ => "a host type".to_string(),
+                    _ => "a built-in type".to_string(),
                 };
                 let shown = match shape {
                     Some(Shape::Host) => program.display_decl(*ty),

@@ -8,9 +8,8 @@ There are three ways to build the pages of a Nomi web app.
 **Pages rendered on the server.** Handlers return `Html` built from
 checked templates, and the browser gets finished pages. There is no build
 step and no JavaScript toolchain. Pick this when your pages are mostly
-content and forms. A page can still include whatever JavaScript it needs,
-from a few lines of your own to a library such as htmx or Stimulus,
-served as static files beside the pages.
+content and forms. A page can still include JavaScript, from a few lines of
+your own to a library such as htmx, served as static files beside the pages.
 
 **A JavaScript frontend.** React, Vue, Svelte or any other framework runs
 in the browser, and Nomi serves its JSON API and its built files from one
@@ -104,22 +103,18 @@ holding an `Option` shows its value, or nothing when it is `None`.
 
 Static files such as the htmx script and a stylesheet go in a folder the
 program embeds and serves with `http.file_server_embedded`, as the next
-section does with a JavaScript build. A form that edits or deletes posts a
+section shows. A form that edits or deletes posts a
 hidden `_method` field of `PATCH` or `DELETE`, and a router wrapped in
 `http.method_override()` routes it as that method.
-[HTTP](/http/#handlers-and-routes) covers templates, routes and errors in
-depth, and [sessions](/http/#sessions) keep a signed-in user across pages.
+[HTTP](/http/#handlers-and-routes) covers routes and errors, and
+[`std::sessions`](/reference/sessions/) keeps a signed-in user across pages.
 
 ## A JavaScript frontend
 
-Only a static build can be embedded: a single-page app or a framework's
-static export. Next, Nuxt, SvelteKit or Remix in server-rendering mode
-need Node while they run, so they run beside the Nomi program, not inside
-it.
-
-Keep the frontend in a `web/` folder beside the Nomi code. Its bundler
-writes the built files into `web/dist`, and the Nomi program embeds that
-folder. The example is a React app built with Vite.
+One Nomi executable can serve both a JSON API and the frontend's built files.
+Keep the frontend in a `web/` folder beside the Nomi code. Its bundler writes
+the built files into `web/dist`, and the Nomi program embeds that folder. The
+example is a React app built with Vite.
 
 ```tree
 todo/
@@ -134,116 +129,21 @@ todo/
     └── dist/
 ```
 
-`app.nomi` holds the routes, the serving and `main`, and `api.nomi` the
-JSON types and their handlers. `nomi types` writes `web/src/api.ts`, and
-`npm run build` writes `web/dist`.
+`api.nomi` holds the JSON types and their handlers, and `app.nomi` the routes
+and `main`. `nomi types` writes `web/src/api.ts`, and `npm run build` writes
+`web/dist`.
 
-### The API
+Any framework that builds to static files works this way. Next, Nuxt,
+SvelteKit and Remix in server-rendering mode need Node while they run, so they
+run beside the Nomi program.
 
-An API handler builds its response with `Response.json`, which takes any
-value whose type implements `ToJson`. A type the frontend reads derives
-`ToJson`, so that `nomi types` declares it:
+### The program
 
-```nomi-run
-import
-    std::http.{Request, Response}
-    std::http::testing
-    std::json.ToJson
-end
-
-struct Todo
-    id:    Int
-    title: String
-    done:  Bool
-end
-
-derive ToJson for Todo
-
-fn main()
-    dbg Response.text(list_todos(testing.request(.Get, "/api/todos")))
-end
-
-fn list_todos(Request) -> Response
-    todos = [
-        Todo{id: 1, title: "Write the API", done: True},
-        Todo{id: 2, title: "Write the page", done: False},
-    ]
-
-    Response.json(todos)
-end
-```
-<!-- expect
-dbg line 16: Response.text(list_todos(testing.request(.Get, "/api/todos"))) = Ok("[{\"id\":1,\"title\":\"Write the API\",\"done\":true},{\"id\":2,\"title\":\"Write the page\",\"done\":false}]")
--->
-
-### Shared types
-
-`nomi types` reads the Nomi files you name and writes a TypeScript
-declaration for each type in them that derives `ToJson` or `FromJson`
-and is not `private`, and for every type those reach.
-`nomi types api.nomi -o web/src/api.ts` writes:
-
-```ts
-export interface Todo {
-  id: number;
-  title: string;
-  done: boolean;
-}
-```
-
-Run it from the npm scripts that start and build the frontend, so
-`api.ts` is rewritten from the Nomi code each time. After a Nomi type
-changes, your editor shows the TypeScript code that no longer fits, and
-`npm run build` fails on it. npm runs scripts from inside `web/`, so the
-path goes up a level:
-
-```json
-{
-  "scripts": {
-    "types": "nomi types ../api.nomi -o src/api.ts",
-    "dev": "npm run types && vite",
-    "build": "npm run types && tsc -b && vite build"
-  }
-}
-```
-
-The frontend imports the types and calls the API with a plain `fetch`:
-
-```ts
-import type { Todo } from "./api";
-
-export async function listTodos(): Promise<Todo[]> {
-  const response = await fetch("/api/todos");
-  if (!response.ok) throw new Error(`GET /api/todos: ${response.status}`);
-  return response.json();
-}
-```
-
-The [tooling reference](/tooling/commands/#typescript-types-nomi-types)
-says how each Nomi type maps to TypeScript.
-
-### Developing
-
-Run the two servers side by side: `nomi run app.nomi` serves the API on
-port 8080, and `npm run dev` in `web/` serves the frontend on the dev
-server's own port with hot reloading. Open that port while you work; port
-8080 serves the frontend as it was at the last build. The dev server
-forwards every `/api` request to Nomi, so the page calls the API on its
-own origin and needs no CORS headers. A frontend served from another
-origin needs them: wrap the API with [`http.cors`](/http/#middleware) and
-list that origin.
-
-`app.nomi` embeds `web/dist`. Until the first `npm run build` writes it,
-`nomi run` warns that `web/dist` does not exist and serves the API with an
-empty frontend; the next run after a build embeds it.
-
-### Serving the build
-
-`app.nomi` routes `/api/todos` to its handler and every other path to the
-embedded build. The `App` struct and `boot` give the server a scope
-for its requests, as in [HTTP](/http/). Paths in an embedded tree start
-at the package root, so `Files.sub` makes `web/dist` the root the server
-serves from:
+`list_todos` responds with `Response.json`, which takes any value whose type
+implements `ToJson`. `app.nomi` routes `/api/todos` to it, and every other
+path to the embedded build: a pattern that ends in `/` matches every path
+under it, and one with no method matches any. Paths in an embedded tree start
+at the package root, so `Files.sub` makes `web/dist` the root of the site:
 
 ```nomi-run compile-only
 // FILE: app.nomi
@@ -303,38 +203,83 @@ end
 <div id="root"></div>
 ```
 
-`single_page: True` serves `index.html` for a browser's request for a
-page route such as `/settings` or `/users/jane.doe`, so the client-side
-router takes it from there. A file that exists is served as itself, and a
-missing `/assets/x.js` stays a 404, since a browser asks for HTML only
-when it navigates. Every file goes out with its SHA-256 as its `ETag`, so
-a browser asking again for an unchanged `index.html` gets a 304 with no
-body.
+`single_page: True` serves `index.html` for a page route such as `/settings`,
+so the client-side router takes it from there. `immutable` lists the files a
+browser may keep for a year without asking again, so match only files with a
+hash of their contents in their names, as a bundler writes them.
 
-`immutable` lists the files a browser may keep for a year without asking
-again. Each entry is a glob over the file's path in the tree
-([`path.matches?`](/reference/path/#pathmatches-q)), and an entry with no
-wildcard names a file or a folder and everything in it, so `["assets"]`
-works too. Match only files with a hash of their contents in their names,
-as a bundler writes them. When a `.br` or `.gz` copy sits beside a file,
-the server sends it to any browser that accepts it
-([reference](/reference/http/#httpserve_embedded)).
+[`http.file_server_embedded`](/reference/http/#httpfile_server_embedded) also
+serves compressed copies and a static export with a page per route. The
+[tooling reference](/tooling/building/#frontend-builds) gives each bundler's
+output folder, dev proxy and hashed paths, and the Vite config this example
+uses.
 
-The [tooling reference](/tooling/building/#frontend-builds) gives each
-bundler's output folder, dev proxy and hashed paths, and the Vite config
-this example uses.
+### Shared types
 
-A static export with a page per route, from Next or a prerendering
-SvelteKit, writes `/about` as `about.html`, and the server serves that
-file for `/about` when no `about` file or directory exists, so such an
-export works as written. Leave `single_page` off for such a site, so a
-path with no page is a 404 rather than the home page.
+`nomi types` reads the Nomi files you name and writes a TypeScript
+declaration for each type in them that derives `ToJson` or `FromJson`
+and is not `private`, and for every type those reach.
+`nomi types api.nomi -o web/src/api.ts` writes:
+
+```ts
+export interface Todo {
+  id: number;
+  title: string;
+  done: boolean;
+}
+```
+
+Run it from the npm scripts that start and build the frontend, so
+`api.ts` is rewritten from the Nomi code each time. After a Nomi type
+changes, your editor shows the TypeScript code that no longer fits, and
+`npm run build` fails on it. npm runs scripts from inside `web/`, so the
+path goes up a level:
+
+```json
+{
+  "scripts": {
+    "types": "nomi types ../api.nomi -o src/api.ts",
+    "dev": "npm run types && vite",
+    "build": "npm run types && tsc -b && vite build"
+  }
+}
+```
+
+The frontend imports the types and calls the API with `fetch`:
+
+```ts
+import type { Todo } from "./api";
+
+export async function listTodos(): Promise<Todo[]> {
+  const response = await fetch("/api/todos");
+  if (!response.ok) throw new Error(`GET /api/todos: ${response.status}`);
+  return response.json();
+}
+```
+
+The [tooling reference](/tooling/commands/#typescript-types-nomi-types)
+says how each Nomi type maps to TypeScript.
+
+### Developing
+
+Run the two servers side by side: `nomi run app.nomi` serves the API on
+port 8080, and `npm run dev` in `web/` serves the frontend on the dev
+server's own port with hot reloading. Open that port while you work; port
+8080 serves the frontend as it was at the last build. The dev server
+forwards every `/api` request to Nomi, so the page calls the API on its
+own origin and needs no CORS headers. A frontend served from another
+origin needs them: wrap the API with [`http.cors`](/http/#middleware) and
+list that origin.
+
+`app.nomi` embeds `web/dist`. Until the first `npm run build` writes it,
+`nomi run` warns that `web/dist` does not exist and serves the API with an
+empty frontend; the next run after a build embeds it.
 
 ### Releasing
 
 `npm run build` in `web/` writes `web/dist`, and then `nomi build app.nomi`
 embeds it into one executable. Build the frontend first, since
-`nomi build` takes whatever `web/dist` holds at that moment, and refuses
+`nomi build` takes the files `web/dist` holds at that moment, and refuses
 to build while `web/dist` does not exist. The `build` script above also
 runs `nomi types`:
 
@@ -357,5 +302,5 @@ Shipping](/building-and-shipping/#web-pages) covers both, and [Calling Nomi
 from a page](/building-and-shipping/#calling-nomi-from-a-page) shows a page
 calling a program's functions.
 
-[Pictures, Animation & Sound](/pictures-animation-and-sound/) is next. It
-draws pictures, animates them and plays sounds in the browser.
+[Databases](/databases/) is next. It runs SQL and reads the rows into your
+types.

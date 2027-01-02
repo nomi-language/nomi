@@ -3355,7 +3355,7 @@ function typeText(ta, start, end, text, caret = "end") {
 }
 
 // --- per-block wiring ---
-// --- First Steps lessons (a ```nomi-run lesson block) ---
+// --- lessons (a ```nomi-run lesson block) ---
 // A lesson with tests is a manual block whose Run button reads Check, and
 // a run's test report decides the result: every test passed, or some
 // failed. A goal lesson has no tests and no Check: its solution records
@@ -3410,7 +3410,7 @@ function nomiFilesOf(source) {
 // A compile error after a lesson's run gets a plain note under the status, from
 // the table in /lesson-notes.json: the first note whose match finds the
 // run's first error, its first line and the help and note lines under it.
-// crates/nomi-cli/tests/expect/pages/lessons.rs holds each note to the message it
+// crates/nomi-cli/tests/expect/pages/notes.rs holds each note to the message it
 // answers. The table is fetched once, on the first error; without it the
 // status shows alone.
 let lessonNotes = null;
@@ -3432,7 +3432,7 @@ function firstLessonError(text) {
 }
 
 // lessonNoteElement renders a note: `code` spans as code, $1 and $2 as the
-// match's groups, and the note's link after it, unless it links the lesson
+// match's groups, and the note's link after it, unless it links the page
 // the reader is on.
 function lessonNoteElement(note, groups) {
   const p = document.createElement("p");

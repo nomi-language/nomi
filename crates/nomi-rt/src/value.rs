@@ -298,12 +298,20 @@ impl Value {
     }
 
     /// Drops it, and a plain value where this is called: Rust otherwise calls a
-    /// function to find out that there is nothing to free.
+    /// function to find out that there is nothing to free. What memory it was
+    /// alone to hold serves again (`spare.rs`).
     #[inline(always)]
     pub fn free(self) {
         match self.is_plain() {
             true => std::mem::forget(self),
-            false => drop(self),
+            false => self.let_go(),
+        }
+    }
+
+    fn let_go(self) {
+        match self {
+            Value::List(xs) if xs.is_last_holder() => release_all(Stack::of(Value::List(xs))),
+            record => sizes!(of_any_size!(record, r => Stored::let_go(r, release_from), {})),
         }
     }
 
@@ -389,9 +397,7 @@ fn release_all(mut left: Stack<Value>) {
             Value::Handle(h) => add(&mut left, h.into_last_values().into()),
             record => sizes!(of_any_size!(
                 record,
-                r => if let Some(r) = Shared::into_inner(r) {
-                    r.empty(|fields| keep_all(&mut left, fields));
-                },
+                r => Stored::let_go(r, |fields| keep_all(&mut left, fields)),
                 {}
             )),
         }

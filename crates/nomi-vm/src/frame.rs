@@ -88,7 +88,9 @@ pub(crate) fn put(cell: &mut Option<Value>, value: Value) {
 fn clear(cells: &mut [Option<Value>]) {
     for cell in cells {
         if matches!(cell, Some(value) if !value.is_plain()) {
-            *cell = None;
+            if let Some(value) = cell.take() {
+                value.free();
+            }
         }
     }
 }
@@ -1018,6 +1020,41 @@ impl Temps<'_> {
         }
         let record = self.peek(operand)?.as_record()?;
         record.fields().get(at).map(Value::another)
+    }
+
+    /// The element at `at` of the List the operand is. At the List's last use
+    /// it is moved out when nothing else holds the List.
+    #[inline(always)]
+    pub(crate) fn elem(&mut self, operand: Temp, at: usize) -> Option<Value> {
+        match Operand::of(operand) {
+            Operand::Last(_) => self.skipped(operand, at)?.pop(),
+            _ => self
+                .peek(operand)?
+                .as_list()?
+                .skip(at)?
+                .first()
+                .map(Value::another),
+        }
+    }
+
+    /// The List that the operand is, from position `from` on. At its last use
+    /// the cells before that are freed.
+    #[inline(always)]
+    pub(crate) fn rest(&mut self, operand: Temp, from: usize) -> Option<Value> {
+        let rest = match Operand::of(operand) {
+            Operand::Last(_) => self.skipped(operand, from)?,
+            _ => self.peek(operand)?.as_list()?.skip(from)?.clone(),
+        };
+        Some(Value::List(rest))
+    }
+
+    /// Takes the List out of the operand's cell, from position `n` on.
+    #[inline(always)]
+    fn skipped(&mut self, operand: Temp, n: usize) -> Option<List> {
+        match self.take(operand).ok()? {
+            Value::List(xs) => xs.into_skipped(n),
+            _ => None,
+        }
     }
 
     #[inline]

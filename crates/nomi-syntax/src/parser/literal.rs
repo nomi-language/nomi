@@ -270,7 +270,7 @@ impl<'t> Parser<'t> {
             .hint("inside an update, `old` is the value already at the field or key it is written in: `{..user, visits: old + 1}`")
             .fix(Fix::replace("Write `old`", t.pos, t.pos.right(2), "old"))
             .into()),
-            T::DotDot | T::DotDotEq => fail(t.pos, "open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0"),
+            T::DotDot | T::DotDotEq => fail(t.pos, "a range needs a start: write `0..n`, or `0..=n` to include `n`"),
             T::Minus | T::BitNot => {
                 self.pos += 1;
                 let right = Box::new(self.expr(PREFIX)?);

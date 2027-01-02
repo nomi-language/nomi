@@ -268,7 +268,8 @@ mod tests {
                 f.jump(on);
                 f.otherwise(on);
                 let one = f.int(1);
-                f.ret(one);
+                let last = f.list(&[one]);
+                f.ret(last);
             });
             // The List is the cell 2, and the answer of the comparison, whose
             // type the test does not give, the cell 3.

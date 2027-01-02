@@ -26,11 +26,24 @@ fn checked(others: &[(&str, &str)], text: &str) -> Program {
 }
 
 /// The errors in `text`, which may import `others`.
-fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
+pub(crate) fn errors_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
     let program = checked(others, text);
     let errors = program.diagnostics.iter().map(|x| {
         let message = x.problem.message(&program);
         format!("{}:{} {message}", x.pos.line, x.pos.col)
+    });
+    errors.collect()
+}
+
+/// The errors in `text`, which may import `others`, each with its helps after
+/// it.
+pub(crate) fn helped_beside(others: &[(&str, &str)], text: &str) -> Vec<String> {
+    let program = checked(others, text);
+    let errors = program.diagnostics.iter().map(|x| {
+        let message = x.problem.message(&program);
+        let mut parts = vec![format!("{}:{} {message}", x.pos.line, x.pos.col)];
+        parts.extend(x.hints(&program).iter().map(|x| x.to_string()));
+        parts.join("; ")
     });
     errors.collect()
 }
@@ -721,20 +734,15 @@ fn tried(v: String) -> Result<Url, String>
     Ok(try Url\"https://example.com/${v}\")
 end
 ";
-    let program = checked(&[], text);
-    let found = program.diagnostics.iter().map(|x| {
-        let message = x.problem.message(&program);
-        format!("{message}; {}", x.hints(&program).join("; "))
-    });
     let want = [
-        "enum pattern requires an enum type, got Url; a `Url` literal is a Url, not a Result: it \
+        "5:9 enum pattern requires an enum type, got Url; a `Url` literal is a Url, not a Result: it \
          is checked when the program is checked",
-        "`must` unwraps a Result or an Option, and `Url\"https://example.com/${v}\"` is Url; \
+        "10:5 `must` unwraps a Result or an Option, and `Url\"https://example.com/${v}\"` is Url; \
          remove the `must`: the value is not wrapped",
-        "`try` requires a Result or Option, got Url; a `Url` literal is checked when the program \
+        "14:8 `try` requires a Result or Option, got Url; a `Url` literal is checked when the program \
          is checked, so this one is already a Url: remove the `try`",
     ];
-    assert_eq!(found.collect::<Vec<_>>(), want);
+    assert_eq!(helped_beside(&[], text), want);
 }
 
 /// An impl that its package does not get to write has that one error, though
@@ -901,16 +909,11 @@ fn main()
     _ = pick(True, float_str, shown)
 end
 ";
-    let program = checked(&[], text);
-    let found = program.diagnostics.iter().map(|x| {
-        let message = x.problem.message(&program);
-        format!("{message}; {}", x.help.join("; "))
-    });
     let want = [
-        "argument 3: expected (Float) -> String, got (Display) -> String; a type parameter takes \
+        "14:31 argument 3: expected (Float) -> String, got (Display) -> String; a type parameter takes \
          a function of exactly its type; pass a lambda of that type instead",
     ];
-    assert_eq!(found.collect::<Vec<_>>(), want);
+    assert_eq!(helped_beside(&[], text), want);
 }
 
 /// The value a pipe passes is the first argument, so a type argument says

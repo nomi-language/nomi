@@ -273,10 +273,10 @@ impl<'t> Parser<'t> {
         false
     }
 
-    /// Rejects `Type<Args>.f(…)`, which reads as two comparisons, where the
-    /// next token is the `<` after `left`.
-    pub(super) fn type_owner_call(&mut self, left: &Node) -> Parsed<()> {
-        let Some((owner, start)) = type_owner(left) else {
+    /// Rejects `Type<Args>.f(…)`, `Type<Args>[…]` and `Type<Args>{…}`, which
+    /// read as two comparisons, where the next token is the `<` after `left`.
+    pub(super) fn type_owner(&mut self, left: &Node) -> Parsed<()> {
+        let Some((owner, start)) = owner_named(left) else {
             return Ok(());
         };
         let saved = self.pos;
@@ -303,6 +303,24 @@ impl<'t> Parser<'t> {
         }
         let type_args = self.text_between(args_start, self.pos);
         self.pos += 1;
+        let literal = match self.peek().kind {
+            T::LBracket => Some("[...]"),
+            T::LBrace => Some("{...}"),
+            _ => None,
+        };
+        if let Some(literal) = literal {
+            let ty = format!("{owner}<{type_args}>");
+            // A list and a map have no name in front of their literal.
+            let name = match owner {
+                "List" | "Map" => "",
+                _ => owner,
+            };
+            let e = ParseError::new(
+                open.pos,
+                format!("`{ty}{literal}` names a type with arguments before a literal, which Nomi reads as comparisons"),
+            );
+            return Some(e.hint(format!("write `{name}{literal}`, and annotate the result as `{ty}` if the arguments are not inferred")));
+        }
         let (dot, name, paren) = (self.peek(), self.peek_at(1), self.peek_at(2));
         if (dot.kind, name.kind, paren.kind) != (T::Dot, T::Ident, T::LParen) {
             return None;
@@ -383,7 +401,7 @@ impl<'t> Parser<'t> {
 }
 
 /// The type `left` names, and where it starts.
-fn type_owner(left: &Node) -> Option<(String, Pos)> {
+fn owner_named(left: &Node) -> Option<(String, Pos)> {
     match &left.kind {
         NodeKind::TypeIdent(n) => Some((n.name.to_string(), left.head.pos)),
         NodeKind::FieldAccess(n) => {

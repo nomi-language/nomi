@@ -188,11 +188,8 @@ impl<'a> Rules<'_, 'a> {
             let Some(name) = name else {
                 return true;
             };
-            let Some(Means::Decl(decl)) = self.means(name.head.pos) else {
-                return false;
-            };
             let all = [Item::List, Item::Vector, Item::Set, Item::Map];
-            all.into_iter().any(|x| self.program().known.is(decl, x))
+            self.head_item(name).is_some_and(|x| all.contains(&x))
         };
         match &bare(node).kind {
             NodeKind::ListLit(x) => {

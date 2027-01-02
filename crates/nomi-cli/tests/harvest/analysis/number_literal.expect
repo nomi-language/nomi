@@ -711,7 +711,7 @@ C number_literal_043@8f2b3d04
 A check main.nomi
 E 1
 N 0
-H efa2cb6cbeb9261f91a368c3402ca27ab022c8461bea9bcb83902a8b6bca6f9c
+H 42241554f8ba1699c881d2e656c73dbfded1683e24834038468ee49fa6744a15
 S -- main.nomi 73 --
 S import std::duration.Duration
 S
@@ -733,6 +733,7 @@ T  --> main.nomi:4:3
 T   |
 T 4 |   2 * d
 T   |   ^^^^^
+T   = help: Duration is opaque outside `duration.nomi`: build one with a function that file exports
 T   = note: the return type is declared here: main.nomi:3:22
 T
 C number_literal_044@957a3a8d

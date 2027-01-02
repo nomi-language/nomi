@@ -72,8 +72,8 @@ impl<'a> Rules<'_, 'a> {
     pub(super) fn repeated_keys(&mut self) {
         let mut found = Vec::new();
         let is_set = |head: &Option<Box<TypeExpr>>| {
-            let head = head.as_deref();
-            head.is_some_and(|x| crate::print::spelled(x) == "Set")
+            let head = head.as_deref().and_then(|x| self.head_item(x));
+            head == Some(Item::Set)
         };
         self.every(&mut |at| {
             let (collection, keys): (_, Vec<&'a Node>) = if let Some(x) = at.cast::<MapLit>() {

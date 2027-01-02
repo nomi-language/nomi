@@ -1,5 +1,9 @@
 //! Nomi's `List`: cons cells, each holding its list's length.
 
+use std::convert::Infallible;
+use std::thread::LocalKey;
+
+use crate::spare::{spares, Spare, Spares};
 use crate::value::{release, Value};
 use crate::Shared;
 
@@ -7,8 +11,8 @@ use crate::Shared;
 #[derive(Clone, Default)]
 pub struct List(Option<Shared<Cell>>);
 
-#[derive(Clone)]
-struct Cell {
+#[derive(Clone, Default)]
+pub(crate) struct Cell {
     head: Value,
     tail: List,
     len: usize,
@@ -18,8 +22,17 @@ impl List {
     pub const EMPTY: List = List(None);
 
     pub fn cons(head: Value, tail: List) -> List {
-        let len = tail.len() + 1;
-        List(Some(Shared::new(Cell { head, tail, len })))
+        let (mut head, mut tail) = (head, tail);
+        let filled = Cell::filled(Cell::default, |cell| {
+            cell.len = tail.len() + 1;
+            std::mem::swap(&mut cell.head, &mut head);
+            std::mem::swap(&mut cell.tail, &mut tail);
+            Ok::<_, Infallible>(())
+        });
+        match filled {
+            Ok(cell) => List(Some(cell)),
+            Err(never) => match never {},
+        }
     }
 
     /// `items` in order, then `tail`.
@@ -58,6 +71,22 @@ impl List {
             at = at.rest()?;
         }
         Some(at)
+    }
+
+    /// The list from position `n` on, when this is its last use: each cell that
+    /// nothing else holds is taken apart, and its element freed.
+    pub fn into_skipped(mut self, n: usize) -> Option<List> {
+        for _ in 0..n {
+            self = match self.is_last_holder() {
+                true => {
+                    let (head, tail) = self.into_last_cell()?;
+                    head.free();
+                    tail
+                }
+                false => self.rest()?.clone(),
+            };
+        }
+        Some(self)
     }
 
     /// The last `n` elements, shared.
@@ -112,10 +141,11 @@ impl List {
 
     /// Takes the first element off. It is moved out of a cell that nothing
     /// else holds, and the cell is freed.
-    pub(crate) fn pop(&mut self) -> Option<Value> {
-        let (first, rest) = match Shared::try_unwrap(self.0.take()?) {
-            Ok(cell) => cell.into_parts(),
-            Err(cell) => (cell.head.another(), cell.tail.clone()),
+    pub fn pop(&mut self) -> Option<Value> {
+        let list = std::mem::take(self);
+        let (first, rest) = match list.is_last_holder() {
+            true => list.into_last_cell()?,
+            false => (list.first()?.another(), list.rest()?.clone()),
         };
         *self = rest;
         Some(first)
@@ -151,16 +181,21 @@ impl List {
 
     /// The first cell's parts when nothing else holds the cell.
     pub(crate) fn into_last_cell(self) -> Option<(Value, List)> {
-        Shared::into_inner(self.0?).map(Cell::into_parts)
+        let mut cell = self.0?;
+        let last = Shared::get_mut(&mut cell)?;
+        let parts = (
+            std::mem::take(&mut last.head),
+            std::mem::take(&mut last.tail),
+        );
+        Spare::keep(cell);
+        Some(parts)
     }
 }
 
-impl Cell {
-    fn into_parts(mut self) -> (Value, List) {
-        (
-            std::mem::take(&mut self.head),
-            std::mem::take(&mut self.tail),
-        )
+impl Spare for Cell {
+    #[inline(always)]
+    fn spares() -> Option<&'static LocalKey<Spares<Cell>>> {
+        spares!(Cell)
     }
 }
 
@@ -200,6 +235,15 @@ mod tests {
         assert_eq!(xs.slice(4, 0).as_ref().map(show).as_deref(), Some("[]"));
         assert!(xs.slice(3, 2).is_none());
         assert_eq!(show(&xs.concat(&list(&[9]))), "[1, 2, 3, 4, 9]");
+        let skipped = |n| xs.clone().into_skipped(n);
+        assert_eq!(skipped(4).as_ref().map(show).as_deref(), Some("[]"));
+        assert!(skipped(5).is_none());
+        // Another holder keeps what the last use skips.
+        let own = list(&[1, 2, 3, 4]);
+        let other = own.skip(1).cloned().unwrap_or_default();
+        let rest = own.into_skipped(3);
+        assert_eq!(rest.as_ref().map(show).as_deref(), Some("[4]"));
+        assert_eq!(show(&other), "[2, 3, 4]");
         assert_eq!(xs.concat(&list(&[9])).len(), 5);
         assert_eq!(show(&xs.concat(&List::EMPTY)), show(&xs));
         assert_eq!(show(&List::EMPTY.concat(&xs)), show(&xs));

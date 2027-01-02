@@ -27,10 +27,14 @@ pub(crate) struct Projection {
     pub(crate) is_scalar: bool,
 }
 
-/// Where the records of one shape keep a part.
-struct Place {
-    of: Shape,
-    at: usize,
+/// Where the values of a static type keep a part.
+enum Place {
+    /// The field at `at` of the records of one shape.
+    Field { of: Shape, at: usize },
+    /// The element of a List at this position.
+    Elem(usize),
+    /// A List from this position on.
+    Rest(usize),
 }
 
 impl Projection {
@@ -45,9 +49,16 @@ impl Projection {
             place: None,
             is_scalar: is_scalar(program, program.temp_type(func, proj.dst)),
         };
-        let desc = program.temp_type(func, proj.subj);
-        let desc = desc.and_then(|ty| program.desc(ty));
-        reading.place = desc.and_then(|desc| reading.settle(desc, program.str(proj.text)));
+        // A position before 0 counts from the end, which no place does.
+        reading.place = match (proj.kind, usize::try_from(proj.idx)) {
+            (ProjKind::Elem, at) => at.ok().map(Place::Elem),
+            (ProjKind::Suffix, from) => from.ok().map(Place::Rest),
+            _ => {
+                let desc = program.temp_type(func, proj.subj);
+                let desc = desc.and_then(|ty| program.desc(ty));
+                desc.and_then(|desc| reading.settle(desc, program.str(proj.text)))
+            }
+        };
         reading
     }
 
@@ -66,13 +77,16 @@ impl Projection {
         }
         let at = self.field_in(desc, variant)?;
         let of = Shape::new(desc.clone(), tag)?;
-        Some(Place { of, at })
+        Some(Place::Field { of, at })
     }
 
     /// Which field of a record of `desc` the part is, or of its `variant`.
     fn field_in(&self, desc: &TypeDesc, variant: Option<&VariantDesc>) -> Option<usize> {
         // Where the field it names is likely to stand in another layout.
-        let near = self.place.as_ref().map_or(0, |place| place.at);
+        let near = match self.place {
+            Some(Place::Field { at, .. }) => at,
+            _ => 0,
+        };
         let index = usize::try_from(self.proj.idx).ok();
         let len = desc.layout.fields.len();
         match (self.proj.kind, desc.kind) {
@@ -107,23 +121,29 @@ impl Projection {
     /// shape its static type says.
     #[inline(always)]
     fn known(&self, subject: &Value) -> Option<usize> {
-        let Place { of, at } = self.place.as_ref()?;
-        of.field(subject, *at).map(|_| *at)
+        match self.place.as_ref()? {
+            Place::Field { of, at } => of.field(subject, *at).map(|_| *at),
+            _ => None,
+        }
     }
 
-    /// Whether the static type of the subject settles which field it is, so
-    /// that the part is always one that [`Projection::of`] finds.
+    /// Whether the static type of the subject settles where it keeps the part,
+    /// and the part is a value there, so that [`Projection::of`] always finds
+    /// it. The rest of a List is no value until it is read.
     pub(crate) fn is_settled(&self) -> bool {
-        self.place.is_some()
+        matches!(self.place, Some(Place::Field { .. } | Place::Elem(_)))
     }
 
     /// The part where it stands in the subject.
     #[inline(always)]
     pub(crate) fn of<'a>(&self, subject: &'a Value) -> Option<&'a Value> {
-        let Place { of, at } = self.place.as_ref()?;
-        match of.field(subject, *at) {
-            None => self.elsewhere(subject),
-            part => part,
+        match self.place.as_ref()? {
+            Place::Field { of, at } => match of.field(subject, *at) {
+                None => self.elsewhere(subject),
+                part => part,
+            },
+            Place::Elem(at) => subject.as_list()?.skip(*at)?.first(),
+            Place::Rest(_) => None,
         }
     }
 
@@ -183,21 +203,37 @@ pub(crate) fn project(
         Some(at) => at,
         None => match part(program, reading, temps)? {
             Part::Field(at) => at,
-            Part::Made(value) => {
-                temps.end(subject);
-                return Ok(value);
-            }
+            Part::Made(value) => return Ok(value),
         },
     };
     let field = temps.field(subject, at, takes);
     field.ok_or_else(|| Halt::malformed("a field that a record does not have"))
 }
 
-/// Finds the part of a subject that is not of the shape its static type says.
-/// It is a function of its own so that the others are read without the room
-/// that it needs.
+/// Finds the part of a subject that is no record of the shape its static type
+/// says. It is a function of its own so that the others are read without the
+/// room that it needs.
 #[inline(never)]
-fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Part, Halt> {
+fn part(program: &Program, reading: &Projection, temps: &mut Temps<'_>) -> Result<Part, Halt> {
+    let subject = reading.proj.subj;
+    let made = match reading.place {
+        Some(Place::Elem(at)) => temps.elem(subject, at),
+        Some(Place::Rest(from)) => temps.rest(subject, from),
+        _ => {
+            let part = search(program, reading, temps)?;
+            if let Part::Made(_) = part {
+                temps.end(subject);
+            }
+            return Ok(part);
+        }
+    };
+    let made = made.map(Part::Made);
+    made.ok_or_else(|| Halt::malformed(format!("{:?} that no List has", reading.proj.kind)))
+}
+
+/// Finds a part that no place says where to find.
+#[inline(never)]
+fn search(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Part, Halt> {
     let Projection { proj, name, .. } = reading;
     let subject = temps.get(proj.subj)?;
     let record = subject.as_record();
@@ -209,21 +245,12 @@ fn part(program: &Program, reading: &Projection, temps: &Temps<'_>) -> Result<Pa
     let index = usize::try_from(proj.idx);
     let made = match proj.kind {
         ProjKind::Field | ProjKind::RecordField => Err(no_field(name, subject)),
-        ProjKind::Slot => Err(beyond()),
+        ProjKind::Slot | ProjKind::Elem => Err(beyond()),
         ProjKind::Inner => Err(refuse()),
-        ProjKind::Elem => {
-            let xs = subject.as_list().ok_or_else(refuse)?;
-            let rest = index.ok().and_then(|i| xs.skip(i));
-            rest.and_then(|xs| xs.first()).cloned().ok_or_else(beyond)
-        }
         ProjKind::Suffix => {
             let xs = subject.as_list().ok_or_else(refuse)?;
-            let rest = match index {
-                Ok(from) => xs.skip(from),
-                Err(_) => usize::try_from(proj.idx.unsigned_abs())
-                    .ok()
-                    .and_then(|n| xs.last(n)),
-            };
+            let last = usize::try_from(proj.idx.unsigned_abs());
+            let rest = last.ok().and_then(|n| xs.last(n));
             rest.cloned().map(Value::List).ok_or_else(beyond)
         }
         ProjKind::ListSlice => {

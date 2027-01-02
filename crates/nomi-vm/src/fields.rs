@@ -1,7 +1,8 @@
 //! Reads a field where it is used. In `a.x * b.x` the multiplication reads
 //! both fields out of their records, and no step writes either to a cell first.
 //!
-//! A read whose place the static type settles (`parts.rs`), of a record that
+//! A read whose place the static type settles (`parts.rs`), of a record, or of
+//! a List's element at a position from its start, that
 //! something else reads after, is an operand ([`Operand::Field`]). When one
 //! step of the same block reads the answer and nothing else does, that step
 //! gets the operand, and the read is no step. Any other is a step that only
@@ -135,7 +136,7 @@ pub(crate) fn settle(code: &mut Code, id: FuncId) {
 
 #[cfg(test)]
 mod tests {
-    use nomi_image::{ArithOp, Temp, ValShape};
+    use nomi_image::{ArithOp, ProjKind, Temp, ValShape};
 
     use crate::concurrency::tests::printed;
     use crate::testing::{operands, Body, Build};
@@ -232,6 +233,36 @@ mod tests {
         });
         assert_eq!(marked, ["1.Field 2 1! 2! 3 3!"]);
         assert_eq!(printed, "Point{x: 4, y: 4}\nPoint{y: 4, x: 4}\n");
+    }
+
+    /// The rest of a List is the last read of it here, so it is a step.
+    #[test]
+    fn an_element_of_a_list_is_read_where_it_stands() {
+        let mut b = Build::new();
+        let [reads, main] = ["reads", "main"].map(|n| b.symbol(n));
+        let id = b.func(reads, 1, false, |f| {
+            let (x, y) = (
+                f.proj(ProjKind::Elem, P, "", 0),
+                f.proj(ProjKind::Elem, P, "", 1),
+            );
+            let less = f.arith(ArithOp::Sub, x, y);
+            let rest = f.proj(ProjKind::Suffix, P, "", 1);
+            let both = f.list(&[less, rest]);
+            f.ret(both);
+        });
+        b.func(main, 0, false, |f| {
+            let items = [7, 4, 2].map(|n| f.int(n));
+            let items = f.list(&items);
+            for _ in 0..2 {
+                let answer = f.call(reads, &[items]);
+                f.show_debug(answer);
+            }
+            f.unit();
+        });
+        let program = b.program();
+        let want = ["1.Elem 1.Elem 4 1! 5 4! 5! 6 6!"];
+        assert_eq!(operands(&program, id), want);
+        assert_eq!(printed(&program), "[3, [4, 2]]\n[3, [4, 2]]\n");
     }
 
     /// The arguments are moved from cell to cell then (`again.rs`).

@@ -310,7 +310,17 @@ impl<'a> Checker<'_, 'a> {
         let written = matches!(shape, Some(Shape::Struct { .. } | Shape::Distinct { .. }));
         // A collection of the standard library is no more than its literal.
         let std = self.program().known.item(base).is_some();
-        written && !std && base != whole && self.refuse_opaque(at, base)
+        if !written || std || base == whole {
+            return false;
+        }
+        let Some((base, home)) = self.opaque_outside(base) else {
+            return false;
+        };
+        let help = self.declared_as(whole).and_then(|x| self.opaque_help(x));
+        let (whole, by) = (base, None);
+        let refusal = Problem::Refused(Refusal::Opaque { whole, home, by });
+        self.problem_helped(at, refusal, help, None);
+        true
     }
 
     /// The type that `decl` declares, at its own parameters.

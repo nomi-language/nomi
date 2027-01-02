@@ -4812,7 +4812,7 @@ C subtype_of_type_078@632baf1b
 A check main.nomi
 E 1
 N 0
-H 51f5e93bc67f65b9d3f0bf91a46b01380a02b8d80bac285322fbe132da866a7f
+H d70b4d9506aa0d7c39c16ddeff8317011a19c7d372aa727eb5db1f3cba3508e2
 S -- main.nomi 1106 --
 S type UserId Int end
 S
@@ -4913,6 +4913,7 @@ T   --> main.nomi:69:10
 T    |
 T 69 |     _a = Admin[1]
 T    |          ^^^^^
+T    = help: its literal is a UserId's: write `Admin(...)` on one, or check a value with `Admin.option_from(...)`
 T
 C subtype_of_type_079@699250f6
 A check main.nomi
@@ -5636,7 +5637,7 @@ C subtype_of_type_086@9fd7462c
 A check main.nomi
 E 1
 N 0
-H 5cfa0c79ba3e842e73362db61dafb07ba9dec1dae94481b56de8bf9637531c87
+H c5d885ca48d68a1a6350306cd7e54cb55f97f92847ded85545c8f3fce21e2a71
 S -- main.nomi 1111 --
 S type UserId Int end
 S
@@ -5732,11 +5733,12 @@ T 68 | fn f(n: Int, xs: List<Int>, u: UserId)
 T    |                             ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: One is a subtype of Few, which is no map; `One{...}` requires a subtype of one
+T error: One is a subtype of Few, which is no map; `One{key => value}` requires a subtype of one
 T   --> main.nomi:69:10
 T    |
 T 69 |     _a = One{"a" => 1}
 T    |          ^^^
+T    = help: its literal is a Few's: write `One[...]`, or check a value with `One.option_from(...)`
 T
 C subtype_of_type_087@a27e4e7a
 A check main.nomi

@@ -11,8 +11,7 @@ types.
 ## Generic functions
 
 A generic function lists its type parameters in `<...>`, before its ordinary
-parameters. You don't usually write the types at the call. Nomi works them out
-from the arguments:
+parameters. Nomi works the types out from the arguments at each call:
 
 ```nomi-run
 fn main()
@@ -51,10 +50,6 @@ dbg line 7: box.value = 42
 
 Every `Box` holds one value, of type `T`. `Box<Int>` and `Box<String>` are
 different types, made from the same definition.
-
-A type parameter can have a default, which a type that leaves the argument
-out takes: std's `Route<P = Unit>` makes a plain `Route` a `Route<Unit>`, a
-route with no path parameters.
 
 ## Bounds with where
 
@@ -101,32 +96,34 @@ fn largest_label<T>(xs: List<T>) -> String where T: Comparable and Display
 
 `T` must implement every interface listed.
 
-A type parameter is for a type that comes back, in the result or another
-parameter, as `T` does in `first_two_sorted`. A parameter used only through
-one interface takes the interface as its type instead, as
-[Interfaces & Dispatch](/interfaces-and-dispatch/#interfaces-as-types)
-shows.
+Use a type parameter when the type comes back, in the result or in another
+parameter. `first_two_sorted` needs its `T`, since the result holds the same type
+as the list it was given. A function that takes any value it can show as text
+needs none. It names the interface as the parameter's type:
 
-## Bounds on declarations
-
-Types and derives can have a `where` clause too:
-
-```nomi
-struct Span<T> where T: Comparable
-    start: T
-    stop:  T
+```nomi-run
+fn main()
+    dbg heading("Total")
+    dbg heading(42)
 end
 
-derive Display for Box<T> where T: Display
+fn heading(value: Display) -> String
+    "== ${value} =="
+end
 ```
+<!-- expect
+dbg line 2: heading("Total") = "== Total =="
+dbg line 3: heading(42) = "== 42 =="
+-->
 
-A bound on a type declaration carries into every impl of that type, so an
-impl for `Span<T>` can compare `start` and `stop` without its own `where`. A
-bound on a `derive` or a function applies only to that one declaration.
+[Interfaces as types](/interfaces-and-dispatch/#interfaces-as-types) has more on
+this.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
+- A type parameter of a type can have a default. With
+  `struct Box<T = Int>`, a plain `Box` is a `Box<Int>`.
 - `Debug` and `==` need no bound, since every type has them.
 - Bounds join with `and` only. There is no `or`.
 - Each type parameter must appear in a parameter's type, the result, or a
@@ -156,5 +153,5 @@ Spec: [Bounds and dispatch in generic code](/spec/interfaces-implementations-and
 
 <a class="tour-examples-all" href="/examples/?chapter=generics">Every example that uses Generics</a>
 
-Next: [Interfaces & Dispatch](/interfaces-and-dispatch/), which also covers
-bounds that name an interface's own type parameters.
+Next: [Interfaces & Dispatch](/interfaces-and-dispatch/), which declares an
+interface and implements it for your own types.

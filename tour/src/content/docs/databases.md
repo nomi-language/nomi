@@ -3,7 +3,7 @@ title: "Databases"
 description: "Run SQL on SQLite or Postgres from Nomi, then let sqlkit check your SQL against the schema and write typed functions for it."
 ---
 
-A Nomi program talks to a SQL database in one of two ways, and this chapter
+A Nomi program talks to a SQL database in one of two ways, and this page
 takes them in order:
 
 - **Running SQL directly.** You write a statement, send it on a connection,
@@ -14,8 +14,8 @@ takes them in order:
   and writes an ordinary typed function for it.
 
 The examples use SQLite, a database kept in a file or in memory, with no
-server to run. Make a project and add its driver, `sqlite`, as the
-[Modules](/modules-and-imports/) chapter describes:
+server to run. Make a project and [add](/modules-and-imports/) its driver,
+`sqlite`:
 
 ```console
 $ nomi new notes
@@ -23,19 +23,12 @@ $ cd notes
 $ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 ```
 
-A `nomi` built from source adds a first-party library from its clone of the
-Nomi repository instead: `nomi add ../nomi/lib/sql/sqlite`. The examples run
-in this page on a real SQLite. Edit them and they run again. Each one's
-`nomi.toml` tab names the driver with a `dir` entry, the form `nomi add`
-writes for a package in a directory: the page keeps its copy of the
-driver in `tour_packages/sqlite`.
+The examples run in this page on a real SQLite, and their `nomi.toml` names
+the page's own copy of the driver.
 
-For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
-and open a pool of connections with `postgres.pool(scope, url)`, a driver written
-in Nomi. Both give you a `Conn`, so the Nomi code here works with either.
-The SQL is the database's own: SQLite fills in an `INTEGER PRIMARY KEY` that
-an insert leaves out, and Postgres needs `GENERATED ALWAYS AS IDENTITY` for
-that.
+For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead,
+and open a pool of connections with `postgres.pool(scope, url)`. Both drivers
+give you a `Conn`, so the Nomi code here works with either.
 
 ## Running SQL directly
 
@@ -52,26 +45,20 @@ import
     sqlite
 end
 
-struct App
-    scope: ConcurrentScope
-end
-
-fn boot(startup: Startup) -> Result<App, String>
-    Ok(App{scope: Startup.scope(startup)})
-end
-
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory(App.scope)
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = try sqlite.memory(scope)
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
-    _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")
-    _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")
+        _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT)")
+        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")
+        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")
 
-    rows = try Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")
-    lines = rows |> Iter.map(note_line) |> try Result.collect()
-    Iter.each(lines, io.print)
-    Ok(Unit)
+        rows = try Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")
+        lines = rows |> Iter.map(note_line) |> try Result.collect()
+        Iter.each(lines, io.print)
+        Ok(Unit)
+    end
 end
 
 // One note as a line of text.
@@ -94,29 +81,21 @@ sqlite = { dir = "tour_packages/sqlite" }
 2: call Ada
 -->
 
-- `sqlite.memory(App.scope)` opens a new, empty database in memory, and
-  `sqlite.open(App.scope, "notes.db")` opens a file. The connection is a
-  task of its own, which runs each statement, so it takes a scope: here
-  the program's [`ConcurrentScope`](/reference/concurrency/#type-concurrentscope), which `boot` keeps in the app. A script
-  with no `boot` passes a [`concurrent` block's](/concurrency/) `scope`
-  instead, as the next example does.
-  `defer sql.close_quietly(db)` closes it however `main` ends. For a file,
-  end the success path with `try Conn.close(db)` to hear about a close that
-  fails.
-- A `Conn` is a connection. It comes from [`std::sql`](/reference/sql/),
-  which holds the types every database library shares. `Conn.exec` runs a
-  statement that changes data and returns how many rows it changed.
-  `Conn.query` returns the rows a statement reads.
+- `sqlite.memory(scope)` opens a new, empty database in memory, and
+  `sqlite.open(scope, "notes.db")` opens a file. The connection runs as a
+  task of its own, so it takes a [scope](/concurrency/).
+  `defer sql.close_quietly(db)` closes it when `main` ends.
+- `Conn.exec` runs a statement that changes data and returns how many rows it
+  changed. `Conn.query` returns the rows a statement reads.
 - `Sql"..."` writes a statement. A `${...}` slot in it is a
   [parameter](#parameters).
 - `Row.get` reads one column of a row by name, as the type you ask for, and
   fails when the value is not that type. SQL marks a missing value with
   `NULL`, which reads as `None` when you ask for an `Option`.
-- `Result.collect` turns each row's `Result` into one: the list of lines,
-  or the first error, as in [Lines](/files/#lines).
 
-Every database call returns a `Result`, because talking to a database can
-fail, and `sql.Error` says why.
+Every database call returns a `Result`, and its error is a `sql.Error`.
+`Conn` and the other types here are [`std::sql`](/reference/sql/)'s, which
+every driver shares.
 
 ### Parameters
 
@@ -145,76 +124,20 @@ dbg line 8: statement.params = [Text("x' OR '1'='1")]
 -->
 
 Printing the statement writes `?1` where the first value goes. `params`
-holds the values, each a [`Value`](/reference/sql/#enum-value): the email is
-`Text`, quotes and all, and goes to the database apart from the SQL. The
-[Typed Literals](/typed-literals/) chapter explains how `Sql"..."` is built.
+holds the values, and the email is there with its quotes.
 
-### Building a statement from pieces
-
-Some statements depend on what the user asked for, such as a search with
-optional filters. `+` joins two statements, SQL and parameters together,
-and [`Statement`](/reference/sql/#struct-statement) has functions that
-join a list of pieces: `values` for SQL's `IN`, `all` and `any` for
-conditions, `where_all` for a `WHERE` that may be empty, and more. Each
-piece is still a `Sql"..."` literal, so a value only ever goes in a
-`${...}` slot. Here each optional filter is an `Option` of a condition, and
-`Option.values` keeps the ones the caller asked for:
-
-```nomi-run
-import std::sql.{Sql, Statement}
-
-/// How a list of orders can be sorted.
-enum Sort
-    Newest
-    Largest
-end
-
-fn main()
-    dbg "${orders_query([], None, .Newest)}"
-    dbg "${orders_query(["paid", "shipped"], Some(20d), .Largest)}"
-    dbg orders_query(["paid", "shipped"], Some(20d), .Largest).params
-    Unit
-end
-
-/// Orders, filtered by only what the caller asked for.
-fn orders_query(statuses: List<String>, min_total: Option<Decimal>, sort: Sort) -> Statement
-    by_status =
-        if Iter.empty?(statuses) then
-            None
-        else
-            Some(Sql"status IN " + Statement.values(statuses))
-        end
-
-    by_total = Option.map(min_total, fn t -> Sql"total >= ${t}")
-
-    order =
-        case sort
-            .Newest  -> Sql" ORDER BY placed_at DESC"
-            .Largest -> Sql" ORDER BY total DESC"
-        end
-
-    filters = Option.values([by_status, by_total])
-    Sql"SELECT id FROM orders" + Statement.where_all(filters) + order
-end
-```
-<!-- expect
-dbg line 10: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-dbg line 11: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-dbg line 12: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
--->
-
-A column name can't be a parameter, so the sort order is an enum, and each
-case gives its own fixed `Sql"..."`. Never build SQL text from a name the
-user sent.
+`+` joins two statements and their parameters, for a query whose filters
+depend on what the user asked for. [`Statement`](/reference/sql/#struct-statement)
+has functions that join a list of pieces, such as `values` for SQL's `IN` and
+`where_all` for a `WHERE` that may be empty.
 
 ### Transactions
 
 A **transaction** groups statements so that either all of them take effect
 or none does. Moving money between two accounts is two updates, and if the
 second fails, the first must not stand. `Conn.transaction` runs a function
-inside one. This program moves 30 from Ada to Bob twice. `transfer`
-credits Bob before it debits Ada, so that a failed debit has a change to
-undo:
+inside one. This program moves 30 from Ada to Bob twice, and the second time
+Ada has too little:
 
 ```nomi-run
 // FILE: main.nomi
@@ -289,33 +212,39 @@ bob: 30
 `tx`. When the function returns `Ok`, the changes take effect. When it
 returns `Err`, or traps, every change made through `tx` is undone.
 
-A rule the database enforces on a table is a **constraint**: a `CHECK`, a
-`UNIQUE` column, a foreign key. The `accounts` table has one,
-`CHECK (balance >= 0)`. Ada starts with 50, so the first transfer succeeds.
-The second debit would leave her at -10, so the database refuses it, and
-`transfer` returns a `sql.Error.Constraint` with the kind of rule, its name,
-and the table and column. Bob's credit is undone with it, so the balances
-end at Ada 20 and Bob 30. A rule the schema leaves unnamed gets the name
-Postgres would give it, as `accounts_balance_check` here.
+The table has a **constraint**, a rule the database enforces:
+`CHECK (balance >= 0)`. The second debit would leave Ada at -10, so the
+database refuses it, and `transfer` returns a `sql.Error.Constraint` that
+names the rule. Bob's credit is undone with it, so the balances end at Ada 20
+and Bob 30.
 
-A transaction is a `Conn` too, so anything that takes a connection runs
-inside one. `Conn.transaction` on a transaction starts a savepoint inside
-it, so a failure there undoes only the inner part.
+### One connection for the whole program
 
-One `Conn` can serve a whole program: a server opens it in `boot` on the
-program's scope, keeps it in an app field, and every
-request uses it. While one task has a transaction open, a statement
-another task sends through the shared `Conn` runs outside it: on another
-connection of a Postgres pool, or after the transaction ends on SQLite's
-single connection, which runs one statement or transaction at a time.
-Inside the transaction, use `tx`, never the shared `Conn`: a statement
-there waits for its own transaction.
+A program that keeps running, such as a server, opens its connection in
+[`boot`](/app-fields/) on [the program's scope](/concurrency/#the-programs-scope),
+and keeps it in an app field:
+
+```nomi
+fn boot(startup: Startup) -> Result<App, Error>
+    db = try sqlite.open(Startup.scope(startup), "shop.db")
+    defer sql.close_quietly(db)
+    Ok(App{db:})
+end
+```
+
+A call deferred in `boot` runs after `main` returns, so the connection stays
+open while the program runs.
+
+Every task can use `App.db` at the same time, and a statement from one task
+never joins a transaction another task has open. Inside a transaction's
+function, use only `tx`. With SQLite, a statement sent through `App.db` there
+waits for the transaction to end, and the transaction waits for the function,
+so neither ever finishes.
 
 ### A time limit
 
 A query has no time limit of its own. To give it one, wrap the call in
-[`Task.with_timeout`](/concurrency/#a-time-limit), as you would any other
-function:
+[`Task.with_timeout`](/concurrency/#a-time-limit):
 
 ```nomi
 case Task.with_timeout(Duration.seconds(2), fn -> Conn.query(db, report))
@@ -324,11 +253,9 @@ case Task.with_timeout(Duration.seconds(2), fn -> Conn.query(db, report))
 end
 ```
 
-When the time runs out, you get `Err(TimedOut)` and the database stops
-running the statement. The connection is still good for the next query.
-
-You can wrap a whole `Conn.transaction` the same way. If the time runs out
-partway through, every change the transaction made is undone.
+When the time runs out, the database stops running the statement, and the
+connection is still good for the next one. A transaction that runs out of time
+is undone.
 
 <div class="tour-details">
 <p class="tour-details-label">Testing direct SQL</p>
@@ -340,25 +267,21 @@ partway through, every change the transaction made is undone.
 - To test code with no database at all, [`Fake`](/reference/sql/testing/)
   from `std::sql::testing` is a `Conn` that runs no SQL. It records each
   statement, responds to it with a function you give it, and tells you which
-  statements took effect (`Fake.log`, `Fake.committed`).
-- [`std::sql`](/reference/sql/) lists every `sql.Error` variant and what
-  `Row.get` can read.
+  statements took effect.
 
 </div>
 
 ## Checked SQL with sqlkit
 
-Nothing above checks a statement before it runs. A misspelled column, a
-column read as the wrong type, or a `NULL` where you expected a value is an
-`Err` at run time. sqlkit finds those mistakes before the program runs. Add
-it beside the driver:
+Nothing above checks a statement before it runs. A misspelled column, or a
+column read as the wrong type, is an `Err` at run time. sqlkit finds those
+mistakes before the program runs. Add it beside the driver:
 
 ```console
 $ nomi add github.com/nomi-language/nomi/lib/sql/sqlkit
 ```
 
-The rest of the chapter builds a small shop that keeps users and their
-orders. It has one migration, five queries, a `main` and a test file:
+The rest of this page builds a small shop that keeps users and their orders:
 
 ```tree
 shop/
@@ -377,18 +300,14 @@ shop/
 ```
 
 You write the migration, `queries.sql`, `main.nomi` and `shop_test.nomi`.
-sqlkit's `generate` tool writes the other three `.nomi` files. The shop
-uses SQLite. With `dialect = "postgres"` in `nomi.toml`, `generate` checks
-the migrations and queries against a scratch Postgres database instead, as
-[sqlkit's README](https://github.com/nomi-language/nomi/tree/main/lib/sql/sqlkit#postgres)
-describes.
+sqlkit's `generate` tool writes the other three `.nomi` files.
 
 ### Migrations
 
 The **schema** is the list of tables and their columns. With sqlkit you
 write it as **migrations**: SQL files that each change the schema, applied
-in the order of their file names. Each name starts with the date and time it
-was written. The shop's one migration creates both tables:
+in the order of their file names. The shop's one migration creates a table of
+users and one of orders. Here is the first:
 
 ```sql
 CREATE TABLE users (
@@ -397,24 +316,10 @@ CREATE TABLE users (
     name        TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE TABLE orders (
-    id          INTEGER PRIMARY KEY,
-    user_id     INTEGER NOT NULL REFERENCES users (id),
-    status      TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'paid', 'shipped', 'canceled')),
-    -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
-    total       DECIMAL(12, 2) NOT NULL,
-    placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
 ```
 
-A column declared `NOT NULL` always has a value. A column without it is
-**nullable**: a row may hold `NULL` there, as a user's `name` may.
-`PRIMARY KEY` makes `id` the number that names each row, and SQLite fills it
-in. `UNIQUE` means no two users share an email. `REFERENCES users (id)`
-means each order's `user_id` must be some user's `id`. The `CHECK` allows
-only four values in `status`.
+A column without `NOT NULL` is **nullable**: a user's `name` may be `NULL`.
+`UNIQUE` means that no two users share an email.
 
 ### Queries
 
@@ -430,30 +335,25 @@ FROM users
 WHERE email = @email;
 ```
 
-It has a name and parameters, as a function has, and a result type:
-`-> Option<User>` is at most one row, read as a `User`. `@email` marks where
-the parameter goes. It is SQL's own syntax for a named parameter, so the
-query stays SQL you could paste into a database console. `-> T` expects
-exactly one row, `-> List<T>` every row, `-> Changed` the number of rows an
-`UPDATE` changed, and a query with no result type returns anonymous rows
-of its columns.
+`-> Option<User>` is at most one row, read as a `User`, and `@email` marks
+where the parameter goes. A query that returns `T` expects exactly one row,
+`List<T>` every row, and `Changed` the number of rows an `UPDATE` changed. One
+with no result type returns anonymous structs of its columns.
 
 ### Generating the code
 
-The compiler never connects to a database, so `nomi check` and the editor
-need no running database or password. Instead, `generate` applies the
-migrations to an empty SQLite database in memory, asks SQLite to describe
-each query, and writes what it learns as Nomi code:
+`generate` applies the migrations to an empty SQLite database in memory, asks
+SQLite to describe each query, and writes what it learns as Nomi code:
 
 ```console
 $ nomi tool sqlkit generate
 main: wrote schema.nomi, schema_test.nomi, queries.nomi
 ```
 
-`main` is the database's name. `schema.nomi` holds a row struct for each
-table, named after one of its rows (the table `users` holds `User` rows),
-an enum for each column a `CHECK (column IN (...))` limits, and the
-migrations as data:
+The `main:` in the output is the name of the default database, and not
+`fn main`. `schema.nomi` holds a struct for a row of each table, such as
+`User` for the table `users`. It also holds an enum for each column that a
+`CHECK` limits to a list of values, and the migrations as data:
 
 ```nomi
 /// A row of the table `users`.
@@ -466,22 +366,17 @@ end
 ```
 
 Each column's SQL type picks its field's Nomi type, and a nullable column
-is an `Option`. A query file names a row as `User` or `schema.User`; when it
-imports a type of its own called `User`, the bare name means that type and
-`schema.User` is the row. `queries.nomi` holds a function for each query,
-which takes the connection first and wraps its result in a `Result`:
+is an `Option`. `queries.nomi` holds a function for each query, which takes
+the connection first and wraps its result in a `Result`:
 
 ```nomi
 fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Error>
 ```
 
-The generated files are ordinary Nomi that you commit, so `nomi check`, the
-editor and code review read them like any other file. Don't edit them: run
-`generate` again after you change a migration or a query, and after you
-upgrade Nomi, since sqlkit is released with it. The generated
-`schema_test.nomi` fails `nomi test` when you forget either: each file
-records a digest of the SQL it was made from and the release of sqlkit that
-wrote it.
+The generated files are ordinary Nomi that you commit, so `nomi check` and the
+editor need no running database. Don't edit them. Run `generate` again after
+you change a migration or a query, and after you upgrade Nomi. The generated
+`schema_test.nomi` fails `nomi test` when you forget.
 
 ### Running the shop
 
@@ -537,7 +432,7 @@ fn main() -> Result<Unit, Error>
     counts = try queries.order_counts(db)
 
     Iter.each(counts, fn c ->
-        last = c.last_order |> Option.map(fn day -> "${day}") |> Option.with_default("none")
+        last = c.last_order |> Option.map(fn id -> "${id}") |> Option.with_default("none")
         io.print("${c.email}: orders ${c.orders}, last order ${last}")
     end)
 
@@ -866,55 +761,28 @@ test result: ok. 4 passed, 0 failed
 - `sqlkit.migrate(db, schema.migrations)` runs each migration the database
   has not run yet, in order, and records it. The same call builds a new
   database from nothing and brings an existing file up to date.
-- Each query is an ordinary function call that the compiler has checked
-  against the generated code. `set_status` takes an `OrderStatus`, so only
-  the four allowed values reach the column. The `Some(user) = ... else`
-  line is [binding with `else`](/pattern-matching/#binding-with-else).
-- `order_counts` uses a `LEFT JOIN`, which keeps a user with no orders and
-  fills the order's columns with `NULL`. A computed column has no SQL type,
-  so its name says what it is: `AS "last_order?: Int"` may be `NULL` and is
-  an `Option<Int>`, and `AS "orders!: Int"` never is. Grace placed no orders,
-  so her `last_order` is `None`.
+- Each query is a function call that the compiler checks. `set_status` takes
+  an `OrderStatus`, so only the four allowed values reach the column.
+- A computed column has no SQL type, so `order_counts` names one in the SQL:
+  `AS "last_order?: Int"` may be `NULL` and is an `Option<Int>`, and
+  `AS "orders!: Int"` never is. Grace placed no orders, so her `last_order` is
+  `None`.
 - The test group's [`setup`](/testing/#groups-and-setup) gives each test a
-  fresh in-memory database with the shop's schema. The connection outlives
-  the setup, so the group boots the app and passes its scope,
-  `App.scope`. The second test breaks
-  the `UNIQUE` on `email`, and the constraint gets its Postgres name,
-  `users_email_key`.
+  fresh in-memory database with the shop's schema. The connection is used
+  after `setup` returns, so it runs on the app's scope.
 
 A query function takes any `Conn`, so it runs inside a
-[transaction](#transactions) as a direct statement does.
-
-A program that [boots](/app-fields/) opens the connection in `boot`, on the
-program's scope, migrates, and keeps it in an app field, so code
-reads it as `App.db`:
-
-```nomi
-fn boot(startup: Startup) -> Result<App, Error>
-    db = try sqlite.open(Startup.scope(startup), "shop.db")
-    defer sql.close_quietly(db)
-    try sqlkit.migrate(db, schema.migrations)
-    Ok(App{db:})
-end
-```
-
-A plain `defer` is right here. A call deferred in `boot` runs after `main`
-returns, so the connection stays open while the program runs.
+[transaction](#transactions) as a direct statement does. A program that opens
+its connection in `boot` calls `sqlkit.migrate` there, before it stores the
+connection in its app.
 
 <div class="tour-details">
 <p class="tour-details-label">What sqlkit checks, and more</p>
 
 The [sqlkit manual](https://github.com/nomi-language/nomi/tree/main/lib/sql/sqlkit#readme)
-covers what the chapter leaves out:
-
-- every result type and the rows each expects, and the `!`, `?` and `: T`
-  column marks;
-- what `generate` checks and the errors it reports, at the SQL's file, line
-  and column, before it writes anything;
-- every SQL type and the Nomi type it reads as, and how a `DECIMAL` keeps
-  its scale;
-- testing with the schema;
-- other layouts and several databases in `nomi.toml`.
+covers the other result types, every SQL type and the Nomi type it reads as,
+the errors `generate` reports, checking against a Postgres database, and
+several databases in one project.
 
 [`lib/sql/examples/shop`](https://github.com/nomi-language/nomi/tree/main/lib/sql/examples/shop)
 is a larger shop with more queries, transactions over queries and more

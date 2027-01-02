@@ -55,7 +55,7 @@ C nonstruct_literal_003@639c12f4
 A check main.nomi
 E 1
 N 0
-H d7f0b8f162009242557078d35cdf3bf4c5116fde79b23792d4e173d331c5dc26
+H 91d78410e9eb68197f8ad08e9acd4d2d3fbba74fc54001e0b8b6209050dd7c8b
 S -- main.nomi 71 --
 S import std::dynamic.Dynamic
 S
@@ -66,7 +66,7 @@ S end
 S
 S
 T --- stderr ---
-T error: `Dynamic` is a host type, not a struct, so a struct literal cannot build it
+T error: `Dynamic` is a built-in type, not a struct, so a struct literal cannot build it
 T  --> main.nomi:4:9
 T   |
 T 4 |     c = Dynamic{}

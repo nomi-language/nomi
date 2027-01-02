@@ -8,6 +8,7 @@ mod errors;
 mod hunt;
 mod imports;
 mod infer;
+mod literals;
 
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -24,18 +24,19 @@ hero:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
     dark: ../../assets/nomi-wordmark-dark.svg
-  # First Steps for a reader new to this kind of language, the Language
-  # Tour for one who wants the language itself, Coming from… for one who
-  # knows another well. "Pick your way in" below says who each is for.
+  # The Language Tour for a reader who programs already, Coming from… for
+  # one who knows another language well, Learn Programming, the book, for
+  # one who has never programmed. "Pick your way in" below has the same
+  # three in the same order, and says who each is for.
   actions:
-    - text: First Steps
-      link: /learn/values/
-      variant: secondary
     - text: Language Tour
       link: /introduction/
       variant: secondary
     - text: Coming from…
       link: /coming-from/
+      variant: secondary
+    - text: Learn Programming
+      link: /book/
       variant: secondary
 ---
 
@@ -97,11 +98,10 @@ PS> irm https://nomi-lang.org/install.ps1 | iex
 
 ## Data flows down the page
 
-Nomi is written to be read: by you, by a reviewer, by a coding agent.
-A pipe passes a value to the next step, so the code reads in the order it
-runs, and `.paid` is short for a function that reads that field. The
-steps are lazy: nothing is computed until `Iter.sum` asks for it, and no
-list is built in between.
+Nomi is written to be read, by a person or by a coding agent. A pipe passes
+a value to the next step, so the code reads in the order it runs. The steps
+are lazy: nothing is computed until `Iter.sum` asks for it, and no list is
+built in between.
 
 Values never change: `{..order, paid: True}` makes a new order and leaves
 `cart` as it was.
@@ -249,11 +249,12 @@ binds the text it carries, and `when` adds a condition to an arm.
 It also has to cover every possibility. This one forgets `Cash`, so Nomi
 won't run the program and says what is missing. Add the arm and it runs.
 
-There is no null. A lookup that can miss gives back an
+There is no null and there are no exceptions. A lookup that can miss gives
+back an
 [`Option`](/pattern-matching/#optiont-and-resultt-e), and a call that can
 fail gives back a [`Result`](/pattern-matching/#optiont-and-resultt-e),
-so both outcomes are cases you have to cover.
-[What can still stop a program](/runtime-failures/#where-a-run-can-still-stop).
+so both outcomes are cases you have to cover. The tour lists
+[what can still stop a program](/runtime-failures/#where-a-run-can-still-stop).
 
 </div>
 
@@ -345,14 +346,14 @@ dbg line 8: share(120, 4) = 30
 
 [`boot`](/app-fields/) builds one value that holds what the program needs
 everywhere: settings, a database, a logger. The struct's name is yours;
-here it is `Shop`. Any function reads a field as `Shop.tax_percent`, with
-nothing passed down through its callers.
+here it is `Shop`. Any function reads a field as `Shop.tax_percent`. The
+compiler passes the value along, so you don't hand it down through every
+caller.
 
-These are [not globals](/app-fields/#app-fields-are-not-globals), and
-nothing is assigned. `with` gives the rest of
-its block, and the functions it calls, a value of its own. Nothing outside
-the block sees it, a task running elsewhere included, and the earlier
-value is back when the block ends. That is how a
+App fields are arguments, [not globals](/app-fields/#app-fields-are-not-globals),
+and nothing is assigned. `with` gives the rest of its block, and the
+functions it calls, a value of its own. Nothing outside the block sees it,
+and the earlier value is back when the block ends. That is how a
 [test swaps a real service for a fake](/app-fields/#testing-code-that-reads-app-fields),
 with no mocking library.
 
@@ -407,7 +408,8 @@ it only computes.
 The same knowledge lets `nomi test`
 [skip pure tests whose code did not change](/tooling/running-tests/#unchanged-tests),
 and lets a project
-[hold a dependency to no effects](/modules-and-imports/#the-effects-a-project-may-have).
+[hold a dependency to no effects](/effects/#what-a-dependency-may-do).
+[Effects](/effects/) in the tour has the rest.
 
 </div>
 
@@ -455,7 +457,7 @@ main.nomi:16:8: help: add "std::fs" to effects under [effects.self] in nomi.toml
 
 ## At a glance
 
-Nomi is for web services and command-line tools. It is garbage collected,
+Nomi is for web services and command-line tools. It manages memory for you,
 runs on its own virtual machine, and comes with a
 [standard library](/reference/) that covers HTTP, SQL, JSON, dates and
 money.
@@ -463,7 +465,7 @@ money.
 <div class="nomi-home-features">
 <div class="nomi-home-feature">
 <h3>Types that stay out of the way</h3>
-<p>Only <a href="/functions-and-lambdas/">functions state their types</a>; the rest is inferred. <a href="/interfaces-and-dispatch/">Interfaces</a>, <a href="/generics/">generics</a>, <a href="/structs-enums-distinct/#tuples">tuples</a>, <a href="/structs-enums-distinct/">distinct types</a>, and <a href="/typed-literals/">typed literals</a> such as <code>Url"…"</code>, checked before the program runs.</p>
+<p><a href="/functions-and-lambdas/">Functions</a> and type declarations state their types, and bindings are inferred. <a href="/interfaces-and-dispatch/">Interfaces</a>, <a href="/generics/">generics</a>, <a href="/structs-enums-distinct/#tuples">tuples</a>, <a href="/structs-enums-distinct/">distinct types</a>, and <a href="/typed-literals/">typed literals</a> such as <code>Url"…"</code>, checked before the program runs.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>One file to ship</h3>
@@ -471,7 +473,7 @@ money.
 </div>
 <div class="nomi-home-feature">
 <h3>Tools that come with it</h3>
-<p><a href="/tooling/formatting/"><code>nomi fmt</code></a> lays every file out one way, with no settings to argue over. A language server, a <a href="/tooling/editors-and-debugger/#debugging">debugger</a>, a REPL and <a href="/tooling/editors-and-debugger/#coding-agents-nomi-mcp"><code>nomi mcp</code></a>, the compiler as tools for a coding agent, are built in.</p>
+<p><a href="/tooling/formatting/"><code>nomi fmt</code></a> lays every file out one way, with no settings to argue over. A language server, a <a href="/tooling/editors-and-debugger/#debugging">debugger</a> and a REPL are built in. So is <a href="/tooling/editors-and-debugger/#coding-agents-nomi-mcp"><code>nomi mcp</code></a>, which gives a coding agent the compiler as tools.</p>
 </div>
 </div>
 
@@ -484,11 +486,6 @@ money.
 ## Pick your way in
 
 <div class="nomi-home-paths">
-<a class="nomi-home-path" href="/learn/values/">
-<span class="nomi-home-path-for">New to programming, or to types</span>
-<span class="nomi-home-path-name">First Steps</span>
-<span class="nomi-home-path-what">Seventeen short lessons from the very start, each with a task you check in the page. Good too if types, values that never change or <code>Option</code> are new to you.</span>
-</a>
 <a class="nomi-home-path" href="/introduction/">
 <span class="nomi-home-path-for">You program already</span>
 <span class="nomi-home-path-name">Language Tour</span>
@@ -498,6 +495,11 @@ money.
 <span class="nomi-home-path-for">You know a language well</span>
 <span class="nomi-home-path-name">Coming from…</span>
 <span class="nomi-home-path-what">Rust, Go, Elixir, TypeScript, Python, Kotlin, Swift or Ruby, mapped onto Nomi.</span>
+</a>
+<a class="nomi-home-path" href="/book/">
+<span class="nomi-home-path-for">You have never programmed</span>
+<span class="nomi-home-path-name">Learn Programming</span>
+<span class="nomi-home-path-what">A book from the very beginning. Every chapter has programs you run and change in the page, and over the book you build one game.</span>
 </a>
 </div>
 

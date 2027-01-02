@@ -308,12 +308,11 @@ three are fixed on `next`, and the ports no longer work around them.
   type arguments** (fixed). `fn f(Request)` worked; `fn f(Vector<Int>, i:
   Int)`, `fn f(List<Int>)` and `fn f(Map<Int, Int>)` were "expected ')'
   after parameters".
-- **Smaller.** `0..<n` reports "range requires a right-hand operand;
-  open-ended ranges have been removed", which does not say that `0..n` is
-  the exclusive range. `typealias X = T` reports "expected type name, got
-  `=`" without suggesting `typealias X T`. A one-line lambda whose body
-  discarded a value, `fn _ -> _ = f(x)`, did not parse; the form with
-  `end` did (fixed).
+- **Smaller.** `0..<n` reports "a range needs an end: write `a..b`", which
+  does not say that `0..n` is the exclusive range. `typealias X = T`
+  reports "expected type name, got `=`" without suggesting `typealias X T`.
+  A one-line lambda whose body discarded a value, `fn _ -> _ = f(x)`, did
+  not parse; the form with `end` did (fixed).
 
 ## A profiler for Nomi users
 

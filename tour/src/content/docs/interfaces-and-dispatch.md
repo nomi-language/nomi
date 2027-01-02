@@ -1,18 +1,13 @@
 ---
 title: "Interfaces & Dispatch"
-description: "Declare an interface, implement it for your types, and call its functions. Defaults, Debug and Display, generic bounds, operators and derives."
+description: "Declare an interface, implement it for your types, and call its functions. Defaults, Debug and Display, derives, generic bounds and operators."
 ---
 
-Nomi has no `value.method()` calls. A function about a type is called through
-the type's name, as in `User.full_name(user)` or
-[`List.concat(xs, ys)`](/reference/lists/#listconcat). A function that
-belongs to no type is called through its file's name, as in
-[`io.print(value)`](/reference/io/#ioprint).
-
-The [Structs, Enums, Distinct Types](/structs-enums-distinct/#type-owned-functions)
-chapter showed functions written in a type's body, which belong to the
-type. This chapter covers interfaces. An `interface` lists functions that a type must
-provide. A type provides them in an `impl Interface for Type` block.
+An `interface` lists functions that a type must provide. A type provides them in
+an `impl Interface for Type` block. This chapter covers declaring and
+implementing an interface, the interfaces that come with Nomi, having the
+compiler write an impl with `derive`, and how the compiler chooses which impl a
+call runs.
 
 ## Defining and implementing an interface
 
@@ -57,337 +52,52 @@ In the interface, `self` is a type. It stands for whichever type implements
 the interface: `Dog` in one impl, `Cat` in the other. It is not a value or a
 hidden parameter.
 
-Each impl writes its own type in place of `self`. The parameter's name doesn't
+Each impl writes its own type in place of `self`. That parameter's name doesn't
 have to match: the interface says `animal`, and the impls say `d` and `c`.
 Every other parameter keeps the interface's name, since a caller can pass it by
-name. An impl that doesn't read one puts an underscore before it, as in
-`_style` for the interface's `style`, and callers still name it `style`.
+name.
 
 ## Qualified call shapes
 
-You call an interface function through a name and a dot, never bare as
-`speak(dog)`. Usually you write the type's name: `Dog.speak(dog)`. You can
-also write the interface's name: `Speech.speak(dog)`. Both call the `Dog`
-impl:
+You call an interface function through a type or an interface, never bare as
+`speak(rex)`:
 
-```nomi-run
-import std::io
-
-interface Speech
-    fn speak(animal: self) -> String
-end
-
-struct Dog
-    name: String
-end
-
-impl Speech for Dog
-    fn speak(d: Dog) -> String
-        "${d.name} says woof"
-    end
-end
-
-fn main()
-    rex = Dog{name: "Rex"}
-
-    // Through the type.
-    io.print(Dog.speak(rex))
-
-    // Through the interface: the same impl runs.
-    io.print(Speech.speak(rex))
-
-    // Most printing does not need explicit stringification.
-    io.print(42)
-end
-```
-<!-- expect
-Rex says woof
-Rex says woof
-42
--->
-
-Use the interface's name when two interfaces have a function with the same
-name, or in generic code that knows only the interface (see
-[Interface-bounded generics](#interface-bounded-generics)).
-
-To sum up the rule for every call:
-
-- A function declared in a type's body or an `impl Interface` block is
-  called through its type or interface:
-  [`Iter.map(xs, f)`](/reference/iter/#itermap), `Dog.speak(dog)`,
-  `Speech.speak(dog)`.
-- A function declared at the top of a file is called through the file's name
-  once you import it: [`io.print(x)`](/reference/io/#ioprint).
-- A bare name such as `speak` means a function or binding in the current
-  file. It never finds an interface function by itself.
+- `Dog.speak(rex)` names the type. This is the usual form.
+- `Speech.speak(rex)` names the interface, and runs the impl of `rex`'s type. Use
+  it in code that knows only the interface, or when a type implements two
+  interfaces that each have a `speak`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- When a type implements two interfaces that both declare `speak`,
-  `Dog.speak(rex)` is ambiguous and an error. Write `Speech.speak(rex)` or
-  the other interface's name.
+- Where a type implements two interfaces that both declare `speak`,
+  `Dog.speak(rex)` is an error that asks for the interface's name.
 - A type's own function can't share a name with a function one of its
   interface impls writes, since Nomi doesn't overload.
-- An impl's parameter names must match the interface's, except the one in
-  `self`'s place: `fn format(r: R, s: String)` for
-  `format(value: self, style: String)` is an error that asks for `style`.
-  `_style` matches too, for a parameter the impl doesn't read.
-- `Display` and `Debug` name their functions `to_string` and `inspect`, so
-  a type implements both with no clash.
+- An impl that doesn't read a parameter puts an underscore before its name:
+  `_style` for one the interface calls `style`. Callers still name it `style`.
 
 Spec: [Function Name Collisions](/spec/interfaces-implementations-and-derive/#function-name-collisions),
 [Matching an impl to its interface](/spec/interfaces-implementations-and-derive/#matching-an-impl-to-its-interface).
 
 </div>
 
-## Interfaces as types
-
-An interface is also a type. A parameter used only through one interface
-takes the interface as its type, and any implementor passes:
-
-```nomi
-fn introduce(pet: Speech) -> String
-    "Meet the pet: ${Speech.speak(pet)}"
-end
-```
-
-`introduce` takes a `Dog` or a `Cat`. Inside it, `pet` is called through the
-interface's name.
-
-Write a type parameter instead when the caller's type comes back, in the
-result or another parameter, as [`advance`](#interface-bounded-generics) does
-below. `nomi check` suggests the interface for a type parameter used once,
-under one bound.
-
-Where a value's type is written as an interface, the branches of an `if` or
-`case` may be different types that implement it:
-`pet: Speech = if quiet then Cat{name: "Tom"} else Dog{name: "Rex"}`,
-then `Speech.speak(pet)`. Without the `: Speech`, the branches must have one
-type.
-
-Collections convert the same way: a `List<Dog>` passes where a
-`List<Speech>` is expected, and an `Option<Dog>` where an `Option<Speech>` is,
-with nothing copied, since each `Dog` already is a `Speech`. So does a
-`Result`, a `Map`, a function's result and a struct or enum of your own
-whose fields only hold the type. A value whose elements must be wrapped
-first, such as a `List<Option<Dog>>` as a `List<Display>`, is built again
-with each one wrapped. A function's parameter converts the other way: a
-function that takes any `Speech` passes where one that takes a `Dog` is
-expected, since every `Dog` it is given is a `Speech`
-([Covariant conversion](/spec/type-relations/#covariant-conversion)).
-
-A value used through two interfaces takes both, joined with `and`:
-`fn show(pet: Speech and Display) -> String` calls `Speech.speak(pet)` and
-renders `"${pet}"`, and any type implementing both passes.
-
-Spec: [Interface values](/spec/interfaces-implementations-and-derive/#interface-values),
-[Interface conjunctions](/spec/interfaces-implementations-and-derive/#interface-conjunctions).
-
-## Default functions
-
-A function in an interface can have a body. That body is the default: every
-type that implements the interface gets it, and the impl doesn't write it.
-An impl must write every function that has no body.
-
-A type can't replace a default unless the interface marks it `open`:
-
-```nomi-run
-import std::io
-
-interface Formatted
-    fn label(value: self) -> String
-
-    // No `open`: an impl can't replace this.
-    fn shout(value: self) -> String
-        "${label(value)}!"
-    end
-
-    // `open`: an impl may replace this.
-    open fn brief(value: self) -> String
-        label(value)
-    end
-end
-
-struct User
-    name: String
-end
-
-impl Formatted for User
-    fn label(u: User) -> String
-        u.name
-    end
-
-    // `brief` is `open`, so this override is allowed.
-    fn brief(u: User) -> String
-        "user:${u.name}"
-    end
-end
-
-fn main()
-    alice = User{name: "Alice"}
-    io.print(Formatted.label(alice))
-    io.print(Formatted.shout(alice))
-    io.print(Formatted.brief(alice))
-end
-```
-<!-- expect
-Alice
-Alice!
-user:Alice
--->
-
-A default without `open` behaves the same for every type, so code that calls
-it knows what it does. Interface functions don't take `pub`. They are visible
-wherever the interface is.
-
-Inside a default, a bare call such as `label(value)` calls another function of
-the same interface. Inside a type's body or an `impl` block, you can
-likewise call its other functions by their bare names. Everywhere else, write the qualifier.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- Writing a default that is not `open` in an impl is an error:
-  `` 'shout' is a final default on interface 'F'; mark it `open` on the interface to allow overriding ``.
-- An interface whose functions all have defaults is implemented with an
-  empty `impl Formatted for User`, no body needed.
-- A default may give its trailing parameters default values. A required
-  function may not.
-- An operation with no `self` that belongs with the interface goes in an
-  `impl Formatted` block and is called
-  `Formatted.name(...)`.
-
-Spec: [Item kinds](/spec/interfaces-implementations-and-derive/#item-kinds),
-[Implementations](/spec/interfaces-implementations-and-derive/#implementations).
-
-</div>
-
-### Defaults that need another interface
-
-A default runs for every type that implements the interface. So its body can
-only use what all of those types have: the interface's own functions, and
-`Debug`.
-
-To use another interface, add `where self: Display` (or whichever interface)
-to that default. A type that implements `Display` gets the default. A type
-that doesn't must write the function itself. An `impl` that does neither is
-an error.
-
-```nomi-run
-import std::io
-
-interface Scale
-    fn unit(value: self) -> String
-
-    fn format(value: self) -> String where self: Display
-        "${value} ${unit(value)}"
-    end
-end
-
-type Grams Int end
-
-impl Display for Grams
-    fn to_string(Grams(n)) -> String
-        "${n}"
-    end
-end
-
-impl Scale for Grams
-    fn unit(_g: Grams) -> String
-        "g"
-    end
-end
-
-type Secret Int end
-
-// No Display, so Secret writes `format` itself.
-impl Scale for Secret
-    fn unit(_s: Secret) -> String
-        "?"
-    end
-
-    fn format(_s: Secret) -> String
-        "hidden"
-    end
-end
-
-fn main()
-    io.print(Scale.format(Grams(250)))
-    io.print(Scale.format(Secret(7)))
-end
-```
-<!-- expect
-250 g
-hidden
--->
-
-Without the `where self` clause, `"${value}"` in that default is an error:
-`` `value` is a `self`, and Scale does not require Display of its implementors ``.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-A default bounded by `where self: Distinct<Decimal>` serves every distinct
-type over `Decimal`. In it, the pattern `self(n)` unwraps the value and
-`self(x)` wraps a `Decimal` back up, so `type Celsius Decimal end` and
-`type Fahrenheit Decimal end` can share one `fn scale(self(n), by: Decimal) -> self`.
-A type with a rule, `type Percent Decimal`, writes the function that builds it, since `self(x)` checks no rule. See [Defaults over distinct types](/spec/interfaces-implementations-and-derive/#defaults-over-distinct-types).
-
-</div>
-
 ## Universal `Debug`
 
-[`Debug`](/reference/debug/) is the only interface every type has
-automatically. You don't write an `impl` or a `derive` for it. Every value,
-including those of types you declare, can be shown with `dbg`:
-
-```nomi-run
-struct Point
-    x: Int
-    y: Int
-end
-
-enum Status
-    Active
-    Pending Int
-end
-
-type Email String end
-
-fn main()
-    dbg Point{x: 3, y: 4}
-    dbg Status.Pending(7)
-    dbg Email("a@b.com")
-end
-```
-<!-- expect
-dbg line 14: Point{x: 3, y: 4} = Point{x: 3, y: 4}
-dbg line 15: Status.Pending(7) = Pending(7)
-dbg line 16: Email("a@b.com") = Email("a@b.com")
--->
-
-That's why `dbg` has worked on everything in the tour so far.
-
-To show a type differently, write `impl Debug for Type`. Your impl is
-used in place of the automatic one.
-
-A password, an API key or a token belongs in a
-[`Secret`](/reference/secret/), not a `String`. Its `Debug` prints
-`Secret(<hidden>)`, so `dbg`, a log line and a failed test's report never
-show the text, and it has no `Display`. `Secret.expose` returns the text
-for the one call that needs it.
+[`Debug`](/reference/debug/) is the text that `dbg` shows, and the only interface
+every type has automatically. So `dbg` shows any value, including those of types
+you declare. To show a type differently, write `impl Debug for Type`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- An `opaque` type shows only its name, `<opaque Token>`, so `dbg` never
-  reveals what the type hides. Its own file can derive or write `Debug` to
-  show more.
+- A password, an API key or a token belongs in a
+  [`Secret`](/reference/secret/), which shows as `Secret(<hidden>)` and has no
+  `Display`.
+- An `opaque` type, which hides what it holds from other files, shows only its
+  name: `<opaque Token>`.
 - A function shows as `<function>`, a lazy `Iter` chain as `<iter>` and a
   task as `<task>`.
-- A hand-written `impl Debug` wins over `derive Debug`, which wins over the
-  automatic one. `derive Debug` on an ordinary type changes nothing.
 - An `impl Display` that interpolates its own argument, `"${value}"`, would
   call itself forever and is a compile error.
 
@@ -424,144 +134,190 @@ end
 Alice (30)
 -->
 
-The function is named `to_string`, as in the `Display` interface, and takes a
-`User`.
+`"${user}"` uses `Display` too, and is an error for a type that has none.
 
-## Interface-bounded generics
+## Interfaces as types
 
-[Generics](/generics/#bounds-with-where) showed bounds such as
-`where T: Comparable`. A bound can name an interface you declare, and it can
-mention another type parameter. That links two type parameters without making
-them the same type:
+An interface is also a type. A function that works with any implementor takes the
+interface as its parameter's type:
 
 ```nomi-run
-interface StepBy<S>
-    fn step_by(value: self, step: S) -> self
+import std::io
+
+interface Speech
+    fn speak(animal: self) -> String
 end
 
-type Counter Int end
+struct Dog
+    name: String
+end
 
-impl StepBy<Int> for Counter
-    fn step_by(value: Counter, step: Int) -> Counter
-        Counter(n) = value
-        Counter(n + step)
+struct Cat
+    name: String
+end
+
+impl Speech for Dog
+    fn speak(d: Dog) -> String
+        "${d.name} says woof"
+    end
+end
+
+impl Speech for Cat
+    fn speak(c: Cat) -> String
+        "${c.name} says meow"
     end
 end
 
 fn main()
-    dbg advance(Counter(10), 5)
+    pets: List<Speech> = [Dog{name: "Rex"}, Cat{name: "Whiskers"}]
+    Iter.each(pets, introduce)
 end
 
-fn advance<T, S>(value: T, step: S) -> T where T: StepBy<S>
-    T.step_by(value, step)
+fn introduce(pet: Speech)
+    io.print("Meet the pet: ${Speech.speak(pet)}")
 end
 ```
 <!-- expect
-dbg line 15: advance(Counter(10), 5) = Counter(15)
+Meet the pet: Rex says woof
+Meet the pet: Whiskers says meow
 -->
 
-`advance<T, S>` has two type parameters. The bound `where T: StepBy<S>` says
-`T` must be able to step by an `S`. In this call, `T` is `Counter` and `S` is
-`Int`. Inside `advance`, `T.step_by` calls the impl for whatever type `T` is.
+Inside `introduce`, `pet` is called through the interface's name, and each call
+runs the impl of the value it was given. The annotation `List<Speech>` lets one
+list hold both types.
 
-A value often steps by something of a different type: a date steps by a
-number of days, not by another date. The standard library's `Date` uses the
-same idea for `+`: `date + Days(10)` steps a date by a number of days, as
-[Dates & Times](/dates-and-times/) shows.
+A `List<Dog>` passes where a `List<Speech>` is expected, since each `Dog` is a
+`Speech`. The spec lists which other types
+[convert this way](/spec/type-relations/#covariant-conversion).
 
-A function in an interface can have its own `where` clause, written before
-its body if it has one. If it needs its own type parameter, declare it in
-`<...>` after the function's name:
+A value used through two interfaces takes both, joined with `and`:
+`fn show(pet: Speech and Display) -> String`.
 
-```nomi
-interface Ranked<T>
-    fn item(value: self) -> T
+Having the right fields is not enough to pass. A parameter of type
+`{x: Int, y: Int}` accepts only an anonymous struct with exactly those fields,
+never a `Point` that happens to have them. To share behavior across types,
+declare an interface, and have each type implement it.
 
-    fn prefer?<K>(_value: self, lhs: K, rhs: K) -> Bool where K: Comparable
-        case Comparable.compare(lhs, rhs)
-            .Less -> False
-            _     -> True
-        end
-    end
-end
-```
+Spec: [Interface values](/spec/interfaces-implementations-and-derive/#interface-values),
+[Interface conjunctions](/spec/interfaces-implementations-and-derive/#interface-conjunctions).
 
-`T` comes from `Ranked<T>`. `K` comes from `prefer?<K>`. Naming a type
-parameter that neither of them declares is an error.
+## Default functions
 
-## Operators that dispatch
+A function in an interface can have a body. That body is the default: every
+type that implements the interface gets it, and the impl doesn't write it.
+An impl must write every function that has no body.
 
-Some operators call interface functions:
-
-- `==` uses [`Equatable`](/reference/equatable/), when the type implements it.
-- `<`, `>` and the other comparisons use [`Comparable`](/reference/comparable/).
-- `+`, `-`, `*` and `/` use [`Add`](/reference/add/),
-  [`Subtract`](/reference/subtract/), [`Multiply`](/reference/multiply/)
-  and [`Divide`](/reference/divide/).
-- [`Remainder`](/reference/remainder/) has no operator. Its function is
-  called by name: `Remainder.remainder(a, b)`, or `Int.remainder(a, b)`.
-
-The arithmetic interfaces take two type parameters: the type of the right-hand
-side, and the type of the result. So the same interface covers adding two
-scores, and adding a number of days to a day:
+A type can't replace a default unless the interface marks it `open`:
 
 ```nomi-run
-type Score Int end
-type Day Int end
-type Days Int end
+import std::io
 
-impl Add<Score, Score> for Score
-    fn add(lhs: Score, rhs: Score) -> Score
-        Score(a) = lhs
-        Score(b) = rhs
-        Score(a + b)
+interface Labeled
+    fn label(value: self) -> String
+
+    // No `open`: an impl can't replace this.
+    fn shout(value: self) -> String
+        "${label(value)}!"
+    end
+
+    // `open`: an impl may replace this.
+    open fn brief(value: self) -> String
+        label(value)
     end
 end
 
-impl Add<Days, Day> for Day
-    fn add(lhs: Day, rhs: Days) -> Day
-        Day(day) = lhs
-        Days(count) = rhs
-        Day(day + count)
+struct User
+    name: String
+end
+
+impl Labeled for User
+    fn label(u: User) -> String
+        u.name
+    end
+
+    fn brief(u: User) -> String
+        "user:${u.name}"
     end
 end
 
 fn main()
-    dbg Score(2) + Score(3)
-    dbg Day(10) + Days(4)
-    dbg plus(Day(10), Days(4))
-end
-
-fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>
-    lhs + rhs
+    alice = User{name: "Alice"}
+    io.print(User.label(alice))
+    io.print(User.shout(alice))
+    io.print(User.brief(alice))
 end
 ```
 <!-- expect
-dbg line 22: Score(2) + Score(3) = Score(5)
-dbg line 23: Day(10) + Days(4) = Day(14)
-dbg line 24: plus(Day(10), Days(4)) = Day(14)
+Alice
+Alice!
+user:Alice
 -->
 
-A generic function can use an operator through its interface, as `plus` does.
-From the arguments, `L` is `Day` and `R` is `Days`. The only matching impl is
-`impl Add<Days, Day> for Day`, so Nomi works out that `Out` is `Day`. The call
-doesn't have to say so.
+A default without `open` behaves the same for every type, so code that calls
+it knows what it does.
+
+Inside a default, a bare call such as `label(value)` calls another function of
+the same interface. The functions of a type's body or an `impl` block can call
+each other by their bare names too. Everywhere else, write the qualifier.
+
+### Defaults that need another interface
+
+A default runs for every type that implements the interface, so its body can
+only use what all of those types have: the interface's own functions, and
+`Debug`. To use another interface, add `where self:` and its name to that
+default. A type that implements the other interface gets the default, and a type
+that doesn't must write the function itself:
+
+```nomi-run
+import std::io
+
+interface Scale
+    fn unit(value: self) -> String
+
+    fn format(value: self) -> String where self: Display
+        "${value} ${unit(value)}"
+    end
+end
+
+type Grams Int end
+
+impl Display for Grams
+    fn to_string(Grams(n)) -> String
+        "${n}"
+    end
+end
+
+impl Scale for Grams
+    fn unit(_g: Grams) -> String
+        "g"
+    end
+end
+
+fn main()
+    io.print(Scale.format(Grams(250)))
+end
+```
+<!-- expect
+250 g
+-->
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- The bitwise operators dispatch the same way: `&&&` through `BitwiseAnd`,
-  `|||` through `BitwiseOr`, and so on.
-- `==` uses a hand-written `Equatable` when there is one and compares
-  structurally otherwise. `<` and the other comparisons need `Comparable`.
-- A type with a `+` over its own values can implement `Summable`, whose
-  `empty_sum()` is the sum of nothing. `Iter.sum` needs both.
-- One type may implement an operator several times, told apart by the
-  right-hand type: `Instant - Duration` is an `Instant` and
-  `Instant - Instant` a `Duration`.
+- Writing a default that is not `open` in an impl is an error:
+  `` 'shout' is a final default on interface 'Labeled'; mark it `open` on the interface to allow overriding ``.
+- Interface functions don't take `pub`. They are visible wherever the
+  interface is.
+- An interface whose functions all have defaults is implemented with an
+  empty `impl Labeled for User`, no body needed.
+- A function with no `self` that belongs with the interface goes in an
+  `impl Labeled` block and is called `Labeled.name(...)`.
+- A default bounded by `where self: Distinct<Decimal>` serves every distinct
+  type over `Decimal`
+  ([Defaults over distinct types](/spec/interfaces-implementations-and-derive/#defaults-over-distinct-types)).
 
-Spec: [Operators through interfaces](/spec/expressions/#operators-through-interfaces),
-[Bitwise operators](/spec/expressions/#bitwise-operators).
+Spec: [Item kinds](/spec/interfaces-implementations-and-derive/#item-kinds),
+[Implementations](/spec/interfaces-implementations-and-derive/#implementations).
 
 </div>
 
@@ -570,29 +326,20 @@ Spec: [Operators through interfaces](/spec/expressions/#operators-through-interf
 `derive Interface for Type` asks Nomi to write the impl for you. The impl it
 writes works field by field, or variant by variant. You can derive:
 
-- `Display` and `Debug`, to turn values into text.
-- `Equatable` and `Hashable`, for `==` and for use as `Map` keys and `Set`
-  elements. Your types already have both
-  ([Structural equality](#structural-equality)), so these derives are rarely
-  needed.
 - `Comparable`, for `<`, `>` and `Iter.sort`.
-- `ToJson` and `FromJson`, to convert to and from JSON.
 - `Variants`, to list every variant of an enum whose variants carry no data.
-
-You will often write `Display` by hand, since text for users rarely matches
-the fields one for one.
-
-Some derives take options after `with`. The JSON derives use them to rename
-fields, as [JSON & Dynamic](/json-and-dynamic/#your-own-types-as-json)
-shows.
+- `ToJson` and `FromJson`, to convert to and from JSON
+  ([JSON & Dynamic](/json-and-dynamic/#your-own-types-as-json)).
+- `Display` and `Debug`. Most types write `Display` by hand, since text for
+  users rarely matches the fields one for one.
+- `Equatable` and `Hashable`, which your types already have.
 
 ### Structural equality
 
 Values of your own types compare with `==` with no impl or derive: they are
-equal when their fields are equal, and they can be `Map` keys. They also meet
-a `where T: Equatable` or `where T: Hashable` bound, so `p in [q]` and
-`List.contains?` work on them too. Function values are the exception; they
-have no equality.
+equal when their fields are equal. They can be `Map` keys and `Set` items, and
+`p in [q]` works on them. Function values are the exception; they have no
+equality.
 
 ```nomi-run
 struct Point
@@ -612,11 +359,9 @@ dbg line 8: Point{x: 1, y: 2} == Point{x: 1, y: 3} = False
 dbg line 9: {Point{x: 1, y: 2} => "home"} = {Point{x: 1, y: 2} => "home"}
 -->
 
-You write an `impl Equatable` only for custom equality. An `impl Equatable
-for Type` block you write replaces the built-in `==` for that type,
-and generic code bounded by `Equatable` uses it too. That's how `DateTime` compares
-by the moment it names: the same moment in two time zones is `==` (see
-[Dates and times](/dates-and-times/)).
+Write an `impl Equatable for Type` only for an equality of your own. It replaces
+the built-in `==` for that type. `DateTime` has one, which compares the moment:
+the same moment in two time zones is `==`.
 
 ### Ordering
 
@@ -646,12 +391,8 @@ dbg line 11: Version.max(Version{major: 1, minor: 9}, Version{major: 1, minor: 1
 -->
 
 Every `Comparable` type also has `min`, `max` and `clamp`, as `Version.max`
-shows. `Int.clamp(n, 0..=100)` holds a number to a range that holds its end;
-a backward range such as `100..=0` is an error when the program is compiled.
-
-On an enum, `derive Comparable` ranks the variants in the order they are
-declared, and compares payloads only between two values of the same variant.
-That suits severity levels, stages of a process and priorities.
+shows. On an enum, `derive Comparable` ranks the variants in the order they are
+declared, which suits severity levels and priorities.
 
 Most of your types shouldn't implement [`Comparable`](/reference/comparable/)
 at all. A `User` or an `Order` has no single natural order, and a derived one
@@ -710,98 +451,163 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A derive sits in the same file as its type. A type that tests compare
-  derives `Equatable` there, beside the type, as code that compares it
-  would ([Testing](/testing/)).
-- Each field's type must implement the interface. `derive Hashable for
-  Outer` with a field of type `Inner` needs `Inner` to implement `Hashable`
+- A derive sits in the same file as its type.
+- Each field's type must implement the interface. `derive Comparable for
+  Outer` with a field of type `Inner` needs `Inner` to implement `Comparable`
   too.
-- On a generic type, `derive Equatable for Box<T>` implies `T: Equatable`,
-  checked where `Box` is used.
-- A distinct type's derive goes through the value it wraps: with `derive
-  Equatable for Id`, `Id(5) == Id(5)` compares the two 5s.
+- On an enum, `derive Comparable` compares what variants carry only between two
+  values of the same variant.
+- Some derives take options after `with`, as the JSON derives do to rename
+  fields. There is no derive you write yourself.
 - A derive beside a hand-written impl of the same interface is an error.
   So is `derive Hashable` beside a hand-written `Equatable`.
-- `with` options are per declaration. There is no per-field rename or
-  exclude, and no derive you write yourself.
-- `derive Variants` on an enum with a variant that carries data is an error
-  that names the variant.
 
 Spec: [Derive](/spec/interfaces-implementations-and-derive/#derive),
 [Derivable interfaces](/spec/interfaces-implementations-and-derive/#derivable-interfaces).
 
 </div>
 
-## One impl per type and interface
+## Interface-bounded generics
 
-A type can implement an interface only once in a whole program. Two
-`impl Display for User` blocks anywhere in the program are a compile
-error, even empty ones, reported before anything runs.
+[Generics](/generics/#bounds-with-where) showed bounds such as
+`where T: Comparable`. A bound can name an interface you declare, and it can
+mention another type parameter. That links two type parameters without making
+them the same type:
 
-A generic interface is the one exception: a type may implement it once at
-each set of type arguments. `String` implements `Contains<String>`,
-`Contains<Regex<C>>` and `Contains<Codepoint>`, and each call takes the impl its
-argument's type chooses, so `String.contains?(s, "x")` and
-`String.contains?(s, '-')` call different impls. Each such impl writes its
-type arguments in its header.
+```nomi-run
+interface StepBy<S>
+    fn step_by(value: self, step: S) -> self
+end
 
-Two types with the same name in different files are different types. So a
-`Display` impl for one file's `Date` doesn't clash with a `Display` impl for
-another file's `Date`.
+type Counter Int end
 
-Where an impl may be written is the orphan rule: it must be in the package that
-declares the interface or the type, with one exception for type arguments.
-[Modules & Imports](/modules-and-imports/#the-orphan-rule) explains it.
+impl StepBy<Int> for Counter
+    fn step_by(value: Counter, step: Int) -> Counter
+        Counter(n) = value
+        Counter(n + step)
+    end
+end
+
+fn main()
+    dbg advance(Counter(10), 5)
+end
+
+fn advance<T, S>(value: T, step: S) -> T where T: StepBy<S>
+    T.step_by(value, step)
+end
+```
+<!-- expect
+dbg line 15: advance(Counter(10), 5) = Counter(15)
+-->
+
+`advance<T, S>` has two type parameters. The bound `where T: StepBy<S>` says
+`T` must be able to step by an `S`. In this call, `T` is `Counter` and `S` is
+`Int`. Inside `advance`, `T.step_by` calls the impl for whatever type `T` is.
+
+A type's declaration and a derive can have a `where` clause too:
+
+```nomi
+struct Span<T> where T: Comparable
+    start: T
+    stop:  T
+end
+
+struct Box<T>
+    value: T
+end
+
+derive Display for Box<T> where T: Display
+```
+
+A bound on a type declaration holds in every impl of that type, so an
+impl for `Span<T>` can compare `start` and `stop` without its own `where`. A
+bound on a derive or a function applies to that one declaration. A function in an
+interface can have a `where` clause and type parameters of its own.
+
+Spec: [Bounds and dispatch in generic code](/spec/interfaces-implementations-and-derive/#bounds-and-dispatch-in-generic-code).
+
+## Operators that dispatch
+
+Some operators call interface functions:
+
+- `==` uses the type's [`Equatable`](/reference/equatable/) when you wrote one, and
+  compares the fields otherwise.
+- `<`, `>` and the other comparisons use [`Comparable`](/reference/comparable/).
+- `+`, `-`, `*` and `/` use [`Add`](/reference/add/),
+  [`Subtract`](/reference/subtract/), [`Multiply`](/reference/multiply/)
+  and [`Divide`](/reference/divide/).
+
+The arithmetic interfaces take two type parameters: the type of the right-hand
+side, and the type of the result. So adding to a `Day` can take a number of
+`Days` and give a `Day`:
+
+```nomi-run
+type Day Int end
+type Days Int end
+
+impl Add<Days, Day> for Day
+    fn add(lhs: Day, rhs: Days) -> Day
+        Day(day) = lhs
+        Days(count) = rhs
+        Day(day + count)
+    end
+end
+
+fn main()
+    dbg Day(10) + Days(4)
+end
+```
+<!-- expect
+dbg line 13: Day(10) + Days(4) = Day(14)
+-->
+
+A generic function uses an operator through a bound: `where T: Add<T, T>` lets it
+add two values of type `T`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- Each impl of a generic interface for one type writes its type arguments
-  in its header: `impl Holds<Int> for Box`, `impl Holds<String> for Box`.
+- The bitwise operators dispatch the same way: `&&&` through `BitwiseAnd`,
+  `|||` through `BitwiseOr`, and so on.
+- [`Remainder`](/reference/remainder/) has no operator. Its function is
+  called by name, as in `Int.remainder(a, b)`.
+- A type with a `+` over its own values can implement `Summable`, whose
+  `empty_sum()` is the sum of nothing. `Iter.sum` needs both.
+- One type may implement an operator several times, told apart by the
+  right-hand type: `Instant - Duration` is an `Instant` and
+  `Instant - Instant` a `Duration`.
+
+Spec: [Operators through interfaces](/spec/expressions/#operators-through-interfaces),
+[Bitwise operators](/spec/expressions/#bitwise-operators).
+
+</div>
+
+## One impl per type and interface
+
+A type can implement an interface only once in a whole program. Two
+`impl Display for User` blocks are a compile error, wherever they are. An impl
+must be in the package that declares the interface or the type, as
+[Modules & Imports](/modules-and-imports/#the-orphan-rule) explains.
+
+A generic interface is different: a type may implement it once for each set of
+type arguments, and the argument's type picks the impl at each call. `String`
+implements `Contains<String>` and `Contains<Codepoint>`, so
+`String.contains?(s, "x")` and `String.contains?(s, '-')` run different impls.
+
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
 - Two impls may not overlap. A generic `impl Holds<T> for Wrap<T>` covers
   every `Holds<Int>`, so another impl at `Int` beside it is an error.
-- The argument's type picks the impl at each call. When nothing picks one,
-  as with an argument of a type no impl takes, the error names the impls
-  there are.
 - An impl is part of the program once its file is imported anywhere, and
   then it applies in every file.
-
-```nomi
-interface Holds<T>
-    fn holds?(b: self, x: T) -> Bool
-end
-
-struct Box
-    n: Int
-    s: String
-end
-
-impl Holds<Int> for Box
-    fn holds?(b: Box, x: Int) -> Bool
-        b.n == x
-    end
-end
-
-impl Holds<String> for Box
-    fn holds?(b: Box, x: String) -> Bool
-        b.s == x
-    end
-end
-```
+- Two types with the same name in different files are different types, so
+  each can have its own `Display`.
 
 Spec: [Several instantiations for one type](/spec/interfaces-implementations-and-derive/#several-instantiations-for-one-type),
 [Foreign Types](/spec/interfaces-implementations-and-derive/#foreign-types).
 
 </div>
-
-## Why not structural field matching?
-
-A parameter of type `{x: Int, y: Int}` accepts only values with exactly those
-fields, never a `Point` or a wider struct that happens to have them. Two
-fields with the same name often mean different things, such as the `id` of a
-`User` and of an `Order`, so a function that took both by accident would hide
-a mistake. To share behavior across types, declare an interface, and each
-type opts in with an `impl` block.
 
 ## See it in action
 

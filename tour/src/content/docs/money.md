@@ -1,6 +1,6 @@
 ---
 title: "Money"
-description: "Amounts of money with std::money: writing them, adding them, rounding them, custom currencies, showing them to a reader, and reading prices people type."
+description: "Amounts of money with std::money: writing them, adding them, rounding and splitting them, showing them to a reader, reading prices people type, and custom currencies."
 ---
 
 [`std::money`](/reference/money/) has `Money`, an amount in a currency. The
@@ -63,12 +63,10 @@ second has two digits after the point.
 
 ## Adding amounts
 
-`*` multiplies an amount by an `Int` count or a `Decimal` rate, such as
-`15%`, with the amount first. Adding and subtracting are functions
-that return a `Result`, since dollars and euros don't add: `Money.add` and
-`Money.subtract` take two amounts, and `Money.sum` adds a list of them. It
-takes the currency too, so the sum of an empty list is zero in that
-currency. Nothing is lost to rounding:
+`Money.add` and `Money.subtract` take two amounts and return a `Result`,
+since dollars and euros don't add. `*` multiplies an amount by an `Int` count
+or a `Decimal` rate such as `15%`, with the amount first. `Money.sum` adds a
+list of amounts, and takes the currency so that an empty list has a sum too:
 
 ```nomi-run
 import
@@ -125,15 +123,13 @@ error: the amounts are in two currencies, USD and EUR
 
 Convert one amount first, with a rate your program gets from somewhere it
 trusts. Where the currencies are known to match, as for two literals, write
-`must` in front of the call instead of `try`. `Money.min` and `Money.max` return a
-`Result` the same way.
+`must` in front of the call instead of `try`.
 
 ## Rounding
 
-`Money` keeps every digit until you round it. A third of $10.00 is
-$3.333333 to six places, and it stays that way through more arithmetic.
-So does a tax: 8% of $19.99 is $1.5992. `Money.round` rounds an amount to
-its currency's digits: two for the dollar, none for the yen.
+`Money` keeps every digit until you round it. A tax of 8% on $19.99 is
+$1.5992, and it stays that way through more arithmetic. `Money.round` rounds
+an amount to its currency's digits: two for the dollar, none for the yen.
 
 ```nomi-run
 import
@@ -142,11 +138,6 @@ import
 end
 
 fn main()
-    total = Money"10.00 USD"
-    third = {..total, amount: Decimal.divide(old, 3d, 6, .HalfEven)}
-    io.print(third)
-    io.print(Money.round(third))
-
     tax = Money"19.99 USD" * 8%
     io.print(tax)
     io.print(Money.round(tax))
@@ -158,8 +149,6 @@ fn main()
 end
 ```
 <!-- expect
-3.333333 USD
-3.33 USD
 1.5992 USD
 1.60 USD
 0.12 USD
@@ -171,13 +160,15 @@ end
 A tie, an amount exactly halfway like `0.125`, rounds to the even digit by
 default: `0.12`, and `0.135` to `0.14`. Rounding every tie up would make a
 long list of rounded amounts add up to a little more than the exact total.
-Rounding to even sends half the ties down and half up, so the errors cancel
-out. Pass `mode:` for another rule, such as `.HalfUp`, when a law or a
-contract asks for it.
+Pass `mode:` for another rule, such as `.HalfUp`, when a law or a contract
+asks for it.
 
-Three rounded thirds of $10.00 make $9.99, so a bill split that way loses a
-cent. `Money.split` gives parts that sum to the amount exactly, the leftover
-cent going to the first part, and `Money.allocate` splits by ratios:
+## Dividing an amount
+
+`Money` has no `/`. Three rounded thirds of $10.00 make $9.99, so a bill
+divided that way loses a cent. `Money.split` gives parts that sum to the
+amount exactly, and the leftover cent goes to the first part.
+`Money.allocate` splits by ratios:
 
 ```nomi-run
 import
@@ -195,9 +186,104 @@ end
 [7.00 USD, 3.00 USD]
 -->
 
-A plain `Decimal` splits the same way, to the number of digits you name:
-`Decimal.split(100d, 3, 2)` is `[33.34d, 33.33d, 33.33d]`, and
-`Decimal.allocate` takes ratios.
+For an average or a unit price, where the parts need not sum to the total,
+divide the amount itself, a `Decimal`, and keep the currency:
+`{..total, amount: old / 3d}`.
+
+## Showing an amount to a reader
+
+`Money.format` writes a price the way a reader expects, with the currency's
+symbol in the right place. It takes a [`Locale`](/locales-and-formatting/),
+which names the reader's language and region:
+
+```nomi-run
+import
+    std::io
+    std::money.Money
+end
+
+fn main()
+    price = Money"1299.5 USD"
+
+    Iter.each([Locale"en-US", Locale"de", Locale"fr"], fn locale ->
+        io.print("${locale}: ${Money.format(price, locale)}")
+    end)
+
+    dbg "${price}"
+    dbg Money.format(Money"1500 JPY", Locale"ja")
+end
+```
+<!-- expect
+en-US: $1,299.50
+de: 1.299,50 $
+fr: 1 299,50 $US
+dbg line 13: "${price}" = "1299.5 USD"
+dbg line 14: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
+-->
+
+The dollar sign comes before the amount in American English and after it in
+German and French. French writes `$US`, since several countries call their
+money a dollar. The dollar has two digits after the decimal point, so
+`1299.5` becomes `1,299.50`. The yen has none.
+
+Putting a `Money` in a string, as in `"${price}"`, gives the amount and the
+code: `1299.5 USD`, the text its literal is written in. Like a number in a
+string, it is the same for every reader.
+
+### Showing the currency
+
+`display:` picks how the currency is shown: its symbol (the default), its
+narrow symbol, its code, or its name.
+
+```nomi-run
+import std::money.Money
+
+fn main()
+    usd = Money"5 USD"
+    dbg Money.format(usd, Locale"en-US", display: .Code)
+    dbg Money.format(usd, Locale"en-CA")
+end
+```
+<!-- expect
+dbg line 5: Money.format(usd, Locale"en-US", display: .Code) = "USD\u{a0}5.00"
+dbg line 6: Money.format(usd, Locale"en-CA") = "US$5.00"
+-->
+
+After `USD` is a no-break space, which `dbg` writes `\u{a0}`. Canadian
+English writes `US$` for the US dollar, since `$` alone would mean the
+Canadian dollar. `display: .Narrow` writes `$5.00`, for a page where the
+currency is clear, and `.Name` writes `5.00 US dollars`.
+
+## Reading what people type
+
+`Money.parse_in` reads a price a person typed, written the way their locale
+writes prices, in the currency you name. By default the price must have the
+currency's symbol or code where the locale puts it. `lenient: True` also
+takes the amount alone.
+
+```nomi-run
+import
+    std::currency.Currency
+    std::money.Money
+end
+
+fn main()
+    usd = Currency"USD"
+    dbg Money.parse_in("$1,299.50", Locale"en-US", usd)
+    dbg Money.parse_in("1299.50", Locale"en-US", usd, lenient: True)
+    dbg Money.parse_in("€12.50", Locale"en-US", usd)
+end
+```
+<!-- expect
+dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
+dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
+dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency"USD", found: "€"})
+-->
+
+A price in another currency is an error, and so is one with more digits
+than the currency has: `$12.505` is `Err(TooManyFractionDigits{max: 2})`.
+[Locales & Formatting](/locales-and-formatting/#reading-what-people-type)
+covers reading the other types.
 
 ## Custom currencies
 
@@ -205,12 +291,10 @@ A shop may count in something that isn't money in a bank, such as loyalty
 points. A custom currency has its own code and says how many digits it has
 after the point: `PTS:0` has none.
 
-A package lists the custom currencies it writes in its `nomi.toml`, in the
-`[money]` section, and then writes them in `Currency` and `Money` literals
-the same way. A currency built from text the program reads while it runs
-needs no listing.
-
-This example is a small project of two files; each tab is one file:
+A package lists its custom currencies in the `[money]` section of
+`nomi.toml`, and then writes them in `Currency` and `Money` literals. A
+literal with a code that is not listed is a compile error, so a typo does not
+make a new currency:
 
 ```nomi-run
 // FILE: main.nomi
@@ -241,146 +325,8 @@ PTS 1,500
 dbg line 11: Currency.parse("PTS:0") == Ok(points.currency) = True
 -->
 
-Two custom currencies are equal when their codes and digits are, so two
-libraries that each write `PTS:0` share one currency. `PTS:0` and `PTS:2`
-are two currencies, and adding them is an `Err`. A custom currency
-can't reuse an ISO code, and has no symbol, so `Money.format` writes its
-code.
-
-A custom currency needs no other setup, so the list is what catches a typo.
-A literal naming a custom currency the package doesn't list is an error when
-the program is checked, and it suggests a listed one that is close. With
-`PTS:0` listed, `Money"5 PST:0"` is:
-
-```console
-error: typed literal Money"5 PST:0": `PST:0` is a custom currency this package does not list: add it to [money].custom_currencies in nomi.toml
- --> main.nomi:7:14
-  |
-7 |     io.print(Money"5 PST:0")
-  |              ^^^^^^^^^^^^^^
-  = help: did you mean `PTS:0`? nomi.toml lists it
-```
-
-<div class="tour-details">
-<p class="tour-details-label">The custom currency list</p>
-
-- `Currency.custom("PST", 0)` with both arguments written out is checked
-  the same way as a literal.
-- Each package has its own list: a library lists the currencies it writes,
-  and the application's list doesn't cover them.
-- A single file with no `nomi.toml`, like the other examples on this page,
-  may write any custom currency.
-- [`[money]`](/tooling/projects/#nomitoml) says what an entry holds, and
-  [`std::currency`](/reference/currency/) what a custom currency can do.
-
-</div>
-
-## Showing an amount to a reader
-
-`Money.format` writes a price the way a reader of a locale expects, with the
-currency's symbol in the right place. How a locale writes numbers is in
-[Locales & Formatting](/locales-and-formatting/).
-
-```nomi-run
-import
-    std::io
-    std::money.Money
-end
-
-fn main()
-    price = Money"1299.5 USD"
-
-    Iter.each([Locale"en-US", Locale"de", Locale"fr"], fn locale ->
-        io.print("${locale}: ${Money.format(price, locale)}")
-    end)
-
-    dbg "${price}"
-    dbg Money.format(Money"1500 JPY", Locale"ja")
-end
-```
-<!-- expect
-en-US: $1,299.50
-de: 1.299,50 $
-fr: 1 299,50 $US
-dbg line 13: "${price}" = "1299.5 USD"
-dbg line 14: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
--->
-
-The dollar sign comes before the amount in American English and after it in
-German and French. French writes `$US`, since several countries call their
-money a dollar. CLDR also knows how many digits each currency has after the
-decimal point. The dollar has two, so `1299.5` becomes `1,299.50`. The yen
-has none.
-
-Putting a `Money` in a string, as in `"${price}"`, gives the amount and the
-code: `1299.5 USD`, the text its literal is written in. Like a number in a
-string, it is the same for every reader.
-
-### Showing the currency
-
-`display:` picks how the currency is shown: its symbol (the default), its
-narrow symbol, its code, or its name.
-
-```nomi-run
-import std::money.Money
-
-fn main()
-    usd = Money"5 USD"
-    dbg Money.format(usd, Locale"en-US", display: .Code)
-    dbg Money.format(usd, Locale"en-CA")
-end
-```
-<!-- expect
-dbg line 5: Money.format(usd, Locale"en-US", display: .Code) = "USD\u{a0}5.00"
-dbg line 6: Money.format(usd, Locale"en-CA") = "US$5.00"
--->
-
-After `USD` is a no-break space, which `dbg` writes `\u{a0}`. Canadian
-English writes `US$` for the US dollar, since `$` alone would mean the
-Canadian dollar. `display: .Narrow` writes `$5.00`, for a page where the
-currency is clear, and `.Name` writes `5.00 US dollars`. A
-[custom currency](#custom-currencies) has no symbol or name in CLDR,
-so it is always shown by its code.
-
-## Reading what people type
-
-`Money.parse_in` reads a price a person typed, written the way their locale
-writes prices, in the currency you name. By default the price must have the
-currency's symbol or code where the locale puts it. `lenient: True` also
-takes the amount alone.
-
-```nomi-run
-import
-    std::currency.Currency
-    std::money.Money
-end
-
-fn main()
-    usd = Currency"USD"
-    dbg Money.parse_in("$1,299.50", Locale"en-US", usd)
-    dbg Money.parse_in("1299.50", Locale"en-US", usd, lenient: True)
-    dbg Money.parse_in("€12.50", Locale"en-US", usd)
-end
-```
-<!-- expect
-dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
-dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
-dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency"USD", found: "€"})
--->
-
-A price in another currency is an error, and so is one with more digits
-than the currency has: `$12.505` is `Err(TooManyFractionDigits{max: 2})`.
-[Locales & Formatting](/locales-and-formatting/#reading-what-people-type) covers how each
-locale writes numbers, and the rest of what strict and lenient reading
-accept.
-
-## Room for libraries
-
-`Money` holds only an amount and a currency, with both fields public, so
-payment, invoicing and accounting libraries can share one type. Std has no
-exchange rates. A library that has them takes a `Money`, checks its
-`currency`, and returns a new `Money` in the other currency, rounded with
-`Money.round` when it is ready to charge.
+A custom currency has no symbol, so `Money.format` writes its code.
+[`std::currency`](/reference/currency/) has the rest of the rules.
 
 [Locales & Formatting](/locales-and-formatting/) is next. It writes an
 amount, and numbers, dates and lists, the way a reader's language writes

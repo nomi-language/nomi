@@ -1541,7 +1541,7 @@ C checked_type_literal_031@86a930d0
 A check main.nomi
 E 1
 N 0
-H ce76b2c706fd3300f2e2e6b97746028e97b2280d19214c9900626f452ab023da
+H ebe6482687db60645fec80f9060897b57ba186b64ce6066a252a8c344c84ff3a
 S -- main.nomi 585 --
 S subtype Pair List<Int>
 S     when fn xs -> List.length(xs) == 2
@@ -1584,17 +1584,18 @@ S end
 S
 S
 T --- stderr ---
-T error: Ids wraps NonEmptyList<Int>, not a map; type-prefixed map literal requires `type Ids Map<K, V>`
+T error: Ids wraps NonEmptyList<Int>, which is no map; `Ids{key => value}` requires a type over one
 T   --> main.nomi:37:10
 T    |
 T 37 |     _a = Ids{"a" => 1}
 T    |          ^^^
+T    = help: build one with `Ids[...]`
 T
 C checked_type_literal_032@b315ab3b
 A check main.nomi
 E 1
 N 0
-H 6c633375ec7a576adb9323ca7a9881958d8cd6bd038979fdd1864302b787cb0d
+H 145ee39abc138adb7a1c261a8a51453d6c32bfb63727ea1f2a3eba4f73a50132
 S -- main.nomi 581 --
 S subtype Pair List<Int>
 S     when fn xs -> List.length(xs) == 2
@@ -1637,11 +1638,12 @@ S end
 S
 S
 T --- stderr ---
-T error: UserId wraps PositiveInt, not a list; type-prefixed list literal requires `type UserId List<T>`
+T error: UserId wraps PositiveInt, which is no list, vector or set; `UserId[...]` requires a type over one
 T   --> main.nomi:37:10
 T    |
 T 37 |     _a = UserId[1]
 T    |          ^^^^^^
+T    = help: build one with `UserId(...)`
 T
 C checked_type_literal_033@f128ac79
 A check main.nomi

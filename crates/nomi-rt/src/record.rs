@@ -1,8 +1,11 @@
 //! Records, each with its fields in the one piece of memory it takes.
 
+use std::convert::Infallible;
 use std::mem::ManuallyDrop;
+use std::thread::LocalKey;
 
 use crate::desc::{Layout, RecordKind, TypeDesc, VariantDesc, VariantShape};
+use crate::spare::{spares, Spare, Spares};
 use crate::value::{release_from, Str, Value};
 use crate::{Shared, Values};
 
@@ -22,15 +25,21 @@ pub struct Stored<F: Room> {
 }
 
 /// Room for so many values, or as many as there are.
-pub trait Room {
+pub trait Room: Sized + 'static {
+    /// Room for `len` values, with Unit in each place.
+    fn empty(len: usize) -> Self;
     fn all(&self) -> &[Value];
     fn all_to_change(&mut self) -> &mut [Value];
-    fn another(&self) -> Self;
     /// Frees what is in it, and what memory it has of its own.
     fn free(&mut self);
 }
 
 impl<const N: usize> Room for [Value; N] {
+    #[inline(always)]
+    fn empty(_: usize) -> [Value; N] {
+        [const { Value::Unit }; N]
+    }
+
     #[inline(always)]
     fn all(&self) -> &[Value] {
         self
@@ -39,11 +48,6 @@ impl<const N: usize> Room for [Value; N] {
     #[inline(always)]
     fn all_to_change(&mut self) -> &mut [Value] {
         self
-    }
-
-    #[inline(always)]
-    fn another(&self) -> [Value; N] {
-        self.each_ref().map(Value::another)
     }
 
     #[inline(always)]
@@ -55,6 +59,10 @@ impl<const N: usize> Room for [Value; N] {
 }
 
 impl Room for Vec<Value> {
+    fn empty(len: usize) -> Vec<Value> {
+        vec![Value::Unit; len]
+    }
+
     #[inline(always)]
     fn all(&self) -> &[Value] {
         self
@@ -63,10 +71,6 @@ impl Room for Vec<Value> {
     #[inline(always)]
     fn all_to_change(&mut self) -> &mut [Value] {
         self
-    }
-
-    fn another(&self) -> Vec<Value> {
-        self.clone()
     }
 
     fn free(&mut self) {
@@ -111,19 +115,35 @@ macro_rules! build {
         let len = $shape.len();
         $(
             if len <= $room {
-                let mut room = [const { Value::Unit }; $room];
-                for (at, place) in room.iter_mut().enumerate().take(len) {
-                    std::mem::replace(place, $next(at)?).free();
-                }
-                return Ok(Value::$name(Shared::new($shape.stored(room))));
+                return $shape.filled($next).map(Value::$name);
             }
         )*
-        let fields = (0..len).map($next).collect::<Result<Vec<_>, _>>()?;
-        Ok(Value::RecordMany(Shared::new($shape.stored(fields))))
+        $shape.filled($next).map(Value::RecordMany)
     }};
 }
 
-pub(crate) use {build, of_any_size, pattern, sizes};
+/// Where a thread keeps its spare records of each size.
+macro_rules! kept {
+    ([$($name:ident $room:literal),*]) => {
+        $(impl Spare for Stored<[Value; $room]> {
+            #[inline(always)]
+            fn spares() -> Option<&'static LocalKey<Spares<Self>>> {
+                spares!(Stored<[Value; $room]>)
+            }
+        })*
+    };
+}
+
+pub(crate) use {build, kept, of_any_size, pattern, sizes};
+
+sizes!(kept!());
+
+/// One with a second piece of memory is not kept.
+impl Spare for Stored<Vec<Value>> {
+    fn spares() -> Option<&'static LocalKey<Spares<Self>>> {
+        None
+    }
+}
 
 impl<F: Room> Stored<F> {
     /// The fields, without the room that is left.
@@ -146,23 +166,52 @@ impl<F: Room> Stored<F> {
             fields: self.fields(),
         }
     }
-
-    /// Gives `take` all that is in a record that nothing holds.
-    #[inline(always)]
-    pub(crate) fn empty(mut self, take: impl FnOnce(&mut [Value])) {
-        take(self.fields_to_change());
-    }
 }
 
-impl<F: Room> Clone for Stored<F> {
-    #[inline(always)]
-    fn clone(&self) -> Stored<F> {
-        Stored {
+impl<F: Room> Stored<F>
+where
+    Stored<F>: Spare,
+{
+    /// Another record with the same fields.
+    fn copied(&self) -> Shared<Stored<F>> {
+        let shape = Shape {
             desc: self.desc.clone(),
             tag: self.tag,
             len: self.len,
-            room: ManuallyDrop::new(self.room.another()),
+        };
+        let fields = self.fields();
+        let next = |at: usize| Ok::<_, Infallible>(fields[at].another());
+        match shape.filled(next) {
+            Ok(copy) => copy,
+            Err(never) => match never {},
         }
+    }
+
+    /// Lets go of a record. When nothing else holds it, `take` is given its
+    /// fields, to take out what has to be freed.
+    #[inline(always)]
+    pub(crate) fn let_go(mut this: Shared<Stored<F>>, take: impl FnOnce(&mut [Value])) {
+        if Shared::strong_count(&this) > 1 {
+            return;
+        }
+        if let Some(last) = Shared::get_mut(&mut this) {
+            take(last.fields_to_change());
+            Spare::keep(this);
+        }
+    }
+
+    /// Lets go of a record, and answers its field at `at`.
+    #[inline(always)]
+    fn into_field(this: Shared<Stored<F>>, at: usize) -> Option<Value> {
+        if Shared::strong_count(&this) > 1 {
+            return this.fields().get(at).map(Value::another);
+        }
+        let mut field = None;
+        Stored::let_go(this, |fields| {
+            field = fields.get_mut(at).map(std::mem::take);
+            release_from(fields);
+        });
+        field
     }
 }
 
@@ -212,7 +261,7 @@ impl Shape {
     /// A record of this shape, whose fields `next` answers in order, by their
     /// places.
     #[inline(always)]
-    pub fn make<E>(&self, mut next: impl FnMut(usize) -> Result<Value, E>) -> Result<Value, E> {
+    pub fn make<E>(&self, next: impl FnMut(usize) -> Result<Value, E>) -> Result<Value, E> {
         sizes!(build!(self, next))
     }
 
@@ -230,14 +279,33 @@ impl Shape {
         ))
     }
 
+    /// A record of this shape in one piece of memory with this room.
     #[inline(always)]
-    fn stored<F: Room>(&self, room: F) -> Stored<F> {
-        Stored {
+    fn filled<F: Room, E>(
+        &self,
+        mut next: impl FnMut(usize) -> Result<Value, E>,
+    ) -> Result<Shared<Stored<F>>, E>
+    where
+        Stored<F>: Spare,
+    {
+        let new = || Stored {
             desc: self.desc.clone(),
             tag: self.tag,
             len: self.len,
-            room: ManuallyDrop::new(room),
-        }
+            room: ManuallyDrop::new(F::empty(self.len())),
+        };
+        Stored::filled(new, |stored| {
+            // A spare one is often of the same type.
+            if !Shared::ptr_eq(&stored.desc, &self.desc) {
+                stored.desc = self.desc.clone();
+            }
+            stored.tag = self.tag;
+            stored.len = self.len;
+            for (at, place) in stored.fields_to_change().iter_mut().enumerate() {
+                std::mem::replace(place, next(at)?).free();
+            }
+            Ok(())
+        })
     }
 }
 
@@ -357,7 +425,10 @@ impl<'a> Record<'a> {
         sizes!(of_any_size!(
             value,
             r => {
-                let r = Shared::make_mut(r);
+                if Shared::strong_count(r) > 1 {
+                    *r = r.copied();
+                }
+                let r = Shared::get_mut(r)?;
                 let fields = r.room.all_to_change().get_mut(..r.len as usize)?;
                 Some((layout(&r.desc, r.tag), fields))
             },
@@ -383,11 +454,8 @@ impl<'a> Record<'a> {
 
     /// The field at `at`, moved out of a record that nothing else holds.
     #[inline(always)]
-    pub fn into_field(mut value: Value, at: usize) -> Option<Value> {
-        match Record::take(&mut value, at) {
-            Some(field) => Some(field),
-            None => value.as_record()?.fields().get(at).map(Value::another),
-        }
+    pub fn into_field(value: Value, at: usize) -> Option<Value> {
+        sizes!(of_any_size!(value, r => Stored::into_field(r, at), None))
     }
 }
 

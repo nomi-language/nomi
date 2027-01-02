@@ -3,12 +3,14 @@ title: "Files"
 description: "Read and write files, a line or a piece at a time, list and walk directories, keep paths inside a directory, and test code that uses files."
 ---
 
+[`std::fs`](/reference/fs/) reads and writes files, and lists and walks
+directories. A path is a `String`. Reads and writes return a `Result`, since a
+file can be missing or locked and a disk can be full.
+
 ## Reading and writing
 
-[`std::fs`](/reference/fs/) reads and writes files by path, and a path is a
-`String`. `fs.read_text` returns a whole file as text, and `fs.write_text`
-replaces a file with new text. Both return a `Result`, since a file can be
-missing or locked.
+`fs.read_text` returns a whole file as text, and `fs.write_text` replaces a
+file with new text.
 
 The examples on this page run against files that live in the page, not on
 your disk. Each `// FILE:` section that is not Nomi code is a file the
@@ -77,31 +79,17 @@ logs: not found
 A write into a directory that does not exist is `NotFound`, and it names
 the directory. `fs.create_dir("logs")` makes it.
 
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- A relative path is read from the working directory. Under `nomi test` a
-  test file's working directory is its package root, the nearest directory
-  above it with a `nomi.toml`, so `fs.read_text("data/rates.csv")` reads
-  the same file wherever the tests run.
-- `std::fs::testing.run` and `fs.within` replace the file system for the
-  function they run, and tasks it starts inherit the replacement.
-- A browser build has no disk; its program gets a file system in memory
-  ([Files in the browser](#files-in-the-browser)).
-
-[`std::fs`](/reference/fs/) has every function and error, and the tooling
-reference's [The test environment](/tooling/running-tests/#the-test-environment)
-has the test rules.
-
-</div>
+A relative path starts at the program's working directory. Under `nomi test`
+that is the test file's package root, so a test reads the same file wherever
+it is run from
+([The test environment](/tooling/running-tests/#the-test-environment)).
 
 ## Lines
 
 `fs.lines(path)` is an `Iter` over a file's lines, each without its line
 ending. Each item is a `Result`, since a read can fail partway through.
-`Result.collect` turns the items into one `Result` holding a list, which
-stops at the first error. `Iter.reduce_ok` folds them with a function that
-returns a `Result`, and stops at the first `Err`:
+`Result.collect` turns the items into one `Result` holding a list, and stops
+at the first error:
 
 ```nomi-run
 // FILE: main.nomi
@@ -112,9 +100,34 @@ end
 
 fn main() -> Result<Unit, io.Error>
     lines = try Result.collect(fs.lines("server.log"))
-    io.print("${Iter.count(lines)} lines")
+    errors = Iter.count_by(lines, fn line -> String.starts_with?(line, "ERROR"))
+    io.print("${errors} of ${Iter.count(lines)} lines are errors")
+    Ok(Unit)
+end
+
+// FILE: server.log
+INFO started
+ERROR disk full
+INFO retrying
+ERROR disk full
+```
+<!-- expect
+2 of 4 lines are errors
+-->
+
+That list holds the whole file. To keep only one line in memory at a time,
+fold over the lines with `Iter.reduce_ok`. Its function returns a `Result`,
+and the fold stops at the first `Err`:
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main() -> Result<Unit, io.Error>
     io.print("${try count_errors("server.log")} errors")
-    io.print(Iter.first(fs.lines("server.log")))
     Ok(Unit)
 end
 
@@ -136,25 +149,20 @@ INFO retrying
 ERROR disk full
 ```
 <!-- expect
-4 lines
 2 errors
-Some(Ok(INFO started))
 -->
 
-`count_errors` folds over the file a line at a time, so it never holds the
-whole file in memory. Each run of `fs.lines` opens the file, reads it and closes
-it, so running the same iterator twice reads the file twice, and if the
-file changed in between, the second run sees the change. `Iter.first` stops
-after one line and closes the file as it stops. `fs.chunks(path)` is the
-same for `Bytes`, a piece at a time.
+Each run of an `fs.lines` iterator opens the file, reads it and closes it,
+so running it twice reads the file twice. `Iter.first(fs.lines(path))` reads
+one line and closes the file. `fs.chunks(path)` is the same for `Bytes`, a
+piece at a time.
 
 ## Streams
 
-A file you read or write a piece at a time is a stream. `fs.open` opens a
-file as a [`Reader`](/reference/io/#type-reader) and `fs.create` as a
-`Writer`. Each is closed by a `defer` on the next line, so it is closed
-however the function ends. `Reader.copy_to` copies everything left in a
-reader into a writer:
+A stream is a file you read or write a piece at a time. `fs.open` returns a
+[`Reader`](/reference/io/#type-reader) and `fs.create` a `Writer`. A `defer`
+on the next line closes each one however the function ends.
+`Reader.copy_to` copies everything left in a reader into a writer:
 
 ```nomi-run
 // FILE: main.nomi
@@ -194,38 +202,42 @@ apple,3
 pear,4
 -->
 
-A writer over a file keeps what you write in memory and sends it to the
-file in large pieces, so writing to a disk can fail late, when the writer
-closes. That is why `Writer.close` returns a `Result`, and why the success
-path ends with `try Writer.close(w)`: the close commits the write and reports
-a failed close. A `defer` cannot return an error, so the deferred
-`Writer.discard(w)` only gives the write up when the function leaves any
-other way, by an `Err` or a trap, and with `.ReplaceAtomically` the old
-file stays as it was. A discard after the close does nothing. A reader has
-nothing to commit, so `Reader.close_quietly` closes it and ignores a failed
-close.
+The function can end in two ways:
 
-The compiler checks both halves. Leave out a `defer`, and the error is
-`` `r` is never released; write `defer Reader.close_quietly(r)` after it,
-or return it ``; return `Ok` without the close, and it is `` `w` is
-discarded here: this path returns without `try Writer.close(w)` ``. A
-reader dropped unread, `_ = try fs.open(path)`, is an error too. The
-editor's quick fix writes the missing lines
-([Releasing resources](/spec/statements-and-control-flow/#releasing-resources)).
+- It reaches `try Writer.close(w)`, which finishes the write and puts the new
+  file in place. The deferred `discard` then does nothing.
+- It leaves earlier, with an `Err` or a trap. The deferred `discard` drops
+  the write, and because of `.ReplaceAtomically` the old file stays as it
+  was.
 
-A stream goes from the start of a file to its end. For reading and
-writing anywhere in a file, such as a record in the middle of a database
-file, `fs.open_file` opens it as an [`io.File`](/reference/io/#type-file), whose
-`File.read_at`, `File.write_at` and `File.seek` take a position in bytes.
-Close it with `defer File.close_quietly(f)`. `File.sync` waits until the
-writes are on the disk, and `fs.lock` takes a lock on the file, or on a
-range of its bytes, that other handles respect.
+`Writer.close` returns a `Result` because a writer collects what you write
+and sends it to the disk in large pieces. A full disk may show up only when
+the last piece goes out.
 
-Standard input is a stream too. `io.stdin` is a `Reader`, so a function
-that takes a `Reader` reads standard input, a file or text alike.
-`Reader.lines(r)` is a reader's lines as an `Iter`, read as the iterator
-runs, so unlike `fs.lines` it runs only once. `io.lines()` is the lines of
-standard input:
+The compiler checks that both lines are there. Without the close, the error
+is:
+
+```console
+error: `w` is discarded here: this path returns without `try Writer.close(w)`
+  --> main.nomi:22:5
+   |
+22 |     Ok(copied)
+   |     ^^
+```
+
+Leaving out the `defer` is an error too, for the writer and for the reader:
+`` `r` is never released ``. The editor's quick fix writes the missing line.
+The spec has the
+[rules for every type that must be released](/spec/statements-and-control-flow/#releasing-resources).
+
+To read or write in the middle of a file, as a database does, open it with
+`fs.open_file`. An [`io.File`](/reference/io/#type-file) reads and writes at
+a position, and can be locked.
+
+Standard input is a stream too. `io.stdin` is a `Reader`, so a function that
+takes a `Reader` works on standard input and on a file. `Reader.from_text`
+makes a reader over text, which is how a test feeds such a function.
+`Reader.lines(r)` is a reader's lines as an `Iter`:
 
 ```nomi-run
 import std::io.{self, Reader}
@@ -246,28 +258,8 @@ Ok(3)
 Ok(2)
 -->
 
-`Reader.from_text` and `Reader.from_bytes` make a reader over data the
-program already holds, which is how a test feeds a function that takes a
-`Reader`. [`std::io`](/reference/io/#type-reader) also has readers that make
-their bytes as they are read.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- A read that waits, on standard input or a slow stream, is a safe point. A
-  task canceled while it waits stops there, and its `defer` closes the
-  stream.
-- Reading a file, as `fs.read_text` does, is one call, and it is not
-  interrupted. The task stops once the call returns.
-- `io.capture` and `io.replay` reach tasks the captured function starts:
-  what a task prints goes to the capture, not the terminal.
-- A std function that writes to a `Writer`, as `Reader.copy_to` does, writes
-  through the same buffer as the program's own writes, so the two stay in order.
-
-Spec: [Safe points](/spec/concurrency/#safe-points). [`std::io`](/reference/io/)
-has the stream functions.
-
-</div>
+`Reader.lines` reads from where the reader is, so unlike `fs.lines` its
+iterator runs only once.
 
 ## Directories and paths
 
@@ -400,48 +392,22 @@ changed while the function runs cannot lead out either.
 
 A function can take the directory instead. `fs.open_dir` opens a `Dir`,
 and `Dir`'s functions are the ones above, each reaching only what is under
-it. The signature says what the function can touch, and a library handed
-a `Dir` needs no `std::fs` in an [effects
+it. The signature then says what the function can touch, and a library that is
+handed a `Dir` needs no `std::fs` in an [effects
 list](/tooling/effects/#authority-by-handle):
 
-```nomi-run read-only:private.txt
-// FILE: main.nomi
-import
-    std::fs.{self, Dir}
-    std::io
-end
-
-fn main() -> Result<Unit, io.Error>
-    site = try fs.open_dir("site")
-    defer Dir.close(site)
-
-    io.print(page(site, "index.txt"))
-    io.print(page(site, "../private.txt"))
-    Ok(Unit)
-end
-
-// Reaches only what is under the Dir it is handed.
+```nomi
 fn page(site: Dir, name: String) -> Result<String, io.Error>
     Dir.read_text(site, name) |> Result.map(String.trim)
 end
-
-// FILE: site/index.txt
-home
-
-// FILE: private.txt
-secret
 ```
-<!-- expect
-Ok(home)
-Err(invalid path "../private.txt": the path leads outside the directory it is confined to)
--->
 
 ## Testing code that uses files
 
 A test should not depend on what is on the disk of the computer it runs
-on. [`std::fs::testing`](/reference/fs/testing/) runs a function against a
-sandbox: a file system in memory, made from the files you give it.
-`std::fs::testing.run` returns the function's result and every file afterward:
+on. [`std::fs::testing.run`](/reference/fs/testing/) runs a function against
+a sandbox: a file system in memory, made from the files you give it. It
+returns the function's result and every file as the function left it:
 
 ```nomi-run
 import
@@ -487,16 +453,14 @@ ok a full disk leaves the old output in place
 test result: ok. 2 passed, 0 failed
 -->
 
-A sandbox's working directory is `/work`, so `ran.files` names every file
-by its full path. A `Failure` makes an operation on a path fail with the
-error you pick, here the write that would fill the disk. `ran.open` lists
-the files still open when the function returned, so `assert ran.open ==
-[]` catches a reader you forgot to close. Tasks the function starts use the
-same sandbox.
+A sandbox's working directory is `/work`, so `testing.text` reads `out.txt` by
+its full path, `/work/out.txt`. A `Failure` makes an operation on a path fail
+with the error you pick, here the write that would fill the disk. `ran.open`
+lists the files still open when the function returned.
 
-For code whose behavior depends on the real disk, `fs.make_temp_dir` makes
-a fresh directory, and `defer fs.remove_all_quietly(dir)` on the next line
-removes it and everything in it when the function or test ends.
+A test that needs the real disk makes a fresh directory with
+`fs.make_temp_dir`, and removes it with `defer fs.remove_all_quietly(dir)` on
+the next line.
 
 ## Files in the browser
 
@@ -505,5 +469,5 @@ file system in memory, as the examples on this page do. The page gives it
 its files when it runs it, and gets every file back when it ends, as
 [Building & Shipping](/building-and-shipping/#web-pages) shows.
 
-[JSON & Dynamic](/json-and-dynamic/) is next. It reads data whose shape
-comes from outside the program.
+[Dates & Times](/dates-and-times/) is next. It works with calendar dates,
+moments in time and time zones.

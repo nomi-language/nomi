@@ -134,7 +134,7 @@ pre.nomi-tour {
   content: "Nomi";
   background: #5b79e3;
 }
-/* A First Steps lesson's revealed solution (```nomi-solution). */
+/* A lesson's revealed solution (```nomi-solution). */
 .nomi-lesson-solution .nomi-chip-nomi::before {
   content: "Solution";
 }
@@ -2744,7 +2744,7 @@ dialog.nomi-modal::backdrop {
   content: " →";
 }
 
-/* First Steps: the bar under a ```nomi-run lesson block's widget, with the
+/* The bar under a ```nomi-run lesson block's widget, with the
    result of the last Check and the hint and solution buttons. */
 .nomi-lesson-bar {
   margin-top: 0.5rem;
@@ -3190,10 +3190,15 @@ dialog.nomi-modal::backdrop {
   line-height: 1.6;
 }
 
+/* Three ways in: a row of three where each has room for its name on one
+   line, and one column below that. Never two and one. */
 .nomi-home-paths {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: 1fr;
   gap: 1rem;
+}
+@media (min-width: 64rem) {
+  .nomi-home-paths { grid-template-columns: repeat(3, 1fr); }
 }
 .sl-markdown-content .nomi-home-paths {
   margin-top: 1.75rem;

@@ -11,13 +11,6 @@ This chapter covers the ways to declare your own data:
   a tag with no data at all (`type Expired end`).
 - An `enum` is a value that is one of several variants.
 
-In a declaration, each struct field and each enum variant goes on its own line,
-with no commas between them. When you build a value, you do use commas.
-
-The examples print values with `dbg`.
-[Interfaces & Dispatch](/interfaces-and-dispatch/), later in the tour, shows
-how to give a type its own printed form with [`Display`](/reference/display/).
-
 ## Structs
 
 ```nomi-run
@@ -29,38 +22,29 @@ end
 fn main()
     alice = User{name: "Alice", age: 30}
     dbg alice.name
-    dbg alice.age
 
     // The default lets the caller omit `age`.
-    bob = User{name: "Bob"}
-    dbg bob.age
+    dbg User{name: "Bob"}
 
-    // Field-name punning: `User{name:, age:}` is shorthand for
-    // `User{name: name, age: age}` when bindings of those names are in scope.
+    // `name:` alone is short for `name: name`.
     name = "Carol"
-    age = 28
-    carol = User{name:, age:}
-    dbg carol
+    dbg User{name:, age: 28}
 end
 ```
 <!-- expect
 dbg line 8: alice.name = "Alice"
-dbg line 9: alice.age = 30
-dbg line 13: bob.age = 0
-dbg line 20: carol = User{name: "Carol", age: 28}
+dbg line 11: User{name: "Bob"} = User{name: "Bob", age: 0}
+dbg line 15: User{name:, age: 28} = User{name: "Carol", age: 28}
 -->
 
-You build a struct with `TypeName{field: value, ...}` and read a field with
-`.field`. A field can have a default value, like `age: Int = 0`. Then you can
-leave that field out when you build the struct. When the default says the
-type, the type can go: `age = 0` is an `Int` field. An empty list or `None`
-says no type, so `tags: List<String> = []` keeps it.
+In the declaration, each field goes on its own line with no commas. You build a
+struct with `TypeName{field: value, ...}`, where you do use commas, and read a
+field with `.field`. A field can have a default value, like `age: Int = 0`, and
+then you can leave it out when you build the struct.
 
-You can often leave out the type name too, and write just `{...}`: when the
-code around the literal already says which struct it needs, the literal
-builds that struct. That happens with a type annotation, a parameter, a field, a
-return type, or an earlier element of the same list or map
-(`[Address{...}, {...}]`):
+Where the code around a literal already says which struct it needs, you can leave
+the type name out and write `{...}`. A type annotation says it, and so does a
+parameter, a field or a return type:
 
 ```nomi-run
 struct Address
@@ -83,16 +67,13 @@ end
 dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 -->
 
-When nothing says which struct is needed, a `{...}` literal is an anonymous
-struct. A `{` always opens data, since code is never in braces, so a named
-literal stands in the head of an `if` or `case` as anywhere else:
-`case User{name: "Ada"}`.
-
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
 - A field that may be absent has type `Option<T>`. A default only spares
   the caller from writing a value: `nickname: Option<String> = None` is both.
+- A field can leave its type off when the default says it: `age = 0` is an
+  `Int` field.
 - A default runs once for each construction that leaves its field out.
 - Each field is named once: `User{name: "Al", name: "Bo"}` is an error.
 - A struct also has a call form taking an anonymous struct:
@@ -120,73 +101,15 @@ dbg line 3: point = {x: 10, y: 20}
 dbg line 4: point.x + point.y = 30
 -->
 
-An anonymous struct is a quick record with no declared type. Its type is just
-its fields, written the way the value is: here `{x: Int, y: Int}`. You read
-its fields the same way. Punning works here too: with a binding `name` in scope,
-`{name:}` is `{name: name}`.
+Where nothing says which struct is needed, `{...}` is an anonymous struct, a
+record with no declared type. Its type is its fields, written the way the value
+is: here `{x: Int, y: Int}`.
 
 ## Updating a struct
 
 A value never changes. To change a field, you build a new value from the old
 one. `{..base, field: value}` copies `base` and replaces the fields you write
 after it:
-
-```nomi-run
-struct User
-    name: String
-    age:  Int
-end
-
-fn main()
-    alice = User{name: "Alice", age: 30}
-    older = {..alice, age: 31}
-    dbg older
-
-    point = {x: 10, y: 20}
-    dbg {..point, x: 9}
-
-    // Punning works after a spread: `age:` means `age: age`.
-    age = 32
-    dbg {..alice, age:}
-end
-```
-<!-- expect
-dbg line 9: older = User{name: "Alice", age: 31}
-dbg line 12: {..point, x: 9} = {x: 9, y: 20}
-dbg line 16: {..alice, age:} = User{name: "Alice", age: 32}
--->
-
-The result has the same type as `base`. Update a `User` and you get a `User`;
-update an anonymous struct and you get an anonymous struct. So you do not write
-the type name: `User{..alice, age: 31}` is an error.
-
-To change a field inside a nested struct, write `..` with nothing after it:
-
-```nomi-run
-struct Address
-    street: String
-    city:   String
-end
-
-struct Person
-    name:    String
-    address: Address
-end
-
-fn main()
-    ada = Person{name: "Ada", address: {street: "1 Main", city: "Bath"}}
-    dbg {..ada, address: {.., city: "NYC"}}
-end
-```
-<!-- expect
-dbg line 13: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
--->
-
-The `..` keeps the rest of the value the field already holds, so this changes
-the city and keeps the street. Spelling that value out, `{..ada.address, city: "NYC"}`, is
-an error that asks for the `..`.
-
-Inside a field's new value, `old` is the value the field already holds:
 
 ```nomi-run
 struct Address
@@ -201,30 +124,30 @@ struct Person
 end
 
 fn main()
-    ada = Person{name: " Ada ", visits: 3, address: {street: "1 Main", city: "Bath"}}
-    dbg {..ada, name: String.trim(old), visits: old + 1}
-    dbg {..ada, address: {.., city: old + "!"}}
+    ada = Person{name: "Ada", visits: 3, address: {street: "1 Main", city: "Bath"}}
+
+    dbg {..ada, name: "Ada L."}
+    dbg {..ada, visits: old + 1}
+    dbg {..ada, address: {.., city: "York"}}
 end
 ```
 <!-- expect
-dbg line 14: {..ada, name: String.trim(old), visits: old + 1} = Person{name: "Ada", visits: 4, address: Address{street: "1 Main", city: "Bath"}}
-dbg line 15: {..ada, address: {.., city: old + "!"}} = Person{name: " Ada ", visits: 3, address: Address{street: "1 Main", city: "Bath!"}}
+dbg line 15: {..ada, name: "Ada L."} = Person{name: "Ada L.", visits: 3, address: Address{street: "1 Main", city: "Bath"}}
+dbg line 16: {..ada, visits: old + 1} = Person{name: "Ada", visits: 4, address: Address{street: "1 Main", city: "Bath"}}
+dbg line 17: {..ada, address: {.., city: "York"}} = Person{name: "Ada", visits: 3, address: Address{street: "1 Main", city: "York"}}
 -->
 
-`old` means this only there. Anywhere else it is an ordinary name.
+The result has the same type as `base`, so you don't write the type's name.
 
-[`Struct.update`](/reference/structs/) does the same as a function call. It
-takes the changes as an argument:
-`Struct.update(ada, {address: {.., city: "NYC"}})`. Use it when the changes
-are computed, or as a step in a pipe.
+In a field's new value, `old` is the value the field already holds. To change a
+field of a nested struct, write a bare `..` inside the field's own braces: the
+last line changes the city and keeps the street. Without the `..`, the new
+`Address` would be missing its street, which is an error.
 
-Anything else you put in a field replaces the whole value. That includes a
-`{...}` literal without `..`. So `{..ada, address: {city: "NYC"}}` is an error,
-because it builds a new `Address` with no street. The compiler says
-`missing field 'street' of Address` and suggests `{.., city: "NYC"}`.
+[`Struct.update`](/reference/structs/) does the same as a function call, for a
+step in a pipe.
 
-The same `..` works for a map's values and for list fields (`[t, ..]`), as the
-[collections chapter](/collections/#spreads) shows.
+Spec: [Struct Updates](/spec/types/#struct-updates).
 
 ## Tuples
 
@@ -246,10 +169,8 @@ dbg line 7: pair.second = 37
 
 A tuple groups a fixed number of values by position instead of by name. You
 write one as `(a, b)`, with at least two values, and its type the same way,
-`(String, Int)`. One value in parentheses is only grouped. You read an item by its
-ordinal, `.first`, `.second` and so on, counting from one, or
-take the tuple apart with a pattern like `(name, _)`. A named tuple,
-`type Pair (String, Int) end`, reads its items the same way.
+`(String, Int)`. You read an item as `.first`, `.second` and so on, or take the
+tuple apart with a pattern like `(name, _)`.
 
 Tuples suit small groupings used in one place, where the positions are
 obvious. When the values travel further, such as through a public function,
@@ -283,21 +204,18 @@ dbg line 10: n = 42
 dbg line 12: raw(id) = 42
 -->
 
-`type Id Int end` declares a new type, `Id`, that holds an `Int`. At run time an
-`Id` is stored just like an `Int`. The compiler still treats them as different
-types, so a function that takes an `Id` will not accept a plain `Int`. That
-catches mix-ups, like passing a user's ID where an order's ID belongs, before
-the program runs.
+`type Id Int end` declares a new type, `Id`, that holds an `Int`. The compiler
+treats the two as different types, so a function that takes an `Id` will not
+accept a plain `Int`. That catches mix-ups, like passing a user's ID where an
+order's ID belongs, before the program runs. At run time an `Id` is stored as
+an `Int` is.
 
 You build one with `Id(42)`. To get the `Int` back, use the pattern `Id(n)`.
 It works anywhere a pattern does: in a binding, in a `case` arm, or as a
 parameter, as in `raw`.
 
-`Int(id)` does not convert. It is an error, and the compiler's hint shows the
-pattern to write instead.
-
-A distinct type over a tuple or a collection is built the way its literal is,
-with the type's name in front:
+A distinct type over a tuple, a collection or a struct is built the way its
+literal is, with the type's name in front:
 
 ```nomi-run
 type Pair (Int, String) end
@@ -305,74 +223,35 @@ type Path Vector<Int> end
 type Scores Map<String, Int> end
 
 fn main()
-    p = Pair(1, "one")
-    Pair(n, word) = p
-    dbg p
-    dbg n
-    dbg word
-
+    dbg Pair(1, "one")
     dbg Path[3, 1, 4]
     dbg Scores{"ada" => 3}
-
-    home: Path = [0, 0]
-    dbg home
 end
 ```
 <!-- expect
-dbg line 8: p = Pair(1, "one")
-dbg line 9: n = 1
-dbg line 10: word = "one"
-dbg line 12: Path[3, 1, 4] = Path(Vector[3, 1, 4])
-dbg line 13: Scores{"ada" => 3} = Scores({"ada" => 3})
-dbg line 16: home = Path(Vector[0, 0])
+dbg line 6: Pair(1, "one") = Pair(1, "one")
+dbg line 7: Path[3, 1, 4] = Path(Vector[3, 1, 4])
+dbg line 8: Scores{"ada" => 3} = Scores({"ada" => 3})
 -->
-
-Where a `Path` is expected, as on the annotated `home`, the bare `[0, 0]`
-builds one, as `{x: 1}` builds the struct its place expects.
-
-`Pair(1, "one")` builds a `Pair` from its two values, and the pattern `Pair(n, word)` takes
-it apart again. With one argument, `Pair` takes the whole tuple instead, `Pair((1, "one"))`,
-as any distinct type takes the one value it wraps. A `Path` or `Scores` prints in its call
-form, the type's name around the collection it wraps. A type over a struct takes its braces:
-with `type Admin User end`, `Admin{name: "Ada"}` builds an `Admin` and `Admin{name:, ..}` opens it.
-
-A type that belongs under another can take a dotted name:
-`type Civil.Days Int end` declares `Civil.Days`, written in full wherever it is
-used, as in `Civil.Days(3)`. `Civil` must be a type in scope.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
 - The wrapped value must have the wrapped type: `Id("42")` is
   `Id wraps Int, so Id(...) takes an Int; got String`.
-- Destructuring reads one level. For `type A Int end` and `type B A end`,
-  `B(a) = b` binds an `A`.
+- `Int(id)` does not convert. It is an error, and the compiler's hint shows the
+  pattern to write instead.
+- A distinct type's literal can leave the name out where the type is expected:
+  `home: Path = [0, 0]`.
 - A distinct type can't contain itself: `type L List<L> end` is an error. A
   recursive type is a struct or an enum.
-- A dotted name is a declaration of its own, not an item inside its
-  parent. Impls, derives and patterns use the full name.
-
-```nomi
-struct Civil end
-
-type Civil.Days Int end
-
-fn days_value(Civil.Days(n)) -> Int
-    n
-end
-```
+- A type that belongs under another can take a dotted name:
+  `type Civil.Days Int end`, written in full wherever it is used.
 
 Spec: [Distinct Types](/spec/types/#distinct-types),
 [Types](/spec/types/), whose opening covers dotted names.
 
 </div>
-
-## Validated types and subtypes
-
-A `type` and a `struct` can take a `when` rule that every value must pass,
-and a `subtype` is the values of another type that a rule allows, still
-usable as that type. [Validated Types & Subtypes](/validated-types-and-subtypes/)
-covers them, and how a check in the code narrows a value to a subtype.
 
 ## Bare types
 
@@ -381,34 +260,18 @@ type Expired end
 type Online end
 
 fn main()
-    // A bare type's value is its name, with no parentheses or fields.
-    state = Expired
-    dbg state
+    dbg Expired
     dbg Online
 end
 ```
 <!-- expect
-dbg line 7: state = Expired
-dbg line 8: Online = Online
+dbg line 5: Expired = Expired
+dbg line 6: Online = Online
 -->
 
-A `type` with nothing after its name is a bare type. It is a tag with no data,
-and it takes no memory. You write its value as just its name.
-
-Bare types are useful as marker values, and as data-free variants of an enum
-(see [Embedding existing types](#embedding-existing-types)).
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- A bare type has no call form: `Expired()` is
-  `Expired is a zero-sized type and takes no arguments; write Expired`.
-- It can implement interfaces and be embedded in an enum like any type.
-- It can't be `opaque`, since it has no representation to hide.
-
-Spec: [Distinct Types](/spec/types/#distinct-types).
-
-</div>
+A `type` with nothing after its name is a bare type, a tag with no data. You
+write its value as its name alone. Bare types are useful as variants of an enum
+that carry nothing (see [Embedding existing types](#embedding-existing-types)).
 
 ## Enums
 
@@ -462,8 +325,6 @@ fn main()
 end
 
 fn describe(d: Direction) -> String
-    // `d` is a Direction, so each arm's dot-leading pattern
-    // unambiguously matches one of Direction's variants.
     case d
         .North -> "up"
         .South -> "down"
@@ -477,28 +338,20 @@ dbg line 10: describe(.North) = "up"
 dbg line 11: describe(.West) = "left"
 -->
 
-`Direction.North` always works. When the compiler already knows the code needs
-a `Direction`, you can write just `.North`. A variant with fields drops its
-enum the same way: `.Rectangle{width: 4.0, height: 5.0}` is
-`Shape.Rectangle{...}`, as a struct's `{...}` drops the struct's name.
-
-That works in the arms of a `case` on a `Direction`, as above. `case` is
-covered in [Pattern Matching](/pattern-matching/). It also works for an
-argument (`describe(.North)`), a return value, a list element
-(`walk: List<Direction> = [.North, .East]`) and an annotated binding
-(`d: Direction = .North`).
-
-With no annotation, name the enum on the first element and the rest follow
-it: `walk = [Direction.North, .East]`.
+`Direction.North` always works. Where a `Direction` is expected, you can write
+`.North`: for an argument, in the arms of a `case`, in a return value, for an
+annotated binding (`d: Direction = .North`) and in a list
+(`walk: List<Direction> = [.North, .East]`). A variant with fields drops its
+enum the same way: `.Rectangle{width: 4.0, height: 5.0}`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
 - A variant is never bare, even in its own file: `North` alone is an error
-  that asks for `Direction.North`. The prelude's `Some`, `None`, `Ok`,
-  `Err`, `True` and `False` are the exceptions.
-- `[.North, Direction.East]` is refused: the shorthand looks at earlier
-  elements only. Tuple items don't help each other either.
+  that asks for `Direction.North`. `Some`, `None`, `Ok`, `Err`, `True` and
+  `False` are the exceptions.
+- In a list with no annotation, naming the enum on the first element is
+  enough: `[Direction.North, .East]`. `[.North, Direction.East]` is refused.
 - In a comparison one side must name the enum: `.Red == .Green` is an
   error.
 - A struct variant has no positional form: `Shape.Rectangle(4.0, 5.0)` is
@@ -571,30 +424,25 @@ enum Event
 end
 
 fn main()
-    // Each event is built as its own type, with no `Event.Click{...}` wrapping.
-    // Structs use `Name{...}`; the bare type is just its name.
     events: List<Event> = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
     dbg events
 end
 ```
 <!-- expect
-dbg line 22: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
+dbg line 20: events = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
 -->
 
 `embeds Click` makes the existing type `Click` a variant of `Event`. You do not
 repeat its fields in the enum, and `Click` is still a type of its own. You can
 embed a struct, a distinct type or a bare type.
 
-A `Click` value can go anywhere an `Event` is expected, with no wrapping: a
-list element, an argument or a return value. It does not work the other way.
-An `Event` might hold a different variant, so to pass it to a function that
-takes a `Click`, match it first. A `case` takes an embedded variant apart like
-any other, with an arm such as `.Click{x:, y:} -> ...`. See
-[Pattern Matching](/pattern-matching/).
+A `Click` value can go anywhere an `Event` is expected, with no wrapping. It does
+not work the other way. An `Event` might hold a different variant, so to pass it
+to a function that takes a `Click`, match it first. In an arm such as
+`.Click{..} -> handle_click(e)`, `e` is a `Click`.
 
-Matching also narrows. In an arm whose pattern matches one embedded variant,
-the matched name has that variant's type, so `.Click{..} -> handle_click(e)`
-passes `e` to a function that takes a `Click`.
+Where another language would use a class hierarchy, Nomi uses an enum like
+this one, with one `embeds` per kind of event.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -614,64 +462,32 @@ Spec: [Embedded Types](/spec/types/#embedded-types),
 
 </div>
 
-Where another language would use a class hierarchy, Nomi uses an enum like
-this one, with one `embeds` per kind of event.
-
 ## Type aliases
 
 ```nomi-run
-typealias Rule (String) -> Option<String>
+typealias Point (Float, Float)
 
 fn main()
-    rules: List<Rule> = [too_short, has_space]
-
-    dbg problems("al", rules)
-    dbg problems("ada lovelace", rules)
-    dbg problems("ada", rules)
+    dbg middle((0.0, 0.0), (4.0, 2.0))
 end
 
-fn too_short(name: String) -> Option<String>
-    if String.length(name) < 3 then Some("too short") else None
-end
-
-fn has_space(name: String) -> Option<String>
-    if " " in name then Some("has a space") else None
-end
-
-fn problems(name: String, rules: List<Rule>) -> List<String>
-    rules
-    |> Iter.map(fn rule -> rule(name))
-    |> Option.values()
-    |> Iter.to_list()
+fn middle((x1, y1): Point, (x2, y2): Point) -> Point
+    ((x1 + x2) / 2, (y1 + y2) / 2)
 end
 ```
 <!-- expect
-dbg line 6: problems("al", rules) = ["too short"]
-dbg line 7: problems("ada lovelace", rules) = ["has a space"]
-dbg line 8: problems("ada", rules) = []
+dbg line 4: middle((0.0, 0.0), (4.0, 2.0)) = (2.0, 1.0)
 -->
 
-A `typealias` is another name for an existing type. `Rule` and
-`(String) -> Option<String>` are the same type, and you can use either one
-anywhere. There is no wrapping and no conversion: `too_short` is an ordinary
-function, and the list holds it as a `Rule`. `Option.values` keeps the `Some`
-returns and drops the `None`s.
+A `typealias` is another name for an existing type. `Point` and
+`(Float, Float)` are the same type, and you can use either one anywhere. Use an
+alias to shorten a long type in signatures, such as a function type or a tuple.
 
-An alias shortens signatures: `problems` takes a `List<Rule>` instead of a
-`List<(String) -> Option<String>>`. Reach for an alias to shorten a long
-anonymous shape like this one: a function type, an anonymous struct or a long
-tuple.
+An alias keeps nothing apart. When you want the compiler to tell two things
+apart, as with a `UserId` and an `OrderId` that both hold an `Int`, declare a
+`type`.
 
-An alias may take type parameters, as in `typealias Pair<T> (T, T)`, and may
-name several interfaces joined by `and`. It has no rule; that is a `subtype`.
-You cannot write an `impl` for it, and you call its target's functions by the
-target's name: for `typealias Names List<String>`, write `List.first`, not
-`Names.first`.
-
-Use `type` when you want the compiler to tell two things apart. A `UserId` and
-an `OrderId` may both hold an `Int`, but you should not pass one where the
-other belongs. When the thing deserves a name of its own, declare a struct or
-a `type` rather than an alias.
+Spec: [Type Aliases](/spec/types/#type-aliases).
 
 ## See it in action
 
@@ -683,5 +499,5 @@ a `type` rather than an alias.
 
 <a class="tour-examples-all" href="/examples/?chapter=structs-enums-distinct">Every example that uses Structs, Enums, Distinct Types</a>
 
-Next: [Validated Types & Subtypes](/validated-types-and-subtypes/), which
-puts a rule on a type.
+Next: [Pattern Matching, Option & Result](/pattern-matching/), which takes apart
+the values you can now build.

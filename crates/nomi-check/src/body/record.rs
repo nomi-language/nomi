@@ -71,8 +71,16 @@ impl<'a> Checker<'_, 'a> {
         if !x.positional.is_empty() {
             let since = &self.program().diagnostics[before..];
             let told = |x: &Diagnostic| {
-                matches!(x.problem, Problem::Misshapen(Misshapen::Positional { .. }))
-                    && x.pos == node.head.pos
+                let Problem::Misshapen(what) = &x.problem else {
+                    return false;
+                };
+                let of_form = matches!(
+                    what,
+                    Misshapen::Positional { .. }
+                        | Misshapen::InBraces { .. }
+                        | Misshapen::NamedLiteral { .. }
+                );
+                of_form && x.pos == node.head.pos
             };
             if !since.iter().any(told) {
                 self.unnamed_values(node, x, None);
@@ -101,6 +109,7 @@ impl<'a> Checker<'_, 'a> {
         let Some(decl) = self.head_decl(head) else {
             match &head.kind {
                 Written::DotVariantType(_) => self.no_head(node.head.pos, head, want),
+                _ if self.no_variant_head(node.head.pos, head) => {}
                 _ => self.unresolved(head),
             }
             let before = self.program().diagnostics.len();
@@ -115,10 +124,32 @@ impl<'a> Checker<'_, 'a> {
             }
             return None;
         };
-        if self.known(Item::Map) == Some(decl) && empty {
-            self.named_literal(node, head, "map");
-            let args = [self.hole(), self.hole()];
-            return self.std(Item::Map, &args);
+        // The file of `Set` builds one of its fields.
+        let std = self.std_head(head);
+        match std.filter(|_| self.opaque_outside(decl).is_some()) {
+            Some(Item::Map) if empty => {
+                self.named_literal(node, head, "map");
+                let args = [self.hole(), self.hole()];
+                return self.std(Item::Map, &args);
+            }
+            Some(Item::Map) => {
+                let what = Misshapen::NamedLiteral {
+                    kind: "map",
+                    name: spelled(head).into(),
+                    bare: Some("{key => value}".into()),
+                };
+                self.misshapen(head.head.pos, what);
+                self.values_of(&x.fields);
+                self.values_of(&x.positional);
+                return None;
+            }
+            Some(kind) => {
+                self.in_braces(node, head, kind, x.fields.is_empty(), None);
+                self.values_of(&x.fields);
+                self.values_of(&x.positional);
+                return None;
+            }
+            None => {}
         }
         // Braces say what a type of another form is made with, and build
         // nothing of it.
@@ -409,7 +440,10 @@ impl<'a> Checker<'_, 'a> {
                     }
                     let label = spelled(head).into();
                     if payload.is_none() {
-                        let refusal = Refusal::NoBraces { label };
+                        let refusal = Refusal::NoBraces {
+                            label,
+                            brackets: false,
+                        };
                         self.problem(node, Problem::Refused(refusal));
                     } else {
                         let what = Misshapen::BracesOnPayload { label };

@@ -163,7 +163,7 @@ C subtype_of_type_006@2f472c08
 A run main.nomi
 E 1
 N 0
-H 1cf29fc2f8a606c0ac38681417e48e96f9ded2c622848cd58d0cce49a686c8a0
+H cabaa9d96e9484c4b3d7cf98b5ff0650326e543b8d052733170bd1a633392d7d
 S -- lib.nomi 649 --
 S pub type Ids List<Int> end
 S
@@ -218,6 +218,7 @@ T  --> main.nomi:4:9
 T   |
 T 4 |     dbg lib.FewBag{"a" => 1}
 T   |         ^^^
+T   = help: FewBag is a subtype of Bag, which is opaque outside `lib.nomi`: get a Bag from a function that file exports, and check it with `FewBag.option_from(...)`
 T
 C subtype_of_type_007@40f1d960
 A run main.nomi
@@ -525,7 +526,7 @@ C subtype_of_type_012@8b31476f
 A run main.nomi
 E 1
 N 0
-H d4572a71c4fecacf54eca62607f152a81ceb089b577f1af3c2db43b79263081e
+H 78329d7380c645bbc86ce5d34c8a59b38afbf43ed082a5385a76844a7b4f2b8a
 S -- lib.nomi 649 --
 S pub type Ids List<Int> end
 S
@@ -580,12 +581,13 @@ T  --> main.nomi:4:12
 T   |
 T 4 |     dbg lib.FewHidden(1, "x")
 T   |            ^
+T   = help: FewHidden is a subtype of Hidden, which is opaque outside `lib.nomi`: get a Hidden from a function that file exports, and check it with `FewHidden.option_from(...)`
 T
 C subtype_of_type_013@afd5f814
 A run main.nomi
 E 1
 N 0
-H df56db46a99fcd89198d5d3b841f825adac63064239b766bef111288808b2955
+H 35597723556ea8a619a56cc03d61326a5a2bb1988f6759e5e26117ee1d8642ca
 S -- lib.nomi 649 --
 S pub type Ids List<Int> end
 S
@@ -640,12 +642,13 @@ T  --> main.nomi:4:9
 T   |
 T 4 |     dbg lib.FewSecret[1, 2]
 T   |         ^^^
+T   = help: FewSecret is a subtype of Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `FewSecret.option_from(...)`
 T
 C subtype_of_type_014@f070fe13
 A run main.nomi
 E 1
 N 0
-H 4c72f91ecd787686137b15222c2b56fdb51ce2a76cbb3f3eb9d0ccc0f0ea8dd7
+H 88b3c393e05967baebc7e8b0b14efcae8e8bae8a951abb96442695d0cf42ad44
 S -- lib.nomi 649 --
 S pub type Ids List<Int> end
 S
@@ -700,6 +703,7 @@ T  --> main.nomi:4:9
 T   |
 T 4 |     dbg lib.FewBag{}
 T   |         ^^^
+T   = help: FewBag is a subtype of Bag, which is opaque outside `lib.nomi`: get a Bag from a function that file exports, and check it with `FewBag.option_from(...)`
 T
 C subtype_of_type_015@132707cd
 A run main.nomi

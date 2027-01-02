@@ -416,7 +416,9 @@ impl<'a> Checker<'_, 'a> {
             } => {
                 let over = self.program().is_subtype(inner);
                 if !over && !self.program().is_ruled(want) {
-                    return None;
+                    let inner = self.inner_of(want);
+                    let direct = inner == Some(have);
+                    return direct.then(|| self.opaque_help(want)).flatten();
                 }
                 false
             }

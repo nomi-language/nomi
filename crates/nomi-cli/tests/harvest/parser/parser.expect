@@ -3410,12 +3410,12 @@ C parser_160@e26043c5
 A check main.nomi
 E 1
 N 0
-H 4edbc8a23e445f21c3da770bc0085753acd14cd869b5f60e6b36517ae1ad32fa
+H 57d7ee958606dbe44c75759fbfa27897265e94c12741c918006eb4c14cf583e6
 S -- main.nomi 5 --
 S (1..)
 S
 T --- stderr ---
-T error: range requires a right-hand operand; open-ended ranges have been removed — use `Range.from(N)` for unbounded ascending from N
+T error: a range needs an end: write `a..b`, or `Range.from(a)` for a range without one
 T  --> main.nomi:1:3
 T   |
 T 1 | (1..)
@@ -3425,12 +3425,12 @@ C parser_161@5c07c2ce
 A check main.nomi
 E 1
 N 0
-H 5b41311c6b05026e3119c3485e27d5689f2c8d7901f6f09b95e3ed87701d8468
+H 7889e46572269f71d5b09ff545929207f3740c9739d2ec3f9c86235bab0e11ab
 S -- main.nomi 4 --
 S ..=5
 S
 T --- stderr ---
-T error: open-ended ranges have been removed; use `0..N` / `0..=N` for closed lower bound, `Range.from(N)` for unbounded ascending from N, `Range.naturals()` for unbounded from 0
+T error: a range needs a start: write `0..n`, or `0..=n` to include `n`
 T  --> main.nomi:1:1
 T   |
 T 1 | ..=5

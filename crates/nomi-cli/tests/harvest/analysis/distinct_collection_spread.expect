@@ -1967,7 +1967,7 @@ C distinct_collection_spread_022@c0cc75ff
 A check main.nomi
 E 1
 N 0
-H acc1b43301f644475c0ba130ebf87179bc9c3aa32da77fbfdcfdc1be1a5f87f7
+H 1485880483dbfcc0aea8a68eadddb734ba40459ac6a44bfb4d1f4a461a807e3b
 S -- main.nomi 441 --
 S type Ids List<Int> end
 S
@@ -2054,11 +2054,12 @@ T 24 | fn f(xs: List<Int>, ids: Ids, v: Vector<Int>, p: Path, s: Set<String>, t:
 T    |                                                                                                                  ^
 T    = help: read it in the body, or prefix it with '_' if the function does not need it
 T
-T error: Top wraps Ids, not a list; type-prefixed list literal requires `type Top List<T>`
+T error: Top wraps Ids, which is no list, vector or set; `Top[...]` requires a type over one
 T   --> main.nomi:25:10
 T    |
 T 25 |     _a = Top[..xs]
 T    |          ^^^
+T    = help: build one with `Top(...)`
 T
 C distinct_collection_spread_023@cececb50
 A check main.nomi

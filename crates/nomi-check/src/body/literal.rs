@@ -1,21 +1,22 @@
 //! Numbers, tuples, lists, vectors, sets, maps and typed literals.
 
 use nomi_syntax::ast::{ListLit, MapLit, Node, NodeKind, Spread, StringPart, TaggedString};
-use nomi_syntax::ast::{TypeExpr, TypeKind as Written};
+use nomi_syntax::ast::{TypeExpr, TypeKind as Written, VariantKind};
 use nomi_syntax::token::Pos;
 
 use crate::arena::{DeclId, ImplId, TypeId};
-use crate::diagnostic::{Asked, Diagnostic, Problem};
+use crate::diagnostic::{Asked, Diagnostic, Edit, Fix, Problem};
 use crate::elaborate::{self, Display, Place, Step, Tagged};
 use crate::infer::Mode;
 use crate::known::Item;
 use crate::lack::{Asks, Lack};
 use crate::misfit::{article, Misfit};
-use crate::misshapen::{Headed, Misshapen};
+use crate::misshapen::{Headed, Misshapen, Nameless};
 use crate::names::Name;
 use crate::print::spelled;
-use crate::program::{DeclKind, Means, Shape};
+use crate::program::{DeclKind, Means, Shape, Variant};
 use crate::rational::Rational;
+use crate::refusal::Refusal;
 use crate::source::{tag_at, Extent};
 use crate::types::TypeKind;
 
@@ -229,8 +230,8 @@ impl<'a> Checker<'_, 'a> {
     // What a literal builds.
 
     /// The target of a literal under `head`: a variant, or a `type` over
-    /// what is written.
-    fn target(&mut self, node: &Node, head: &'a TypeExpr, want: Ty) -> Option<Target> {
+    /// what is written, a map or what is in brackets.
+    fn target(&mut self, node: &Node, head: &'a TypeExpr, map: bool, want: Ty) -> Option<Target> {
         let subject = self.head_subject(head);
         if let Some(variant) = self.pattern_variant(head, subject) {
             let owner = self.program().decls[variant].parent?;
@@ -242,7 +243,15 @@ impl<'a> Checker<'_, 'a> {
                 self.needs_enum(head.head.pos, variant, false);
             }
             let whole = self.fresh(owner, want)?;
-            let under = self.payload_of(variant, whole)?;
+            let Some(under) = self.payload_of(variant, whole) else {
+                let bare = |x: Variant| x.kind == VariantKind::Bare;
+                if self.variant(variant).is_some_and(bare) {
+                    let (label, brackets) = (spelled(head).into(), !map);
+                    let refusal = Refusal::NoBraces { label, brackets };
+                    self.problem(node, Problem::Refused(refusal));
+                }
+                return None;
+            };
             return Some(Target { whole, under });
         }
         let Some(decl) = self.head_decl(head) else {
@@ -259,29 +268,114 @@ impl<'a> Checker<'_, 'a> {
         Some(Target { whole, under })
     }
 
-    /// Reports the head of a literal whose type is no list, or no map.
-    fn head_of_other(&mut self, pos: Pos, head: &'a TypeExpr, map: bool) {
+    /// Reports the head of a literal of `target`, which is no list, or no map.
+    fn head_of_other(&mut self, pos: Pos, head: &'a TypeExpr, map: bool, target: &Target) {
         let subject = self.head_subject(head);
+        let (ty, base) = (self.resolved(target.whole), self.base(target.whole));
         let of = match self.pattern_variant(head, subject) {
-            Some(_) => Headed::Variant,
-            None => match self
-                .head_decl(head)
-                .and_then(|x| self.program().type_decl(x))
-            {
-                Some(x) => match &x.shape {
-                    Shape::Distinct { inner: Some(x), .. } => Headed::Over(*x),
-                    Shape::Subtype { parents, .. } => Headed::Subtype(parents.clone()),
-                    _ => Headed::Other,
-                },
-                None => return,
+            Some(_) => {
+                let under = self.resolved(target.under);
+                Headed::Variant((!self.open(under)).then_some(under))
+            }
+            None => match self.shape_of(ty) {
+                Some(Shape::Distinct { inner: Some(x), .. }) => Headed::Over(x),
+                Some(Shape::Subtype { parents, .. }) => Headed::Subtype(parents),
+                _ => Headed::Other,
             },
         };
         let name = spelled(head).into();
-        self.misshapen(pos, Misshapen::HeadOfOther { name, map, of });
+        let what = Misshapen::HeadOfOther {
+            name,
+            map,
+            of,
+            ty,
+            base,
+        };
+        self.misshapen(pos, what);
+    }
+
+    /// Reports the head of a literal or of a pattern that is of a type and
+    /// stands before neither.
+    pub(super) fn no_literal_name(&mut self, pos: Pos, head: &'a TypeExpr) -> bool {
+        let ty = self.head_ty(head);
+        let why = match ty.map(|x| self.kind(x)) {
+            Some(TypeKind::Param(_)) => Some(Nameless::Param),
+            Some(TypeKind::Named(..)) => None,
+            _ => {
+                let decl = self.head_type(head);
+                let program = &self.declared.program;
+                let of = decl.and_then(|x| program.type_decl(x));
+                of.and_then(|of| match (&of.shape, ty) {
+                    (&Shape::Alias { target }, Some(_)) => Some(Nameless::Alias(target)),
+                    (&Shape::Alias { target }, None) if !of.params.is_empty() => {
+                        let params = of.params.iter().map(|&x| program.types.params[x].name);
+                        let params = params.collect();
+                        Some(Nameless::Generic { params, target })
+                    }
+                    _ => None,
+                })
+            }
+        };
+        let Some(why) = why else {
+            return false;
+        };
+        let name = spelled(head).into();
+        self.misshapen(pos, Misshapen::NoLiteralName { name, why });
+        true
+    }
+
+    /// Reports a list, a vector or a set that is written in braces, with a
+    /// literal in brackets for it where what is in the braces may stand there.
+    pub(super) fn in_braces(
+        &mut self,
+        node: &'a Node,
+        head: &TypeExpr,
+        kind: Item,
+        of_values: bool,
+        map: Option<Box<str>>,
+    ) {
+        let name = match kind {
+            Item::List => String::new(),
+            _ => spelled(head),
+        };
+        let (start, end) = (node.head.pos, node.head.span.end);
+        let written = self.written(node);
+        let inside = written.split_once('{').map(|x| x.1);
+        let inside = inside.and_then(|x| x.strip_suffix('}'));
+        let inside = inside.filter(|x| of_values && end.line == start.line && x.len() <= 80);
+        let bracketed = inside.map(|x| format!("{name}[{x}]"));
+        let fix = bracketed.clone().map(|text| {
+            let title = format!("Write `{text}`");
+            Fix::new(title, vec![Edit::new(start, end, text)])
+        });
+        let what = Misshapen::InBraces {
+            kind: kind_name(kind),
+            written: bracketed.unwrap_or_else(|| format!("{name}[...]")).into(),
+            map,
+        };
+        self.problem_helped(start, Problem::Misshapen(what), None, fix);
+    }
+
+    /// Reports the head of a literal that says which enum its variant is of,
+    /// where that has none of the name.
+    pub(super) fn no_variant_head(&mut self, pos: Pos, head: &'a TypeExpr) -> bool {
+        let text = super::pattern::last_name(head);
+        let Some(of) = self.head_subject(head) else {
+            return false;
+        };
+        let is_enum = matches!(self.shape_of(of), Some(Shape::Enum { .. }));
+        let lacks = is_enum && self.variant_named(of, text).is_none();
+        if lacks {
+            self.lacks_variant(pos, of, text);
+        }
+        lacks
     }
 
     /// Reports the head of a literal that no type is called.
     pub(super) fn no_head(&mut self, pos: Pos, head: &'a TypeExpr, want: Ty) {
+        if self.no_variant_head(pos, head) || self.no_literal_name(pos, head) {
+            return;
+        }
         let name: Box<str> = spelled(head).into();
         let problem = match &head.kind {
             Written::DotVariantType(x) => {
@@ -363,14 +457,14 @@ impl<'a> Checker<'_, 'a> {
         whole
     }
 
-    /// Whether `head` is std's own name for a list, a vector, a set or a
-    /// map.
+    /// The list, the vector, the set or the map of std that `head` names,
+    /// itself or through an alias.
     pub(super) fn std_head(&mut self, head: &'a TypeExpr) -> Option<Item> {
-        if !super::syntax::is_collection_name(head) {
-            return None;
-        }
         let all = [Item::List, Item::Vector, Item::Set, Item::Map];
         let Some(decl) = self.head_decl(head) else {
+            if !super::syntax::is_collection_name(head) {
+                return None;
+            }
             // They are the language's where nothing imports them, as in std.
             let name = super::pattern::last_name(head);
             let is = |x: &Item| {
@@ -379,11 +473,20 @@ impl<'a> Checker<'_, 'a> {
             };
             return all.into_iter().find(is);
         };
-        let found = all.into_iter().find(|&x| self.known(x) == Some(decl));
+        let found = self.program().known.item(decl);
+        let found = found.filter(|x| all.contains(x));
         if found.is_some() {
             self.pattern_head(head, None);
         }
         found
+    }
+
+    /// The type of a literal under `head` where that is an alias that says it
+    /// whole, as `typealias Path Vector<Int>` does.
+    pub(super) fn said_by_alias(&mut self, head: &TypeExpr) -> Ty {
+        let ty = self.head_ty(head)?;
+        let (_, args) = self.named(ty)?;
+        (!args.is_empty()).then_some(ty)
     }
 
     pub(super) fn sequence_of(&self, ty: TypeId) -> Option<Item> {
@@ -488,12 +591,12 @@ impl<'a> Checker<'_, 'a> {
     fn list_as(&mut self, node: &'a Node, x: &'a ListLit, want: Ty) -> Ty {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
-            let Some(target) = self.target(node, head, want) else {
+            let Some(target) = self.target(node, head, false, want) else {
                 self.each(&x.items);
                 return None;
             };
             let Some(kind) = self.sequence_of(target.under) else {
-                self.head_of_other(node.head.pos, head, false);
+                self.head_of_other(node.head.pos, head, false, &target);
                 self.each(&x.items);
                 return None;
             };
@@ -509,6 +612,11 @@ impl<'a> Checker<'_, 'a> {
             (Some(Item::Map), Some(head)) => return self.map_in_brackets(node, x, head),
             _ => {}
         }
+        let said = x.type_name.as_deref().filter(|_| std_head.is_some());
+        let want = match said.and_then(|head| self.said_by_alias(head)) {
+            Some(said) => want.filter(|&x| self.base(x) == said).or(Some(said)),
+            None => want,
+        };
         // `Vector[1]` is a vector, and no `type` over one.
         let (whole, under) = match (std_head, want) {
             (Some(_), Some(want)) => {
@@ -962,12 +1070,12 @@ impl<'a> Checker<'_, 'a> {
         let std_head = x.type_name.as_deref().and_then(|head| self.std_head(head));
         if let (Some(head), None) = (x.type_name.as_deref(), std_head) {
             let entries = x.entries.iter().flat_map(|x| [&*x.key, &*x.value]);
-            let Some(target) = self.target(node, head, want) else {
+            let Some(target) = self.target(node, head, true, want) else {
                 self.each(entries);
                 return None;
             };
             if !self.is(Some(target.under), Item::Map) {
-                self.head_of_other(node.head.pos, head, true);
+                self.head_of_other(node.head.pos, head, true, &target);
                 self.each(entries);
                 return None;
             }
@@ -981,8 +1089,19 @@ impl<'a> Checker<'_, 'a> {
             self.attempt(Mode::Assign, target.under, ty);
             return Some(self.resolved(target.whole));
         }
-        if let (Some(_), Some(head)) = (std_head, x.type_name.as_deref()) {
-            self.named_literal(node, head, "map");
+        match (std_head, x.type_name.as_deref()) {
+            (Some(Item::Map), Some(head)) => self.named_literal(node, head, "map"),
+            (Some(kind), Some(head)) => {
+                let written = self.written(node);
+                let map = written.find('{').map(|x| written[x..].into());
+                let one_line = node.head.span.end.line == node.head.pos.line;
+                let map = map.filter(|_| one_line);
+                self.in_braces(node, head, kind, false, map);
+                let entries = x.entries.iter().flat_map(|x| [&*x.key, &*x.value]);
+                self.each(x.spreads.iter().map(|x| &*x.head).chain(entries));
+                return None;
+            }
+            _ => {}
         }
         let (whole, under) = self.wanted_target(want);
         if let (Some(whole), Some(under)) = (whole, under) {

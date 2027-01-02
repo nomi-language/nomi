@@ -1,86 +1,38 @@
 ---
 title: No Runtime Errors, and What That Means
-description: What a Nomi program cannot do wrong while it runs, how that compares with other languages, and every way a run can still stop.
+description: What a Nomi program cannot do wrong while it runs, how a run can still stop, and how that compares with other languages.
 ---
 
-A Nomi program stops only where its source says it may, or at a limit such
-as running out of memory. The failures that end programs in most languages
-do not compile:
-
-- **No null.** A value that may be missing is an `Option`, and the program
-  must say what happens when it is.
-- **No index past the end.** A lookup that can miss returns an `Option`.
-- **No division by zero.** `/` takes a divisor the compiler knows is not
-  zero.
-- **No integer overflow.** An `Int` holds a whole number of any size.
-- **No missed case.** A `case` covers every value its subject can take.
-
-A program can still stop in two ways. It stops where you wrote that it may,
-with a `must`, a `todo` or an `unreachable`. And it stops at a limit: too
-deep a recursion, or no memory left. Both are listed in full
-[below](#where-a-run-can-still-stop).
-
-## How that compares
-
-Other languages draw these lines in other places:
-
-| | Nomi | Elm | Gleam | Rust | Go |
-| --- | --- | --- | --- | --- | --- |
-| Integer division by zero | Compile error | Returns `0` | Returns `0` | Panic | Panic |
-| Index past the end | `Option` | `Maybe` | No indexing | Panic | Panic |
-| Integer overflow | None | Target decides | None on Erlang | Debug panic, release wraps | Wraps |
-| A failed task | Trap when awaited | Typed error | Linked processes crash | `Err` from `join` | Panic ends the program |
-
-- **Nomi** has no `xs[i]`: `Vector.get` and `Iter.get` return an `Option`,
-  and an `Int` has no size limit. A task that returns an `Err` has not failed; that is its
-  result. A task fails when its body traps. Every task is waited on, and
-  how you wait decides: `Task.await` traps with the same fault, and
-  `Task.outcome` returns the failure as a value.
-- **Elm**'s `//` returns `0`, but `modBy 0 n` crashes. Its integers are
-  exact within 32 bits; past that the compilation target decides.
-- **Gleam**'s `/` returns `0`, and the separate function `int.divide`
-  returns an `Error` instead. On JavaScript its `Int` is a
-  64-bit float. A process affects no other unless they are linked:
-  `process.spawn` links the new process to its parent, and
-  `process.spawn_unlinked` does not.
-- **Rust**'s `v[i]` panics and `get` returns an `Option`.
-- **Go** refuses a constant zero divisor when compiling.
-- **Calling the host language:** a Nomi program reaches code outside it only
-  through the standard library, WebAssembly that std::wasm runs, and the
-  host functions of a program that embeds it. Elm has no direct calls, only flags and ports. A Gleam external's type is trusted, and a wrong one
-  can crash at run time.
+The failures that end programs in most languages do not compile in Nomi. A
+program stops only where its source says it may, or at a limit such as running
+out of memory. This chapter collects the rules that earlier chapters introduced
+one at a time.
 
 ## What the compiler rules out
 
-The whole list. Each of these fails to compile, or answers with a value instead of stopping:
+Each of these fails to compile, or gives a value instead of stopping:
 
-- There is no null. A value that may be missing is an
-  [`Option`](/pattern-matching/#optiont-and-resultt-e).
-- A [`case`](/pattern-matching/) must cover every value its subject can
-  take.
-- `/` and `Int.remainder` take a non-zero divisor. A literal `0` is a compile error,
-  and any other divisor is a `NonZeroInt`, or an `Int` that a check or a
-  range proves is not zero
-  ([Numbers](/scalars-and-strings/#numbers-booleans-operators)).
-- An index or a lookup that can miss returns an `Option`: `Vector.get`,
-  `Iter.get`, `Map.get` ([Collections](/collections/)).
-- A slice clamps its bounds to the collection, so `List.slice`,
-  `Vector.slice`, `String.slice` and `Bytes.slice` always answer.
-- `Int` arithmetic does not overflow. An `Int` holds a whole number of any
-  size.
-- A value of a [subtype](/validated-types-and-subtypes/#subtypes) satisfies
-  its rule. The compiler checks a literal, and a value known only at run
-  time goes through a check such as `option_from`, which returns an `Option`.
-- A field read off an enum needs that field in every variant
-  ([Enums](/spec/types/#enums-algebraic-data-types)).
-- A call to an actor that has stopped returns `Err(actors.Error.Stopped)`
-  ([When a call fails](/shared-state/#when-a-call-goes-wrong)).
-- Nothing mutates. Bindings, structs and collections never change, so tasks
-  share no mutable state.
+- **No null.** A value that may be missing is an
+  [`Option`](/pattern-matching/#optiont-and-resultt-e), and the program must say
+  what happens when it is.
+- **No missed case.** A [`case`](/pattern-matching/) covers every value its
+  subject can take.
+- **No division by zero.** `/` and `Int.remainder` take a divisor that the
+  compiler knows is not zero
+  ([Dividing by a variable](/scalars-and-strings/#dividing-by-a-variable)).
+- **No index past the end.** A lookup that can miss, such as `Vector.get` or
+  `Map.get`, returns an `Option` ([Collections](/collections/)). A slice stops at
+  the collection's ends.
+- **No integer overflow.** An `Int` holds a whole number of any size.
+- **No value that breaks its type's rule.** A `Port` or a `NonEmptyList` is checked
+  where it is made
+  ([Validated Types & Subtypes](/validated-types-and-subtypes/#subtypes)).
+- **No shared memory that changes.** Values never change, so two tasks cannot
+  race to write one.
+- **No call to a stopped actor that hangs or crashes.** It returns an `Err`
+  ([When a call goes wrong](/shared-state/#when-a-call-goes-wrong)).
 
-A check narrows a binding. After `if d == 0 then return ...`, `d` is a
-`NonZeroInt`. The compiler also follows ranges, so each `d` in `1..=n` is one
-too, and `Int.modulo(n, 26)` and `Int.clamp(n, 0..=9)` are `NonNegativeInt`s.
+The compiler follows the checks in your code, so a check is usually all it needs:
 
 ```nomi-run
 fn main()
@@ -122,27 +74,25 @@ main.nomi:6:13: `/` divides by a NonZeroInt; `count` is an Int
 main.nomi:6:13: help: check it first (`if count == 0 then ...`) or take a NonZeroInt
 -->
 
-The compiler proves a divisor is not zero from the checks and ranges already
-in the code, with no solver and nothing to annotate.
-
 ## Where a run can still stop
 
-Every way a run stops today is one of the two kinds below.
+A **trap** stops the task it happens in, with a message that names the line. No
+code in that task can catch it. In `main` it ends the program with status 1. In a
+spawned task, it is how the task ended, and the code that waits for the task
+decides what to do. An [actor](/shared-state/) goes on after a function that
+traps, with the state it had before.
 
 ### Where your code says so
 
-A program stops where it asks to:
+A program traps where it asks to:
 
-- A `must` on an `Err` or a `None` stops at the `must`'s line and quotes the
-  expression ([Calls that cannot fail](/pattern-matching/#calls-that-cannot-fail)).
-- An [`unreachable`](/functions-and-lambdas/#code-that-cannot-be-reached)
-  that the program reaches stops with its reason.
-- A [`todo`](/functions-and-lambdas/#unwritten-code) that the program
-  reaches stops with its file and line. `nomi build` refuses a program that
-  holds one.
-- `Task.await` of a task that failed or was canceled stops with the task's
-  fault. `Task.outcome` waits the same way and returns how the task ended as
-  a value instead ([When a task fails](/concurrency/#it-traps)).
+- at a [`must`](/pattern-matching/#calls-that-cannot-fail) on a `None` or an
+  `Err`;
+- at an [`unreachable`](/functions-and-lambdas/#code-that-cannot-be-reached) or a
+  [`todo`](/functions-and-lambdas/#unwritten-code) that it reaches;
+- at a `Task.await` of a task that trapped or was canceled. `Task.outcome` waits
+  the same way and returns how the task ended as a value
+  ([When a task fails](/concurrency/#it-traps)).
 
 ```nomi-run error
 fn main()
@@ -163,39 +113,17 @@ dbg line 2: must half(10) = 5
 line 3: `half(3)` failed: 3 is odd
 -->
 
-A stop is never caught inside the program. It ends the task it happens in.
-In `main` it ends the program with status 1, and in a spawned task it is
-the task's `Failed` outcome.
-
 Write `must` where you know a fact the types cannot see, such as a key that came
-from the map itself. Each place a program can stop is then written in its
-source.
+from the map itself. Each of these places is a word in the source, so you can
+search for them.
 
 ### Limits
 
-Beyond those, a run stops when it:
-
-- makes more than 100,000 nested calls. A tail call keeps no frame and does
-  not count ([Recursion and tail calls](/iteration-and-loops/#recursion-and-tail-calls));
-- runs out of memory;
-- asks [`Int.pow`](/reference/int/#intpow) or `<<<` for one number too big for memory. An `Int`
-  has no fixed size; the stop is at 2^34 bits, which is 2 GiB for a single number;
-- asks for a `Decimal` whose scale is outside -2147483648 to 2147483647, or
-  with more digits than a `Decimal` holds: a `*` whose operands' scales add
-  past that range, a `/` whose quotient has too many digits, or a
-  `Decimal.divide`, `round`, `round_exact`, `sqrt`, `sqrt_exact`, `pow` or
-  `Float.to_decimal` whose scale is past it or whose answer needs one;
-- asks [`String.repeat`](/reference/strings/#stringrepeat) for more copies
-  than memory holds;
-- consumes the whole of an iterator that never ends, such as one passed in
-  as a parameter or held in a field. When the whole pipeline is written
-  where it is consumed, that is a compile error instead
-  ([Iter](/collections/#iter));
-- closes a `once` cycle through a function value
-  ([`once`](/bindings-and-expressions/#file-level-values-with-once));
-- reads, under `nomi run`, `nomi test` or the REPL, an embedded file whose
-  contents changed on disk after the program was compiled
-  ([Embedded files](/spec/typed-literals-and-keyword-declarations/#embedded-files)).
+A run also stops at a limit. The two you are most likely to meet are memory and
+depth: a program may make 100,000 nested calls, and a
+[tail call](/iteration-and-loops/#recursion-and-tail-calls) does not count as
+one. A third is a loop over an iterator that never ends, which is a compile error
+when the whole pipeline is written in one place, and stops the run when it isn't.
 
 ```nomi
 fn main()
@@ -210,11 +138,36 @@ end
 
 ```console
 $ nomi run main.nomi
-dbg line 6: depth(1_000) = 1000
-line 2: stack overflow: more than 100000 nested calls
+dbg line 2: depth(1_000) = 1000
+line 7: stack overflow: more than 100000 nested calls
 ```
 
-The editors on this site run in your browser with a smaller limit, 1,000
-nested calls, so this one is shown and not run.
+The editors on this site have a smaller limit, 1,000 nested calls, so this
+program is shown and not run.
 
-A program that never finishes runs until something outside stops it.
+The spec [lists every limit](/spec/failure/#traps-option-and-result). A program
+that never finishes runs until something outside stops it.
+
+## How that compares
+
+Other languages draw these lines in other places:
+
+| | Nomi | Elm | Gleam | Rust | Go |
+| --- | --- | --- | --- | --- | --- |
+| Integer division by zero | Compile error | Returns `0` | Returns `0` | Panic | Panic |
+| Index past the end | `Option` | `Maybe` | No indexing | Panic | Panic |
+| Integer overflow | None | Target decides | None on Erlang | Debug panic, release wraps | Wraps |
+| A failed task | Trap when awaited | Typed error | Linked processes crash | `Err` from `join` | Panic ends the program |
+
+- **Nomi:** a task that returns an `Err` has not failed, since that is its result.
+  A task fails when it traps.
+- **Elm:** `//` returns `0`, but `modBy 0 n` crashes. Integers are exact within 32
+  bits. Past that, the compilation target decides.
+- **Gleam:** `/` returns `0`, and `int.divide` returns an `Error`. On JavaScript
+  an `Int` is a 64-bit float. `process.spawn` links a process to its parent, and
+  `process.spawn_unlinked` does not.
+- **Rust:** `v[i]` panics and `get` returns an `Option`.
+- **Go:** a constant zero divisor is a compile error.
+
+[Generating Code](/generating-code/) is next. It writes Nomi source from a
+program, for code that would be tedious to write by hand.

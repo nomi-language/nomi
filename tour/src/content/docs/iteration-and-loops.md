@@ -3,21 +3,17 @@ title: "Iteration & Loops"
 description: "Iter.loop for loops that carry state, what break, continue and return do inside the functions you pass to Iter, and recursion with tail calls."
 ---
 
-Most loops in Nomi are calls to [`Iter`](/reference/iter/#interface-iter)
-functions such as [`Iter.map`](/reference/iter/#itermap),
-[`Iter.filter`](/reference/iter/#iterfilter) and
-[`Iter.reduce`](/reference/iter/#iterreduce), as in the last few chapters. For a
-loop that carries a value from one round to the next, use
-[`Iter.loop`](/reference/iter/#iterloop).
-
-This chapter also covers `break`, `continue` and `return` inside the functions
-you pass to these calls, and recursion.
+Nomi has no `for` or `while`. Most loops are calls to
+[`Iter`](/reference/iter/#interface-iter) functions such as `Iter.map`,
+`Iter.filter` and `Iter.reduce`. They work on every collection, and on a type of
+your own once it implements `Iter`. This chapter covers what is left: a loop with
+its own state, stopping early, and recursion.
 
 ## Loops with `Iter.loop`
 
-`Iter.loop` runs a loop that carries a value, its **state**, from one round to
-the next. Here are two loops, a countdown and a search through Fibonacci
-numbers:
+[`Iter.loop`](/reference/iter/#iterloop) runs a loop that carries a value, its
+**state**, from one round to the next. Here are two loops, a countdown and a
+search through Fibonacci numbers:
 
 ```nomi-run
 fn main()
@@ -54,20 +50,13 @@ ends the loop with the current state as its result. `break value` ends it with
 `value`, which has the same type as the state.
 
 The state is a single value. To carry more than one thing, use a
-[tuple](/structs-enums-distinct/#tuples) or a struct. The Fibonacci loop
-carries a pair, and its parameter is a pattern that takes the pair apart.
-
-`continue` ends the round early and starts the next one with the same state.
-Unless the round did something outside the loop, such as reading a line of
-input, the next round does exactly the same thing, and the loop never ends.
+[tuple](/structs-enums-distinct/#tuples), a group of values in parentheses. The
+Fibonacci loop carries a pair, and its parameter is a pattern that takes the
+pair apart.
 
 A loop with nothing to carry takes no parameter: `Iter.loop(fn -> ...)`. It
-ends with a bare `break`, and its result is `Unit`. Writing `break 0` in such a
-loop is a compile error. To end with a value, give the loop a state and break
-with that.
-
-This loop prints the lines it reads until it reads `quit` or runs out of
-input. `continue` skips a blank line and goes on to read the next one:
+ends with a bare `break`, and its result is `Unit`. This loop prints
+the lines it reads until it reads `quit` or runs out of input:
 
 ```nomi-run no-run
 import std::io
@@ -86,8 +75,9 @@ end
 gives a line, and runs the `else` otherwise
 ([Binding with `else`](/pattern-matching/#binding-with-else)).
 
-The loop's body can also be a named function: `Iter.loop(5, step)` calls
-`step` with 5 in the first round.
+`continue` ends the round early and starts the next one with the same state.
+Here it skips a blank line and reads the next. In a loop that reads nothing new,
+the next round would do exactly the same thing, and the loop would never end.
 
 ## Keeping every step with `Iter.scan`
 
@@ -112,10 +102,8 @@ dbg line 7: running = [3, 4, 8, 9, 14]
 -->
 
 The starting value itself is not in the output, so there is one total per
-element. When each element should produce its own result while a value is
-carried along, use [`Iter.map_reduce`](/reference/iter/#itermap_reduce). Its
-function returns `(next_state, result)`, the state first as it takes it, and
-the call gives back the final state and the list of results.
+element. [`Iter.map_reduce`](/reference/iter/#itermap_reduce) is for when each
+element should give a result of its own while a value is carried along.
 
 ## `break` and `continue` in iter callbacks
 
@@ -186,91 +174,20 @@ Spec: [Callbacks that take `break` and `continue`](/spec/iteration/#callbacks-th
 
 ## Helper functions that `break` or `continue`
 
-`return`, `break` and `continue` each leave only the function they are
-written in. None of them can jump past that function into the one that called
-it.
-
-- `return value` hands `value` back to the function's caller.
-- `break`, `break value` and `continue` hand a signal back to the `Iter`
-  function that called the callback. That function then stops or skips the
-  element.
-
-A named function can use `break` and `continue` too. They act on the
-iteration you pass the function to. Pass the function itself as the callback,
-as in `Iter.map(keep_small)`.
-
-A named function passed to a fold comes after the starting value, as with
-`Iter.loop`:
+`break` and `continue` act on the function they are written in, and then on the
+`Iter` call that called it. So a helper that a callback calls can't `break` the
+callback's loop. Have the helper return an `Option`, and write the `continue` or
+`break` in the callback:
 
 ```nomi-run
 fn main()
-    small =
-        [5, 500, 7]
-        |> Iter.map(keep_small)
-        |> Iter.to_list()
-
-    dbg small
-
-    total = Iter.reduce([1, 2, 0, 4], 0, add_until_zero)
-
-    dbg total
-end
-
-fn keep_small(x: Int) -> Int
-    if x > 100 then continue
-    x
-end
-
-fn add_until_zero(total: Int, x: Int) -> Int
-    if x == 0 then break
-    total + x
-end
-```
-<!-- expect
-dbg line 7: small = [5, 7]
-dbg line 11: total = 3
--->
-
-`keep_small`'s `continue` leaves 500 out of the list. `add_until_zero`'s
-`break` stops the reduction when it reaches the 0, and `reduce` gives back the
-total so far, 3.
-
-You can't call a function that uses `break` or `continue`. Its signal would
-have to pass through the function that called it to reach the iteration, and
-a signal leaves only one function. This holds even when the call is the whole
-body of a lambda, so this is a compile error:
-
-```nomi-run error
-fn main()
-    total = Iter.reduce([1, 2, 0, 4], 0, fn total, x -> add_until_zero(total, x))
-
-    dbg total
-end
-
-fn add_until_zero(total: Int, x: Int) -> Int
-    if x == 0 then break
-    total + x
-end
-```
-<!-- expect
-main.nomi:2:57: `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, <start>, add_until_zero)`
-main.nomi:2:57: help: to decide in this callback instead, return an `Option` or an enum from `add_until_zero` and write `break` here
--->
-
-When you want a helper to decide and the callback to act, have the helper
-return an `Option` (or an enum), and write the `continue` in the callback:
-
-```nomi-run
-fn main()
-    doubled =
-        [5, 500, 7]
-        |> Iter.map(fn x ->
-            Some(n) = small(x) else continue
-            n * 2
-        end)
-        |> Iter.to_list()
-
-    dbg doubled
+    [5, 500, 7]
+    |> Iter.map(fn x ->
+        Some(n) = small(x) else continue
+        n * 2
+    end)
+    |> Iter.to_list()
+    |> dbg
 end
 
 fn small(x: Int) -> Option<Int>
@@ -278,11 +195,22 @@ fn small(x: Int) -> Option<Int>
 end
 ```
 <!-- expect
-dbg line 10: doubled = [10, 14]
+dbg line 8:
+  [5, 500, 7]
+  |> Iter.map(fn x ->
+      Some(n) = small(x) else continue
+      n * 2
+  end)
+  |> Iter.to_list()
+  = [10, 14]
 -->
 
 `small` gives `None` for 500. The callback skips that element with its own
 `continue` and doubles the others.
+
+A named function can use `break` and `continue` when you pass it as the callback
+itself, as in `Iter.reduce(numbers, 0, add_until_zero)`. Calling such a function
+is a compile error.
 
 ## `return` inside a lambda
 
@@ -308,7 +236,7 @@ dbg line 10: mapped = [10, 20, 300, 40, 50]
 
 In a callback, `return value` makes `value` the result for this element, and
 the iteration moves on to the next one. Here `map` puts 300 where 30 would
-have gone. A bare `return` gives `Unit`.
+have gone.
 
 `try` follows the same rule. Inside a lambda, a `try` that fails returns from
 the lambda.
@@ -388,33 +316,6 @@ Spec: [Tail-call optimization](/spec/functions-and-closures/#tail-call-optimizat
 [Recursion depth](/spec/functions-and-closures/#recursion-depth).
 
 </div>
-
-## How iteration works in Nomi
-
-Iteration is built from three pieces:
-
-- **The [`Iter` interface](/reference/iter/#interface-iter).** A type
-  implements one function, `each_while?`, which hands each element to a
-  callback until the callback returns `False`. Then every `Iter` function
-  (`map`, `filter`, `reduce`, `take_while`, `find`, `count` and the rest)
-  works on that type. Two more functions are optional. A type that knows how
-  many elements it has can say so with `known_count`. A type that never ends
-  can say so with `infinite?`, and then `Iter.to_list`, `Iter.count` and the
-  other functions that need every element stop with an error instead of
-  running forever.
-- **[`Iter.loop`](/reference/iter/#iterloop)**, for any loop with its own
-  state and stopping rule.
-- **Pipes**, which chain [`Iter.filter`](/reference/iter/#iterfilter),
-  [`Iter.take_while`](/reference/iter/#itertake_while),
-  [`Iter.reduce`](/reference/iter/#iterreduce) and the rest into whatever steps
-  you need.
-
-The standard library uses the same pieces you do. Collections have no `map` of
-their own that builds a new list right away. To get a list, you write
-`Iter.map(xs, f) |> Iter.to_list()`.
-
-`break` and `continue` are ordinary returns that carry a signal, so stopping
-early costs little.
 
 ## See it in action
 

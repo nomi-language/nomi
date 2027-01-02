@@ -1,5 +1,6 @@
 //! What an expression or a pattern may not be written as.
 
+use crate::advice::{after_name, how_built, literal_of};
 use crate::arena::TypeId;
 use crate::diagnostic::joined;
 use crate::misfit::with_article;
@@ -9,13 +10,27 @@ use crate::program::Program;
 /// What the name before a bracket or brace literal is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Headed {
-    Variant,
+    /// A variant that holds this, where something says what.
+    Variant(Option<TypeId>),
     /// A `type` over this.
     Over(TypeId),
     /// A subtype of these.
     Subtype(Vec<TypeId>),
     /// Any other type.
     Other,
+}
+
+/// Why a name that is of a type stands before no bracket and no brace.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Nameless {
+    /// An alias of this, a type that has no name of its own.
+    Alias(TypeId),
+    /// An alias of `target` that takes type arguments.
+    Generic {
+        params: Vec<Name>,
+        target: TypeId,
+    },
+    Param,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,6 +68,21 @@ pub enum Misshapen {
         name: Box<str>,
         map: bool,
         of: Headed,
+        /// The type that the name is, and what a subtype is one of in the end.
+        ty: TypeId,
+        base: TypeId,
+    },
+    /// `Row[1]` or `Row{x: 1}`, for a name that no literal has.
+    NoLiteralName {
+        name: Box<str>,
+        why: Nameless,
+    },
+    /// `Set{"a"}`, with the set as it is written when it is on one line, and
+    /// with the map when it holds a map's entries.
+    InBraces {
+        kind: &'static str,
+        written: Box<str>,
+        map: Option<Box<str>>,
     },
     /// `self(...)` in no default body, but one of the type `owner`.
     SelfOutsideDefault {
@@ -285,27 +315,28 @@ impl Misshapen {
                  `{name}` returns {}",
                 shown(ty)
             ),
-            Misshapen::HeadOfOther { name, map, of } => {
-                let (kind, over) = match map {
-                    true => ("map", "Map<K, V>"),
-                    false => ("list", "List<T>"),
+            Misshapen::HeadOfOther { name, map, of, .. } => {
+                let (kinds, form) = match map {
+                    true => ("map", "{key => value}"),
+                    false => ("list, vector or set", "[...]"),
                 };
                 match (of, map) {
-                    (Headed::Variant, _) => format!(
-                        "variant {name} does not take a {kind} payload; type-prefixed {kind} \
-                         literal requires a variant whose payload is `{over}`"
+                    (Headed::Variant(None), _) => format!(
+                        "nothing here says that the variant {name} holds a {kinds}, which \
+                         `{name}{form}` requires"
+                    ),
+                    (Headed::Variant(Some(payload)), _) => format!(
+                        "variant {name} holds {}, which is no {kinds}; `{name}{form}` requires a \
+                         variant that holds one",
+                        shown(payload)
                     ),
                     (Headed::Over(inner), _) => format!(
-                        "{name} wraps {}, not a {kind}; type-prefixed {kind} literal requires \
-                         `type {name} {over}`",
+                        "{name} wraps {}, which is no {kinds}; `{name}{form}` requires a type \
+                         over one",
                         shown(inner)
                     ),
                     (Headed::Subtype(parents), _) => {
                         let parents: Vec<String> = parents.iter().map(shown).collect();
-                        let (kinds, form) = match map {
-                            true => ("map", "{...}"),
-                            false => ("list, vector or set", "[...]"),
-                        };
                         format!(
                             "{name} is a subtype of {}, which is no {kinds}; `{name}{form}` \
                              requires a subtype of one",
@@ -313,14 +344,33 @@ impl Misshapen {
                         )
                     }
                     (Headed::Other, true) => format!(
-                        "{name} is not a map-distinct type; type-prefixed map literal requires \
-                         `type {name} {over}`"
+                        "{name} is not a type over a map; `{name}{form}` requires `type {name} \
+                         Map<K, V>`"
                     ),
                     (Headed::Other, false) => format!(
                         "{name} is not a type over a list, vector or set; `{name}[...]` requires \
                          `type {name} List<T>`, `Vector<T>` or `Set<T>`"
                     ),
                 }
+            }
+            Misshapen::NoLiteralName { name, why } => match why {
+                Nameless::Alias(target) => format!(
+                    "`{name}` is a typealias for {}, which is written with no name in front",
+                    shown(target)
+                ),
+                Nameless::Generic { params, .. } => format!(
+                    "`{name}` takes {} type argument{}, and a name before a bracket or a brace \
+                     takes none",
+                    params.len(),
+                    plural(params.len())
+                ),
+                Nameless::Param => format!(
+                    "`{name}` is a type parameter, which stands for a type that the caller \
+                     picks, so nothing is written as one"
+                ),
+            },
+            Misshapen::InBraces { kind, .. } => {
+                format!("a {kind} is written in brackets, not in braces")
             }
             Misshapen::SelfOutsideDefault { .. } => {
                 "`self(...)` only appears in an interface's default function".into()
@@ -530,8 +580,44 @@ impl Misshapen {
         }
     }
 
-    pub(crate) fn hints(&self) -> Vec<String> {
+    pub(crate) fn hints(&self, program: &Program) -> Vec<String> {
         let hint = match self {
+            Misshapen::HeadOfOther {
+                name,
+                of: Headed::Variant(payload),
+                ..
+            } => {
+                let form = payload.map_or("(...)", |x| after_name(program, x));
+                format!("write `{name}{form}`")
+            }
+            Misshapen::HeadOfOther { ty, base, .. } => {
+                return how_built(program, *ty, *base).into_iter().collect()
+            }
+            Misshapen::NoLiteralName { name, why } => {
+                let (of, target) = match why {
+                    Nameless::Alias(target) => (None, target),
+                    Nameless::Generic { params, target } => (Some(params), target),
+                    Nameless::Param => return Vec::new(),
+                };
+                let Some(written) = literal_of(program, *target) else {
+                    return Vec::new();
+                };
+                match of {
+                    None => format!("write `{written}`"),
+                    Some(params) => {
+                        let params: Vec<&str> = params.iter().map(|x| program.text(*x)).collect();
+                        format!(
+                            "`{name}<{}>` is a typealias for {}: write `{written}`",
+                            params.join(", "),
+                            program.display(*target)
+                        )
+                    }
+                }
+            }
+            Misshapen::InBraces { written, map, .. } => match map {
+                Some(map) => format!("write `{written}`, or `{map}` for a map"),
+                None => format!("write `{written}`"),
+            },
             Misshapen::SelfOutsideDefault { owner: Some(owner) } => {
                 format!("write the type's name: `{owner}(...)`")
             }
