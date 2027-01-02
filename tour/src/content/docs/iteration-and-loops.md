@@ -6,7 +6,7 @@ description: "Iter.loop for loops that carry state, what break, continue and ret
 Most loops in Nomi are calls to [`Iter`](/reference/iter/#interface-iter)
 functions such as [`Iter.map`](/reference/iter/#itermap),
 [`Iter.filter`](/reference/iter/#iterfilter) and
-[`Iter.reduce`](/reference/iter/#iterreduce), as in the last few chapters. For a
+[`Iter.reduce`](/reference/iter/#iterreduce). For a
 loop that carries a value from one round to the next, use
 [`Iter.loop`](/reference/iter/#iterloop).
 
@@ -308,7 +308,7 @@ dbg line 10: mapped = [10, 20, 300, 40, 50]
 
 In a callback, `return value` makes `value` the result for this element, and
 the iteration moves on to the next one. Here `map` puts 300 where 30 would
-have gone. A bare `return` gives `Unit`.
+have gone. A bare `return` gives `Unit`, for a callback such as `Iter.each`'s.
 
 `try` follows the same rule. Inside a lambda, a `try` that fails returns from
 the lambda.
@@ -412,9 +412,6 @@ Iteration is built from three pieces:
 The standard library uses the same pieces you do. Collections have no `map` of
 their own that builds a new list right away. To get a list, you write
 `Iter.map(xs, f) |> Iter.to_list()`.
-
-`break` and `continue` are ordinary returns that carry a signal, so stopping
-early costs little.
 
 ## See it in action
 

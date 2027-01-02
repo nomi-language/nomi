@@ -230,8 +230,8 @@ Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
 A `dbg` stage prints the value and passes it on. In a pipe, `dbg` is always a
 stage of its own: `dbg xs |> f()` is an error, and `(dbg xs) |> f()` prints
 the head. A stage that starts
-with `not` negates the stage's result: `name |> not String.empty?()` is
-`not String.empty?(name)`.
+with `not` negates the stage's result: `names |> not Iter.empty?()` is
+`not Iter.empty?(names)`.
 
 A [`try`](/pattern-matching/#passing-failures-up) in front of a stage unwraps
 its [`Option`](/reference/option/) or [`Result`](/reference/results/). It

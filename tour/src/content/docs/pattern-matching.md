@@ -659,7 +659,8 @@ or a name.
 
 <a class="tour-examples-all" href="/examples/?chapter=pattern-matching">Every example that uses Pattern Matching, Option &amp; Result</a>
 
-The next chapter, [Testing](/testing/), shows how to write and run tests.
+The next chapter, [No Runtime Errors](/runtime-failures/), lists what the
+compiler rules out and where a run can still stop.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) later covers how types
 share behavior, and the `Debug` that `dbg` has been using to print every value
 so far.

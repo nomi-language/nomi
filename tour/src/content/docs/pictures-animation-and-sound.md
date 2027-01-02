@@ -9,8 +9,8 @@ pictures, [`std::sound`](/reference/sound/) builds sounds, and
 keyboard and the pointer. A picture and a sound are values made with
 pipelines, and making one draws or plays nothing. A program hands the
 runtime pure functions, and each tick the runtime asks them for the next
-picture and for what is sounding. So a test checks every part of a game
-with plain assertions.
+picture and for what is sounding. So a test calls those functions
+and checks their answers with plain assertions.
 
 Only a browser has a screen. On this site a block that draws shows its
 picture above its output. On your machine, `nomi run game.nomi` serves a
@@ -295,7 +295,7 @@ reads input
 `step` and `scene` are pure: each computes its answer from its arguments
 and changes nothing. Showing frames and reading input is `canvas.run`'s
 job, and the display is the program's only effect. For a stage of another
-shape, pass `stage: Stage{width: 640, height: 360}` before `scene`.
+shape, pass `stage: Stage{width: 640, height: 360}` as well.
 
 ## A sound is a value
 

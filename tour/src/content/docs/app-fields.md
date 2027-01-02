@@ -186,7 +186,7 @@ the field is back to what it was.
 - The target must be an app field. `with Point.x = 1` is an error.
 - `with` works in any block: an `if` or `case` arm, a lambda body, a test
   body, a group's `setup`. To limit it to part of a function, put it in a
-  block statement or a helper.
+  `begin` block or a helper.
 - An app struct can't declare a function or `once` in its body with a
   field's name, since `App.name` always reads the field.
 - A closure made while `boot` or a `once` initializer runs keeps no

@@ -36,9 +36,9 @@ no newline, so this continues the line
 -->
 
 `io.print` and `io.write` take any value whose type has `Display`, and
-`io.inspect` takes any value at all. The last line shows the difference: a
-string inside a tuple prints as its text through `Display`, and as `"x"`
-through `Debug`.
+`io.inspect` takes any value at all. The last line shows `Display`: a string
+inside a tuple prints as its text. `io.inspect` of the same tuple prints
+`(1, "x")`, through `Debug`.
 
 ## Standard error
 
@@ -179,7 +179,7 @@ runs.
 
 There is no function that exits on the spot. Returning an `Exit`, through
 `try` from deep in the program if needed, ends the program as returning from
-`main` does: deferred calls run and background tasks finish first.
+`main` does: deferred calls run, and background tasks get up to five seconds.
 
 ## Running other programs
 

@@ -339,9 +339,9 @@ A task canceled in step 2 may have done only part of its work. If it writes
 two rows and is canceled after the first, the first row stays written.
 
 Pressing Ctrl-C a second time skips the waiting, and the program exits
-immediately. A program can't ignore `SIGINT` or `SIGTERM`. Other signals,
-such as `SIGHUP`, don't stop the program. You read them from a stream that
-[`std::signals`](/reference/signals/) gives you.
+immediately. A program can't ignore `SIGINT` or `SIGTERM`. `SIGHUP`, `SIGUSR1`
+and `SIGUSR2` end it at once, with none of these steps, unless it reads them
+from a stream that [`std::signals`](/reference/signals/) gives it.
 
 Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 

@@ -487,12 +487,12 @@ ok a full disk leaves the old output in place
 test result: ok. 2 passed, 0 failed
 -->
 
-A sandbox's working directory is `/work`, so `ran.files` names every file
-by its full path. A `Failure` makes an operation on a path fail with the
-error you pick, here the write that would fill the disk. `ran.open` lists
-the files still open when the function returned, so `assert ran.open ==
-[]` catches a reader you forgot to close. Tasks the function starts use the
-same sandbox.
+A sandbox's working directory is `/work`, so `testing.text` reads `out.txt` by
+its full path, `/work/out.txt`. A `Failure` makes an operation on a path fail
+with the error you pick, here the write that would fill the disk. `ran.open`
+lists the files still open when the function returned, so
+`assert ran.open == []` catches a reader you forgot to close. Tasks the
+function starts use the same sandbox.
 
 For code whose behavior depends on the real disk, `fs.make_temp_dir` makes
 a fresh directory, and `defer fs.remove_all_quietly(dir)` on the next line

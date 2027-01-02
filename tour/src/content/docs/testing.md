@@ -567,17 +567,17 @@ import
     std::timer
 end
 
-group "retry policy"
+group "a long wait"
     clock Clock.Virtual
 
-    test "gives up after backing off"
+    test "a five-minute sleep takes no real time"
         timer.sleep(Duration.minutes(5))
         assert True
     end
 end
 ```
 <!-- expect
-ok retry policy / gives up after backing off
+ok a long wait / a five-minute sleep takes no real time
 test result: ok. 1 passed, 0 failed
 -->
 

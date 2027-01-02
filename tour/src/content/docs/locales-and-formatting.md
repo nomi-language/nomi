@@ -30,7 +30,7 @@ Portuguese as written in Brazil. The language comes first, then the region.
 reader of a locale expects. `Float.format_percent` and
 `Decimal.format_percent` write a fraction as a percentage, so `0.15`
 becomes `15%`. Use `Decimal` for amounts that must stay exact. A price in
-a currency is a `Money`, shown below.
+a currency is a `Money`, from [the previous chapter](/money/).
 
 ```nomi-run
 import std::io
@@ -294,8 +294,8 @@ dbg line 10: Int.parse_in(" 3 ", Locale"en-US", lenient: True) = Ok(3)
 not a quantity: unexpected `.` at 1
 -->
 
-By default `parse_in` is strict: it reads what `format` writes, so `" 3 "`
-with its spaces is an error, though `1200` without its separator reads. An
+By default `parse_in` is strict: it reads what `format` writes, with or
+without the separators, and nothing around it, so `" 3 "` is an error. An
 error is a
 [`NumberParseError`](/reference/localize/#enum-numberparseerror), which says
 what went wrong and where. `at` counts characters from the start of the text.

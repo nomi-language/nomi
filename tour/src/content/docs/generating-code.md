@@ -183,8 +183,8 @@ The tool's `main` returns an `Err`, which `nomi tool` prints after
 
 - A tool is any file in a package's `tools/` directory with a `fn main`. It
   needs no entry in `nomi.toml`.
-- The words after the tool's name are its `Startup.args`, as a tool reads
-  `--check` below.
+- The words after the tool's name are its `Startup.args`, such as the
+  `--check` below. A tool that reads them has a `boot`.
 - [The `nomi` command](/tooling/commands/#the-nomi-command) lists
   `nomi tool` with the other commands.
 

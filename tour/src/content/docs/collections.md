@@ -264,8 +264,8 @@ If you write the same value twice in a set literal, as in `Set[1, 2, 1]`, the
 compiler reports an error. It does the same for a key written twice in a map
 literal.
 
-An empty set takes its element type from where it is used. On a binding with no
-other use to go by, write the type: `empty: Set<Int> = []`.
+An empty set takes its element type from the place that expects it, such as a
+parameter. On a binding, write the type: `empty: Set<Int> = []`.
 
 `a + b` is every value in either set, and `a - b` is the values of `a` that are
 not in `b`. [`Set.union`](/reference/sets/#setunion) and

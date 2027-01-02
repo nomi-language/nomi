@@ -99,7 +99,7 @@ sqlite = { dir = "tour_packages/sqlite" }
   task of its own, which runs each statement, so it takes a scope: here
   the program's [`ConcurrentScope`](/reference/concurrency/#type-concurrentscope), which `boot` keeps in the app. A script
   with no `boot` passes a [`concurrent` block's](/concurrency/) `scope`
-  instead, as the next example does.
+  instead, as [Transactions](#transactions) does.
   `defer sql.close_quietly(db)` closes it however `main` ends. For a file,
   end the success path with `try Conn.close(db)` to hear about a close that
   fails.
@@ -537,7 +537,7 @@ fn main() -> Result<Unit, Error>
     counts = try queries.order_counts(db)
 
     Iter.each(counts, fn c ->
-        last = c.last_order |> Option.map(fn day -> "${day}") |> Option.with_default("none")
+        last = c.last_order |> Option.map(fn id -> "${id}") |> Option.with_default("none")
         io.print("${c.email}: orders ${c.orders}, last order ${last}")
     end)
 
