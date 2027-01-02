@@ -60,8 +60,8 @@ hidden parameter.
 Each impl writes its own type in place of `self`. The parameter's name doesn't
 have to match: the interface says `animal`, and the impls say `d` and `c`.
 Every other parameter keeps the interface's name, since a caller can pass it by
-name. An impl that doesn't read one puts an underscore before it, as in
-`_style` for the interface's `style`, and callers still name it `style`.
+name. An impl that doesn't read one puts an underscore before it: `_style` for
+a parameter the interface calls `style`. Callers still name it `style`.
 
 ## Qualified call shapes
 
@@ -710,9 +710,9 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A derive sits in the same file as its type. A type that tests compare
-  derives `Equatable` there, beside the type, as code that compares it
-  would ([Testing](/testing/)).
+- A derive sits in the same file as its type. A test needs no derive to
+  compare values: `assert` with `==` works on your types as it does in
+  other code ([Testing](/testing/)).
 - Each field's type must implement the interface. `derive Hashable for
   Outer` with a field of type `Inner` needs `Inner` to implement `Hashable`
   too.

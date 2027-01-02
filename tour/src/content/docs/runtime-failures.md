@@ -123,7 +123,7 @@ main.nomi:6:13: help: check it first (`if count == 0 then ...`) or take a NonZer
 -->
 
 The compiler proves a divisor is not zero from the checks and ranges already
-in the code, with no solver and nothing to annotate.
+in the code.
 
 ## Where a run can still stop
 
@@ -210,8 +210,8 @@ end
 
 ```console
 $ nomi run main.nomi
-dbg line 6: depth(1_000) = 1000
-line 2: stack overflow: more than 100000 nested calls
+dbg line 2: depth(1_000) = 1000
+line 7: stack overflow: more than 100000 nested calls
 ```
 
 The editors on this site run in your browser with a smaller limit, 1,000

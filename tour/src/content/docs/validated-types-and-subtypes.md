@@ -472,8 +472,9 @@ dbg line 17: sum([1, 2, 3]) = 0
 
 - The rule is a lambda or the name of a function returning `Bool`. It must
   be pure: a rule that prints or reads a file is an error.
-- Every `Port` satisfies its rule. A function whose result keeps the rule
-  still builds it with `must Port.option_from(n)`.
+- Every `Port` satisfies its rule. Arithmetic never proves a rule such as
+  `Even`'s, so a function that adds two `Even`s ends with
+  `must Even.option_from(a + b)`.
 - A `struct` takes a rule as the last line of its body, after every field:
   `when fn s -> s.low <= s.high`.
 - A subtype can't be `opaque`. It may take type parameters, which its

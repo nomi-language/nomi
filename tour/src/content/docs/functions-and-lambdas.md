@@ -165,8 +165,8 @@ its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
   argument for `c`; write `middle(1, c: 2)`.
 - Defaults belong to the function's name and the local names that copy it:
   after `g = greet`, `g("World")` fills the rest, as it does for a lambda
-  bound to a name. A function passed to another one, or kept in a list or
-  a field, is called with every argument.
+  bound to a name. Code that calls a function it was passed, or one kept in
+  a list or a field, passes every argument that the function's type lists.
 - `try` and `return` can't stand directly in a default. It has no function
   to return from.
 
@@ -339,7 +339,7 @@ todo reached at main.nomi:10: parse the header
 the rest of the program still checks and runs.
 
 If the program reaches it, the program stops with
-`todo reached at main.nomi:6: parse the header`. The editor shows each
+`todo reached at main.nomi:10: parse the header`. The editor shows each
 `todo` as a warning, and `nomi build` refuses a program that still has one.
 
 `todo` is still free as a name: `fn apply(todo: Todo)` works, and inside it
