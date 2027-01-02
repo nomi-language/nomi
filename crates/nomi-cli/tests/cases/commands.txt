@@ -290,13 +290,11 @@ does
 |                                        build a folder that runs the program in a browser,
 |                                        with the files of its web/ folder (or --static's)
 |                                        copied in
-|  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|  nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
 |                                        write nomi-vm itself, with no program (default nomi-vm);
-|                                        --no-network writes the smaller one for programs
-|                                        that make no network or WebAssembly call, and
-|                                        --compiler the one that runs programs importing
-|                                        std::compiler
-|  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|                                        --compiler writes the one that runs programs
+|                                        importing std::compiler
+|  nomi build-vm --reactor [-o <out>]
 |                                        write the WASI reactor with no program (default nomi-vm-reactor.wasm),
 |                                        which a runner instantiates per .nomic and hands it
 |                                        through nomi_load, with nomi-wasi.js (and its types,
@@ -462,13 +460,11 @@ does
 |                                        build a folder that runs the program in a browser,
 |                                        with the files of its web/ folder (or --static's)
 |                                        copied in
-|  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|  nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
 |                                        write nomi-vm itself, with no program (default nomi-vm);
-|                                        --no-network writes the smaller one for programs
-|                                        that make no network or WebAssembly call, and
-|                                        --compiler the one that runs programs importing
-|                                        std::compiler
-|  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|                                        --compiler writes the one that runs programs
+|                                        importing std::compiler
+|  nomi build-vm --reactor [-o <out>]
 |                                        write the WASI reactor with no program (default nomi-vm-reactor.wasm),
 |                                        which a runner instantiates per .nomic and hands it
 |                                        through nomi_load, with nomi-wasi.js (and its types,
@@ -634,13 +630,11 @@ does
 |                                        build a folder that runs the program in a browser,
 |                                        with the files of its web/ folder (or --static's)
 |                                        copied in
-|  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+|  nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
 |                                        write nomi-vm itself, with no program (default nomi-vm);
-|                                        --no-network writes the smaller one for programs
-|                                        that make no network or WebAssembly call, and
-|                                        --compiler the one that runs programs importing
-|                                        std::compiler
-|  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|                                        --compiler writes the one that runs programs
+|                                        importing std::compiler
+|  nomi build-vm --reactor [-o <out>]
 |                                        write the WASI reactor with no program (default nomi-vm-reactor.wasm),
 |                                        which a runner instantiates per .nomic and hands it
 |                                        through nomi_load, with nomi-wasi.js (and its types,
@@ -12839,8 +12833,8 @@ does
 |
 |(stderr)
 |nomi build-vm: the reactor carries no program, so it takes no file (hello.nomi). A program with an `export fn` already builds a reactor: nomi build hello.nomi --target wasip1/wasm
-|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
-|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
+|       nomi build-vm --reactor [-o <out>]
 |
 |(status Some(1))
 |
@@ -12849,8 +12843,8 @@ does
 |
 |(stderr)
 |nomi build-vm --reactor: the reactor is a WASI module, so it builds for wasip1/wasm, not linux/amd64
-|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
-|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
+|       nomi build-vm --reactor [-o <out>]
 |
 |(status Some(1))
 |
@@ -12867,8 +12861,8 @@ does
 |
 |(stderr)
 |nomi build-vm: -o needs a value
-|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
-|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
+|       nomi build-vm --reactor [-o <out>]
 |
 |(status Some(1))
 |
@@ -12877,8 +12871,8 @@ does
 |
 |(stderr)
 |nomi build-vm: unknown flag "--nothing"
-|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
-|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
+|       nomi build-vm --reactor [-o <out>]
 |
 |(status Some(1))
 |
@@ -12887,15 +12881,15 @@ does
 |
 |(stderr)
 |nomi build-vm: the VM carries no program, so it takes no file (hello.nomi). nomi build hello.nomi writes the program with the VM
-|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
-|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
+|       nomi build-vm --reactor [-o <out>]
 |
 |(status Some(1))
 |
 == build help build-vm
 does
-|usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
-|       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+|usage: nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
+|       nomi build-vm --reactor [-o <out>]
 |
 |(stderr)
 |
@@ -15160,6 +15154,15 @@ does
 |(stderr)
 |
 |(status Some(0))
+|
+== starts-tests test dist/starts --line 34
+does
+|
+|(stderr)
+|nomi test: --line 34 is a line of one file, and dist/starts has 4 files with tests
+|help: name the file: nomi test <file> --line 34
+|
+|(status Some(1))
 |
 == starts-tests test dist/starts/named_test.nomi --line 34 --run sqlite
 does

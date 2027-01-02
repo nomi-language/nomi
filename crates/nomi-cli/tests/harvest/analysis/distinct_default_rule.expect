@@ -232,7 +232,7 @@ C distinct_default_rule_004@18b63ee9
 A check main.nomi
 E 1
 N 0
-H 30e26a8bccba7b4b17f6d52a7432a011606877e9c44ee5ac8596799672a3ea42
+H 852d33604f3b12bdd6922703fd28d9fb713d8134c1c49b9ba8d5c89246a9d9cb
 S -- main.nomi 998 --
 S interface Scaled
 S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
@@ -300,7 +300,7 @@ T   --> main.nomi:57:1
 T    |
 T 57 | impl Scaled for Port
 T    | ^^^^
-T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Scaled`, declare a distinct type, `type Port Int`, and check values in its constructor
+T    = help: to give `Port` behavior of its own, write functions in the body of its declaration; for a type with its own `Scaled`, declare a distinct type, `type Port Int end`, which takes a `when` rule too
 T
 C distinct_default_rule_005@a14b0f89
 A check main.nomi

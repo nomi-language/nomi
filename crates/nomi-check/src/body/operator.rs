@@ -1,7 +1,7 @@
 //! Operators, and the pipe.
 
 use nomi_syntax::ast::{
-    self, Binary, Head, If, Is, Lambda, Node, NodeId, NodeKind, Span, Syntax, Tap, Unary,
+    self, Binary, Head, If, Is, Lambda, Node, NodeId, NodeKind, Span, Syntax, Tap, TryOp, Unary,
 };
 use nomi_syntax::token::Pos;
 
@@ -77,6 +77,18 @@ fn is_collection(node: &Node) -> bool {
     match &ungrouped(node).kind {
         NodeKind::ListLit(x) => x.type_name.as_deref().is_none_or(is_collection_name),
         NodeKind::MapLit(x) => x.type_name.is_none(),
+        _ => false,
+    }
+}
+
+/// Whether `node` is a call that a pipe fills, or a `try`, a `must` or a `not`
+/// of one.
+fn is_call_stage(node: &Node) -> bool {
+    match &node.kind {
+        NodeKind::Call(_) => true,
+        NodeKind::Unwrap(x) => is_call_stage(&x.expr),
+        NodeKind::TryOp(x) => x.expr.as_deref().is_some_and(is_call_stage),
+        NodeKind::Unary(x) => x.op.0 == "not" && is_call_stage(&x.right),
         _ => false,
     }
 }
@@ -822,22 +834,34 @@ impl<'a> Checker<'_, 'a> {
         self.would(Mode::Assign, wide, narrow)
     }
 
+    /// The types of the sides of a comparison, which are checked each against
+    /// the other: the left one first, unless only the right one says what it
+    /// is.
     fn compared(&mut self, pos: Pos, x: &'a Binary) -> (Ty, Ty) {
         let outer = self.body.expected.take();
         let types = match (needs_type(&x.left), needs_type(&x.right)) {
             (true, true) if self.neither_names_enum(pos, x) => (None, None),
-            (true, false) => {
-                let right = self.expr(&x.right);
-                (self.against(&x.left, right), right)
-            }
+            (true, false) => self.left_against_right(x),
             (_, true) => {
+                let before = self.point();
                 let left = self.expr(&x.left);
-                (left, self.against(&x.right, left))
+                let mut found = self.program().diagnostics[before.problems..].iter();
+                if found.any(|x| matches!(x.problem, Problem::VariantWithoutEnum { .. })) {
+                    self.back_to(before);
+                    self.left_against_right(x)
+                } else {
+                    (left, self.against(&x.right, left))
+                }
             }
             (false, false) => self.compared_numbers(x),
         };
         self.body.expected = outer;
         types
+    }
+
+    fn left_against_right(&mut self, x: &'a Binary) -> (Ty, Ty) {
+        let right = self.expr(&x.right);
+        (self.against(&x.left, right), right)
     }
 
     /// Reports a comparison of two sides that each take their enum from the
@@ -988,10 +1012,21 @@ impl<'a> Checker<'_, 'a> {
     }
 
     fn pipe_into(&mut self, left: &'a Node, stage: &'a Node, want: Ty) -> Ty {
+        let inner = ungrouped(stage);
         match &stage.kind {
+            // Parentheses around a stage are the one thing wrong with it.
+            NodeKind::GroupedExpr(_) if is_call_stage(inner) => {
+                self.problem(stage, Problem::NotAStage { name: None });
+                return self.pipe_into(left, inner, want);
+            }
             NodeKind::Unwrap(x) => {
                 let ty = self.pipe(left, &x.expr, None);
                 return self.payload(stage, Some(left), &x.expr, ty);
+            }
+            // Outside parentheses the `try` of a call is a stage of its own.
+            NodeKind::TryOp(TryOp { expr: Some(x) }) => {
+                let ty = self.pipe(left, x, None);
+                return self.tried(stage, ty);
             }
             NodeKind::Unary(x) if x.op.0 == "not" => {
                 let ty = self.pipe(left, &x.right, None);
@@ -1004,7 +1039,6 @@ impl<'a> Checker<'_, 'a> {
             _ => {}
         }
         let ty = self.expr(left);
-        let inner = ungrouped(stage);
         match &inner.kind {
             NodeKind::Dbg(x) if x.expr.is_none() => {
                 self.record(inner, ty);

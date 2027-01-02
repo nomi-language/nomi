@@ -1,55 +1,119 @@
 ---
 title: Coming from Python
-description: What carries over from Python to Nomi, what differs, and the same program written in both.
+description: What carries over from Python to Nomi, what Nomi does not have, and the same program written in both.
 ---
 
-Much of Python carries over: readable code with little punctuation, named
-arguments and defaults, first-class functions, tuples you unpack, and string
-interpolation. What differs most: every type is checked before the program
-runs, values never change, a block ends with `end` rather than with its
-indentation, and a failure is a value the function returns rather than an
-exception it raises.
+Much of Python carries over: little punctuation, named arguments with defaults,
+first-class functions, tuples you unpack, and string interpolation. What
+differs most is that every type is checked before the program runs, no value
+ever changes, and a failure is a value the function returns rather than an
+exception. A block ends with `end`, and indentation has no meaning. Every
+function is called through its owner, as in `String.trim(s)`.
 
-The [cheat sheet](/cheat-sheet/) lists the rules in one place.
+The [Cheat Sheet](/cheat-sheet/) lists the rules most often written wrong, and
+the [Language Tour](/introduction/) teaches the language in order.
 
-## Will trip you up
+## What Nomi does not have
 
-| Python | Nomi |
-|---|---|
-| `x = 1`, then `x += 1` | `x = 1`, then `x = x + 1`. Values are immutable; the name is bound again. |
-| `s.strip()`, `len(xs)` | `String.trim(s)`, `List.length(xs)`: functions are called through their owner |
-| `class User:` with `self.name` | `struct User` with a `name: String` field, read as `user.name`; behavior goes in its body, after the fields |
-| `None` | `None`, but only in an `Option<T>`: a value that may be missing says so in its type |
-| `raise ValueError(..)`, `try:` | Return `Result<T, E>`; `try` in front of a call passes an `Err` up, with no `except` |
-| `if xs:` on any value | `if` takes a `Bool`: `if not Iter.empty?(xs)`, `if count > 0` |
-| `match`, which does nothing when no case matches | `case`, which must cover every value; the checker rejects one that does not |
-| `pair[0]` | `pair.first`, `pair.second`, ...: a tuple's items are read by name |
-| `1 / 2` is `0.5`; `-7 // 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero: `1 / 2` is `0` and `-7 / 2` is `-3`. Convert an operand with `Int.to_float` for a `Float` result. Nomi has no `%` operator: `Int.floor_div` and `Int.modulo` are Python's `//` and `%`, so `Int.modulo(-7, 3)` is `2`, and `Int.remainder(-7, 3)` is `-1`, with the sign of its left operand. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
-| `float(n)`, `int(s)` | `Int.to_float(n)`, `String.to_int(s)`, which returns an `Option`. Nomi's `x as T` converts nothing: it only states a type the value already fits (`[] as List<String>`). |
-| `with open(path) as f:` | `defer Reader.close_quietly(r)` on the line after opening; the checker requires it for a resource |
-| `for x in xs:`, `while` | `Iter.each`, a fold, recursion, or `Iter.loop` |
-| Duck typing, or a `Protocol` any class of that shape satisfies | An `interface`, and a type implements one by saying so: `impl Speak for Dog` |
-| `asyncio.gather(f(), g())`, `async def`, `await` | `Task.spawn(scope, f)` and `Task.await` inside `concurrent scope` ... `end`. No function is marked `async`. |
-| `asyncio.wait_for(f(), timeout)`, or `asyncio.wait` with `FIRST_COMPLETED` | `Task.with_timeout(timeout, fn -> ..)`, `Err(TimedOut)` when the time runs out, and `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish. Both cancel what is still running and wait for it to stop. |
-| `while True:` with `await asyncio.sleep(d)` after the work | `Task.every(d, fn -> ..)`, which waits `d` after each run. It repeats until the program shuts down or its task is canceled. |
-| A `create_app()` factory that sets `app.config` and calls `db.init_app(app)` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+- **Mutation.** There is no `xs.append(x)`, `d[k] = v` or `user.age = 41`.
+- **Exceptions.** There is no `raise` and no `except`.
+- **Method calls, classes and inheritance.** A type is a struct or an enum,
+  with functions in its body.
+- **`for`, `while` and comprehensions.** `Iter` functions, recursion and
+  `Iter.loop` do their work.
+- **Truthiness.** `if` takes a `Bool`.
+- **Decorators, `*args` and `**kwargs`.** A function takes the parameters it
+  declares.
+- **Python packages.** A Nomi program cannot import numpy. A library that
+  needs native code carries it as WebAssembly and runs it through
+  [std::wasm](/reference/wasm/).
 
-## Spelled differently
+## Values and calls
 
 | Python | Nomi |
 |---|---|
-| `def area(w, h=1):` | `fn area(width: Int, height = 1) -> Int`, the body below and `end`: a parameter without a default writes its type |
-| `[f(x) for x in xs if p(x)]` | `xs \|> Iter.filter(p) \|> Iter.map(f) \|> Iter.to_list()` |
-| `{"a": 1}`, `{1, 2}` | `{"a" => 1}`, `Set[1, 2]` |
-| `(a, b)`, `a, b = pair` | `(a, b)`, `(a, b) = pair` |
+| `x = 1`, then `x += 1` | `x = 1`, then `x = x + 1`, which binds the name again |
+| `n = 0`, then `if c: n = 1` | `n = if c then 1 else 0`. A binding inside a branch or a lambda is a new one, and the outer name keeps its value. |
+| `def area(w, h=1):` | `fn area(width: Int, height = 1) -> Int`, the body below, and `end`. A parameter with no default writes its type. |
+| `s.strip()`, `len(xs)` | `String.trim(s)`, `List.length(xs)` |
+| `if xs:`, `if count:` | `if not Iter.empty?(xs) then ..`, `if count > 0 then ..` |
 | `f"{name} has {n}"` | `"${name} has ${n}"` |
-| `Decimal("1.50")` | `1.50d`, a `Decimal` literal. `+`, `-` and `*` are exact. `/` returns an exact quotient when it ends and otherwise rounds to 34 significant digits, half-even, where Python's default context keeps 28. `Decimal.divide(a, b, 2, RoundingMode.HalfEven)` rounds to a scale you name. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
-| `import json`, `from db.posts import find` | `import std::json`, `import db::posts.{find}` |
-| `_helper`, private by convention | `private fn helper`, which the compiler keeps to its file. An unmarked declaration is seen by every file of its package, and `pub` opens one to other packages |
-| `def test_x():` with pytest | `test "name"` ... `end` beside the code |
-| `@app.get("/users/<int:id>")` in Flask | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
+| `1 / 2` is `0.5`; `-7 // 2` is `-4`; `-7 % 3` is `2` | `/` on two `Int`s truncates toward zero, so `1 / 2` is `0`. `Int.floor_div` and `Int.modulo` are Python's `//` and `%`. The divisor must be one the compiler knows is not zero: a literal, or `d` after `if d == 0 then return ..`. |
+| `float(n)`, `int(s)` | `Int.to_float(n)`, and `String.to_int(s)`, which returns an `Option` |
+| `Decimal("1.50")` | `1.50d`, a [`Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal) literal: `0.1d + 0.2d == 0.3d` |
+| `def is_valid(form):` | `fn valid?(form: Form) -> Bool`. A function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 
-Statements end at a newline, as in Python.
+## Errors and absence
+
+| Python | Nomi |
+|---|---|
+| `None`, which any name may hold | `None`, in an `Option<T>` only. A value that may be missing says so in its type. |
+| `raise ValueError(..)` | Return a `Result<T, E>`: `Err("not a number")` |
+| `try:` and `except:` | `try f()` passes an `Err` up. To handle it, write `case f()`, with an arm for `Ok` and one for `Err`. |
+| An exception nobody catches | `must f()` traps on an `Err` or a `None` and quotes the expression. [No Runtime Errors](/runtime-failures/) lists what else can trap. |
+| `with open(path) as f:` | `defer Reader.close_quietly(r)` on the line after opening. It runs when its block ends, and the compiler requires it for a resource. |
+
+## Types and interfaces
+
+| Python | Nomi |
+|---|---|
+| `@dataclass`, then `class User:` with `name: str` | `struct User` with the line `name: String`, then `end`. `User{name: "Ada"}` builds one, and `==` compares the fields. |
+| `def full_name(self):` | `fn full_name(user: User) -> String` in the struct's body, called as `User.full_name(user)` |
+| `dataclasses.replace(user, age=41)` | `{..user, age: 41}` |
+| An `Enum`, or `Circle \| Square` | `enum Shape`, whose variants may carry data |
+| `match`, which does nothing when no case matches | `case`, which must cover every value or the program does not compile |
+| Duck typing, or a `Protocol` any class of that shape satisfies | An `interface`, and a type implements one by saying so: `impl Speak for Dog` |
+| pydantic's `Field(ge=1, le=65535)` | `subtype Port Int` with the line `when fn p -> p >= 1 and p <= 65535`, then `end`. A literal is checked when the program compiles, and `Port.option_from(n)` checks any other value. See [Subtypes](/validated-types-and-subtypes/#subtypes). |
+
+## Collections and iteration
+
+| Python | Nomi |
+|---|---|
+| `[1, 2]`, `{"a": 1}`, `{1, 2}` | `[1, 2]`, `{"a" => 1}`, `Set[1, 2]` |
+| `(a, b)`, `a, b = pair`, `pair[0]` | `(a, b)`, `(a, b) = pair`, `pair.first` |
+| `xs[0]`, `d[key]` | `List.first(xs)` and `Map.get(d, key)`, which return an `Option` |
+| `xs.append(x)`, `d[key] = v` | `[..xs, x]`, `{..d, key => v}`, new collections |
+| `[f(x) for x in xs if p(x)]` | `xs \|> Iter.filter(p) \|> Iter.map(f) \|> Iter.to_list()`. The steps are lazy, and `Iter.to_list` collects. |
+| `for x in xs:`, `while` | `Iter.each(xs, fn x -> ..)`, `Iter.reduce`. A loop over no collection is recursion or [`Iter.loop`](/iteration-and-loops/). |
+| A generator with `yield` | `Iter.iterate`, or a [`Stream`](/concurrency/#values-that-arrive-over-time) that a task fills |
+
+## Concurrency
+
+| Python | Nomi |
+|---|---|
+| `async def`, `await asyncio.gather(f(), g())` | `Task.spawn(scope, f)` and `Task.await(task)` inside `concurrent scope` ... `end`. The block waits for its tasks, which run in parallel. No function is marked `async`. See [Concurrency](/concurrency/). |
+| `ThreadPoolExecutor(8).map(f, xs)` | `Task.map(xs, f, max_running: 8)`, or `Task.map_ok` to stop at the first `Err` |
+| `asyncio.wait_for(f(), timeout)` | `Task.with_timeout(d, f)`, which is `Err(TimedOut)` when the time runs out and cancels the call |
+| `asyncio.wait` with `FIRST_COMPLETED` | `Task.map` with `ordered: False`, then `Iter.first()`: [the first result](/concurrency/#the-first-result). It cancels the other calls. |
+| `while True:` with `await asyncio.sleep(d)` after the work | `Task.every(d, f)`. It waits `d` after each run, so runs never overlap. |
+| A module-level dict that handlers change | An `Actor` holds the value and makes one change at a time: `Actor.update(hits, fn n -> n + 1)`. See [Shared State](/shared-state/). |
+| Celery's `task.delay()` | A stored [job](/jobs/), or `Task.spawn(App.scope, f)` for work kept in memory. See [Background Work](/background-work/). |
+
+## Setup and effects
+
+| Python | Nomi |
+|---|---|
+| A `create_app()` factory that sets `app.config` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs. Any function reads a field as `App.db`, and a test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+| Flask's `@app.get("/users/<int:id>")` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. As in Flask, `user.id` is already an `Int` and `/users/ann` gets a 404. The compiler checks that the pattern fits `show`. See [HTTP](/http/#handlers-and-routes). |
+
+A Python package can open a file or a socket, and nothing in its metadata says
+so. The Nomi compiler follows every call, so it knows which functions reach
+files, the network or the clock. `nomi.toml` can list the effects your own
+code and each dependency may have, and a program with any other effect does
+not compile. See [Effects](/effects/).
+
+## Tests, tools and packages
+
+| Python | Nomi |
+|---|---|
+| `def test_area():` with pytest | `test "name"` ... `end`, beside the code or in a file such as `stats_test.nomi`. `assert` works as in pytest and shows both sides. See [Testing](/testing/). |
+| `@pytest.mark.parametrize`, a fixture | [`subtests`](/testing/#subtests) over rows, and a `group` with a [`setup`](/testing/#groups-and-setup) |
+| `import json`, `from db.posts import find` | `import std::json`, `import db::posts.{find}` |
+| `_helper`, private by convention | An unmarked name is seen by every file of its package. `private fn helper` keeps it to its file, and `pub` opens it to other packages. |
+| mypy, black, pytest | `nomi check`, `nomi fmt`, `nomi test` |
+| The `python` prompt | `nomi` with no arguments |
+| A virtual environment to deploy | `nomi build`, which writes one executable |
+| `pyproject.toml`, a lock file, PyPI | `nomi.toml`, `nomi.lock`, and `nomi add github.com/owner/name`. A package is a git repository with version tags, and there is no registry. See [Packages](/tooling/packages-and-dependencies/). |
 
 ## The same program
 
@@ -91,7 +155,6 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-The comprehension becomes a pipe that reads in the order it runs: split,
-filter, map, collect. `average` says in its type that it may have no result,
-so a caller cannot forget the empty case: `Iter.mean` is `None` for an empty
-list.
+The comprehension becomes a pipe that reads in the order it runs. `Iter.mean`
+is `None` for an empty list, and `average` says so in its type, so a caller
+has to handle that case.

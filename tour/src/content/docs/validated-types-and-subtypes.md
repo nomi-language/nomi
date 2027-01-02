@@ -285,4 +285,5 @@ Spec: [Validated types](/spec/types/#validated-types),
 <a href="/examples/rational-numbers/"><span class="tour-example-name">Rational Numbers</span><span class="tour-example-what">A divisor typed as a subtype of a struct.</span></a>
 </div>
 
-[Testing](/testing/) is next.
+[Generics](/generics/) is next. It writes one function or type that works
+with many types.

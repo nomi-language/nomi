@@ -30600,6 +30600,35 @@ source
 |        `
 |end
 |
+== test string closing after text 1
+source
+|fn f() -> String
+|    """a
+|        b"""
+|end
+out
+|fn f() -> String
+|    """
+|    a
+|            b
+|    """
+|end
+|
+== test string closing after text 2
+source
+|fn f() -> String
+|    `
+|    a
+|      b`
+|end
+out
+|fn f() -> String
+|    `
+|    a
+|      b
+|    `
+|end
+|
 == test string trailing space 5
 source 'a line of spaces'
 err 'line 1, col 8: unexpected `of` in a `a` declaration; it is `a name(params) -> Type `body``, each part after the name optional'

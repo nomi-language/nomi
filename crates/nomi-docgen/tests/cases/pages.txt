@@ -263,12 +263,6 @@ tour/public/llms.txt
 |- [Full text](https://nomi-lang.org/llms-full.txt): the cheat sheet, the specification, Writing Nomi and the standard library in one file
 |- [Coming from Go](https://nomi-lang.org/from-go/)
 |
-|## Language Tour
-|
-|- [Introduction](https://nomi-lang.org/introduction/): What Nomi is.
-|- [Pipes](https://nomi-lang.org/pipes/): The "pipe" and its stages
-|- [Not written](https://nomi-lang.org/not-written/)
-|
 |## Libraries
 |
 |- [sql](https://nomi-lang.org/sql/)

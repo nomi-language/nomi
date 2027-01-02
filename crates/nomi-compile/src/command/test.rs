@@ -296,7 +296,7 @@ fn once(options: &Options, stopper: &Stopper) -> Ended {
         how,
         ..
     } = options;
-    let (mut of, is_json) = (of.clone(), *is_json);
+    let is_json = *is_json;
     let mut files =
         files::tests(Path::new(path)).map_err(|why| format!("nomi test: {}", why.lines()))?;
     let mut report = Report {
@@ -316,9 +316,14 @@ fn once(options: &Options, stopper: &Stopper) -> Ended {
     let whole = files::whole(Path::new(path));
     let mut none = None;
     match (&files[..], of.line) {
+        (_, None) => {}
         ([file], Some(line)) => none = none_on_line(file, line),
-        // A line is of one file.
-        _ => of.line = None,
+        (_, Some(line)) => {
+            let (path, count) = (slashed(Path::new(path)), files.len());
+            return Err(format!(
+                "nomi test: --line {line} is a line of one file, and {path} has {count} files with tests\nhelp: name the file: nomi test <file> --line {line}"
+            ));
+        }
     }
     if let (None, Some(name)) = (&none, &of.name) {
         let name = quote(name.pattern().as_bytes());
@@ -340,7 +345,7 @@ fn once(options: &Options, stopper: &Stopper) -> Ended {
         report.summary();
         return Ok(1);
     }
-    let make = |file: &PathBuf| Ready::of(file, &of, how);
+    let make = |file: &PathBuf| Ready::of(file, of, how);
     let took = ahead(&files, make, |file, ready| {
         if stopper.is_stopped() {
             return false;

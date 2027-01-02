@@ -2,6 +2,7 @@
 //! an import names, what unification answers, what answers for an interface,
 //! and what each error says.
 
+mod advice;
 mod answers;
 mod broken;
 mod errors;

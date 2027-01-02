@@ -151,10 +151,10 @@ impl Problem {
         let text = |x: &Name| program.text(*x);
         if let Some((_, new)) = self.renamed() {
             return vec![match self {
-                Problem::MissingQuestionMark { .. } => "the `?` is part of the name, written \
-                                                        wherever the function is named: \
-                                                        `List.empty?(items)`"
-                    .into(),
+                Problem::MissingQuestionMark { .. } => format!(
+                    "the `?` is part of the name, written wherever the function is named: \
+                     `{new}(...)`"
+                ),
                 _ => format!("name it `{new}`"),
             }];
         }

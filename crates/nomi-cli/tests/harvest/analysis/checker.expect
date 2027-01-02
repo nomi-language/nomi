@@ -1291,7 +1291,7 @@ C checker_061@18c09b3e
 A check main.nomi
 E 1
 N 0
-H caf32f501916563cebf3aaeebb4715120743b832dfe1b03790f0002f0347cdde
+H 2ecc91c15e3feee305cb2b250a5358384c2f8c9f8d491e6ce52d48a245f44cbd
 S -- ffi.nomi 29 --
 S pub fn four() -> Int
 S   4
@@ -1315,7 +1315,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: `ffi` is a file, not a value
 T  --> main.nomi:8:8
@@ -1328,7 +1328,7 @@ C checker_062@215136bb
 A check main.nomi
 E 1
 N 0
-H 9c7359e5ec54727ad948642f912e1077d007e5f21a23a596fd707d1790481a88
+H 4b572f8b46c305945d18b30e6dff654d6c9e884651e5d1852e3fc982b99f3729
 S -- ffi.nomi 29 --
 S pub fn four() -> Int
 S   4
@@ -1352,7 +1352,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: `ffi` is a file, not a value
 T  --> main.nomi:8:7
@@ -1365,7 +1365,7 @@ C checker_063@3a78c671
 A check main.nomi
 E 1
 N 0
-H 3a7b5cd340e1e80a686dde14688fe614c94a6deb358eb65003f29bff8aa4b83c
+H 49eda97af81a1b4882092a06534c3996f5fe290c46bdade9f1f3d29c6dfec8a1
 S -- ffi.nomi 0 --
 S
 S -- main.nomi 80 --
@@ -1386,7 +1386,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: file 'ffi' has no member 'second'
 T  --> main.nomi:8:13
@@ -1398,7 +1398,7 @@ C checker_064@6d684f44
 A check main.nomi
 E 1
 N 0
-H 9c7359e5ec54727ad948642f912e1077d007e5f21a23a596fd707d1790481a88
+H 4b572f8b46c305945d18b30e6dff654d6c9e884651e5d1852e3fc982b99f3729
 S -- ffi.nomi 0 --
 S
 S -- main.nomi 70 --
@@ -1419,7 +1419,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: `ffi` is a file, not a value
 T  --> main.nomi:8:7
@@ -1432,7 +1432,7 @@ C checker_065@7930337b
 A check main.nomi
 E 1
 N 0
-H 3a7b5cd340e1e80a686dde14688fe614c94a6deb358eb65003f29bff8aa4b83c
+H 49eda97af81a1b4882092a06534c3996f5fe290c46bdade9f1f3d29c6dfec8a1
 S -- ffi.nomi 29 --
 S pub fn four() -> Int
 S   4
@@ -1456,7 +1456,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: file 'ffi' has no member 'second'
 T  --> main.nomi:8:13
@@ -1468,7 +1468,7 @@ C checker_066@907000cb
 A check main.nomi
 E 1
 N 0
-H cec72ed2538362e9b267ddd0d6932750f5510cc433ce3cb6f0da6852ff06bda4
+H d02d261a2c16ebcf408d850ab8f1b7e31027d92919317c6903ec9d7fab040c69
 S -- ffi.nomi 0 --
 S
 S -- main.nomi 76 --
@@ -1489,7 +1489,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: file 'ffi' has no member 'first'
 T  --> main.nomi:8:11
@@ -1501,7 +1501,7 @@ C checker_067@98c0eeb1
 A check main.nomi
 E 1
 N 0
-H caf32f501916563cebf3aaeebb4715120743b832dfe1b03790f0002f0347cdde
+H 2ecc91c15e3feee305cb2b250a5358384c2f8c9f8d491e6ce52d48a245f44cbd
 S -- ffi.nomi 0 --
 S
 S -- main.nomi 75 --
@@ -1522,7 +1522,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: `ffi` is a file, not a value
 T  --> main.nomi:8:8
@@ -1535,7 +1535,7 @@ C checker_068@9f9d134f
 A check main.nomi
 E 1
 N 0
-H cec72ed2538362e9b267ddd0d6932750f5510cc433ce3cb6f0da6852ff06bda4
+H d02d261a2c16ebcf408d850ab8f1b7e31027d92919317c6903ec9d7fab040c69
 S -- ffi.nomi 29 --
 S pub fn four() -> Int
 S   4
@@ -1559,7 +1559,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: file 'ffi' has no member 'first'
 T  --> main.nomi:8:11
@@ -1571,7 +1571,7 @@ C checker_069@dd06f4d7
 A check main.nomi
 E 1
 N 0
-H 5d91f6860eb22813dd27803effae2794550cdd223e42a9d87af95ca5c9a2c97b
+H 3fe1d572ad9d6a7ff2dd0b31204430516ec7ca1f7adf7921b102d036ad4a5cbf
 S -- ffi.nomi 29 --
 S pub fn four() -> Int
 S   4
@@ -1595,7 +1595,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: file 'ffi' has no member 'zz'
 T  --> main.nomi:8:11
@@ -1607,7 +1607,7 @@ C checker_070@e033fec5
 A check main.nomi
 E 1
 N 0
-H 46e9efd2b69cb86d56959fcd4e4003b42c44d28c1385f9dd39ec43bb0b0ca064
+H 0f4a323b8528913c6bdda14730a48f924807e38f5fb39b9d6b983e4b76f36292
 S -- ffi.nomi 0 --
 S
 S -- main.nomi 73 --
@@ -1628,7 +1628,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: `ffi` is a file, not a value
 T  --> main.nomi:8:9
@@ -1641,7 +1641,7 @@ C checker_071@e963e72c
 A check main.nomi
 E 1
 N 0
-H 5d91f6860eb22813dd27803effae2794550cdd223e42a9d87af95ca5c9a2c97b
+H 3fe1d572ad9d6a7ff2dd0b31204430516ec7ca1f7adf7921b102d036ad4a5cbf
 S -- ffi.nomi 0 --
 S
 S -- main.nomi 73 --
@@ -1662,7 +1662,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: file 'ffi' has no member 'zz'
 T  --> main.nomi:8:11
@@ -1674,7 +1674,7 @@ C checker_072@fde1e8f3
 A check main.nomi
 E 1
 N 0
-H 46e9efd2b69cb86d56959fcd4e4003b42c44d28c1385f9dd39ec43bb0b0ca064
+H 0f4a323b8528913c6bdda14730a48f924807e38f5fb39b9d6b983e4b76f36292
 S -- ffi.nomi 29 --
 S pub fn four() -> Int
 S   4
@@ -1698,7 +1698,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(x: Int) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 T error: `ffi` is a file, not a value
 T  --> main.nomi:8:9

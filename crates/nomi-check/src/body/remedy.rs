@@ -221,10 +221,16 @@ impl Checker<'_, '_> {
                 return Some(help);
             }
         }
+        if let Some(Item::Struct | Item::DistinctInterface) = known {
+            return Some(self.no_impl_of(asked, args.first().copied()));
+        }
         if base != ty {
-            if let Some(help) = self.instead(base, known) {
-                return Some(help.into());
-            }
+            let help = self.bound_help(base, asked, value)?;
+            return Some(format!(
+                "`{}` has the impls of {}, and none of its own: {help}",
+                self.program().display(ty),
+                self.program().display(base)
+            ));
         }
         let mut of = self.program().display_bound(ty, asked);
         let name = self.program().display(ty);
@@ -270,6 +276,20 @@ impl Checker<'_, '_> {
             ));
         }
         self.block_help(ty, interface, of, Some(args))
+    }
+
+    /// Which types are `asked`, a built-in interface that no impl is written
+    /// of: each struct, or each type over `inner`.
+    fn no_impl_of(&mut self, asked: TypeId, inner: Option<TypeId>) -> String {
+        let which = match inner {
+            Some(inner) => {
+                let inner = self.program().display(inner);
+                format!("each type over {inner}, such as `type Name {inner} end`,")
+            }
+            None => "each struct, named or anonymous,".to_string(),
+        };
+        let asked = self.program().display(asked);
+        format!("{which} is a {asked}, and no impl makes another type one")
     }
 
     /// The call that does what an impl of the std interface `known` for `ty`

@@ -115,7 +115,7 @@ C generic_float_slot_005@f3d6b694
 A run main.nomi
 E 1
 N 0
-H 0fcccbdf1b918d477a189e66c0b144b3356915a760bed3302104cec361bd3498
+H a718a56be4b441bb3e90c9ac5e11da33ba3e4287e0bca3a2bd546343a673be44
 S -- main.nomi 231 --
 S import std::random.Generator
 S
@@ -139,7 +139,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn slot<T>(pairs: NonEmptyList<(NonNegativeFloat, T)>) -> Bool
 T   |    ^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `slot?(...)`
 T
 T error: argument 1: expected NonEmptyList<(NonNegativeFloat, T)>, got NonEmptyList<(Int, String)>
 T   --> main.nomi:13:14

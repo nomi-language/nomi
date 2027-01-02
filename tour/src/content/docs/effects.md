@@ -193,8 +193,9 @@ may have.
 
 `nomi effects` on its own prints the effects the program has, and says where
 they differ from the lists. [Effects](/tooling/effects/) in the tooling
-reference has the rest: lists for one module, more effects for tests, and the
-functions that have each effect.
+reference has the rest: lists for one module and more effects for tests. The
+[standard library reference](/reference/) marks each function that has an
+effect.
 
 ## What a test can rely on
 

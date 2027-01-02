@@ -70,3 +70,24 @@ pub(super) fn module_of(entry: &Path, allowed: &[String]) -> Result<(Vec<u8>, bo
     let why = || own("the engine has no room for the program");
     Ok((module.ok_or_else(why)?, is_reactor))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::command::files::parse;
+
+    /// The loader's comments show a signature as a reactor answers one: a
+    /// Nomi function's, without its `fn`.
+    #[test]
+    fn a_signature_in_a_comment_is_nomis() {
+        for (name, text) in LOADER {
+            let found = text.split("signature").nth(1);
+            let shown = found.and_then(|x| x.split('"').nth(1)).unwrap_or_default();
+            let declared = format!("fn {shown}\n    todo\nend\n");
+            assert!(
+                shown.contains('(') && parse(declared.as_bytes()).is_ok(),
+                "{name}: {shown}"
+            );
+        }
+    }
+}

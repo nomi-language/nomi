@@ -689,7 +689,7 @@ impl<'t> Parser<'t> {
             .unwrap_or("i".into());
         fail(
             open.pos,
-            format!("Nomi has no `{expr}[{index}]`: read an element with `List.get({expr}, {index})`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"),
+            format!("Nomi has no `{expr}[{index}]`: read an element with `Iter.get({expr}, {index})`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"),
         )
     }
 

@@ -10,7 +10,7 @@ C predicate_names_001@0536db36
 A check main.nomi
 E 1
 N 0
-H 49f86c53f85fdbdfc506360fceb98bd534372d30a59efb6b82c8daf70c1cdeab
+H acc789f51c9d2e40888a2808612a0f2b0a4eee0bdc35c6e59724677e1679e000
 S -- main.nomi 69 --
 S struct P
 S   x: Int
@@ -27,13 +27,13 @@ T  --> main.nomi:4:6
 T   |
 T 4 |   fn positive(p: P) -> Bool
 T   |      ^^^^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `positive?(...)`
 T
 C predicate_names_002@172c6489
 A check main.nomi
 E 1
 N 0
-H 0ab3a47e47441782cbfdd5e4c1b8aef2ae16c6f9861da4eeb3c99c7b8ba1cfd7
+H 0da0a2f79d9ad05a1fa2c84e725c2d8b51ead3eb5dcc18fbb09f62dc6b80c58f
 S -- main.nomi 78 --
 S fn outer?() -> Bool
 S   fn inner(n: Int) -> Bool
@@ -49,7 +49,7 @@ T  --> main.nomi:2:6
 T   |
 T 2 |   fn inner(n: Int) -> Bool
 T   |      ^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `inner?(...)`
 T
 C predicate_names_003@36c238a6
 A check main.nomi
@@ -115,7 +115,7 @@ C predicate_names_006@8773cf29
 A check main.nomi
 E 1
 N 0
-H 56879c1cd15a07e1d685dc9c4a10f1a41deaf8d6b4dd46f640a0a8b435e51fbe
+H bbf1c6d1bbb63e2647f7e7205ed991086873d4de4b128983a4855d9c4a5afc20
 S -- main.nomi 48 --
 S interface Check
 S   fn valid(c: self) -> Bool
@@ -128,13 +128,13 @@ T  --> main.nomi:2:6
 T   |
 T 2 |   fn valid(c: self) -> Bool
 T   |      ^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `valid?(...)`
 T
 C predicate_names_007@98724414
 A check main.nomi
 E 1
 N 0
-H 565ecfbef6b6d13f321d5b10bd9d04f4e4fd36efcb9ec16ffb6256b41b55e5ce
+H a1dae333952a10ccec86bda1678204444bff1515fead72a0532a4ab34b79a184
 S -- main.nomi 34 --
 S fn ok(n: Int) -> Bool
 S   n > 0
@@ -147,13 +147,13 @@ T  --> main.nomi:1:4
 T   |
 T 1 | fn ok(n: Int) -> Bool
 T   |    ^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `ok?(...)`
 T
 C predicate_names_008@a6164062
 A check main.nomi
 E 1
 N 0
-H 015fcb5e2c09e8d28f6a6110dad4bf6c9c562e4fd92f9443619ec619e988857d
+H d193aec75f4e82a04f85dc2d7356628abfad599f817ae627cbc818341307b8a4
 S -- main.nomi 24 --
 S host fn ready() -> Bool
 S
@@ -164,7 +164,7 @@ T  --> main.nomi:1:9
 T   |
 T 1 | host fn ready() -> Bool
 T   |         ^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `ready?(...)`
 T
 C predicate_names_009@db9c5012
 A check main.nomi
@@ -189,7 +189,7 @@ C predicate_names_010@eedca15b
 A check main.nomi
 E 1
 N 0
-H 768e63811f377d32b9f12d16b9eb233e35f8ad220d90bfa26fff065b67aa19ba
+H 300accf445f76b9a9c5c5b838c4dcd15b2b8edc9631a82bc900c80d7d4d4f25e
 S -- main.nomi 63 --
 S fn same<T>(a: T, b: T) -> Bool where T: Equatable
 S   a == b
@@ -202,13 +202,13 @@ T  --> main.nomi:1:4
 T   |
 T 1 | fn same<T>(a: T, b: T) -> Bool where T: Equatable
 T   |    ^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `same?(...)`
 T
 C predicate_names_011@f94ec18e
 A check main.nomi
 E 1
 N 0
-H 449bb3a05f18df54e2da66e310f50b2bb831c76f7f4ec809a8ef1a7016c299a2
+H b69342bfd8577fe4bad6a9d33b41c4cda6ae25e118ca07fba1c3859c52c25610
 S -- main.nomi 37 --
 S export fn ready() -> Bool
 S   True
@@ -221,7 +221,7 @@ T  --> main.nomi:1:11
 T   |
 T 1 | export fn ready() -> Bool
 T   |           ^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `ready?(...)`
 T
 C predicate_names_012@30c2ac72
 A check main.nomi
@@ -281,7 +281,7 @@ C predicate_names_014@9b7e75e6
 A check main.nomi
 E 1
 N 0
-H 0f1a2eaaab8728fc4c89f8f9a70f886667bc5345c8b8ae8d4e0b2b169ec15ab1
+H 7d86ef872bfb6d5e5860b3e0307a5389d38a86e964eb432ebde5c12739de6548
 S -- main.nomi 59 --
 S import other.{ready? as set}
 S
@@ -305,7 +305,7 @@ T  --> main.nomi:1:25
 T   |
 T 1 | import other.{ready? as set}
 T   |                         ^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `set?(...)`
 T
 C predicate_names_015@c1a64dac
 A check main.nomi
@@ -389,7 +389,7 @@ C predicate_names_018@5f79b520
 A check main.nomi
 E 1
 N 0
-H d99a2cbef4c8162752d15fc441a15cf6a2d8048f49aadbf793a6936dd8f3f483
+H 17da861dcfe9d500dda15d46e66d78f50d89c5a43d5be3cee3e7844b1262da06
 S -- main.nomi 37 --
 S fn small(n: Int) -> Bool
 S   n < 3
@@ -402,7 +402,7 @@ T  --> main.nomi:1:4
 T   |
 T 1 | fn small(n: Int) -> Bool
 T   |    ^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `small?(...)`
 T
 C predicate_names_019@8f4d2b4b
 A check main.nomi

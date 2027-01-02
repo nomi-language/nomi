@@ -407,7 +407,7 @@ end
         text,
         [
             r"main.nomi:4:8: `Pick.from_fragments` is already `Literal`'s `from_fragments` for `Pick`, and Nomi does not overload, so a call `Pick.from_fragments(...)` would name both; give this function another name",
-            r#"main.nomi:16:9: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 4, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it"#
+            r#"main.nomi:16:9: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 4, and a typed literal has no way to say which one it means — rename that function"#
         ]
     );
 }

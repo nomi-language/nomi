@@ -2426,7 +2426,7 @@ C interface_value_hint_044@bd064e00
 A check main.nomi
 E 1
 N 0
-H 1cd14c34b32f0f0d8f47478a8d93aaa89934f113871d98fb39bef619e98ef047
+H 0ca623ae15d7ebc6e51d001ce4590de46d4d6f3765364442952dbf952d2641b2
 S -- main.nomi 211 --
 S subtype Digit String
 S     when fn s -> String.length(s) == 1
@@ -2448,7 +2448,7 @@ T   --> main.nomi:11:20
 T    |
 T 11 |     _ = Iter.count(n)
 T    |                    ^
-T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T    = help: `NonEmptyString` has the impls of String, and none of its own: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
 T
 C interface_value_hint_045@d6d0c434
 A check main.nomi
@@ -2498,7 +2498,7 @@ C interface_value_hint_047@f9d38084
 A check main.nomi
 E 1
 N 0
-H 75f80c027e6c525d3eca5e8ae123f73898664b57dc85508065e226e311ce27f9
+H d46b4fa60e5ec61fe4e006c40e566f87d907cc354a196e12f853583b15296ee8
 S -- main.nomi 211 --
 S subtype Digit String
 S     when fn s -> String.length(s) == 1
@@ -2520,5 +2520,5 @@ T   --> main.nomi:11:20
 T    |
 T 11 |     _ = Iter.count(d)
 T    |                    ^
-T    = help: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
+T    = help: `Digit` has the impls of String, and none of its own: a String is walked by `String.graphemes(s)`, `String.to_codepoints(s)` or `String.to_bytes(s)`
 T

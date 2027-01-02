@@ -10,7 +10,7 @@ C literalsibling_001@01d66f52
 A run main.nomi
 E 1
 N 0
-H dcef9978ecb250e58db8a9bc640d5d783e5ff89bef160dd1e338d2ac95b09a37
+H ad03d88df4073c5f941ec92af1d5b12d20027cb01efdffe82cbb123e0a55f6f6
 S -- main.nomi 46 --
 S import pick.Pick
 S
@@ -43,7 +43,7 @@ T   |
 T 4 |   pub fn from_fragments(_fragments: List<Fragment<String>>) -> String
 T   |          ^^^^^^^^^^^^^^
 T
-T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 4, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it
+T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 4, and a typed literal has no way to say which one it means — rename that function
 T  --> main.nomi:4:7
 T   |
 T 4 |   _ = Pick"x"
@@ -93,7 +93,7 @@ C literalsibling_003@79680d15
 A run main.nomi
 E 1
 N 0
-H ca4c40309ecb30326336fe72b12bc815d482bc16e546fac30a590f284501fa3d
+H d12205f213dd254b4847bdc3199b63915cb53f4e4820ee7ab4b6cd3154a8f1a7
 S -- main.nomi 309 --
 S import std::literals.{Fragment, Literal}
 S
@@ -123,7 +123,7 @@ T   |
 T 4 |   pub fn from_fragments(_fragments: List<Fragment<String>>) -> String
 T   |          ^^^^^^^^^^^^^^
 T
-T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 4, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it
+T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 4, and a typed literal has no way to say which one it means — rename that function
 T   --> main.nomi:18:7
 T    |
 T 18 |   _ = Pick"x"

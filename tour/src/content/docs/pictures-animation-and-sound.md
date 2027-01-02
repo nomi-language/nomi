@@ -450,5 +450,5 @@ functions a program hands them.
   these modules, with waves of enemies, a shop, sound and a tune, in files
   you can read and change.
 
-This is the last of the Libraries pages. The
+This is the last page of the Language Tour. The
 [Standard Library](/reference/) reference lists every module.

@@ -10,7 +10,7 @@ for you ships a **tool**, an ordinary Nomi program that reads your data and
 writes ordinary `.nomi` files. You run it, read what it wrote, and commit
 it like any other file of your project.
 
-This page writes a small tool of its own. In the Libraries group,
+This page writes a small tool of its own. In the Libraries pages,
 [Databases](/databases/#checked-sql-with-sqlkit) uses a large one: sqlkit's
 `nomi tool sqlkit generate` reads SQL files and writes a typed function for
 each query.

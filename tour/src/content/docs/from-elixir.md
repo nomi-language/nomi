@@ -1,69 +1,72 @@
 ---
 title: Coming from Elixir
-description: What carries over from Elixir to Nomi, what differs, and the same program written in both.
+description: What carries over from Elixir to Nomi, what Nomi does not have, and the same program written in both.
 ---
 
-Much of Elixir carries over: every value is immutable, `|>` pipes, `case`
-with pattern matching, `%{"a" => 1}` maps, `Map` and `Enum`-style functions
-called through their module, string interpolation, background tasks, and tests
-beside the code. What differs most: Nomi is statically typed, so every
-`case` must cover every shape, failures are `Result` and `Option` values rather
-than `{:error, _}` tuples, there are no atoms, and a task has no mailbox of
-its own: an `Actor` is a task with an inbox.
+Much of Elixir carries over: every value is immutable, `|>` pipes into the
+first argument, `case` matches patterns, and functions are called through
+their module. What differs most is that Nomi is statically typed, so a `case`
+must cover every shape. A failure is a `Result` or an `Option` rather than an
+`{:error, _}` tuple, and an enum's variants stand where atoms would.
 
-The [cheat sheet](/cheat-sheet/) lists the rules in one place.
+The [Cheat Sheet](/cheat-sheet/) lists the rules most often written wrong, and
+the [Language Tour](/introduction/) teaches the language in order.
 
-## Will trip you up
+## What Nomi does not have
+
+- **Atoms.** An enum lists the names that are allowed.
+- **Several clauses of one function.** A function has one body, and a `case`
+  in it picks between shapes.
+- **Process mailboxes.** A task has no `receive`. An `Actor` is a task with an
+  inbox.
+- **Supervisors, links and restarts.** A background task that traps is
+  reported, and nothing starts it again.
+- **Distribution and hot code loading.** A program is one process on one
+  machine.
+- **Macros.** A library [generates code](/generating-code/) into ordinary
+  files.
+
+## Values and calls
 
 | Elixir | Nomi |
 |---|---|
-| `def f(x) do .. end` | `fn f(x: Int) -> Int` .. `end`, with parameter types and no `do` |
-| `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, fn x -> x * 2)`, lazy until `Iter.to_list`. There is no `&` capture: pass a function by name |
-| `Enum.reduce(xs, 0, fn x, acc -> .. end)` | `Iter.reduce(xs, 0, fn acc, x -> ..)`: the accumulator comes first |
-| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and `try` in front of each step instead of `with` |
-| `nil` | `None`, from `Option<T>` |
-| `:atom` | An enum variant: `.Ready` |
+| `x = 1`, then `x = 2` | The same: the second line binds the name again. In a branch or a lambda it is a new binding, and the outer `x` keeps its value. |
+| `def f(x) do` .. `end` | `fn f(x: Int) -> Int` .. `end`, with types and no `do` |
+| `f.(x)`, `&(&1 * 2)`, `&String.trim/1` | `f(x)`, `fn x -> x * 2`, `String.trim`. There is no `&` capture. |
+| `if .. do` is `nil` when the condition fails | An `if` with no `else` is a statement with no value. Write `if c then Some(x) else None`. |
+| `cond do` | `case` alone on its line, then arms such as `n < 0 -> ..` |
+| `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)`, `Integer.mod(-7, 3)` | `/` on two `Int`s is `div`, so `7 / 2` is `3`. The others are `Int.remainder` and `Int.modulo`. The divisor must be one the compiler knows is not zero: a literal, or `d` after `if d == 0 then return ..`. |
+| `Decimal.new("1.50")` from the `decimal` package | `1.50d`, a [`Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal) literal: `0.1d + 0.2d == 0.3d` |
+| `"#{x}"`, `a <> b`, `xs ++ ys` | `"${x}"`, `a + b`, `xs + ys` |
 | `{a, b}`, `elem(t, 0)` | `(a, b)`, `t.first` |
-| `%{name: "Ada"}` (atom keys) | `{name: "Ada"}`, an anonymous struct |
-| `%User{name: name} = user`, matching some keys | `User{name:, ..} = user`: a struct pattern names every field or ends in `..` |
-| `cond do`, `if .. do` | `case` alone on its line for `cond`, and `if .. then` .. `else` .. `end` for `if`. Without `else`, Elixir's gives `nil` when the condition fails; Nomi's is a statement with no value, and its branch must be `Unit` or leave. Nothing stands in for `nil` there: Elixir's `if c, do: x` is `if c then Some(x) else None`. |
-| `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)` | `/` on two `Int`s is `div`: `7 / 2` is `3`, truncated toward zero. `rem` is `Int.remainder`: `Int.remainder(-7, 3)` is `-1`, and Elixir's `Integer.mod` is `Int.modulo`. Convert an operand with `Int.to_float` for a `Float` result. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
-| `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(scope, fn -> ..)` and `Task.await(t)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
-| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.map(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. `Task.map_ok` stops at the first `Err` and cancels the rest. `max_running` has no default. |
-| `send(pid, msg)`, `receive do .. end` | `Actor.send(actor, change)`: an actor's messages are functions, which it runs on its state one at a time, in the order they arrived. A task that produces values for another is a `Stream` (`std::streams`). |
-| `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
+| `Enum.empty?(xs)`, `is_integer(x)` | `Iter.empty?(xs)`. A function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 
-## Spelled differently
+## Errors and absence
 
 | Elixir | Nomi |
 |---|---|
-| `%User{name: "Ada"}`, `%{"a" => 1}` | `User{name: "Ada"}`, `{"a" => 1}`: no `%` |
-| `"#{x}"` | `"${x}"` |
-| `Decimal.new("1.50")` from the `decimal` package | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
-| `when` guards | `when` guards, the same |
-| `empty?(xs)`, `is_integer(x)` | `Iter.empty?(xs)`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. There is no `is_` form. |
-| `def`, `defp` | `pub fn`, `private fn`. Between them, an unmarked `fn` is seen by every file of its project and by no other project, a level Elixir lacks |
+| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)` |
+| `with {:ok, a} <- f(), {:ok, b} <- g(a)` | `a = try f()`, then `b = try g(a)`. A `try` returns an `Err` from the function. |
+| `{:ok, v} = f()`, which raises when it does not match | `v = must f()`. A pattern that can fail needs an `else`: `Ok(v) = f() else return 0`. |
+| `nil` | `None`, in an `Option<T>` |
+| `raise`, `rescue` | A trap ends its task, and nothing in that task catches it. [No Runtime Errors](/runtime-failures/) lists what can trap. |
+| `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening. It runs when its block ends, and the compiler requires it for a resource. |
+
+## Types and interfaces
+
+| Elixir | Nomi |
+|---|---|
+| `%User{name: "Ada"}`, `%{user \| age: 41}` | `User{name: "Ada"}`, `{..user, age: 41}` |
+| `%{name: "Ada"}`, with atom keys | `{name: "Ada"}`, an anonymous struct whose fields the compiler knows |
+| `:paid`, `{:circle, r}` | Variants of an `enum`: `.Paid`, `.Circle(r)` |
+| `%User{name: name} = user` | `User{name:, ..} = user`. A struct pattern names every field or ends in `..`. |
+| `^expected` in a pattern | A guard: `n when n == expected -> ..`. A name in a pattern always binds. |
 | `defprotocol Speak`, `defimpl Speak, for: Dog` | `interface Speak`, `impl Speak for Dog` |
-| `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`: a file is used by its path's last part. `import db` imports the directory, and `db::posts.find(1)` reaches the file through it. |
-| `Supervisor`, `Task.Supervisor` | `Startup.scope(startup)` in `boot` is the program's scope, for actors and tasks alike. `Task.spawn(App.scope, fn -> ...)` starts a task on it. Nothing restarts a task that crashed: the crash is reported and the program goes on. An actor keeps its state when a change crashes, and `Task.every` goes on to its next run. |
-| `Task.yield_many(tasks, timeout)`, or racing tasks | `Task.with_timeout(timeout, f)`, `Err(TimedOut)` when the time runs out, and `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`, the first call to finish. Both cancel what is still running. |
-| `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Actor.new(scope, 0)` in `boot`, `Actor.update`, `Actor.get`, from `std::actors`. The scope is an argument, the program's or a block's, not the calling process. |
-| `GenServer` with client functions, `call`, `cast` and `terminate` | An `Actor` inside an opaque type, with a function for each thing a caller can do: `Actor.get_and_update` where it would `call`, `Actor.send` where it would `cast`. `Actor.new`'s `on_stop:` function gets the last state. See [Shared State](/shared-state/). |
-| `GenServer` that replies later (`:noreply`, then `GenServer.reply`) | The function given to `Actor.wait` returns `Wait` until it has an answer, then `Ready({reply: ..., new_state: ...})`: [Waiting until it's ready](/shared-state/#waiting-until-its-ready) |
-| `init` with `self()`, `Process.send_after(self(), msg, ms)` | `Actor.new(scope, initial_state, on_start: fn me -> ...)`, which runs once, before the first message, and `Actor.send_after(me, delay, change)` |
-| The application callback, `start/2`, which starts the supervision tree; settings read with `Application.get_env` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct, and starts any actors on the scope, before `main` runs. Any function reads a field as `App.repo`. A test replaces one with `with App.repo = ..`. See [App Fields](/app-fields/). |
-| `ExUnit` | `test "name"` ... `end` |
-| Phoenix's `get "/users/:id", UserController, :show`, with `%{"id" => id}` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
 
-## Guards the compiler remembers
-
-An Elixir guard, `when is_integer(n) and n > 0`, checks a value on the way
-into a clause, and the body knows nothing more about it. In Nomi the check
-narrows the value's type: in the arm `_ when n > 0` below, `n` is a
-`PositiveInt`, the prelude's subtype of `Int`, so it passes to `stars`,
-which takes one. A `subtype` names a rule of your own, as
-`subtype Port Int` whose rule is `fn p -> p >= 1 and p <= 65535`. See
-[Validated Types & Subtypes](/validated-types-and-subtypes/).
+An Elixir guard, `when is_integer(n) and n > 0`, decides which clause runs. A
+guard in Nomi also narrows the value's type. In the arm `_ when n > 0` below,
+`n` is a `PositiveInt`, a [subtype](/validated-types-and-subtypes/#subtypes) of
+`Int`, so it passes to `stars`, which takes one.
 
 ```nomi-run
 fn main()
@@ -86,6 +89,60 @@ end
 dbg line 2: rating(3) = "***"
 dbg line 3: rating(-1) = "unrated"
 -->
+
+You declare a subtype with a rule of your own as `subtype Port Int`, the line
+`when fn p -> p >= 1 and p <= 65535`, and `end`.
+
+## Collections and iteration
+
+| Elixir | Nomi |
+|---|---|
+| `[1, 2]`, `%{"a" => 1}`, `MapSet.new([1])` | `[1, 2]`, `{"a" => 1}`, `Set[1]` |
+| `Enum.map(xs, f)`, `Stream.map(xs, f)` | `Iter.map(xs, f)`, which is lazy as `Stream` is. `Iter.to_list` collects. |
+| `Enum.reduce(xs, 0, fn x, acc -> .. end)` | `Iter.reduce(xs, 0, fn acc, x -> ..)`: the accumulator comes first |
+| `for x <- xs, x > 1, do: x * 2` | `xs \|> Iter.filter(fn x -> x > 1) \|> Iter.map(fn x -> x * 2) \|> Iter.to_list()` |
+| `map[key]`, `Enum.at(xs, i)` | `Map.get(map, key)` and `Iter.get(xs, i)`, which return an `Option` |
+| `[head \| tail]` | `[head, ..tail]` |
+
+## Concurrency
+
+| Elixir | Nomi |
+|---|---|
+| `Task.async(f)`, `Task.await(t)` | `Task.spawn(scope, f)` and `Task.await(t)` inside `concurrent scope` ... `end`. The block waits for its tasks. `Task.await` has no time limit of its own. See [Concurrency](/concurrency/). |
+| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.map(xs, f, max_running: 8)`, lazy, and in order unless you pass `ordered: False`. The default is the number of CPUs. `Task.map_ok` stops at the first `Err`. |
+| `Task.yield(t, 5000) \|\| Task.shutdown(t)` | `Task.with_timeout(Duration.seconds(5), f)`, which is `Err(TimedOut)` when the time runs out and cancels the call |
+| `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Actor.new(scope, 0)`, `Actor.update`, `Actor.get`. See [Shared State](/shared-state/). |
+| A `GenServer` with client functions, `call` and `cast` | An [actor behind a type of your own](/shared-state/#an-actor-behind-a-type). A message is a function that the actor runs on its state: `Actor.get_and_update` to reply, `Actor.send` not to wait. |
+| `{:noreply, state}`, then `GenServer.reply` | [`Actor.wait`](/shared-state/#waiting-until-its-ready), whose function returns `Wait` until it can answer |
+| `Process.send_after(self(), msg, ms)` in `init` | `Actor.new`'s `on_start:` function with [`Actor.send_after`](/shared-state/#working-on-a-timer). For work on an interval, `Task.every`. |
+| `terminate/2` | `Actor.new`'s `on_stop:` function, which gets the last state |
+| `Task.Supervisor.start_child` | `Task.spawn(App.scope, f)`, on the program's scope. See [Background Work](/background-work/). |
+
+## Setup and effects
+
+| Elixir | Nomi |
+|---|---|
+| `start/2` and its supervision tree, `Application.get_env` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct, and starts any actors, before `main` runs. Any function reads a field as `App.repo`, and a test replaces one with `with App.repo = ..`. See [App Fields](/app-fields/). |
+| Phoenix's `get "/users/:id", UserController, :show`, with `%{"id" => id}` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. `user.id` is already an `Int`, `/users/ann` gets a 404, and the compiler checks the pattern. See [HTTP](/http/#handlers-and-routes). |
+
+A Hex package can open a file or a socket, and nothing in `mix.exs` says so.
+The Nomi compiler follows every call, so it knows which functions reach files,
+the network or the clock. `nomi.toml` can list the effects your own code and
+each dependency may have, and a program with any other effect does not
+compile. See [Effects](/effects/).
+
+## Tests, tools and packages
+
+| Elixir | Nomi |
+|---|---|
+| ExUnit's `test "name" do`, `describe`, `setup` | `test "name"` ... `end`, beside the code or in a file such as `orders_test.nomi`. A `group` holds a `setup`. See [Testing](/testing/). |
+| A doctest, `iex>` in `@doc` | Lines after `//!` above a function: an [attached test](/testing/#attached-tests) |
+| `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`. A file is a module, named by its path. |
+| `def`, `defp` | An unmarked `fn` is seen by every file of its package. `pub` opens it to other packages, and `private` keeps it to its file. |
+| `iex`, `IO.inspect(x)` | `nomi` with no arguments; `dbg x`, or `\|> dbg` in a pipe |
+| `mix run`, `mix test`, `mix format` | `nomi run`, `nomi test`, `nomi fmt`, which has no settings |
+| `mix release` | `nomi build`, which writes one executable |
+| `mix.exs`, `mix.lock`, Hex | `nomi.toml`, `nomi.lock`, and `nomi add github.com/owner/name`. A package is a git repository with version tags, and there is no registry. See [Packages](/tooling/packages-and-dependencies/). |
 
 ## The same program
 
@@ -147,4 +204,5 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`.Paid` is `Status.Paid`, with the enum taken from the type the comparison expects.
+`.Paid` is `Status.Paid`, with the enum taken from the type the comparison
+expects.

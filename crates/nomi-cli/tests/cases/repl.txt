@@ -1715,7 +1715,7 @@ source
 |end
 says
 |2 line 1, col 4: a function that returns Bool is named with a `?`: `even_` is `even_?`
-|2   help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+|2   help: the `?` is part of the name, written wherever the function is named: `even_?(...)`
 |2 line 2, col 28: undefined variable 'odd_'
 |
 == repl an import typed again

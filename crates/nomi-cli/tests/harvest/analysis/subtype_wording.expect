@@ -878,7 +878,7 @@ C subtype_wording_011@83993d62
 A check main.nomi
 E 1
 N 0
-H e129a7559feb372543d996abc962ea8ebf10fc8131fc9f5a9bd9e20b828ccbed
+H 56b23bc6f591572aea09ba634f5931eae872f2d11620386c21047f8827691d96
 S -- main.nomi 999 --
 S interface Scaled
 S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
@@ -946,13 +946,13 @@ T   --> main.nomi:57:1
 T    |
 T 57 | impl Labeled for Port
 T    | ^^^^
-T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Labeled`, declare a distinct type, `type Port Int`, and check values in its constructor
+T    = help: to give `Port` behavior of its own, write functions in the body of its declaration; for a type with its own `Labeled`, declare a distinct type, `type Port Int end`, which takes a `when` rule too
 T
 C subtype_wording_012@eb4b295d
 A check main.nomi
 E 1
 N 0
-H 2a375a9fe7288129a8729a9ea528b348d20c6fa88d137c21e763e1f5eb1e6099
+H c2bbb20f84b03988d1807eaedefab5add340a91200c3b881733bf11abafa80ff
 S -- main.nomi 1049 --
 S interface Scaled
 S     fn scale(self(n), by: Int) -> self where self: Distinct<Int>
@@ -1024,5 +1024,5 @@ T   --> main.nomi:61:1
 T    |
 T 61 | impl Named for Port
 T    | ^^^^
-T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Named`, declare a distinct type, `type Port Int`, and check values in its constructor
+T    = help: to give `Port` behavior of its own, write functions in the body of its declaration; for a type with its own `Named`, declare a distinct type, `type Port Int end`, which takes a `when` rule too
 T

@@ -498,5 +498,5 @@ VS Code, Neovim and Zed can also run one test under the debugger, which stops
 where an assertion fails and can step back
 ([Debugging](/tooling/editors-and-debugger/#debugging)).
 
-[Generics](/generics/) is next. It writes one function or type that works
-with many types.
+[Modules & Imports](/modules-and-imports/) is next. It covers how a program
+is split across files.

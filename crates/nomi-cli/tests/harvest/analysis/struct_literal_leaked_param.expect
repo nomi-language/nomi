@@ -68,7 +68,7 @@ C struct_literal_leaked_param_002@c9a8d6d4
 A check main.nomi
 E 1
 N 0
-H e1082079e2b8fda4e36c54db45d08e5f9e64205a7eb5a533225f79bb4b3ad13f
+H 4d29c70ba07cad41e8d081a0ce611aacba153d276456f88d100f71e2bed40f54
 S -- main.nomi 93 --
 S struct B<T>
 S     v: Option<List<T>>
@@ -86,7 +86,7 @@ T  --> main.nomi:5:4
 T   |
 T 5 | fn later() -> Bool
 T   |    ^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `later?(...)`
 T
 T error: binding 'x' type is not locally determined: it has unsolved type parameter(s) — add an annotation (`x: T = …`) or a type argument (`f<T>(…)`)
 T  --> main.nomi:6:5

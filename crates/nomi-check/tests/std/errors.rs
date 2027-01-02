@@ -11,7 +11,7 @@ fn errors(text: &str) -> Vec<String> {
 }
 
 /// The program of `text`, which may import `others`, each a name and a text.
-fn checked(others: &[(&str, &str)], text: &str) -> Program {
+pub(crate) fn checked(others: &[(&str, &str)], text: &str) -> Program {
     let mut sources = std_sources();
     for (name, other) in others {
         assert!(
@@ -560,6 +560,66 @@ fn a_variant_that_chooses_no_impl_has_one_error() {
     let want = "30:7 `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's \
                 type does not choose one: annotate it";
     assert_eq!(errors(&text), [want]);
+}
+
+/// Parentheses around a stage are its one error: the call in them is filled by
+/// the pipe, and what it gives goes on.
+#[test]
+fn a_stage_in_parentheses_is_one_error() {
+    let text = "fn f(t: String) -> Option<Int>
+    _ = t |> (try String.to_int()) |> Int.add(1)
+    _ = t |> (String.to_int())
+    _ = t |> (must String.to_int()) |> Int.add(1)
+    _ = t |> (not String.upper?())
+    _ = t |> (try String.to_int(1))
+    None
+end
+";
+    let stage = "a pipe stage is a call, such as `f()`, or a keyword stage (`dbg`, `if`, `case`, \
+                 `then`)";
+    let want = [
+        format!("2:14 {stage}"),
+        format!("3:14 {stage}"),
+        format!("4:14 {stage}"),
+        format!("5:14 {stage}"),
+        format!("6:14 {stage}"),
+        "6:33 expected 1 argument, got 2 (counting the piped value)".to_string(),
+    ];
+    assert_eq!(errors(text), want);
+}
+
+/// A variant on either side of a comparison takes its enum from the other
+/// side, wherever it stands in its own.
+#[test]
+fn a_variant_takes_its_enum_from_the_other_side_of_a_comparison() {
+    let sides = [
+        (".Green", "Color.Green"),
+        ("(.Green)", "Color.Green"),
+        (".Blue(1)", "Color.Blue(1)"),
+        ("Some(.Green)", "Some(Color.Green)"),
+        ("[.Green]", "[Color.Green]"),
+        ("(.Green, 1)", "(Color.Green, 1)"),
+        ("{c: .Green}", "{c: Color.Green}"),
+    ];
+    let sides = sides.map(|(bare, named)| {
+        ["==", "!="].map(|op| format!("    _ = {bare} {op} {named}\n    _ = {named} {op} {bare}\n"))
+    });
+    let of = |lines: &str| {
+        errors(&format!(
+            "enum Color\n    Green\n    Blue(Int)\nend\n\nderive Comparable for Color\n\n\
+             fn main()\n{lines}end\n"
+        ))
+    };
+    let lines = sides.concat().concat();
+    assert_eq!(of(&lines), Vec::<String>::new(), "{lines}");
+    let refused =
+        of("    _ = .Green < Color.Green\n    _ = .Green == .Green\n    _ = .Red == Color.Green\n");
+    let want = [
+        "10:16 neither operand of `==` names its enum; qualify one variant with the enum's name \
+         (write `E.Green` for `.Green`)",
+        "11:9 no variant 'Red' on enum Color",
+    ];
+    assert_eq!(refused, want);
 }
 
 /// Two interfaces of one name are told apart by the file of the other.

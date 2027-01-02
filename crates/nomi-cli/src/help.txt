@@ -116,13 +116,11 @@ usage:
                                         build a folder that runs the program in a browser,
                                         with the files of its web/ folder (or --static's)
                                         copied in
-  nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
+  nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
                                         write nomi-vm itself, with no program (default nomi-vm);
-                                        --no-network writes the smaller one for programs
-                                        that make no network or WebAssembly call, and
-                                        --compiler the one that runs programs importing
-                                        std::compiler
-  nomi build-vm --reactor [--compiler | --no-network] [-o <out>]
+                                        --compiler writes the one that runs programs
+                                        importing std::compiler
+  nomi build-vm --reactor [-o <out>]
                                         write the WASI reactor with no program (default nomi-vm-reactor.wasm),
                                         which a runner instantiates per .nomic and hands it
                                         through nomi_load, with nomi-wasi.js (and its types,

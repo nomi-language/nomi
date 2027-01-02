@@ -514,7 +514,7 @@ C checker_typed_literal_010@26218f24
 A check main.nomi
 E 1
 N 0
-H 87048597ba6b90d2e3585bc6b2ea4a1791cd8b28dd7aec91fb81bba6acae882f
+H 2d3a6ae43fb798dd1799871391fb711936d7c5bb4ef415b40e824012b3c47c7d
 S -- main.nomi 295 --
 S import std::literals.{Fragment, Literal}
 S
@@ -571,7 +571,7 @@ T   |
 T 5 | impl Pick
 T   | ^^^^
 T
-T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 6, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it
+T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 6, and a typed literal has no way to say which one it means — rename that function
 T   --> main.nomi:18:7
 T    |
 T 18 |   q = Pick"x"
@@ -581,7 +581,7 @@ C checker_typed_literal_011@27ccd714
 A check main.nomi
 E 1
 N 0
-H 124c6746e3eceb5c7f7c2c07c04903e4a2d3a724e5e04e7bad1249a7f2e2716f
+H b22c31811362325a6eecc9587d5fd26b0f67171bb69a526645b4b33c371a2d67
 S -- main.nomi 295 --
 S import std::literals.{Fragment, Literal}
 S
@@ -638,7 +638,7 @@ T    |
 T 11 | impl Pick
 T    | ^^^^
 T
-T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 12, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it
+T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 12, and a typed literal has no way to say which one it means — rename that function
 T   --> main.nomi:18:7
 T    |
 T 18 |   q = Pick"x"
@@ -648,7 +648,7 @@ C checker_typed_literal_012@35b6886a
 A check main.nomi
 E 1
 N 0
-H cf33c0812c03a355d464892089d17468bf2d899e2a837447f6ad8a867007081f
+H c2cc6cd9058d024f6bccd9f6634b5a6b725b14a022975efe260f4a5d3e453d1d
 S -- main.nomi 47 --
 S import pick: Pick
 S
@@ -694,7 +694,7 @@ T   |
 T 5 | impl Pick
 T   | ^^^^
 T
-T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 6, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it
+T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 6, and a typed literal has no way to say which one it means — rename that function
 T  --> main.nomi:4:7
 T   |
 T 4 |   q = Pick"x"
@@ -718,7 +718,7 @@ C checker_typed_literal_013@58d13ce0
 A check main.nomi
 E 1
 N 0
-H e0b76c5eb7a52a493ee58468331dace7df4ab0564171a2114530752f58cfbc9c
+H 2d9732e4fd7e09a412ceb74912d4c3c94614b42650f09bba35eeafb7346cab4c
 S -- main.nomi 47 --
 S import pick: Pick
 S
@@ -764,7 +764,7 @@ T    |
 T 11 | impl Pick
 T    | ^^^^
 T
-T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 12, and a typed literal has no way to say which one it means — move one of them out of `impl Pick` or rename it
+T error: typed literal 'Pick"..."' is ambiguous: `Pick.from_fragments` also names the type function declared at line 12, and a typed literal has no way to say which one it means — rename that function
 T  --> main.nomi:4:7
 T   |
 T 4 |   q = Pick"x"

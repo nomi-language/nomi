@@ -188,7 +188,7 @@ C import_suggest_010@ff6cf6da
 A check main.nomi
 E 1
 N 0
-H d7af159b858f8eaf807258f5fdda66053a760a41687fb4a64ea24491c3227b1b
+H c7d1596dd7ab8000a857522f77f6c04b1e8d0d4aba87e201f9b291dabcf697d9
 S -- main.nomi 71 --
 S import std::calendar.Date
 S
@@ -210,7 +210,7 @@ T  --> main.nomi:3:4
 T   |
 T 3 | fn f(_t: Time, _d: Date) -> Bool
 T   |    ^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `f?(...)`
 T
 C import_suggest_011@d77d8ebe
 A check main.nomi

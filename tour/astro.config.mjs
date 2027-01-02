@@ -252,55 +252,96 @@ export default defineConfig({
 			},
 			head: [
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
+				// Each page shows the sidebar with only its own groups open. Starlight
+				// would restore which groups were open on the last page, so this
+				// drops that from what it stored, before the sidebar is read, and
+				// keeps how far the sidebar was scrolled. If that leaves this
+				// page's entry out of sight, it is scrolled to.
+				{
+					tag: 'script',
+					content:
+						"try{const k='sl-sidebar-state',s=JSON.parse(sessionStorage.getItem(k)||'0');" +
+						"if(s){s.open=[];sessionStorage.setItem(k,JSON.stringify(s));}}catch{}" +
+						"document.addEventListener('DOMContentLoaded',()=>{" +
+						"const a=document.querySelector('#starlight__sidebar a[aria-current=\"page\"]')," +
+						"p=document.getElementById('starlight__sidebar');if(!a||!p)return;" +
+						"const r=a.getBoundingClientRect(),q=p.getBoundingClientRect();" +
+						"if(r.top<q.top||r.bottom>q.bottom)a.scrollIntoView({block:'center'});});",
+				},
 			],
 			sidebar: [
+				// The language in order, in parts, and then what std and the
+				// first-party packages do, a page a subject.
 				{
 					label: 'Language Tour',
 					collapsed: true,
 					items: [
-						{ label: 'Introduction', link: '/introduction/' },
-						{ label: 'Bindings & Expressions', link: '/bindings-and-expressions/' },
-						{ label: 'Functions & Lambdas', link: '/functions-and-lambdas/' },
-						{ label: 'Pipes', link: '/pipes/' },
-						{ label: 'Scalars & Strings', link: '/scalars-and-strings/' },
-						{ label: 'Collections', link: '/collections/' },
-						{ label: 'Iteration & Loops', link: '/iteration-and-loops/' },
-						{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
-						{ label: 'Pattern Matching, Option & Result', link: '/pattern-matching/' },
-						{ label: 'Validated Types & Subtypes', link: '/validated-types-and-subtypes/' },
-						{ label: 'Testing', link: '/testing/' },
-						{ label: 'Generics', link: '/generics/' },
-						{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },
-						{ label: 'Typed Literals', link: '/typed-literals/' },
-						{ label: 'Modules & Imports', link: '/modules-and-imports/' },
-						{ label: 'Effects', link: '/effects/' },
-						{ label: 'Defer', link: '/defer/' },
-						{ label: 'App Fields', link: '/app-fields/' },
-						{ label: 'Concurrency', link: '/concurrency/' },
-						{ label: 'Shared State', link: '/shared-state/' },
-						{ label: 'Background Work', link: '/background-work/' },
-						{ label: 'No Runtime Errors', link: '/runtime-failures/' },
-						{ label: 'Generating Code', link: '/generating-code/' },
-						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
-					],
-				},
-				// What std and the first-party packages do, a page a subject.
-				{
-					label: 'Libraries',
-					collapsed: true,
-					items: [
-						{ label: 'Input & Output', link: '/input-and-output/' },
-						{ label: 'Files', link: '/files/' },
-						{ label: 'Dates & Times', link: '/dates-and-times/' },
-						{ label: 'Money', link: '/money/' },
-						{ label: 'Locales & Formatting', link: '/locales-and-formatting/' },
-						{ label: 'Translating Text', link: '/translating-text/' },
-						{ label: 'JSON & Dynamic', link: '/json-and-dynamic/' },
-						{ label: 'HTTP', link: '/http/' },
-						{ label: 'Frontends', link: '/frontends/' },
-						{ label: 'Databases', link: '/databases/' },
-						{ label: 'Jobs', link: '/jobs/' },
-						{ label: 'Pictures, Animation & Sound', link: '/pictures-animation-and-sound/' },
+						{
+							label: 'Basics',
+							collapsed: true,
+							items: [
+								{ label: 'Introduction', link: '/introduction/' },
+								{ label: 'Bindings & Expressions', link: '/bindings-and-expressions/' },
+								{ label: 'Functions & Lambdas', link: '/functions-and-lambdas/' },
+								{ label: 'Pipes', link: '/pipes/' },
+								{ label: 'Scalars & Strings', link: '/scalars-and-strings/' },
+								{ label: 'Collections', link: '/collections/' },
+								{ label: 'Iteration & Loops', link: '/iteration-and-loops/' },
+							],
+						},
+						{
+							label: 'Types',
+							collapsed: true,
+							items: [
+								{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
+								{ label: 'Pattern Matching, Option & Result', link: '/pattern-matching/' },
+								{ label: 'Validated Types & Subtypes', link: '/validated-types-and-subtypes/' },
+								{ label: 'Generics', link: '/generics/' },
+								{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },
+								{ label: 'Typed Literals', link: '/typed-literals/' },
+							],
+						},
+						{
+							label: 'Programs',
+							collapsed: true,
+							items: [
+								{ label: 'Testing', link: '/testing/' },
+								{ label: 'Modules & Imports', link: '/modules-and-imports/' },
+								{ label: 'Effects', link: '/effects/' },
+								{ label: 'Defer', link: '/defer/' },
+								{ label: 'App Fields', link: '/app-fields/' },
+								{ label: 'No Runtime Errors', link: '/runtime-failures/' },
+								{ label: 'Generating Code', link: '/generating-code/' },
+								{ label: 'Building & Shipping', link: '/building-and-shipping/' },
+							],
+						},
+						{
+							label: 'Concurrency',
+							collapsed: true,
+							items: [
+								{ label: 'Concurrency', link: '/concurrency/' },
+								{ label: 'Shared State', link: '/shared-state/' },
+								{ label: 'Background Work', link: '/background-work/' },
+							],
+						},
+						{
+							label: 'Libraries',
+							collapsed: true,
+							items: [
+								{ label: 'Input & Output', link: '/input-and-output/' },
+								{ label: 'Files', link: '/files/' },
+								{ label: 'Dates & Times', link: '/dates-and-times/' },
+								{ label: 'Money', link: '/money/' },
+								{ label: 'Locales & Formatting', link: '/locales-and-formatting/' },
+								{ label: 'Translating Text', link: '/translating-text/' },
+								{ label: 'JSON & Dynamic', link: '/json-and-dynamic/' },
+								{ label: 'HTTP', link: '/http/' },
+								{ label: 'Frontends', link: '/frontends/' },
+								{ label: 'Databases', link: '/databases/' },
+								{ label: 'Jobs', link: '/jobs/' },
+								{ label: 'Pictures, Animation & Sound', link: '/pictures-animation-and-sound/' },
+							],
+						},
 					],
 				},
 				// Short pages for someone who already writes another language.
@@ -331,6 +372,7 @@ export default defineConfig({
 						{ label: 'About this book', link: '/book/' },
 						{
 							label: 'Part 1: Pictures',
+							collapsed: true,
 							items: [
 								{ label: '1. A first picture', link: '/book/a-first-picture/' },
 								{ label: '2. Color and place', link: '/book/color-and-place/' },
@@ -343,6 +385,7 @@ export default defineConfig({
 						},
 						{
 							label: 'Part 2: Decisions and motion',
+							collapsed: true,
 							items: [
 								{ label: '8. Time is a number', link: '/book/time-is-a-number/' },
 								{ label: '9. Round and round', link: '/book/round-and-round/' },
@@ -358,6 +401,7 @@ export default defineConfig({
 						},
 						{
 							label: 'Part 3: Data',
+							collapsed: true,
 							items: [
 								{ label: '18. A list of crabs', link: '/book/a-list-of-crabs/' },
 								{ label: '19. A function with no name', link: '/book/a-function-with-no-name/' },
@@ -371,6 +415,7 @@ export default defineConfig({
 						},
 						{
 							label: 'Part 4: Fighting back',
+							collapsed: true,
 							items: [
 								{ label: '26. Maybe nothing', link: '/book/maybe-nothing/' },
 								{ label: '27. One shot, or none', link: '/book/one-shot-or-none/' },
@@ -386,6 +431,7 @@ export default defineConfig({
 						},
 						{
 							label: 'Part 5: Finishing the game',
+							collapsed: true,
 							items: [
 								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
 								{ label: '37. What it sounds like', link: '/book/what-it-sounds-like/' },
@@ -397,9 +443,6 @@ export default defineConfig({
 						},
 					],
 				},
-				// The rules most often written wrong, on one page: for any reader,
-				// so it stands on its own rather than inside a group.
-				{ label: 'Cheat Sheet', link: '/cheat-sheet/' },
 				// Generated by `nomi-docgen -examples` from tests/exercism, and
 				// committed: the intro, then a group per subject.
 				{
@@ -407,21 +450,31 @@ export default defineConfig({
 					collapsed: true,
 					items: examplesSidebar,
 				},
-				// Generated by `nomi-docgen -style` from docs/style.md: the
-				// index, then a page per topic.
-				...(writingSidebar ? [{ label: 'Writing Nomi', collapsed: true, items: writingSidebar }] : []),
-				// Generated by `nomi-docgen` from the stdlib's /// doc comments.
+				// What a reader looks things up in.
 				{
-					label: 'Standard Library',
+					label: 'Reference',
 					collapsed: true,
-					items: referenceItems,
+					items: [
+						// The rules most often written wrong, on one page: for any reader,
+						// and first among what a reader looks things up in.
+						{ label: 'Cheat Sheet', link: '/cheat-sheet/' },
+						// Generated by `nomi-docgen -style` from docs/style.md: the
+						// index, then a page per topic.
+						...(writingSidebar ? [{ label: 'Writing Nomi', collapsed: true, items: writingSidebar }] : []),
+						// Generated by `nomi-docgen` from the stdlib's /// doc comments.
+						{
+							label: 'Standard Library',
+							collapsed: true,
+							items: referenceItems,
+						},
+						// Generated by `nomi-docgen -tooling` from docs/tooling.md: the
+						// index, then a page per section.
+						...(toolingSidebar ? [{ label: 'Tooling', collapsed: true, items: toolingSidebar }] : []),
+						// Generated by `nomi-docgen -spec` from docs/spec.md: the index,
+						// then a page per numbered section.
+						...(specSidebar ? [{ label: 'Specification', collapsed: true, items: specSidebar }] : []),
+					],
 				},
-				// Generated by `nomi-docgen -tooling` from docs/tooling.md: the
-				// index, then a page per section.
-				...(toolingSidebar ? [{ label: 'Tooling', collapsed: true, items: toolingSidebar }] : []),
-				// Generated by `nomi-docgen -spec` from docs/spec.md: the index,
-				// then a page per numbered section.
-				...(specSidebar ? [{ label: 'Specification', collapsed: true, items: specSidebar }] : []),
 			],
 		}),
 	],

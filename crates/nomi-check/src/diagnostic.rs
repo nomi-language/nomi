@@ -1696,7 +1696,7 @@ impl Problem {
                             "`{name}.from_fragments` also names the type function declared at \
                              line {line}"
                         ),
-                        format!("move one of them out of `impl {name}` or rename it"),
+                        "rename that function".to_string(),
                     ),
                 };
                 format!(

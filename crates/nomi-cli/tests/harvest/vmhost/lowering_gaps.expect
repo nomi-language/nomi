@@ -6301,7 +6301,7 @@ C lowering_gaps_049@31add5c6
 A run main.nomi
 E 1
 N 0
-H f5dd881cec140f36855de6aa1a5b94fabe49b94a54da1fa0faafa4583fe26923
+H 99471ffac2d627d18c9280de428d58083acc063f438ab4a5da87bc414f91647a
 S -- main.nomi 88 --
 S fn echo_struct<T>(x: T) -> T where T: Struct
 S   x
@@ -6317,7 +6317,7 @@ T  --> main.nomi:6:7
 T   |
 T 6 |   _ = echo_struct(5)
 T   |       ^^^^^^^^^^^
-T   = help: only std can implement `Struct` for `Int`; wrap it in a type of your own that implements `Struct`
+T   = help: each struct, named or anonymous, is a Struct, and no impl makes another type one
 T
 C lowering_gaps_050@3237bb68
 A run main.nomi
@@ -16626,7 +16626,7 @@ C lowering_gaps_118@70a305bc
 A run main.nomi
 E 1
 N 0
-H 50d5cb075d9dd85fe34ae313e49ee8aa82703446d9186f5f30a07d33d4dba58f
+H 1016b6ef239caab684422c66f6660c9c129dd43d21b95ff9cd3f188f41030c77
 S -- main.nomi 2512 --
 S import std::io.inspect as peek
 S
@@ -16786,7 +16786,7 @@ T   --> main.nomi:69:20
 T    |
 T 69 |                 fn local2(y3: (Shape, Int)) -> Bool
 T    |                    ^^^^^^
-T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T    = help: the `?` is part of the name, written wherever the function is named: `local2?(...)`
 T
 C lowering_gaps_119@717e4652
 A run main.nomi
@@ -25720,7 +25720,7 @@ C lowering_gaps_183@aeac8b24
 A test --all --timeout 0 main.nomi
 E 1
 N 1
-H 24fc893e97b0e7cce979930fbfc5da2b556325fc1b8867568b6531208d15795e
+H b6b85125179d719a464f0ecb899ff759a30c0bee4432f55a86a950d8d194bacd
 S -- main.nomi 6776 --
 S import
 S     std::io
@@ -26089,7 +26089,7 @@ T    --> main.nomi:215:32
 T     |
 T 215 |                             fn local8(y9: Option<Int>) -> Bool
 T     |                                ^^^^^^
-T     = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T     = help: the `?` is part of the name, written wherever the function is named: `local8?(...)`
 T test result: FAILED. 0 passed, 1 failed
 T
 C lowering_gaps_184@af4d1008
@@ -30075,7 +30075,7 @@ C lowering_gaps_213@c5811f02
 A run main.nomi
 E 1
 N 0
-H 5da9f75177c881289a0488ee4dd2f5a739bf5f8bf4198116d1b502257c53a859
+H f13d56fe4ea0229b869d17c9eb4634a05a8064eca4b17b09455480643d120f43
 S -- main.nomi 4179 --
 S import std::io
 S
@@ -30308,7 +30308,7 @@ T   --> main.nomi:98:16
 T    |
 T 98 |             fn local1(y2: Opt<Int>) -> Bool
 T    |                ^^^^^^
-T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T    = help: the `?` is part of the name, written wherever the function is named: `local1?(...)`
 T
 C lowering_gaps_214@c5cd1b2f
 A run main.nomi
@@ -56238,7 +56238,7 @@ C lowering_gaps_347@629bdda0
 A run main.nomi
 E 1
 N 0
-H aebb436dc9ee7d4a710d70ba3160985006968e68da637dd9110b9438289b22ba
+H 338bbd118d2f8bf88759d764b4901e92e0ec8f45bb395bd79d7d6a33b5216313
 S -- main.nomi 3740 --
 S import
 S     std::duration.Duration
@@ -56453,7 +56453,7 @@ T   --> main.nomi:91:20
 T    |
 T 91 |                 fn local1(y2: Result<Int, String>) -> Bool
 T    |                    ^^^^^^
-T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T    = help: the `?` is part of the name, written wherever the function is named: `local1?(...)`
 T
 C lowering_gaps_348@64928ec9
 A run main.nomi
@@ -59866,7 +59866,7 @@ C lowering_gaps_363@87cdabf3
 A run main.nomi
 E 1
 N 0
-H 2880dfaf561779bd87be62abee3346a9b4ce333d097ab114a737d85369c02977
+H b9d195809d683c368ad3807eb8e4ccc10d2e2aba719db748cb1cc1f3a9f3f439
 S -- main.nomi 3144 --
 S import std::io.{self, Captured}
 S
@@ -60048,7 +60048,7 @@ T    --> main.nomi:116:20
 T     |
 T 116 |                 fn local8(y9: Int) -> Bool
 T     |                    ^^^^^^
-T     = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T     = help: the `?` is part of the name, written wherever the function is named: `local8?(...)`
 T
 C lowering_gaps_364@8b30b523
 A run main.nomi
@@ -67911,7 +67911,7 @@ C lowering_gaps_396@c55971c7
 A test --all --timeout 0 main.nomi
 E 1
 N 1
-H c60c9894213a2d42148a2f61be3a8d40f797820230b28dbfb57145d268776a8c
+H 5eaa33c26b1da00a28dfb450909f875daf4123cd2c0de45f2cac0272b41db010
 S -- main.nomi 5565 --
 S import
 S     std::duration.Duration
@@ -68201,7 +68201,7 @@ T    --> main.nomi:130:20
 T     |
 T 130 |                 fn local4(y5: Shape) -> Bool
 T     |                    ^^^^^^
-T     = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T     = help: the `?` is part of the name, written wherever the function is named: `local4?(...)`
 T test result: FAILED. 0 passed, 1 failed
 T
 C lowering_gaps_397@c60acefe

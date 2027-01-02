@@ -21,8 +21,8 @@ Other documents cover the rest:
   depends on it.
 - The [tooling reference](/tooling/) documents the `nomi` command,
   `nomi.toml`, dependencies and builds.
-- How parts of the language are built is in the implementation's package
-  docs, which [`AGENTS.md`](../AGENTS.md) maps.
+- How parts of the language are built is in the docs of its crates, which
+  [`AGENTS.md`](../AGENTS.md) maps.
 - The [roadmap](roadmap.md) holds open design questions.
 
 ### Notation and error text
@@ -95,10 +95,12 @@ block comments.
 | `//!` | An attached test line (§17). |
 
 A `///` comment with no declaration after it, above an `import` or a `test`
-for instance, is the error `` a `///` doc comment must be followed by a declaration it documents; use `//` for an ordinary comment or `//#` for file-level text ``.
+for instance, is the error
+`` a `///` doc comment must be followed by a declaration it documents; use `//` for an ordinary comment or `//#` for file-level text ``.
 Inside a body, a `///` line is the error
 `` a `///` doc comment documents the declaration after it, so it can't go inside a body; use `//` for a comment here ``,
-and so is a `//!` line that no nested declaration follows.
+and a `//!` line that no nested declaration follows is
+``a `//!` attached test goes above the declaration it tests, so it can't go before a statement in a body; use `//` for a comment here``.
 
 A `//!` line must start its line. After code on the same line it is the
 error `` a `//!` attached test must start its own line, above the declaration it tests; write `//` for a comment after code ``.
@@ -173,27 +175,25 @@ is named with a `?`, and `size?` is a function that returns `Int` ``. Only
 `Bool` itself counts: a function whose result is a subtype of Bool, a
 `Result<Bool, E>` or a type parameter has no `?`.
 
-A value's name may end in `?` when its type is `Bool` or a function type
-whose result is `Bool`, and need not. That covers a binding, each name a
-pattern binds, a parameter of a function or a lambda, a field of a struct,
-a variant or an anonymous struct, and a `once`: `near? = a > b`,
-`admin?: Bool` in a struct, and `even? = fn n: Int -> n > 0`. The `?` is
-written wherever the name is: a named argument (`f(strict?: True)`), a
-field in a literal, an update or a pattern (`User{admin?:}`,
-`{..user, admin?: False}`, `User{admin?:, ..}`) and a field access
-(`user.admin?`). A
-derive that writes a field's name, as `derive ToJson` writes a JSON key,
-keeps the `?`. Only `Bool` itself counts here too, so a value of an
-`Option<Bool>`, a subtype of Bool or a type parameter has no `?`:
-`fn f(size?: Int)` is ``a name ends in `?` only when it holds a Bool or a
-function that returns Bool, and `size?` is a parameter of type `Int` ``.
-A module's name never has one. Each error's fix renames the declaration
-and every use of it.
+A value's name may end in `?` when its type is `Bool` or a function type whose
+result is `Bool`, and need not. That covers a binding, each name a pattern
+binds, a parameter of a function or a lambda, a field of a struct, a variant
+or an anonymous struct, and a `once`: `near? = a > b`, `admin?: Bool` in a
+struct, and `positive? = fn n: Int -> n > 0`. The `?` is written wherever the
+name is: a named argument (`f(strict?: True)`), a field in a literal, an
+update or a pattern (`User{admin?:}`, `{..user, admin?: False}`,
+`User{admin?:, ..}`) and a field access (`user.admin?`). A derive that writes
+a field's name, as `derive ToJson` writes a JSON key, keeps the `?`. Only
+`Bool` itself counts here too, so a value of an `Option<Bool>`, a subtype of
+Bool or a type parameter has no `?`: `fn f(size?: Int)` is
+``a name ends in `?` only when it holds a Bool or a function that returns Bool, and `size?` is a parameter of type `Int` ``.
+A module's name never has one. Each error's fix renames the declaration and
+every use of it.
 
 The `?` is written wherever the function is named: a call (`empty?(xs)`), a
-qualified name (`List.empty?(xs)`, `Iter.any_match?`), a function passed by
-name (`Iter.filter(xs, even?)`) and an import (`import std::path.{absolute?}`).
-An import alias ends in `?` exactly when the name it renames does.
+qualified name (`Iter.empty?(xs)`, `Set.contains?`), a function passed by name
+(`Iter.filter(xs, even?)`) and an import (`import std::path.{absolute?}`). An
+import alias ends in `?` exactly when the name it renames does.
 
 A name that does not start with an uppercase letter takes the `?` written
 right after it, so `found?` is always a name. A `?` is part of a name and
@@ -304,10 +304,10 @@ A statement ends at a newline, and each statement stands on its own line.
 After a token that cannot end a statement, such as an operator, `,`, `=` or
 an opening bracket, the statement continues on the next line.
 
-A line that starts with a token no expression can start with continues the
-line above: `|>`, `)`, `]`, a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`),
-a bitwise operator other than `~~~`, `and`, `or`, `is`, `in` and `where`. So
-a long condition breaks before its operator:
+A line that starts with one of these tokens continues the line above: `|>`,
+`)`, `]`, a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`), a bitwise operator
+other than `~~~`, `and`, `or`, `is`, `in` and `where`. So a long condition
+breaks before its operator:
 
 ```nomi
 fn main()
@@ -666,7 +666,8 @@ quoted string does. Its body is cut by three rules, in order:
    blank and of the closing `"""` line. That much is removed from the start
    of each line. A blank line loses whatever leading whitespace it has, up
    to the baseline.
-3. The newline right before the closing `"""` is removed.
+3. When the closing `"""` is alone on its line, the newline before it is
+   removed. When it follows text, that text is the string's last line.
 
 ```nomi
 fn main()
@@ -935,19 +936,18 @@ and `[..ss, "a"]` a `Set<Display>` for a set `ss`.
 
 A bracket literal with no expected type is the collection its first spread
 with a type of its own is, when that is a vector or a set (§3 *Literal
-forms*). Its spreads decide its element type, wherever they are written:
-the first spread's element type is the literal's, and each element is
-built as that type, as it is under an annotation (§5 *Type argument
-conversion*). With `xs: List<Int>`, `["s", ..xs]` is
+forms*). Its spreads decide its element type, wherever they are written: the
+first spread's element type is the literal's, and each element is built as
+that type, as it is under an annotation (§5 *Covariant conversion*). With
+`xs: List<Int>`, `["s", ..xs]` is
 `list element type mismatch: expected Int, got String` at `"s"`, and a later
 spread of other elements, `[..xs, ..words]` with `words: List<String>`, is
-`list spread element type mismatch: expected Int, got String` at its `..`
-(or `vector`, `set`). An element or later spread of an ancestor of that
-type, or of a subtype that shares one with it, joins with it as the
-nearest shared ancestor (§4 *Chains and conversion*): with
-`ps: List<PositiveInt>` and `n: Int`, `[..ps, n]` is a `List<Int>`, and a
-literal element is its base's before it joins, so `[..ps, 0]` is a
-`List<NonNegativeInt>`. With
+`list spread element type mismatch: expected Int, got String` at its `..` (or
+`vector`, `set`). An element or later spread of an ancestor of that type, or
+of a subtype that shares one with it, joins with it as the nearest shared
+ancestor (§4 *Chains and conversion*): with `ps: List<PositiveInt>` and
+`n: Int`, `[..ps, n]` is a `List<Int>`, and a literal element is its base's
+before it joins, so `[..ps, 0]` is a `List<NonNegativeInt>`. With
 `routes: List<(Route, Handler)>`, ``[(Route`GET /`, home), ..routes]`` is a
 `List<(Route, Handler)>` though `home` is a `(Request) -> Response`.
 
@@ -968,32 +968,33 @@ from the entries. An entry may repeat a key of a spread; two equal constant
 keys among the literal's own entries are the error of *Repeated keys*.
 
 A list, vector, set or map literal of one spread of its own type, or of a
-subtype of it, and nothing else is that spread, since values are immutable
-and the copy is the same value: `[..xs]` with `xs` a list is
+subtype of it, and nothing else is that spread, since values are immutable and
+the copy is the same value: `[..xs]` with `xs` a list is
 `` a list spread with no elements is its base value; write `xs` `` (or
 `vector`, `set`, `map ... with no entries`). A lone spread the literal
-converts is not one. A lone spread of another `Iter`, `Set[..option]` or
-`Vector[..xs]` with `xs` a list, builds the collection from it. So does a
-lone spread whose elements convert to the expected element type,
+converts is not one. A lone spread of another `Iter`, `Set[..xs]` or
+`Vector[..xs]` with `xs` a list, builds the collection from it. So does a lone
+spread whose elements convert to the expected element type,
 `shapes: Vector<Shape> = [..circles]` with `circles: Vector<Circle>`, or
-`ns: List<Int> = [..ps]` with `ps: List<PositiveInt>`, and one of a
-distinct type's inner type, which builds the distinct type.
+`ns: List<Int> = [..ps]` with `ps: List<PositiveInt>`, and one of a distinct
+type's inner type, which builds the distinct type.
 
 The parts are evaluated from left to right as written, each once: in
 `[f(), ..g(), h()]`, `f` runs, then `g`, then `h`. A spread of a lazy `Iter`
 is read where it is written, before the next part is evaluated.
 
-A named literal takes spreads where its name is a collection or a type
-over one. The std collections' names fix the collection where a spread of
-another `Iter` does not: `Vector[..iter, 1]`, `Set[..option]`. A literal
-named for a `type` over a list, vector, set or map is the unnamed literal
-where that type is expected: with `type Ids List<Int> end` and `type Kvs
-Map<String, Int>`, `Ids[..xs, 3]` is `ids: Ids = [..xs, 3]`, and
-`Kvs{..m, "c" => 3}` is a `Kvs`, each spread what the unnamed literal of
-the collection takes. A variant's literal takes none, since its call form
-holds the unnamed literal: `Shape.Items[..xs, 3]` is
+A named literal takes spreads where its name is a collection or a type over
+one. The std collections' names fix the collection where a spread of another
+`Iter` does not: `Vector[..iter, 1]`, `Set[..iter]`. A literal named for a
+`type` over a list, vector, set or map is the unnamed literal where that type
+is expected: with `type Ids List<Int> end` and `type Kvs Map<String, Int>`,
+`Ids[..xs, 3]` is `ids: Ids = [..xs, 3]`, and `Kvs{..m, "c" => 3}` is a `Kvs`,
+each spread what the unnamed literal of the collection takes. A variant's
+literal takes none, since its call form holds the unnamed literal:
+`Shape.Items[..xs, 3]` is
 `` `Shape.Items[...]` takes no spread `..`: a named literal takes one only for a type over a list, vector, set or map ``,
-with the help ``write the spread in the literal its call form takes: `Shape.Items([..base, item])` ``.
+with the help
+``write the spread in the literal its call form takes: `Shape.Items([..base, item])` ``.
 
 In a literal that builds a `type` over a collection, named or where the
 type is expected, a spread may be a value of that type, or of a subtype
@@ -1131,15 +1132,16 @@ value, since no Float is `<=` NaN, so it is none of the three.
 Taught in [Typed Literals](/typed-literals/).
 
 A string literal with a type name written against its opening delimiter is a
-typed literal: `Date"2026-05-04"`, `Sql"""..."""`, `` Regex`\d+` ``. The
-name is PascalCase, with no space before the delimiter. A lowercase name
-against a string is a name followed by a string, which is an error. What a
-typed literal means, and when its handler runs, is §18. The delimiters
-differ only in escapes and interpolation, as for an untyped string: a
-quoted body reads escapes and `${...}` slots, a triple-quoted one reads
-slots and no escapes, and a backtick body is raw text with no slots. A
-literal without slots is checked at compile time in any of the three, and a
-failure is a compile error at the literal.
+typed literal: `Date"2026-05-04"`, `Sql"""..."""`, `` Regex`\d+` ``. The name
+is PascalCase, with no space before the delimiter. A lowercase name there is
+an error: `date"2026-05-04"` is
+``a typed literal starts with a type name, and `date` is not one: a type name starts with a capital letter, as in `Date"..."` ``.
+What a typed literal means, and when its handler runs, is §18. The delimiters
+differ only in escapes and interpolation, as for an untyped string: a quoted
+body reads escapes and `${...}` slots, a triple-quoted one reads slots and no
+escapes, and a backtick body is raw text with no slots. A literal without
+slots is checked at compile time in any of the three, and a failure is a
+compile error at the literal.
 
 ```nomi
 // quoted: escapes and slots
@@ -1231,11 +1233,11 @@ The primitive types are `Int`, `Float`, `Decimal`, `Bool`, `String`,
 except as noted (§12).
 
 **`Int`** is the one integer type: signed and exact at any size, with no
-largest or smallest value. There are no sized or unsigned variants.
-Arithmetic never overflows; the value grows (§8). Where an `Int` meets a
-fixed number of bits (a host function, a database column), a
-value that does not fit is an error there. The bitwise operators work on
-`Int`s of any size (§8).
+largest or smallest value. No other integer type has a size of its own;
+std::int's `Int64` is a subtype of `Int` (*Literals and `option_from`*).
+Arithmetic never overflows; the value grows (§8). Where an `Int` meets a fixed
+number of bits (a host function, a database column), a value that does not fit
+is an error there. The bitwise operators work on `Int`s of any size (§8).
 
 **`Float`** is IEEE 754 binary64, including its special values (*Float
 Special Values*).
@@ -1274,9 +1276,9 @@ a type argument (`Result<Unit, String>`). It implements `Equatable` and
 
 **`Infallible`** has no values. `Result<T, Infallible>` is a result that is
 never an `Err`. It implements `Display`, `Equatable` and `Hashable`, and
-std/http's `ToResponse`, whose functions can never be called, so a bound
-such as `where T: Hashable` accepts a `Result<Int, Infallible>`. It is what
-a lambda's result leaves open against an interface (§7 *Lambdas*).
+std::http's `ToResponse`, whose functions can never be called, so a bound such
+as `where T: Hashable` accepts a `Result<Int, Infallible>`. It is what a
+lambda's result leaves open against an interface (§7 *Lambdas*).
 
 **`Codepoint`** is a Unicode scalar value, with a literal for ASCII (§3
 *Codepoint literals*). std declares it as an opaque validated type,
@@ -1965,17 +1967,17 @@ end
 
 A single-payload variant over a tuple also has a flat call:
 `Shape.Segment(1, 2)` builds from the elements, a pipe's head is the first
-(`2 |> Shape.Segment(3)`), and a generic variant's type arguments are
-solved from them. A struct variant has no positional form:
+(`2 |> Shape.Segment(3)`), and a generic variant's type arguments are solved
+from them. A struct variant has no positional form:
 `Shape.Rectangle(4.0, 5.0)` is
 `` Shape.Rectangle is a struct-shaped variant and has no positional form; construct it with Shape.Rectangle{...} or Shape.Rectangle({...}) ``.
-A bare variant is a value and takes no construction syntax: `Shape.Point{}`
-is `variant Shape.Point carries no data; write Shape.Point without braces`,
-and `Shape.Point()` is the same error with parentheses. Only a struct
-variant, or one that embeds a struct, has a brace form: `Shape.Circle{}` is
+A bare variant is a value and takes no construction syntax: `Shape.Point{}` is
+`variant Shape.Point carries no data; write Shape.Point without braces`, and
+`Shape.Point()` is the same error with parentheses. Only a struct variant, or
+one that embeds a struct, has a brace form: `Shape.Circle{}` is
 `` `Shape.Circle` is a variant with a payload, not a struct, so a struct literal cannot build it ``.
 A struct variant's paren pattern matches the anonymous struct of its fields,
-so `.Rectangle(r)` binds that record.
+so `.Rectangle(r)` binds that struct.
 
 A list-, map-, vector- or set-payload variant written as a literal
 (`Bag.Items[1, 2]`, `Named{"a" => 4}`) infers a generic enum's type
@@ -2030,9 +2032,13 @@ parameters: in `fn write<T>(b: Buffer<T>, item: T) -> Result<Buffer<T>, Error>`,
 builds a `Stack<T>`. A callee parameter is not pinned to a type that names the
 callee's own parameters, as a recursive call's expected type would.
 
-The walk does not look at later uses, at unannotated bindings, or at a bare
-`.Variant` written as a pipe stage, which would need the type of the stage
-after it. A comparison's own expected type is never its operands'.
+The walk does not look at later uses or at unannotated bindings. A
+comparison's own expected type is never its operands'.
+
+A `.Variant` may be a pipe's stage where the type its value is expected to
+have is an enum: the type the pipeline's position expects for the last stage
+(`s: Shape = 1 |> .Dot()`), and the parameter's type of the next call for
+another (`1 |> .Dot() |> area()`), when that type is no type parameter.
 
 With no expected type, a bracket or map literal checks its elements
 left to right, and each element after the first is checked against the type
@@ -2068,7 +2074,7 @@ earlier arms solve. A diverging arm (`todo`, `return`) gives nothing.
 | `c = .Red` | no: no expected type |
 | `palette = [.Red, Color.Green]` | no: nothing before `.Red` names the enum |
 | `c = id(.Red)`, with `paint(c)` on the next line | no: that would need a later use |
-| `... \|> .Guess() \|> Ok()` | no: a bare pipe stage |
+| `... \|> .Guess() \|> Ok()` | no: the next stage's parameter is a type parameter |
 | `.Red == .Blue` | no: neither operand names the enum |
 
 The errors:
@@ -2104,20 +2110,19 @@ over an enum embeds.
 
 **Subtype coercion.** An embedded type is a subtype of its enum. A value of
 the embedded type is accepted wherever the enum is expected: an argument, an
-annotated binding, a field, a return, a collection element, and a tuple
-item, record field or type argument of any of those that converts by its
-variance (§5 *Covariant conversion*): `List<Circle>` where `List<Shape>`
-is expected, `Option<Circle>` where `Option<Shape>` is. An invariant type
-argument takes no embedded type: a `Cell<Circle>` whose fields both hold
-and take a `T` is no `Cell<Shape>`. A construction in such a position
-builds the expected type. A type parameter an argument solved to an
-embedded type widens to the enum when a later argument is a value of the
-enum (`pick(c, circle, shape)` is a `Shape`), only where every earlier
-argument still converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`
-and `area` a `(Circle) -> Int`, `apply(area, shape)` is
-`argument 2: expected Circle, got Shape`, since `area` would be called
-with a shape that may be no circle. A later collection literal widens it
-too: `List.concat([circle], [shape])` is a `List<Shape>`.
+annotated binding, a field, a return, a collection element, and a tuple item,
+struct field or type argument of any of those that converts by its variance
+(§5 *Covariant conversion*): `List<Circle>` where `List<Shape>` is expected,
+`Option<Circle>` where `Option<Shape>` is. An invariant type argument takes no
+embedded type: a `Cell<Circle>` whose fields both hold and take a `T` is no
+`Cell<Shape>`. A construction in such a position builds the expected type. A
+type parameter an argument solved to an embedded type widens to the enum when
+a later argument is a value of the enum (`pick(c, circle, shape)` is a
+`Shape`), only where every earlier argument still converts to it: with
+`fn apply<T>(f: (T) -> Int, x: T)` and `area` a `(Circle) -> Int`,
+`apply(area, shape)` is `argument 2: expected Circle, got Shape`, since `area`
+would be called with a shape that may be no circle. A later collection literal
+widens it too: `List.concat([circle], [shape])` is a `List<Shape>`.
 
 ```nomi
 struct Circle
@@ -2153,14 +2158,14 @@ those positions, since an enum value may be another variant: `area(s)` with
 the way from the enum to the embedded type (§10).
 
 Where the two meet with no direction (the branches of an `if` or `case`, the
-elements of an unannotated literal, two arguments of one type parameter),
-the result is the enum, inside tuples, records and collections too. When
+elements of an unannotated literal, two arguments of one type parameter), the
+result is the enum, inside tuples, anonymous structs and collections too. When
 neither side takes the other's values, as `(circle, shape)` beside
-`(shape, circle)`, they do not join and the literal is an error. `==`
-compares a `Circle` with a `Shape` as two `Shape`s, at any depth: with
-`s: Shape = c`, `Some(c) == Some(s)` and `[c, c] == [s, s]` compare two
-`Option<Shape>` and two `List<Shape>` values and are `True`, and
-`Some(c) == Some(Shape.Point)` is `False`.
+`(shape, circle)`, they do not join and the literal is an error. `==` compares
+a `Circle` with a `Shape` as two `Shape`s, at any depth: with `s: Shape = c`,
+`Some(c) == Some(s)` and `[c, c] == [s, s]` compare two `Option<Shape>` and
+two `List<Shape>` values and are `True`, and `Some(c) == Some(Shape.Point)` is
+`False`.
 
 An impl function may not take the embedded type where its interface's
 parameter is the enum, nor return the enum where the interface returns the
@@ -2405,39 +2410,41 @@ functions. These are rejected:
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
 
 Inside the defining file every form works. An opaque enum's variants are
-unreachable outside it for construction, matching and payload access alike,
-in every spelling: `Status.Active`, `.Active` where a `Status` is expected,
-a call, a pipe, the variant as a function value, and a variant's name in
-front of a literal. Each is
+unreachable outside it for construction, matching and payload access alike, in
+every spelling: `Status.Active`, `.Active` where a `Status` is expected, a
+call, a pipe, the variant as a function value, and a variant's name in front
+of a literal. Each is
 ``constructor of opaque type 'Status' is private to `status.nomi` — use an exported constructor function``
-for a `Status` declared in `status.nomi`. An enum that embeds an opaque
-type (*Embedded Types*) builds none outside the type's file either: with
-`enum Len` embedding an opaque `Meters`, `Len.Meters(5)`, `5 |>
-Len.Meters()`, `.Meters(5)` where a `Len` is expected and `Len.Meters` as a
-function value are each that error for `Meters`, and so are an embedded
-opaque struct's `Len.Box{...}` and `Len.Box({...})`. A value the type's
-file built widens into the enum anywhere. A pattern over that enum reads
-none of the type's inside outside its file, in any spelling: `.Meters(n)`,
-`Len.Meters(n)`, `.Meters(5)`, `if Len.Meters(n) = len`, a tuple's
-`.Pair(a, b)`, a collection's `.Ids[x, ..]` and `.Ids(xs)`, and a struct's
-`.Box{w:}` and `.Box({w:})` are each
-``cannot destructure opaque type 'Meters' outside `units.nomi` ``, naming
-the type. A pattern that reads nothing of the inside tests the variant
-alone, `.Meters(_)` and `.Box{}`, `.Box(b)` binds the `Box` itself, and
-the subject still narrows to the embedded type (§10 *Type Narrowing*).
+for a `Status` declared in `status.nomi`.
+
+An enum that embeds an opaque type (*Embedded Types*) builds none outside the
+type's file either: with `enum Len` embedding an opaque `Meters`,
+`Len.Meters(5)`, `5 |> Len.Meters()`, `.Meters(5)` where a `Len` is expected
+and `Len.Meters` as a function value are each that error for `Meters`, and so
+are an embedded opaque struct's `Len.Box{...}` and `Len.Box({...})`. A value
+the type's file built widens into the enum anywhere.
+
+A pattern over that enum reads none of the type's inside outside its file, in
+any spelling: `.Meters(n)`, `Len.Meters(n)`, `.Meters(5)`,
+`if Len.Meters(n) = len`, a tuple's `.Pair(a, b)`, a collection's
+`.Ids[x, ..]` and `.Ids(xs)`, and a struct's `.Box{w:}` and `.Box({w:})` are
+each ``cannot destructure opaque type 'Meters' outside `units.nomi` ``, naming
+the type. A pattern that reads nothing of the inside tests the variant alone,
+`.Meters(_)` and `.Box{}`, `.Box(b)` binds the `Box` itself, and the subject
+still narrows to the embedded type (§10 *Type Narrowing*).
+
 The `option_from` the compiler provides for a type with a rule in its chain
 (*Validated types*) builds a value of it, so for an opaque type it is
-construction too: outside its file a call of it, or it named as a value,
-is ``` `Percent.option_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
-An `option_from` the file writes in an `impl OptionFrom<E>` of its own is a
-public function like any other.
-A refused construction is the one error for its form. The form builds
-nothing, so nothing more is said of it: with `Meters` over an Int,
-`Meters()`, `Meters(1, 2)` and `Meters("x")` outside its file are each that
-error alone, with nothing about the arguments, as `Span{low: 1}` over an
-opaque struct is with nothing about the field it leaves out, and `n: Int =
-Meters(1)` adds no mismatch. An argument with an error of its own still
-reports it.
+construction too: outside its file a call of it, or it named as a value, is ``` `Percent.option_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ```
+for a `Percent` declared in `percent.nomi`. An `option_from` the file writes
+in an `impl OptionFrom<E>` of its own is a public function like any other.
+
+A refused construction is the one error for its form. The form builds nothing,
+so nothing more is said of it: with `Meters` over an Int, `Meters()`,
+`Meters(1, 2)` and `Meters("x")` outside its file are each that error alone,
+with nothing about the arguments, as `Span{low: 1}` over an opaque struct is
+with nothing about the field it leaves out, and `n: Int = Meters(1)` adds no
+mismatch. An argument with an error of its own still reports it.
 
 ```nomi
 // positive.nomi
@@ -2471,9 +2478,9 @@ opaque type implemented outside its file; that impl writes the function
 
 `opaque` applies to a struct, an enum and a distinct type with a
 representation. On a function, a type alias, an interface, a `once`, a
-zero-sized type, a foreign type or a built-in type it is an error at the
-declaration. An opaque type's representation may be private, since no
-caller outside can reach it (§14).
+zero-sized type, a `host type` or a built-in type it is an error at the
+declaration. An opaque type's representation may be private, since no caller
+outside can reach it (§14).
 
 ### Subtypes
 
@@ -2537,17 +2544,24 @@ validated struct's rule takes the struct. A `when` after the struct's
 `end`, on its line, is
 ``a struct's `when` rule goes inside its body, after its fields``, and one
 above a field is ``a struct's `when` rule comes after every field``.
-The rule is a pure function of
-its value alone: it may call pure functions and read a `once` with no effects,
-and a rule that reaches an effect (§19 *Effects*) is an error at the declaration,
-``the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
-So is a rule that reads an app field, since the compiler checks it with the value alone:
-``the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs``.
-So is a rule that reaches a pure function whose cost grows with its argument, such as `String.repeat`, which §19 *Effects* calls unbounded.
-So is a rule that reaches a hash, `String.hash` or `Hashable.hash` of a String, a collection or a struct, whose value differs between runs (§5 *Hashing and keys*):
-``the rule of EvenHash reads a hash, which differs between runs (lambda calls strings.String.hash): a rule must give the same answer in every run``.
-The compiler runs the rule once, and the program's runs would hash the value otherwise.
-A subtype is declared at the top of a file. It cannot be `opaque`, since its point is that its base is visible:
+
+The rule is a pure function of its value alone: it may call pure functions and
+read a `once` with no effects. A rule that reaches one of these is an error at
+the declaration:
+
+- an effect (§19 *Effects*):
+  ``the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``;
+- an app field, since the compiler checks the rule with the value alone:
+  ``the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs``;
+- a pure function whose cost grows with its argument, such as `String.repeat`,
+  which §19 *Effects* calls unbounded;
+- a hash, `String.hash` or `Hashable.hash` of a String, a collection or a
+  struct, since its value differs between runs (§5 *Hashing and keys*) and the
+  compiler runs the rule once:
+  ``the rule of EvenHash reads a hash, which differs between runs (lambda calls strings.String.hash): a rule must give the same answer in every run``.
+
+A subtype is declared at the top of a file. It cannot be `opaque`, since its
+point is that its base is visible:
 ``a subtype cannot be opaque: `Secret`'s values are values of its parent, which every file sees; drop `opaque`, or declare a new type, `opaque type Secret ...`, and check values in its constructor``.
 
 A subtype narrows. Its `when` is optional only where its parents narrow
@@ -2568,111 +2582,126 @@ T: Comparable` with no `when` is that error too, whose help names
 #### Chains and conversion
 
 A subtype's parent may itself be a subtype, as `Positive` narrows
-`NonNegative`, and a subtype may have several parents joined by
-`and`: with `subtype NonZero Int` whose rule is `fn n -> n != 0` and `subtype Count
-Int` whose rule is `fn n -> n >= 0`, `subtype Size Count and NonZero` whose rule is `fn n -> n
-> 0` is a `Count` and a `NonZero`. Its parents, their parents and so on
-are its *ancestors*. Following parents from a subtype reaches its *base*,
-the first type that is no subtype (`Float` for `Positive`), and every
-parent of a subtype reaches the same base, since the subtype's value is
-that one value at run time:
+`NonNegative`, and a subtype may have several parents joined by `and`: with
+`subtype NonZero Int` whose rule is `fn n -> n != 0` and `subtype Count Int`
+whose rule is `fn n -> n >= 0`, `subtype Size Count and NonZero` whose rule is
+`fn n -> n > 0` is a `Count` and a `NonZero`. Its parents, their parents and
+so on are its *ancestors*. Following parents from a subtype reaches its
+*base*, the first type that is no subtype (`Float` for `Positive`), and every
+parent of a subtype reaches the same base, since the subtype's value is that
+one value at run time:
 ``the parents of Mixed narrow different types: Count is an Int and Tag is a String``.
 A parent named twice, and a parent that reaches the subtype itself
-(`subtype A B and C` with `subtype C A`), are errors at
-the declaration. A value of a subtype is a value of each of its
-ancestors: it converts to each of them and to its base wherever one is
-expected, implicitly, at the top and at every position a value converts
-at (§5 *Covariant conversion*), so a `List<Positive>` is a `List<Float>`
-and a `List<Size>` is a `List<NonZero>`. Nothing converts down or across:
-a `NonNegative` is no `Positive`, a `Count` is no `NonZero`, and of two
-subtypes of one parent, `subtype Even Int` and `subtype Odd Int`, neither converts to the other. The one conversion down is into
-a subtype with no rule of its own: its values are exactly the values of
-all its parents, so a value of every parent converts into it. With
-`subtype Strict NonNegativeInt and NonZeroInt end`, a `PositiveInt` passes
-where a `Strict` is expected, and a `NonNegativeInt` does not.
+(`subtype A B and C` with `subtype C A`), are errors at the declaration.
 
-Where values meet with no type written for them (the branches of an `if`
-or `case`, the elements and spreads of a list, vector or set literal and a
-map literal's keys, values and spreads, a lambda's results, two arguments
-of one type parameter, the two operands of an operator, a range's
-endpoints), a subtype and an ancestor of it, or two subtypes that
-share one, join as the nearest ancestor they share, which is the base when
-nothing nearer is, whatever their order. `if c then List.length(xs) else
--1` is an `Int`; `PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and
-`NonNegativeInt` beside `NonZeroInt` is an `Int`. They join the same way
-at every position a value converts at: `[Some(List.length(xs)), Some(-1)]`
-is a `List<Option<Int>>`, `{..counts, ..sizes}` with a `Map<String, Int>`
-and a `Map<String, PositiveInt>` is a `Map<String, Int>`, and `ints +
-positives` with a `List<Int>` and a `List<PositiveInt>` adds two
-`List<Int>`s. A collection literal beside a value of a subtype of a
-collection is its base's, so with `names` a `NonEmptyList<String>`, `if c
-then [] else names`, `if c then names else []` and
-`Option.with_default(found, [])` with `found` an
+A value of a subtype is a value of each of its ancestors: it converts to each
+of them and to its base wherever one is expected, implicitly, at the top and
+at every position a value converts at (§5 *Covariant conversion*), so a
+`List<Positive>` is a `List<Float>` and a `List<Size>` is a `List<NonZero>`.
+Nothing converts down or across: a `NonNegative` is no `Positive`, a `Count`
+is no `NonZero`, and of two subtypes of one parent, `subtype Even Int` and
+`subtype Odd Int`, neither converts to the other.
+
+The one conversion down is into a subtype with no rule of its own: its values
+are exactly the values of all its parents, so a value of every parent converts
+into it. With `subtype Strict NonNegativeInt and NonZeroInt end`, a
+`PositiveInt` passes where a `Strict` is expected, and a `NonNegativeInt` does
+not.
+
+Where values meet with no type written for them (the branches of an `if` or
+`case`, the elements and spreads of a list, vector or set literal and a map
+literal's keys, values and spreads, a lambda's results, two arguments of one
+type parameter, the two operands of an operator, a range's endpoints), a
+subtype and an ancestor of it, or two subtypes that share one, join as the
+nearest ancestor they share, which is the base when nothing nearer is,
+whatever their order. `if c then List.length(xs) else -1` is an `Int`;
+`PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and `NonNegativeInt`
+beside `NonZeroInt` is an `Int`. They join the same way at every position a
+value converts at: `[Some(List.length(xs)), Some(-1)]` is a
+`List<Option<Int>>`, `{..counts, ..sizes}` with a `Map<String, Int>` and a
+`Map<String, PositiveInt>` is a `Map<String, Int>`, and `ints + positives`
+with a `List<Int>` and a `List<PositiveInt>` adds two `List<Int>`s.
+
+A collection literal beside a value of a subtype of a collection is its
+base's, so with `names` a `NonEmptyList<String>`, `if c then [] else names`,
+`if c then names else []` and `Option.with_default(found, [])` with `found` an
 `Option<NonEmptyList<String>>` are `List<String>`s, and
-`Iter.group_by(xs, f) |> Map.get(k) |> Option.with_default([])` is a
-`List` of `xs`'s elements. A literal beside values of a subtype there, in
-any order, is the nearest of that subtype and its ancestors that is a std
-numeric subtype (*Value ranges*) whose rules the literal
-satisfies, which the compiler decides as it checks the program, and the
-values join as that type: with `n` a `NonNegativeInt`, `if c then n else
-0`, `if c then 0 else n`, `[0, n]` and `Option.with_default(Iter.find_index(xs,
-f), 0)` are `NonNegativeInt`s, with `ps` a `List<PositiveInt>`, `[..ps, 0]`
-and `[0, ..ps]` are `List<NonNegativeInt>`s, and with `s` a `subtype Small NonNegativeInt` whose rule is `fn n -> n < 10`, `if c then s else 1` is a `NonNegativeInt`. A
+`Iter.group_by(xs, f) |> Map.get(k) |> Option.with_default([])` is a `List` of
+`xs`'s elements.
+
+A literal beside values of a subtype there, in any order, is the nearest of
+that subtype and its ancestors that is a std numeric subtype (*Value ranges*)
+whose rules the literal satisfies, which the compiler decides as it checks the
+program, and the values join as that type: with `n` a `NonNegativeInt`,
+`if c then n else 0`, `if c then 0 else n`, `[0, n]` and
+`Option.with_default(Iter.find_index(xs, f), 0)` are `NonNegativeInt`s, with
+`ps` a `List<PositiveInt>`, `[..ps, 0]` and `[0, ..ps]` are
+`List<NonNegativeInt>`s, and with `s` a `subtype Small NonNegativeInt` whose
+rule is `fn n -> n < 10`, `if c then s else 1` is a `NonNegativeInt`. A
 literal that satisfies none is its base's, so
 `Option.with_default(Iter.find_index(xs, f), -1)` is an `Int`, and so is a
-literal beside a subtype whose rule only the built program runs: with `p`
-a `Port`, `if c then p else 80` is an `Int`. A range with no type written
-ranges over its endpoints' base: `0..List.length(xs)` is a `Range<Int>`. A type written
-for the value still decides it, so `m: NonNegativeInt = if c then 1 else
-2` checks each literal against the rule, and `all: List<PositiveInt> =
-[..ps, 0]` is ``0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false``. A type parameter solved to a
-subtype widens to the ancestor only where every argument it was solved
-from converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`, `count` a
-`(NonNegativeInt) -> Int` and `i` an `Int`, `apply(count, i)` is
-`argument 2: expected NonNegativeInt, got Int`. A later argument that is
-a collection literal widens it the same way: with `n` a `NonNegativeInt`,
-`List.concat([n], [i])` is a `List<Int>`. So does a later argument that
-names the ancestor at a type argument that converts nothing: with `p` a
+literal beside a subtype whose rule only the built program runs: with `p` a
+`Port`, `if c then p else 80` is an `Int`.
+
+A range with no type written ranges over its endpoints' base:
+`0..List.length(xs)` is a `Range<Int>`.
+
+A type written for the value decides it: `m: NonNegativeInt = if c then 1 else
+2` checks each literal against the rule, and `all: List<PositiveInt> = [..ps, 0]` is
+``0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false``.
+
+A type parameter solved to a subtype widens to the ancestor only where every
+argument it was solved from converts to it: with
+`fn apply<T>(f: (T) -> Int, x: T)`, `count` a `(NonNegativeInt) -> Int` and
+`i` an `Int`, `apply(count, i)` is
+`argument 2: expected NonNegativeInt, got Int`. A later argument that is a
+collection literal widens it the same way: with `n` a `NonNegativeInt`,
+`List.concat([n], [i])` is a `List<Int>`. So does a later argument that names
+the ancestor at a type argument that converts nothing: with `p` a
 `PositiveInt`, `Int.clamp(p, -5..=5)` takes a `ClosedRange<Int>`, solves
 `self` to `Int`, and `p` converts to it.
 
-A subtype's value is its base's at run time: converting up
-costs nothing, and `Debug` and `Display` show the base value (`dbg p`
-prints `2.5`). It has its base's impls, so a subtype of a List, Map,
-Vector, Set or String is iterated, spread, matched and tested with `in`
-as its base is (`Iter.sum(p)` with `p: Pair`), and implements no
-interface of its own: `impl Display for Port` is
+A subtype's value is its base's at run time: converting up costs nothing, and
+`Debug` and `Display` show the base value (`dbg p` prints `2.5`). It has its
+base's impls, so a subtype of a List, Map, Vector, Set or String is iterated,
+spread, matched and tested with `in` as its base is (`Iter.sum(p)` with
+`p: Pair`), and implements no interface of its own: `impl Display for Port` is
 ``a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
-and so is a `derive`. Functions in the subtype's body are allowed. An
-interface impl whose interface takes a subtype as an
-argument (`impl Add<Port, Int> for Int`) is an error, since the impl at
-the base serves the subtype already. The right operand of `/`, `<<<` and
-`>>>`, and the divisor of `Remainder.remainder`, are the exception: an
-impl of `Divide`, `Remainder`, `ShiftLeft` or `ShiftRight` may take a
-subtype there, which states the operands the operator or the function
-takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
-(§8 *Integer division and remainder*). An operand of a subtype is its
-base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, a
-collection literal beside one is built as the base (`names + ["Dorothy"]`
-with `names` a `NonEmptyVector<String>` adds two Vectors), and a
-literal pattern matches a narrowed value as it matches the base's, one
-value of it, so a `case` over a `Port` whose arms are literals needs a
-`_` or `Port(n)` arm. A read and a pattern take the value as its base's
-too. With `subtype Right Point` over a struct, `r.x` reads the
-field, `Point{x:, y:} = r` and
-`{x:, ..} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
-nothing has checked the update against Right's rule. A subtype of an enum
-is matched by the enum's variants, a subtype of a tuple by a tuple
-pattern, a subtype of a String by a string prefix, and a subtype of a
-distinct type by that type's own pattern: with `subtype SmallId Id` over `type Id Int end`, `Id(n) = small` binds the Int. A `case` over a
-subtype of an enum covers every variant of the enum, since no rule tells
-the compiler which variants a value of the subtype can be:
+and so is a `derive`. Functions in the subtype's body are allowed.
+
+An interface impl whose interface takes a subtype as an argument
+(`impl Add<Port, Int> for Int`) is an error, since the impl at the base serves
+the subtype already. The right operand of `/`, `<<<` and `>>>`, and the
+divisor of `Remainder.remainder`, are the exception: an impl of `Divide`,
+`Remainder`, `ShiftLeft` or `ShiftRight` may take a subtype there, which
+states the operands the operator or the function takes, as std's
+`impl Divide<NonZeroInt, Int> for Int` does (§8 *Integer division and
+remainder*).
+
+An operand of a subtype is its base's value: `p + 1.0` is a `Float`,
+`port == 80` compares Ints, a collection literal beside one is built as the
+base (`names + ["Dorothy"]` with `names` a `NonEmptyVector<String>` adds two
+Vectors), and a literal pattern matches a narrowed value as it matches the
+base's, one value of it, so a `case` over a `Port` whose arms are literals
+needs a `_` or `Port(n)` arm.
+
+A read and a pattern take the value as its base's too. With
+`subtype Right Point` over a struct, `r.x` reads the field,
+`Point{x:, y:} = r` and `{x:, ..} = r` take the struct apart, and
+`{..r, x: 1}` is a `Point`, since nothing has checked the update against
+Right's rule. A subtype of an enum is matched by the enum's variants, a
+subtype of a tuple by a tuple pattern, a subtype of a String by a string
+prefix, and a subtype of a distinct type by that type's own pattern: with
+`subtype SmallId Id` over `type Id Int end`, `Id(n) = small` binds the Int. A
+`case` over a subtype of an enum covers every variant of the enum, since no
+rule tells the compiler which variants a value of the subtype can be:
 ``non-exhaustive case on Round: missing Rect{..}``. What such a read or
-pattern cannot do is the base's error, `struct 'Point' has no field 'z'`.
-The std numeric subtypes are
-the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
-subtype. A validated struct is a struct: it converts to nothing, and
-its rule only constrains how values are built.
+pattern cannot do is the base's error, `struct 'Point' has no field 'z'`. The
+std numeric subtypes are the one exception: an operation on them is the
+subtype its value's range proves (*Value ranges*).
+
+An enum cannot embed a subtype. A validated struct is a struct: it converts to
+nothing, and its rule only constrains how values are built.
 
 A subtype does not have its base's impl of an interface that makes a
 value of its type: one with a function whose result names `self` and
@@ -2687,51 +2716,57 @@ with the help
 and so is `Summable.empty_sum<Port>()`.
 
 A reader is the exception: an interface function that makes a value from
-outside data and reports a failure the compiler can build reads a
-subtype at its base and checks the subtype's rules, a value that breaks
-one being the read's failure. `FromJson` is the one: `from_json` at a
-`Port` is Int's `from_json` and then `Port.option_from` of the Int, and a
-breach is the `Json.ShapeError` that expects the subtype and got the
-value, `port: expected Port, got 0`. So `Json.decode_as<Port>(text)`,
-`Json.decode_as<List<Port>>(text)`, `Json.decode_as<{port: Port}>(text)`
-and a `derive FromJson` for a struct with a `Map<String, Port>` field
-each read Ints and check them, an intersection against each member's
-rules and a subtype of a subtype against every rule its `option_from`
-checks. A derived `FromJson` for a validated struct checks the struct's
-rule the same way, through `Span.option_from` of the fields it read, and a
-breach is `expected Span, got object` (§12 *Derive*). A record read from texts, std::parse's `ParseFields`, reads a
-field of a subtype with its base's `Parse` and checks it the same way, a
-breach the record's `None`: `parse.read_fields<{v: Port}>({"v" => "0"})`
-is `None`, and a route's `{id: Port}` parameter that breaks the rule
-answers no route (404). `Parse.parse<Port>(text)` stays the error above,
-since a breach would need an error of Parse's `E`, which each impl
-chooses. Inside a generic type, std::json's own impls read a subtype
-(`List`, `Vector`, `Set`, `Option`, `Result` and `Map<String, V>`). Any
-other generic type, the program's or another std module's, has one impl
-for every instance of one kind, so its `where T: FromJson` reads no
-subtype: with `struct Box<T>` deriving FromJson,
-`Json.decode_as<Box<Port>>(text)` is
+outside data and reports a failure the compiler can build reads a subtype at
+its base and checks the subtype's rules, a value that breaks one being the
+read's failure. `FromJson` is the one: `from_json` at a `Port` is Int's
+`from_json` and then `Port.option_from` of the Int, and a breach is the
+`Json.ShapeError` that expects the subtype and got the value,
+`port: expected Port, got 0`. So `Json.decode_as<Port>(text)`,
+`Json.decode_as<List<Port>>(text)`, `Json.decode_as<{port: Port}>(text)` and a
+`derive FromJson` for a struct with a `Map<String, Port>` field each read Ints
+and check them, an intersection against each member's rules and a subtype of a
+subtype against every rule its `option_from` checks.
+
+A derived `FromJson` for a validated struct checks the struct's rule the same
+way, through `Span.option_from` of the fields it read, and a breach is
+`expected Span, got object` (§12 *Derive*).
+
+An anonymous struct read from texts, with std::parse's `ParseFields`, reads a
+field of a subtype with its base's `Parse` and checks it the same way. A
+breach makes the whole read `None`:
+`parse.read_fields<{v: Port}>({"v" => "0"})` is `None`, and a route's
+`{id: Port}` parameter that breaks the rule answers no route (404).
+`Parse.parse<Port>(text)` stays the error above, since a breach would need an
+error of Parse's `E`, which each impl chooses.
+
+Inside a generic type, std::json's own impls read a subtype (`List`, `Vector`,
+`Set`, `Option`, `Result` and `Map<String, V>`). Any other generic type, the
+program's or another std module's, has one impl for every instance of one
+kind, so its `where T: FromJson` reads no subtype: with `struct Box<T>`
+deriving FromJson, `Json.decode_as<Box<Port>>(text)` is
 ``Box<Port> does not implement FromJson (required by `where T: FromJson`)``
 with the help
 ``Box<Port> is read through an impl of FromJson that one generic type's instances share, which would read Port as its base; read Box<Int> and check the value with `Port.option_from(...)` ``.
 
-A generic call whose arguments solve a type parameter to a subtype,
-under a bound of an interface that makes a value, is called at the base
-instead: with `ports` a `List<Port>`,
-`Iter.sum(ports)` is an `Int` and `Discrete.next(p)` an `Option<Int>`, so
-`total: Port = Iter.sum(ports)` is ``type mismatch: expected Port, got Int``,
-checked with `Port.option_from` as any Int is. A generic function named as a
-value is instantiated the same way, at the base, when its position solves
-such a parameter to a subtype: with `groups` a `List<List<Port>>`,
-`Iter.map(groups, Iter.sum)` sums Ints, as `Iter.sum(ports)` does. A range iterates through
-`Discrete`, so a `Range<NonNegativeInt>` is no `Iter`; `0..n` ranges
-over Ints, and its elements keep their range. An interface whose
-functions that name `self` in their result are all defaults it writes
-still serves a subtype, since such a default answers a value it was
-given: `Comparable`'s `min`, `max` and `clamp`, so `Iter.max(ports)` is
-an `Option<Port>` and `Iter.sort(ports)` a `List<Port>`. `Display`,
-`Debug`, `ToJson`, `Equatable` and `Hashable` take a value and make
-none.
+A generic call whose arguments solve a type parameter to a subtype, under a
+bound of an interface that makes a value, is called at the base instead: with
+`ports` a `List<Port>`, `Iter.sum(ports)` is an `Int` and `Discrete.next(p)`
+an `Option<Int>`, so `total: Port = Iter.sum(ports)` is
+``type mismatch: expected Port, got Int``, checked with `Port.option_from` as
+any Int is.
+
+A generic function named as a value is instantiated the same way, at the base,
+when its position solves such a parameter to a subtype: with `groups` a
+`List<List<Port>>`, `Iter.map(groups, Iter.sum)` sums Ints, as
+`Iter.sum(ports)` does. A range iterates through `Discrete`, so a
+`Range<NonNegativeInt>` is no `Iter`; `0..n` ranges over Ints, and its
+elements keep their range.
+
+An interface whose functions that name `self` in their result are all defaults
+it writes still serves a subtype, since such a default answers a value it was
+given: `Comparable`'s `min`, `max` and `clamp`, so `Iter.max(ports)` is an
+`Option<Port>` and `Iter.sort(ports)` a `List<Port>`. `Display`, `Debug`,
+`ToJson`, `Equatable` and `Hashable` take a value and make none.
 
 ```nomi
 import std::parse.Parse
@@ -2779,25 +2814,27 @@ end
 
 #### Intersections of subtypes
 
-`A and B` of subtypes of one base is a type wherever a type is written:
-a parameter, a field, a result, a collection's element, a `type`'s inner
-type, a `typealias`'s target. It is the subtype whose parents are its
-members and which adds no rule, so a value converts into it when it
-converts to every member, and it converts to each member and to the base.
-Each member takes the value as it would alone, so the value's type may
-give one member and its range another (*Value ranges*, *Narrowing*): with
-`subtype Even Int` whose rule is `fn n -> Int.remainder(n, 2) == 0` and a `Port` of 1 to 65535, an
-`Even` checked `even >= 1 and even <= 65535` passes where `Even and Port`
-is expected, as it does where a declared `subtype EvenPort Even and Port end`
-is. A literal there is checked against every member's rule, and the error
-names the member whose rule fails: `half(0)` below is
+`A and B` of subtypes of one base is a type wherever a type is written: a
+parameter, a field, a result, a collection's element, a `type`'s inner type, a
+`typealias`'s target. It is the subtype whose parents are its members and
+which adds no rule, so a value converts into it when it converts to every
+member, and it converts to each member and to the base. Each member takes the
+value as it would alone, so the value's type may give one member and its range
+another (*Value ranges*, *Narrowing*): with `subtype Even Int` whose rule is
+`fn n -> Int.remainder(n, 2) == 0` and a `Port` of 1 to 65535, an `Even`
+checked `even >= 1 and even <= 65535` passes where `Even and Port` is
+expected, as it does where a declared `subtype EvenPort Even and Port end` is.
+
+A literal there is checked against every member's rule, and the error names
+the member whose rule fails: `half(0)` below is
 ``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
-A value that is not every member is refused, and the help names the test
-that makes it one (*Subtype patterns*): an `Even` where `Even and Port` is
-expected is `expected Even and Port, got Even`, with the help
+A value that is not every member is refused, and the help names the test that
+makes it one (*Subtype patterns*): an `Even` where `Even and Port` is expected
+is `expected Even and Port, got Even`, with the help
 ``a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them``.
+
 An intersection has no `option_from` of its own, and a member's answers a
-value that is no longer the others.
+value known only to be that member.
 
 ```nomi
 fn main()
@@ -2811,17 +2848,19 @@ fn half(n: NonNegativeInt and NonZeroInt) -> Int
 end
 ```
 
-The order of the members does not matter, and a member that is an
-ancestor of another adds nothing: `NonNegativeInt and NonZeroInt` and `NonZeroInt and NonNegativeInt`
-are one type, and `PositiveInt and NonZeroInt` is `PositiveInt`. Members
-of different bases are an error, ``` `and` intersects subtypes of one type, and NonEmptyString is a String where NonNegativeInt is an Int ```,
-and so is a member that is neither an interface nor a subtype, ``` `and` joins interfaces or subtypes, and Int is neither ```. An
-interface beside subtypes is one their base must implement:
-`NonNegativeInt and Display` is a `NonNegativeInt`, and with `interface
-Named` that Int lacks, `NonNegativeInt and Named` is
+The order of the members does not matter, and a member that is an ancestor of
+another adds nothing: `NonNegativeInt and NonZeroInt` and
+`NonZeroInt and NonNegativeInt` are one type, and `PositiveInt and NonZeroInt`
+is `PositiveInt`.
+
+Members of different bases are an error, ``` `and` intersects subtypes of one type, and NonEmptyString is a String where NonNegativeInt is an Int ```,
+and so is a member that is neither an interface nor a subtype, ``` `and` joins interfaces or subtypes, and Int is neither ```. An interface
+beside subtypes is one their base must implement: `NonNegativeInt and Display`
+is a `NonNegativeInt`, and with `interface Named` that Int lacks,
+`NonNegativeInt and Named` is
 ``no value is both NonNegativeInt and Named: NonNegativeInt is an Int, and Int does not implement Named``.
-Intersections join as subtypes do: two of them meet at the nearest
-ancestor they share.
+Intersections join as subtypes do: two of them meet at the nearest ancestor
+they share.
 
 #### Generic subtypes
 
@@ -2860,39 +2899,41 @@ fn longest(xs: NonEmpty<String>) -> String
 end
 ```
 
-The rule is checked per instance. A literal of `Run<Int>` is checked when
-the program is compiled with `T` as `Int`, and `T.option_from(x)` is generic,
-its argument solving the type parameters: `Ascending.option_from(circles)`,
-with `Circle` no `Comparable`, is the error
+The rule is checked per instance. A literal of `Run<Int>` is checked when the
+program is compiled with `T` as `Int`, and `T.option_from(x)` is generic, its
+argument solving the type parameters: `Ascending.option_from(circles)`, with
+`Circle` no `Comparable`, is the error
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
-The call form of a generic subtype solves its type arguments from its
-literal, `NonEmpty([1, 2])` is a `NonEmpty<Int>`, and where a
-`NonEmpty<PositiveInt>` is expected it is one, its elements checked as
-`PositiveInt`s, as those of the unnamed literal `[1, 2]` and of the named
-one, `NonEmpty[1, 2]`, are there.
+
+The call form of a generic subtype solves its type arguments from its literal,
+`NonEmpty([1, 2])` is a `NonEmpty<Int>`, and where a `NonEmpty<PositiveInt>`
+is expected it is one, its elements checked as `PositiveInt`s, as those of the
+unnamed literal `[1, 2]` and of the named one, `NonEmpty[1, 2]`, are there.
+
 A literal of a generic subtype is checked through the `option_from` of the
-subtype's declaration at the literal's type arguments, whatever the
-literal's file names: `first([1, 2])` checks its argument against a
-`NonEmpty<Int>` parameter of a module whose `NonEmpty` the file does not
-import, and an import of `NonEmpty` used by nothing else is unused. A type
-argument that breaks a bound is the error at the literal:
-`u: Ascending<Circle> = []` is
+subtype's declaration at the literal's type arguments, whatever the literal's
+file names: `first([1, 2])` checks its argument against a `NonEmpty<Int>`
+parameter of a module whose `NonEmpty` the file does not import, and an import
+of `NonEmpty` used by nothing else is unused. A type argument that breaks a
+bound is the error at the literal: `u: Ascending<Circle> = []` is
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
+
 A literal is checked once, where it is written, so its type arguments are
-known there. One whose type names a type parameter of the declaration it
-is written in, `Ascending[]` as an `Ascending<T>` in the body of `fn
-none<T>`, in the rule of a generic type or as the default of a generic
-struct's field, is the error
+known there. One whose type names a type parameter of the declaration it is
+written in, `Ascending[]` as an `Ascending<T>` in the body of `fn none<T>`, in
+the rule of a generic type or as the default of a generic struct's field, is
+the error
 ``this Ascending<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments``,
 whose help names `Ascending.option_from(...)`. A generic rule takes its value
 apart or compares it with an unnamed literal instead: `fn s -> s != []`.
 
-A generic rule is checked for effects at its declaration, whatever its
-type arguments will be: its own body, and through its bounds every impl
-of their interfaces the program and std have, since any implementor can
-be the argument. With `impl Display for Loud` printing, `subtype
-Shown<T> List<T> where T: Display when fn xs -> Iter.all_match?(xs, fn x
--> Display.to_string(x) != "")` is the error
+A generic rule is checked for effects at its declaration, whatever its type
+arguments will be: its own body, and through its bounds every impl of their
+interfaces the program and std have, since any implementor can be the
+argument. With `impl Display for Loud` printing,
+`subtype Shown<T> List<T> where T: Display` whose rule is
+`fn xs -> Iter.all_match?(xs, fn x -> Display.to_string(x) != "")` is the
+error
 ``the rule of Shown has effects (Display.to_string for Loud calls io.print): a rule is a pure function of the value it checks``
 at its `when`, with or without a `Shown<Loud>` anywhere.
 
@@ -2914,151 +2955,160 @@ proves the rule passes as one too (*Value ranges*, *Narrowing*):
 
 - A literal of the base (a number, a negated number, a string with no
   `${...}`, `True` or `False`, or a typed literal with no `${...}` such as
-  `Duration"15m"`) where a subtype is expected (an
-  annotation, a parameter, a field, a result, a collection element, an
-  argument of a generic call such as `Some(22)` as an `Option<Port>`), or as
-  the argument of its call form, `Port(8080)`, is that subtype. A
-  struct literal of a validated struct that writes every field as a
-  literal is one too, and so is a list, vector, set or map literal where a
-  subtype of a collection is expected whose every element, key and
-  value is a literal, through nested collection and tuple literals: with
-  `subtype Pair List<Int>` whose rule is `fn xs -> List.length(xs) == 2`,
+  `Duration"15m"`) where a subtype is expected (an annotation, a parameter, a
+  field, a result, a collection element, an argument of a generic call such as
+  `Some(22)` as an `Option<Port>`), or as the argument of its call form,
+  `Port(8080)`, is that subtype. A struct literal of a validated struct that
+  writes every field as a literal is one too, and so is a list, vector, set or
+  map literal where a subtype of a collection is expected whose every element,
+  key and value is a literal, through nested collection and tuple literals:
+  with `subtype Pair List<Int>` whose rule is `fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
-  What a literal is has one rule, the same for a whole literal and for
-  each part of one, at any depth: one of the literals above, a list,
-  vector, set, map, tuple, range or struct literal whose every part is a
-  literal, a variant of an enum whose payload, when it has one, is
-  written from literals (`.Red`, `Shape.Circle(1.0)`, `.Square{side:
-  1.0}`, `Some(1)`), or the call form or named literal of a `type` or a
-  subtype whose every part is a literal. So with `type UserId Int end` and
-  `subtype Team List<UserId>` whose rule is `fn xs -> List.length(xs) < 3`, `t: Team
-  = [UserId(1), UserId(2)]` is checked, as `{UserId(1) => "ada"}` and
-  `(UserId(1), [UserId(2)])` are where a subtype of that map or tuple is
-  expected, and a field of a validated struct's literal may be written
-  the same way. `[UserId(n)]` there is the error naming `n` and
-  `Team.option_from`. With `subtype Line List<Point>`, `[Point{x:
-  1, y: 2}, {x: 3, y: 4}]` is a `Line`, and a struct literal is a literal
-  as a map's value, a tuple's item and a struct's field the same way. A
-  struct update, `{..p, x: 1}`, spreads a value and is no literal, and a
+
+  What a literal is has one rule, the same for a whole literal and for each
+  part of one, at any depth: one of the literals above, a list, vector, set,
+  map, tuple, range or struct literal whose every part is a literal, a variant
+  of an enum whose payload, when it has one, is written from literals (`.Red`,
+  `Shape.Circle(1.0)`, `.Square{side: 1.0}`, `Some(1)`), or the call form or
+  named literal of a `type` or a subtype whose every part is a literal. So
+  with `type UserId Int end` and `subtype Team List<UserId>` whose rule is
+  `fn xs -> List.length(xs) < 3`, `t: Team = [UserId(1), UserId(2)]` is
+  checked, as `{UserId(1) => "ada"}` and `(UserId(1), [UserId(2)])` are where
+  a subtype of that map or tuple is expected, and a field of a validated
+  struct's literal may be written the same way. `[UserId(n)]` there is the
+  error naming `n` and `Team.option_from`. With `subtype Line List<Point>`,
+  `[Point{x: 1, y: 2}, {x: 3, y: 4}]` is a `Line`, and a struct literal is a
+  literal as a map's value, a tuple's item and a struct's field the same way.
+  A struct update, `{..p, x: 1}`, spreads a value and is no literal, and a
   punned field, `{x:}`, reads a binding.
-  A struct literal whose every field is a literal is one where a subtype
-  of that struct is expected and in the subtype's call form, written with
-  the struct's name, with no name, or with the subtype's own name (§3
-  *Literal forms*): with `subtype Right Point` whose rule is `fn p -> p.x >= 0`, `r:
-  Right = Point{x: 1, y: 2}`, `r: Right = {x: 1, y: 2}`,
+
+  A struct literal whose every field is a literal is one where a subtype of
+  that struct is expected and in the subtype's call form, written with the
+  struct's name, with no name, or with the subtype's own name (§3 *Literal
+  forms*): with `subtype Right Point` whose rule is `fn p -> p.x >= 0`,
+  `r: Right = Point{x: 1, y: 2}`, `r: Right = {x: 1, y: 2}`,
   `Right(Point{x: 1, y: 2})` and `Right{x: 1, y: 2}` each build a `Point`
   checked against Right's rule, and `Right{x: -1, y: 2}` is
-  ``this Right literal breaks its rule: `fn p -> p.x >= 0` is false``.
-  A field the literal leaves out takes the struct's default, which is
-  part of the literal when the compiler can evaluate it to the value the
-  program builds; a default with effects is
+  ``this Right literal breaks its rule: `fn p -> p.x >= 0` is false``. A field
+  the literal leaves out takes the struct's default, which is part of the
+  literal when the compiler can evaluate it to the value the program builds; a
+  default with effects is
   ``this Late literal cannot be checked when the program is compiled: it leaves out a field whose default has effects (noisy calls io.print)``.
   A field that is no literal is
   ``Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not``,
-  whose help names `Right.option_from(...)` and the pattern `Right(name)`. A
-  subtype of a validated struct is checked against the struct's rule and
-  then its own: with `subtype Tight Span`, `Tight{low: 3, high:
-  1}` is
+  whose help names `Right.option_from(...)` and the pattern `Right(name)`.
+
+  A subtype of a validated struct is checked against the struct's rule and
+  then its own: with `subtype Tight Span`, `Tight{low: 3, high: 1}` is
   ``this Tight literal breaks the rule of Span, a supertype of it: `fn span -> span.low <= span.high` is false``.
-  A subtype of a generic struct takes its type arguments from the fields
-  or from its position, `Full{item: "a", n: 1}` and `f: Full<Int> =
-  Box{item: 1, n: 1}`. A literal that would build an opaque struct
-  outside its file is refused as the struct's own literal is.
-  A variant of an enum whose payload is written from literals is a
-  literal of a subtype of that enum, where the subtype is expected and in
-  its call form: with `subtype Round Shape`, `r: Round =
-  .Circle(1.0)`, `r: Round = Shape.Dot` and `Round(.Circle(1.0))` are
-  checked. A variant called on a computed value is a value of the enum,
-  as a `type`'s call form on one is: `r: Round = .Circle(x)` is `type
-  mismatch: expected Round, got Shape`, whose help names
+  A subtype of a generic struct takes its type arguments from the fields or
+  from its position, `Full{item: "a", n: 1}` and
+  `f: Full<Int> = Box{item: 1, n: 1}`. A literal that would build an opaque
+  struct outside its file is refused as the struct's own literal is.
+
+  A variant of an enum whose payload is written from literals is a literal of
+  a subtype of that enum, where the subtype is expected and in its call form:
+  with `subtype Round Shape`, `r: Round = .Circle(1.0)`,
+  `r: Round = Shape.Dot` and `Round(.Circle(1.0))` are checked. A variant
+  called on a computed value is a value of the enum, as a `type`'s call form
+  on one is: `r: Round = .Circle(x)` is
+  `type mismatch: expected Round, got Shape`, whose help names
   `Round.option_from`.
-  A list, vector, set or map literal where `NonEmptyList`,
-  `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
-  literal elements when its shape proves it holds something: it writes
-  an element or an entry, or spreads a value that holds something: one
-  of those types (or a subtype of one), or a binding that holds
-  something (below). `[a, b]`, `Vector[f(x)]`, `Set[x]`, `{k => v}`,
-  `[..xs, y]` and `[..xs, ..ys]` with `ys` a `NonEmptyList` are each one, with
-  each element checked against the element type as usual. A literal
-  made only of spreads of collections that may be empty, `[..xs]` with
-  `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element ```,
-  and an empty one, `[]`, breaks the rule. A subtype declared over one
-  of them keeps its own rule, so its literal's elements are literals. A
-  string literal where a `NonEmptyString` is expected holds something by
-  its shape when it writes any text, whatever its `${...}` parts are:
-  `"n=${n}"` is one. One made only of `${...}` parts, `"${name}"`, may
-  be empty. A literal headed by a collection's name, `Vector[...]` or `Set[...]`,
-  builds a subtype of that collection where one is expected, as the
-  unnamed literal does. So does one headed by the subtype's own name
-  (§3 *Literal forms*): `Pair[1, 2]` is `[1, 2]` where a `Pair` is
-  expected, `Pair[1, 2, 3]` and `Pair[]` break the rule, `Pair[1, n]` is
-  the error naming `n` and `Pair.option_from`, and `NonEmptyList[a, b]`
-  holds something by its shape.
-  A range literal whose endpoints are both literals is one where a subtype
-  of `Range` is expected: with `subtype Wide Range<Int>` whose rule is `fn r ->
-  Range.contains?(r, 0) and Range.contains?(r, 5)`, `w: Wide = 0..10` and
-  `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
+
+  A list, vector, set or map literal where `NonEmptyList`, `NonEmptyVector`,
+  `NonEmptySet` or `NonEmptyMap` is expected needs no literal elements when
+  its shape proves it holds something: it writes an element or an entry, or
+  spreads a value that holds something: one of those types (or a subtype of
+  one), or a binding that holds something (below). `[a, b]`, `Vector[f(x)]`,
+  `Set[x]`, `{k => v}`, `[..xs, y]` and `[..xs, ..ys]` with `ys` a
+  `NonEmptyList` are each one, with each element checked against the element
+  type as usual. A literal made only of spreads of collections that may be
+  empty, `[..xs]` with `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element ```,
+  and an empty one, `[]`, breaks the rule. A subtype declared over one of them
+  keeps its own rule, so its literal's elements are literals.
+
+  A string literal where a `NonEmptyString` is expected holds something by its
+  shape when it writes any text, whatever its `${...}` parts are: `"n=${n}"`
+  is one. One made only of `${...}` parts, `"${name}"`, may be empty.
+
+  A literal headed by a collection's name, `Vector[...]` or `Set[...]`, builds
+  a subtype of that collection where one is expected, as the unnamed literal
+  does. So does one headed by the subtype's own name (§3 *Literal forms*):
+  `Pair[1, 2]` is `[1, 2]` where a `Pair` is expected, `Pair[1, 2, 3]` and
+  `Pair[]` break the rule, `Pair[1, n]` is the error naming `n` and
+  `Pair.option_from`, and `NonEmptyList[a, b]` holds something by its shape.
+
+  A range literal whose endpoints are both literals is one where a subtype of
+  `Range` is expected: with `subtype Wide Range<Int>` whose rule is
+  `fn r -> Range.contains?(r, 0) and Range.contains?(r, 5)`, `w: Wide = 0..10`
+  and `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
   `Wide.option_from`.
-  A tuple literal whose every element is a literal is one where a subtype
-  of a tuple is expected: with `subtype Asc (Int, Int)` whose rule is `fn p ->
-  p.first <= p.second`, `a: Asc = (1, 2)` and `Asc((1, 2))` are checked,
-  `(2, 1)` there is
+
+  A tuple literal whose every element is a literal is one where a subtype of a
+  tuple is expected: with `subtype Asc (Int, Int)` whose rule is
+  `fn p -> p.first <= p.second`, `a: Asc = (1, 2)` and `Asc((1, 2))` are
+  checked, `(2, 1)` there is
   ``this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false``,
   and `(1, n)` there is an error naming `n` and `Asc.option_from`. The call
-  form of a subtype of a tuple takes the tuple or its elements, as a
-  distinct type over a tuple's does (*Distinct Types*): `Asc(1, 2)` is
-  `Asc((1, 2))`, the same literal checked the same way.
-  A subtype of a `type` narrows that type, so its literal is the type's:
-  the type's named literal, the type's call form on a literal and, for a
-  type over a list, vector, set or map, the unnamed literal, each where
-  the subtype is expected or as the argument of the subtype's call form.
-  With `type UserId Int end` and `subtype Admin UserId` whose rule is `fn UserId(n) -> n
-  < 10`, `a: Admin = UserId(5)` and `Admin(UserId(5))` are checked;
-  `Admin(5)` is `type mismatch: expected Admin, got Int`, since an Int is
-  no UserId, with a help that names `UserId(...)`. With `type Ids
-  List<Int>` and `subtype FewIds Ids` whose rule is `fn Ids(xs) -> List.length(xs) <
-  3`, `f: FewIds = [1, 2]`, `f: FewIds = Ids[1, 2]`, `f: FewIds = Ids([1,
-  2])`, `FewIds([1, 2])` and `FewIds(Ids[1, 2])` each build an `Ids`
-  checked against FewIds' rule, and so does the subtype's own name in
-  front of the brackets, `FewIds[1, 2]`. With `type Pair (Int, String) end`
-  and `subtype Good Pair`, the forms are `Good(1, "x")`, `g: Good
-  = Pair(1, "x")` and `Good(Pair(1, "x"))`; `Good((1, "x"))` is a type
-  mismatch, since a tuple is no Pair. A type with rules of its own, a
-  validated type or a `type` over a subtype (*Validated types*), has them
-  checked first: with `type Few List<Int>` whose rule is `fn xs -> List.length(xs) <
-  3` and `subtype One Few` whose rule is `fn Few(xs) -> List.length(xs) == 1`,
-  `One[1, 2, 3]` is
+  form of a subtype of a tuple takes the tuple or its elements, as a distinct
+  type over a tuple's does (*Distinct Types*): `Asc(1, 2)` is `Asc((1, 2))`,
+  the same literal checked the same way.
+
+  A subtype of a `type` narrows that type, so its literal is the type's: the
+  type's named literal, the type's call form on a literal and, for a type over
+  a list, vector, set or map, the unnamed literal, each where the subtype is
+  expected or as the argument of the subtype's call form. With
+  `type UserId Int end` and `subtype Admin UserId` whose rule is
+  `fn UserId(n) -> n < 10`, `a: Admin = UserId(5)` and `Admin(UserId(5))` are
+  checked; `Admin(5)` is `type mismatch: expected Admin, got Int`, since an
+  Int is no UserId, with a help that names `UserId(...)`. With
+  `type Ids List<Int>` and `subtype FewIds Ids` whose rule is
+  `fn Ids(xs) -> List.length(xs) < 3`, `f: FewIds = [1, 2]`,
+  `f: FewIds = Ids[1, 2]`, `f: FewIds = Ids([1, 2])`, `FewIds([1, 2])` and
+  `FewIds(Ids[1, 2])` each build an `Ids` checked against FewIds' rule, and so
+  does the subtype's own name in front of the brackets, `FewIds[1, 2]`. With
+  `type Pair (Int, String) end` and `subtype Good Pair`, the forms are
+  `Good(1, "x")`, `g: Good = Pair(1, "x")` and `Good(Pair(1, "x"))`;
+  `Good((1, "x"))` is a type mismatch, since a tuple is no Pair.
+
+  A type with rules of its own, a validated type or a `type` over a subtype
+  (*Validated types*), has them checked first: with `type Few List<Int>` whose
+  rule is `fn xs -> List.length(xs) < 3` and `subtype One Few` whose rule is
+  `fn Few(xs) -> List.length(xs) == 1`, `One[1, 2, 3]` is
   ``this One literal breaks the rule of Few, a supertype of it: `fn xs -> List.length(xs) < 3` is false``.
-  The type called on a computed value is no literal: `a: Admin =
-  UserId(n)` is the mismatch that names `Admin.option_from`. A literal that
-  would build an opaque type outside its file is refused as the type's own
-  forms are (*Opaque distinct types*).
-  The compiler evaluates the rule of each ancestor that has one
-  on the literal before the program runs, each once, a parent's ancestors
-  before the parent and the parents in the order they are written, then
-  the subtype's own; the first that answers `False` is an error at the
-  literal that names the path to it:
+  The type called on a computed value is no literal: `a: Admin = UserId(n)` is
+  the mismatch that names `Admin.option_from`. A literal that would build an
+  opaque type outside its file is refused as the type's own forms are (*Opaque
+  distinct types*).
+
+  The compiler evaluates the rule of each ancestor that has one on the literal
+  before the program runs, each once, a parent's ancestors before the parent
+  and the parents in the order they are written, then the subtype's own; the
+  first that answers `False` is an error at the literal that names the path to
+  it:
   ``-1.0 is not a Positive: Positive is a subtype of NonNegative, and NonNegative's rule `fn x -> x >= 0.0` is false``,
   ``0 is not a Size: Size is a subtype of NonZero, and NonZero's rule `fn n -> n != 0` is false``,
-  or ``0 is not a Port: `fn port -> port >= 1 and port <= 65535` is false``.
-  A rule that traps there is the error ``0 is not a Trapping: Trapping's rule `fn n -> 10 / n > 1` failed: ...``
-  with the trap's message, and one that does not finish within the
-  compiler's step limit is an error naming the rule.
-- `T.option_from(x)`, as public as the type, is
-  `Some(x)` as a `T` when `x` satisfies the rule of every ancestor and
-  T's own, checked through each parent's `option_from` in the order the
-  parents are written, and `None` when it does not. A rule two parents
-  reach through their own parents runs once for each; a rule is pure, so
-  that changes nothing but time. A rule that traps on `x` counts as false:
-  with `subtype Ratio Int` whose rule is `fn n -> 10 / n > 1`, `Ratio.option_from(0)` is
-  `None`, and the program goes on. It takes a value of the base, or for a
-  validated struct the record of its fields:
-  `Span.option_from({low: 1, high: 2})`. A subtype implements no interface,
-  so its `option_from` is its own function, not `OptionFrom`'s. A function
-  that keeps the rule (adding two non-negative values gives a
-  non-negative one) writes `must T.option_from(x)`, so a value of `T`
-  always satisfies its rules.
+  or ``0 is not a Port: `fn port -> port >= 1 and port <= 65535` is false``. A
+  rule that traps there is an error with the trap's message: with
+  `subtype Led List<Int>` whose rule is `fn xs -> must Iter.first(xs) > 0`,
+  `[]` is
+  ``[] is not a Led: Led's rule `fn xs -> must Iter.first(xs) > 0` failed: line 2: `Iter.first(xs)` found nothing``,
+  and one that does not finish within the compiler's step limit is an error
+  naming the rule.
+- `T.option_from(x)`, as public as the type, is `Some(x)` as a `T` when `x`
+  satisfies the rule of every ancestor and T's own, checked through each
+  parent's `option_from` in the order the parents are written, and `None` when
+  it does not. A rule two parents reach through their own parents runs once
+  for each; a rule is pure, so that changes nothing but time. A rule that
+  traps on `x` counts as false: `Led.option_from([])` is `None`, and the
+  program goes on. It takes a value of the base, or for a validated struct the
+  anonymous struct of its fields: `Span.option_from({low: 1, high: 2})`.
+
+  A subtype implements no interface, so its `option_from` is its own function,
+  not `OptionFrom`'s. A function that keeps the rule (adding two non-negative
+  values gives a non-negative one) writes `must T.option_from(x)`, so a value
+  of `T` always satisfies its rules.
 
 A binding with no type written keeps what its value proves about holding
 something, as it keeps a number's range (*Value ranges*). A List,
@@ -3108,110 +3158,126 @@ end
 ```
 
 Any other value of the base where a subtype is expected, unless a check
-narrowed it (*Narrowing*), its range proves the rule (*Value ranges*) or
-it holds something (above), is an error that names `option_from`: with `n: Int`, `p: Port = n` is
-`type mismatch: expected Port, got Int` with the help
+narrowed it (*Narrowing*), its range proves the rule (*Value ranges*) or it
+holds something (above), is an error that names `option_from`: with `n: Int`,
+`p: Port = n` is `type mismatch: expected Port, got Int` with the help
 ``Port is a subtype of Int; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
 `Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`,
 whose help names `Port.option_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
-A subtype is no new type, so its call form takes what a position that
-expects the subtype takes: a value that is a `Port` already, by its type,
-a check or its range, passes, and `Port(p)` with `p` a `Port` is `p`.
-A literal of another type given to a call form is refused as a literal,
-with the type whose literal the call form takes: with `subtype Smallest
-Small` over a subtype of Int, `Smallest(Small(5))` is
+
+A subtype is no new type, so its call form takes what a position that expects
+the subtype takes: a value that is a `Port` already, by its type, a check or
+its range, passes, and `Port(p)` with `p` a `Port` is `p`. A literal of
+another type given to a call form is refused as a literal, with the type whose
+literal the call form takes: with `subtype Smallest Small` over a subtype of
+Int, `Smallest(Small(5))` is
 ``Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small``,
 and with `type Other Int end`, `Admin(Other(5))` is
 ``Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other``.
-A generic call form's error names the instance the argument gives it:
-with `subtype Short<T> List<T>` and `subtype Tiny<T> Short<T>`, `Tiny(Short(["a"]))` is
-``Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>``.
-A type argument the argument does not decide is written as its parameter:
-`Tiny(5)` is `type mismatch: expected Tiny<T>, got Int`.
-A call form refused this way is the one error for it. It builds nothing,
-so the position that holds it reports no mismatch, and a literal it is a
-part of does not name the same part again: with `subtype One Few`
-over the validated `Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and
-`One(Few(xs))` are each the one error `Few(...) takes a literal: ...`.
-The call form spelled through an enum that embeds the type is the same
-call form: with `enum Held` embedding `Few` and `subtype Low Held`, `l: Low = Held.Few(xs)` and `l: Low = xs |> Held.Few()` are each
-that one error. A field with no default that a validated struct's literal
-leaves out is the struct's one error, `missing field 'high' of Span`, in
-the struct's literal and in a literal of a subtype of it.
-A validated struct's literal with a field that is no literal, its call
-form over a record value, a patch of one (`{..span, low: 0}`,
-`Struct.update`), a struct subtype's literal with a field that is no
-literal (`Right{x: n, y: 2}`), and a collection or tuple subtype's
-literal with an element that is no literal or a spread (`[1, n]` as a
-`Pair`, `(1, n)` and `Asc(1, n)` as an `Asc`), except one of the std
-non-empty collections above, are errors naming `option_from` the same way,
-and for a subtype the pattern that tests its rule. An operand of a comparison is the exception: a
-literal compared with a value whose type holds a subtype is checked
-against that type with its subtypes erased, the type the two are
-compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
-compare Lists, and with `names` a `NonEmptyList<String>`, `names == []`,
-`[] == names` and `Some(names) == Some([])` are `False`. A subtype named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal ```.
-The name `option_from` is the subtype's: a function of that name in its
-body is an error.
 
-The prelude holds subtypes of the numeric types and of String:
-`NonZeroInt`, `NonNegativeInt` and `PositiveInt` (`NonNegativeInt and
-NonZeroInt`); `NonZeroFloat` (neither zero nor NaN), `NonNegativeFloat` and
-`PositiveFloat`; `NonZeroDecimal`, `NonNegativeDecimal` and
-`PositiveDecimal`; and `NonEmptyString`. It holds generic subtypes of
-the collections too: `NonEmptyList<T>`, `NonEmptyVector<T>`,
-`NonEmptyMap<K, V>` and `NonEmptySet<T>`. Each has functions that need no
-`Option` because a value is there (`NonEmptyList.first`, `NonEmptyList.max`,
-`NonEmptyList.reduce` with no starting value, `NonEmptyMap.first_entry`,
-`NonEmptyVector.pop`), functions whose result keeps the guarantee
-(`NonEmptyList.map`, `NonEmptyList.sort_by`, `NonEmptyList.prepend` onto
-any List, `NonEmptySet.union` with any Set, `NonEmptyList.take_last` of a
-`PositiveInt` count), a constructor that cannot fail
-(`NonEmptyList.of(first, rest)`), and a length or size that is a
-`PositiveInt`. A std function returns the most precise of these types its
-result always has: `Vector.push`, `Set.insert`, `Map.put` and
-`Map.update` return the non-empty subtype whatever they were given,
-`String.split` a `NonEmptyList<String>`, and `Iter.frequencies` a
-`Map<T, PositiveInt>`. Outside the prelude, std::int's `Int64` is the Ints
-from -2^63 to 2^63 - 1. A std
-function whose limit is 64 bits takes one, so `Int64.option_from(n)` checks a
-computed value before the call. A std function whose argument
-would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
-`Int.bit_count`'s argument, a count of elements or characters
-(`Iter.take`, `Iter.drop`, `Iter.combinations`, `String.take`,
+A generic call form's error names the instance the argument gives it: with
+`subtype Short<T> List<T>` and `subtype Tiny<T> Short<T>`,
+`Tiny(Short(["a"]))` is
+``Tiny(...) takes a literal of List<String>, and `Short(["a"])` is a literal of Short<String>``.
+A type argument the argument does not decide is written `_`: `Tiny(5)` is
+`type mismatch: expected Tiny<_>, got Int`.
+
+A call form refused this way is the one error for it. It builds nothing, so
+the position that holds it reports no mismatch, and a literal it is a part of
+does not name the same part again: with `subtype One Few` over the validated
+`Few` and `xs` a `List<Int>`, `o: One = Few(xs)` and `One(Few(xs))` are each
+the one error `Few(...) takes a literal: ...`. The call form spelled through
+an enum that embeds the type is the same call form: with `enum Held` embedding
+`Few` and `subtype Low Held`, `l: Low = Held.Few(xs)` and
+`l: Low = xs |> Held.Few()` are each that one error. A field with no default
+that a validated struct's literal leaves out is the struct's one error,
+`missing field 'high' of Span`, in the struct's literal and in a literal of a
+subtype of it.
+
+A validated struct's literal with a field that is no literal, its call form
+over an anonymous struct value, a patch of one (`{..span, low: 0}`,
+`Struct.update`), a struct subtype's literal with a field that is no literal
+(`Right{x: n, y: 2}`), and a collection or tuple subtype's literal with an
+element that is no literal or a spread (`[1, n]` as a `Pair`, `(1, n)` and
+`Asc(1, n)` as an `Asc`), except one of the std non-empty collections above,
+are errors naming `option_from` the same way, and for a subtype the pattern
+that tests its rule.
+
+An operand of a comparison is the exception: a literal compared with a value
+whose type holds a subtype is checked against that type with its subtypes
+erased, the type the two are compared at, so with `p` a `Pair`, `p == [1, n]`
+and `p == [1, 2, 3]` compare Lists, and with `names` a `NonEmptyList<String>`,
+`names == []`, `[] == names` and `Some(names) == Some([])` are `False`.
+
+A subtype named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal ```.
+The name `option_from` is the subtype's: a function of that name in its body
+is an error.
+
+The prelude holds subtypes of the numeric types and of String: `NonZeroInt`,
+`NonNegativeInt` and `PositiveInt` (`NonNegativeInt and NonZeroInt`);
+`NonZeroFloat` (neither zero nor NaN), `NonNegativeFloat` and `PositiveFloat`;
+`NonZeroDecimal`, `NonNegativeDecimal` and `PositiveDecimal`; and
+`NonEmptyString`. It holds generic subtypes of the collections too:
+`NonEmptyList<T>`, `NonEmptyVector<T>`, `NonEmptyMap<K, V>` and
+`NonEmptySet<T>`.
+
+Each has functions that need no `Option` because a value is there
+(`NonEmptyList.first`, `NonEmptyList.max`, `NonEmptyList.reduce` with no
+starting value, `NonEmptyMap.first_entry`, `NonEmptyVector.pop`), functions
+whose result keeps the guarantee (`NonEmptyList.map`, `NonEmptyList.sort_by`,
+`NonEmptyList.prepend` onto any List, `NonEmptySet.union` with any Set,
+`NonEmptyList.take_last` of a `PositiveInt` count), a constructor that cannot
+fail (`NonEmptyList.of(first, rest)`), and a length or size that is a
+`PositiveInt`.
+
+A std function returns the most precise of these types its result always has:
+`Vector.push`, `Set.insert`, `Map.put` and `Map.update` return the non-empty
+subtype whatever they were given, `String.split` a `NonEmptyList<String>`, and
+`Iter.frequencies` a `Map<T, PositiveInt>`.
+
+Outside the prelude, std::int's `Int64` is the Ints from -2^63 to 2^63 - 1. A
+std function whose limit is 64 bits takes one, so `Int64.option_from(n)`
+checks a computed value before the call.
+
+A std function whose argument would otherwise trap or be ignored takes one:
+`Int.pow`'s exponent, `Int.bit_count`'s argument, a count of elements or
+characters (`Iter.take`, `Iter.drop`, `Iter.combinations`, `String.take`,
 `String.drop`, `String.repeat`), the width of `String.pad_start` and
-`String.pad_end`, `Stream.new`'s `buffer`, and the digit counts of `Int.format`,
-`Float.format_percent` and `Duration.clock` are `NonNegativeInt`s, so
-`Int.pow(2, -1)` and `Iter.take(xs, -1)` are
-``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``; a size
-that must hold something is a `PositiveInt` (`Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
-the divisor of a named function that divides is a `NonZeroInt`
-(`Int.modulo`, `Int.floor_div`) or a `NonZeroDecimal` (`Decimal.divide`,
-`Decimal.divide_exact`). Two bounds that must agree are one range of the
-prelude's range subtypes (§3 *Range literals*): `Int.clamp(n, 0..=11)`,
-`Generator.int(1..=6)`, and the digits after the point of `Float.format`,
-`Decimal.format` and `Decimal.format_percent`, a
-`ClosedRange<NonNegativeInt>` (`fraction: 0..=2`, or `Range.from(2)` for
-at least two and every digit past them). Std modules declare
-subtypes of their own where one argument has a rule: `Decimal.allocate`
-and `Money.allocate` take std::decimal's `Ratios` (none negative, not all
-zero, at least one), `Generator.float` std::random's `FiniteRange` (a
-range with finite ends), std::csv's options a `Delimiter` (no quote, line
-break, U+FFFD or U+0000), `Bits.field` std::bits' `FieldBits` (a pattern
-with a field letter) and `jwt.sign_as` std::json's `JsonObject` (a
-`Json.Obj`). A computed argument goes through `option_from`, or a check that narrows it. A std function
-whose result always satisfies one returns it: a length, size or count
-(`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
-(`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so
-are `Int.abs`, `Int.gcd` and `Int.sqrt`, so `Int.pow(2, List.length(xs))`
-needs no `option_from`. A group or a run is a `NonEmptyList`:
-`Iter.group_by`'s values and the elements of `Iter.chunks`,
-`Iter.windows`, `Iter.chunk_by` and `Iter.chunk_equal`. `Float.abs` is a
-Float, since the absolute value of NaN is NaN, which is no
-`NonNegativeFloat`.
+`String.pad_end`, `Stream.new`'s `buffer`, and the digit counts of
+`Int.format`, `Float.format_percent` and `Duration.clock` are
+`NonNegativeInt`s, so `Int.pow(2, -1)` and `Iter.take(xs, -1)` are
+``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``; a size that must
+hold something is a `PositiveInt` (`Reader.read`'s `max`, `Iter.chunks` and
+`Iter.windows`); and the divisor of a named function that divides is a
+`NonZeroInt` (`Int.modulo`, `Int.floor_div`) or a `NonZeroDecimal`
+(`Decimal.divide`, `Decimal.divide_exact`).
+
+Two bounds that must agree are one range of the prelude's range subtypes (§3
+*Range literals*): `Int.clamp(n, 0..=11)`, `Generator.int(1..=6)`, and the
+digits after the point of `Float.format`, `Decimal.format` and
+`Decimal.format_percent`, a `ClosedRange<NonNegativeInt>` (`fraction: 0..=2`,
+or `Range.from(2)` for at least two and every digit past them).
+
+Std modules declare subtypes of their own where one argument has a rule:
+`Decimal.allocate` and `Money.allocate` take std::decimal's `Ratios` (none
+negative, not all zero, at least one), `Generator.float` std::random's
+`FiniteRange` (a range with finite ends), std::csv's options a `Delimiter` (no
+quote, line break, U+FFFD or U+0000), `Bits.field` std::bits' `FieldBits` (a
+pattern with a field letter) and `jwt.sign_as` std::json's `JsonObject` (a
+`Json.Obj`). A computed argument goes through `option_from`, or a check that
+narrows it.
+
+A std function whose result always satisfies one returns it: a length, size or
+count (`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
+(`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so are
+`Int.abs`, `Int.gcd` and `Int.sqrt`, so `Int.pow(2, List.length(xs))` needs no
+`option_from`. A group or a run is a `NonEmptyList`: `Iter.group_by`'s values
+and the elements of `Iter.chunks`, `Iter.windows`, `Iter.chunk_by` and
+`Iter.chunk_equal`. `Float.abs` is a Float, since the absolute value of NaN is
+NaN, which is no `NonNegativeFloat`.
 
 #### Subtype patterns
 
@@ -3231,27 +3297,28 @@ fail depends on the value it is matched against:
   Over an `Int`, `Even(e)` binds an `Even`; over a `Port` it binds an
   `Even and Port`.
 
-`p` is a pattern over a value of the subtype, so it is what a pattern
-over its base's value may be (*Subtypes*): a name, a literal
-(`Port(80)`), a collection, struct, variant or tuple pattern, or another
-subtype's pattern. A subtype of a tuple is taken apart by a tuple pattern
-under its name, `Asc((low, high))`, or by the flat form, `Asc(low,
-high)`, one pattern per element (§10 *Distinct Type Destructuring*). A
-subtype of a list, vector, set or map writes its name in front of a
-bracket or brace pattern, as in front of its literal (§3 *Literal
-forms*): `Short[a, b]` is `Short([a, b])`, `Short[first, ..]` is
-`Short([first, ..])` and `Scores{"a" => v}` is `Scores({"a" => v})`.
-Over a `List<Int>` each tests Short's rule and then the list's shape, and
-over a `Short` only the shape. A subtype of a `type` over one of them
-does the same over a value of that type: with `subtype FewIds Ids` over `type Ids List<Int> end`, `FewIds[a, b]` is `FewIds(Ids[a, b])`.
-A subtype of a struct writes its name in front of a brace pattern the
-same way: with `subtype Right Point`, `Right{x:, y:}` is
-`Right({x:, y:})`, which over a `Point` tests Right's rule and then takes
-the struct apart, and over a `Right` only takes it apart.
-A name the pattern binds for the whole
-value keeps the subtype: the pattern does not convert the value to its
-base. An annotation does: `json: Json = object` with `object` a
-`JsonObject`.
+`p` is a pattern over a value of the subtype, so it is what a pattern over its
+base's value may be (*Subtypes*): a name, a literal (`Port(80)`), a
+collection, struct, variant or tuple pattern, or another subtype's pattern.
+
+A subtype of a tuple is taken apart by a tuple pattern under its name,
+`Asc((low, high))`, or by the flat form, `Asc(low, high)`, one pattern per
+element (§10 *Distinct Type Destructuring*). A subtype of a list, vector, set
+or map writes its name in front of a bracket or brace pattern, as in front of
+its literal (§3 *Literal forms*): `Short[a, b]` is `Short([a, b])`,
+`Short[first, ..]` is `Short([first, ..])` and `Scores{"a" => v}` is
+`Scores({"a" => v})`. Over a `List<Int>` each tests Short's rule and then the
+list's shape, and over a `Short` only the shape. A subtype of a `type` over
+one of them does the same over a value of that type: with `subtype FewIds Ids`
+over `type Ids List<Int> end`, `FewIds[a, b]` is `FewIds(Ids[a, b])`. A
+subtype of a struct writes its name in front of a brace pattern the same way:
+with `subtype Right Point`, `Right{x:, y:}` is `Right({x:, y:})`, which over a
+`Point` tests Right's rule and then takes the struct apart, and over a `Right`
+only takes it apart.
+
+A name the pattern binds for the whole value keeps the subtype: the pattern
+does not convert the value to its base. An annotation does:
+`json: Json = object` with `object` a `JsonObject`.
 
 ```nomi
 subtype Even Int
@@ -3338,18 +3405,18 @@ is true, `n` is an `Even`.
 
 #### Value ranges
 
-The std numeric subtypes are the prelude's `NonZeroInt`,
-`NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts,
-and std::duration's `NonZeroDuration`, `NonNegativeDuration` and
-`PositiveDuration`. The compiler knows, of each value of Int, Decimal,
-Duration and Float where it can, an interval the value lies in, open or
-unbounded at either end, and whether it is off zero: the value's
-*range*. A value is the narrowest std numeric subtype its range proves:
-Positive when no value in it is zero or below, NonNegative when none is
-below zero, NonZero when it excludes zero. With `count` a
-`NonNegativeInt`, `count + 1` is a `PositiveInt`, `count + 0` a
-`NonNegativeInt` and `count - 1` an `Int`; after `if size > 1`, `size -
-1` is a `PositiveInt`.
+The std numeric subtypes are the prelude's `NonZeroInt`, `NonNegativeInt` and
+`PositiveInt`, their Float and Decimal counterparts, and std::duration's
+`NonZeroDuration`, `NonNegativeDuration` and `PositiveDuration`. The compiler
+knows, of each value of Int, Decimal, Duration and Float where it can, an
+interval the value lies in, open or unbounded at either end, and whether it is
+off zero: the value's *range*.
+
+A value is the narrowest std numeric subtype its range proves: Positive when
+no value in it is zero or below, NonNegative when none is below zero, NonZero
+when it excludes zero. With `count` a `NonNegativeInt`, `count + 1` is a
+`PositiveInt`, `count + 0` a `NonNegativeInt` and `count - 1` an `Int`; after
+`if size > 1`, `size - 1` is a `PositiveInt`.
 
 A range comes from:
 
@@ -3362,54 +3429,58 @@ A range comes from:
 - a binding with no type written: its value's, so with `k = 60 * 60`,
   `k` is 3600 wherever it is read;
 - a check of a binding (*Narrowing*);
-- arithmetic, which is exact (§8 *Integer arithmetic is exact*, §8
-  *Decimal arithmetic*): `a + b`, `a - b`, `a * b` and `-a` of Ints and
-  of Decimals, and `a + b` and `a - b` of Durations and a Duration
-  times an Int, as Int arithmetic on nanoseconds. Of Floats, `a + b`
-  where neither is below zero is no NaN (an overflow is `+inf`), at
-  least zero, and above zero when either is, since rounding to nearest
-  takes no such sum below its larger operand; `-a` is exact. A Float
-  product or difference has no range: the product of two positive
-  values can round to `0.0`, and `0.0 * inf` and `inf - inf` are NaN;
-- an Int's `a / b`, which truncates toward zero, by a `b` above zero:
-  between 0 and `a`, so `n / 2` of a non-negative `n` is non-negative;
-  by a `b` below zero, between 0 and `-a`. `Int.remainder(a, b)`, which takes
-  `a`'s sign: between 0 and `a`, and smaller in size than the largest
-  `b` can be when `b` is bounded. `Int.modulo(a, b)`, which takes `b`'s
-  sign: from 0 to below the highest `b` can be when `b` is above zero,
-  so `Int.modulo(n, 26)` is 0 to 25 and `Int.modulo(n, p)` with `p` a
-  `PositiveInt` is a `NonNegativeInt`, and from above the lowest `b` can
-  be to 0 when `b` is below zero. `Int.floor_div(a, b)`: as `a / b`, and
-  below zero when `a` and `b` differ in sign. An operator's function has
-  the operator's range: `Int.divide(a, b)` is `a / b`'s;
+- arithmetic, which is exact (§8 *Integer arithmetic is exact*, §8 *Decimal
+  arithmetic*): `a + b`, `a - b`, `a * b` and `-a` of Ints and of Decimals,
+  and `a + b` and `a - b` of Durations and a Duration times an Int, as Int
+  arithmetic on nanoseconds.
+
+  Of Floats, `a + b` where neither is below zero is no NaN (an overflow is
+  `+inf`), at least zero, and above zero when either is, since rounding to
+  nearest takes no such sum below its larger operand; `-a` is exact. A Float
+  product or difference has no range: the product of two positive values can
+  round to `0.0`, and `0.0 * inf` and `inf - inf` are NaN;
+- an Int's `a / b`, which truncates toward zero, by a `b` above zero: between
+  0 and `a`, so `n / 2` of a non-negative `n` is non-negative; by a `b` below
+  zero, between 0 and `-a`;
+- `Int.remainder(a, b)`, which takes `a`'s sign: between 0 and `a`, and
+  smaller in size than the largest `b` can be when `b` is bounded;
+- `Int.modulo(a, b)`, which takes `b`'s sign: from 0 to below the highest `b`
+  can be when `b` is above zero, so `Int.modulo(n, 26)` is 0 to 25 and
+  `Int.modulo(n, p)` with `p` a `PositiveInt` is a `NonNegativeInt`, and from
+  above the lowest `b` can be to 0 when `b` is below zero;
+- `Int.floor_div(a, b)`: as `a / b`, and below zero when `a` and `b` differ in
+  sign;
+- an operator's function: the operator's range, so `Int.divide(a, b)` has
+  `a / b`'s;
 - the branches of an `if` with an `else` or of a `case`, and a block's
   last expression: every value a branch that finishes can have;
 - `Int.abs`, `Decimal.abs` and `Duration.abs`: the absolute values of the
-  argument's range; `Int.pow(b, e)` and `Decimal.pow(b, e)`: 1 when `e`
-  is 0, the power when both are one value and it is small enough to work
-  out (`Int.pow(2, 63) - 1` is 2^63 - 1), else positive, non-negative or
-  off zero as `b` is; `Int.sqrt(n)`: the roots of `n`'s ends;
-  `Int.sign(n)` and `Decimal.sign(d)`: the signs of the argument's ends,
-  so the sign of a positive value is 1;
-  `Int.to_decimal(n)`: `n`'s range; `Duration.as_nanos(d)`: `d`'s range,
-  and `Duration.as_micros`, `as_millis`, `as_seconds`, `as_minutes` and
-  `as_hours`: its quotient by the unit;
-  `Duration.nanoseconds`,
-  `microseconds`, `milliseconds`, `seconds`, `minutes` and `hours`: the
-  argument's range in nanoseconds, so `Duration.minutes(p)` with `p` a
-  `PositiveInt` is a `PositiveDuration`; `String.length`, `List.length`,
-  `Vector.length`, `Map.size`, `Set.size` and `Iter.count` of a value
-  that holds something (*Literals and `option_from`*), as a
-  value of a non-empty subtype does and a binding with no type written
-  of `["a"]` does: positive, so with `names = ["a"]`,
-  `List.length(names)` is a `PositiveInt`; `Int.max(a, b)`, `Decimal.max` and
-  `Duration.max`: at least the higher of the arguments' lowest values
-  and at most the higher of their highest, and `min` the other way
-  round, so `Int.max(1, n)` is a `PositiveInt`; `Int.clamp(v, a..=b)`,
-  `Decimal.clamp` and `Duration.clamp` of a range written in the call,
-  `a..=b` or `Range.from(a)`: the smaller of `b` and the larger of `v`
-  and `a`, so `Int.clamp(n, 0..=9)` is 0 to 9 and a `NonNegativeInt`. A
-  range bound to a name first gives the result its type's range;
+  argument's range;
+- `Int.pow(b, e)` and `Decimal.pow(b, e)`: 1 when `e` is 0, the power when
+  both are one value and it is small enough to work out (`Int.pow(2, 63) - 1`
+  is 2^63 - 1), else positive, non-negative or off zero as `b` is;
+- `Int.sqrt(n)`: the roots of `n`'s ends;
+- `Int.sign(n)` and `Decimal.sign(d)`: the signs of the argument's ends, so
+  the sign of a positive value is 1;
+- `Int.to_decimal(n)`: `n`'s range;
+- `Duration.as_nanos(d)`: `d`'s range, and `Duration.as_micros`, `as_millis`,
+  `as_seconds`, `as_minutes` and `as_hours`: its quotient by the unit;
+- `Duration.nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `minutes`
+  and `hours`: the argument's range in nanoseconds, so `Duration.minutes(p)`
+  with `p` a `PositiveInt` is a `PositiveDuration`;
+- `String.length`, `List.length`, `Vector.length`, `Map.size`, `Set.size` and
+  `Iter.count` of a value that holds something (*Literals and `option_from`*),
+  as a value of a non-empty subtype does and a binding with no type written of
+  `["a"]` does: positive, so with `names = ["a"]`, `List.length(names)` is a
+  `PositiveInt`;
+- `Int.max(a, b)`, `Decimal.max` and `Duration.max`: at least the higher of
+  the arguments' lowest values and at most the higher of their highest, and
+  `min` the other way round, so `Int.max(1, n)` is a `PositiveInt`;
+- `Int.clamp(v, a..=b)`, `Decimal.clamp` and `Duration.clamp` of a range
+  written in the call, `a..=b` or `Range.from(a)`: the smaller of `b` and the
+  larger of `v` and `a`, so `Int.clamp(n, 0..=9)` is 0 to 9 and a
+  `NonNegativeInt`. A range bound to a name first gives the result its type's
+  range;
 - an element a std `Iter` function passes to a callback (below).
 
 Anything else, a Decimal's `/` and `Decimal.remainder` and the bitwise operators among
@@ -3418,23 +3489,25 @@ Float of none may be NaN. A Duration's typed literal has none, since the
 compiler does not read its value. No range relates two values: after `i
 < n`, `i` is no narrower than before.
 
-A value whose range rests on literals alone keeps its base as its type,
-so `1 + 2` and `x` after `x = 3` are Ints, and `List.concat([n], [-1])`
-is a `List<Int>`. A check of such a binding (*Narrowing*) types it by
-what the check proves of its type alone: after `x = 3` and `if x < 0
-then return`, `x` is still an Int, and its range still rests on literals. An unannotated `once` is a constant, and its type is the
-narrowest std numeric subtype its value's range proves: `once k = 60 *
-60` is a `PositiveInt` in every file that reads it.
+A value whose range rests on literals alone keeps its base as its type, so
+`1 + 2` and `x` after `x = 3` are Ints, and `List.concat([n], [-1])` is a
+`List<Int>`. A check of such a binding (*Narrowing*) types it by what the
+check proves of its type alone: after `x = 3` and `if x < 0 then return`, `x`
+is still an Int, and its range still rests on literals.
 
-Where a subtype is expected, a value converts to it when its range proves
-the subtype's rules, with nothing run when the program does: a std
-numeric subtype, an intersection of them, or an Int subtype whose only
-parent is `Int` and whose rule is comparisons of its parameter with Int
-literals joined by `and`, as std::int's `Int64` is. With `k = 60 * 60`,
-`Int.pow(2, k)` needs no `option_from`, and with `subtype Digit Int` whose rule is `fn
-n -> n >= 0 and n <= 9`, neither does `digit(n)` after `if n >= 0 and n
-<= 9`. A subtype whose rule is of any other form, or whose parent is
-another subtype, is checked through `option_from` as before.
+An unannotated `once` is a constant, and its type is the narrowest std numeric
+subtype its value's range proves: `once k = 60 * 60` is a `PositiveInt` in
+every file that reads it.
+
+Where a subtype is expected, a value converts to it when its range proves the
+subtype's rules, with nothing run when the program does: a std numeric
+subtype, an intersection of them, or an Int subtype whose only parent is `Int`
+and whose rule is comparisons of its parameter with Int literals joined by
+`and`, as std::int's `Int64` is. With `k = 60 * 60`, `Int.pow(2, k)` needs no
+`option_from`, and with `subtype Digit Int` whose rule is
+`fn n -> n >= 0 and n <= 9`, neither does `digit(n)` after
+`if n >= 0 and n <= 9`. A subtype whose rule is of any other form, or whose
+parent is another subtype, is checked through `option_from`.
 
 An argument of a generic call converts the same way where the call's
 expected type gives its parameter the subtype, as a literal there is
@@ -3449,19 +3522,21 @@ A user-declared subtype gets no arithmetic of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt` whose rule is
 `fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
 
-The elements of some iterables have a range, and a lambda
-that a std `Iter` function calls with them takes it for the parameter
-that receives one: the element of `Iter.map`, `filter`, `reject`,
-`each`, `find`, `find_map`, `find_index`, `any_match?`, `all_match?`,
-`flat_map`, `filter_map`, `take_while`, `drop_while`, `partition`, `group_by`,
-`count_by`, `min_by`, `max_by`, `sum_by`, `mean_by`, `product_by`,
-`chunk_by`, `sort_by` and `sort_with`, and the item of `reduce`, `scan`,
-`reduce_ok` and `map_reduce`. The parameter keeps its type, an `Int`
-here, and converts where its range proves a subtype, as a binding with
-no type written does. A function passed by name is the same callback:
-with `fn verse(day: PositiveInt) -> String`, `1..=n |> Iter.map(verse)`
-is accepted as `Iter.map(fn d -> verse(d))` is, since every element is 1 or more. The elements with a range are
-those of:
+The elements of some iterables have a range, and a lambda that a std `Iter`
+function calls with them takes it for the parameter that receives one: the
+element of `Iter.map`, `filter`, `reject`, `each`, `find`, `find_map`,
+`find_index`, `any_match?`, `all_match?`, `flat_map`, `filter_map`,
+`take_while`, `drop_while`, `partition`, `group_by`, `count_by`, `min_by`,
+`max_by`, `sum_by`, `mean_by`, `product_by`, `chunk_by`, `sort_by` and
+`sort_with`, and the item of `reduce`, `scan`, `reduce_ok` and `map_reduce`.
+
+The parameter keeps its type, an `Int` here, and converts where its range
+proves a subtype, as a binding with no type written does. A function passed by
+name is the same callback: with `fn verse(day: PositiveInt) -> String`,
+`1..=n |> Iter.map(verse)` is accepted as `Iter.map(fn d -> verse(d))` is,
+since every element is 1 or more.
+
+The elements with a range are those of:
 
 - a range literal of Ints: `a..=b` from the lowest value `a`'s range
   holds to the highest `b`'s, and `a..b` below that, so every element of
@@ -3545,20 +3620,20 @@ fn shortest(words: List<String>) -> String
 end
 ```
 
-A comparison `x op k` or `k op x`, with `op` one of `==`, `!=`, `<`,
-`<=`, `>` and `>=`, narrows `x`, a binding of Int, Decimal, Duration or
-Float, when `k` is a constant of its base: a value whose range is one
-value, a literal, possibly negated, or a binding of one. Where it is
-true, `x > k` keeps of `x`'s range the values above `k`, `x >= k` those
-from `k` up, `x < k` and `x <= k` those below, `x == k` the value `k`, and
-`x != k` all but `k`: after `n >= 0 and n != 0`, `n` is a `PositiveInt`,
-and `x != 0` makes `x` off zero. A comparison of an Int, Decimal or
-Duration that is false is its opposite that is true: in the `else` of
-`if n < 0`, `n >= 0` and `n` is a `NonNegativeInt`. A Float comparison
-but `!=` is false when `x` is NaN, so a true one also proves `x` is no
-NaN, and a false one proves nothing unless `x`'s range already rules NaN
-out, except `x != k` false, which is `x == k`. So `x != 0.0` narrows
-nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
+A comparison `x op k` or `k op x`, with `op` one of `==`, `!=`, `<`, `<=`, `>`
+and `>=`, narrows `x`, a binding of Int, Decimal, Duration or Float, when `k`
+is a constant of its base: a value whose range is one value, a literal,
+possibly negated, or a binding of one. Where it is true, `x > k` keeps of
+`x`'s range the values above `k`, `x >= k` those from `k` up, `x < k` and
+`x <= k` those below, `x == k` the value `k`, and `x != k` all but `k`: after
+`n >= 0 and n != 0`, `n` is a `PositiveInt`, and `x != 0` makes `x` off zero.
+
+A comparison of an Int, Decimal or Duration that is false is its opposite that
+is true: in the `else` of `if n < 0`, `n >= 0` and `n` is a `NonNegativeInt`.
+A Float comparison but `!=` is false when `x` is NaN, so a true one also
+proves `x` is no NaN, and a false one proves nothing unless `x`'s range
+already rules NaN out, except `x != k` false, which is `x == k`. So `x != 0.0`
+narrows nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
 
 `Iter.empty?(x)` false, `x != e` true and `x == e` false, with `e` an
 empty literal, `[]`, `{}` or `""`, narrow a List, Vector, Map, Set or
@@ -3659,21 +3734,26 @@ what the earlier arms prove of a subject that is a binding. A name
 inside an alternative of an `or` pattern is one binding whichever
 alternative matched, and is not narrowed.
 
-`x is P` that is true proves what `P` proves where it matched, and one
-that is false what `P` proves where it did not: in `if n is Even(_) then
-half(n) else 0`, `n` is an `Even` in the first branch, and after `if xs is
-[] then return 0`, `xs` is a `NonEmptyList`. `not c` proves what `c`
-proves when it has the other value; `a and b` that is true proves what
-each proves true, and `a or b` that is false what each proves false. A check made after others is read with what they prove in
-force, and the checks together prove what an `if` inside an `if` does:
-the right operand of `and` and `or` after the left one, an arm of a `case`
-after the arms before it, and a test of an `else if` chain after the tests
-before it. So `n is Even(_) and n is Port(_)` proves `n` is an `Even
-and Port`. Two facts about one binding meet: two ranges as the values
-in both, and two subtypes as their intersection. A binding that is a std
-subtype already narrows further the same way, so a `NonNegativeInt`
-checked `!= 0` is a `PositiveInt`. A check, a condition or a pattern,
-narrows:
+`x is P` that is true proves what `P` proves where it matched, and one that is
+false what `P` proves where it did not: in
+`if n is Even(_) then half(n) else 0`, `n` is an `Even` in the first branch,
+and after `if xs is [] then return 0`, `xs` is a `NonEmptyList`. `not c`
+proves what `c` proves when it has the other value; `a and b` that is true
+proves what each proves true, and `a or b` that is false what each proves
+false.
+
+A check made after others is read with what they prove in force, and the
+checks together prove what an `if` inside an `if` does: the right operand of
+`and` and `or` after the left one, an arm of a `case` after the arms before
+it, and a test of an `else if` chain after the tests before it. So
+`n is Even(_) and n is Port(_)` proves `n` is an `Even and Port`.
+
+Two facts about one binding meet: two ranges as the values in both, and two
+subtypes as their intersection. A binding that is a std subtype already
+narrows further the same way, so a `NonNegativeInt` checked `!= 0` is a
+`PositiveInt`.
+
+A check, a condition or a pattern, narrows:
 
 - the `then` branch of an `if` where its condition is true or its pattern
   matched, and the `else` branch, with each `else if` after it, where the
@@ -3705,26 +3785,26 @@ narrows:
   `words` is a `NonEmptyList`. Past a chain that returns on `n <= 0` and
   then on `not in_range?(n)`, `n` is a `Port`.
 
-Bindings are immutable, so a narrowed binding holds its value everywhere
-in that code, a lambda's body included, and a name rebound there is a new
-binding with its own type. Nothing else narrows: a value that is no
-binding (`if n + 1 > 0` says nothing of `n + 1`, and `case user.tags`
-nothing of the field), a field read, a piped `case`, and a
-comparison of two bindings neither of which is a constant (`a > b`). A
-pattern inside another narrows the names its `as` binds and not the
-value the outer pattern is matched against: `Some([_, ..] as words)`
-leaves the case's subject an `Option<List<String>>`. A pattern that
-always matches (a parameter's, a lambda's, a binding's with no `else`)
-checks nothing. A binding of a user's subtype keeps
-its type, though its range narrows: after `s > 0` with `s` a `Small`,
-`s` is a `Small` that passes where a `PositiveInt` is expected. A
-binding of a user's subtype of a List, Vector, Set, Map or String keeps
-its type the same way and gains that it holds something: with `subtype
-Short List<Int> when ...` and `s` a `Short`, after `if s == [] then
-return 0`, and in a `case` arm `[_, ..]`, `s` is a `Short` that passes
-where a `NonEmptyList<Int>` is expected, and where a `NonEmptyList<Int>
-and Short` is. A
-narrowed value is its base at run time, as every subtype's is.
+Bindings are immutable, so a narrowed binding holds its value everywhere in
+that code, a lambda's body included, and a name rebound there is a new binding
+with its own type. Nothing else narrows: a value that is no binding
+(`if n + 1 > 0` says nothing of `n + 1`, and `case user.tags` nothing of the
+field), a field read, a piped `case`, and a comparison of two bindings neither
+of which is a constant (`a > b`).
+
+A pattern inside another narrows the names its `as` binds and not the value
+the outer pattern is matched against: `Some([_, ..] as words)` leaves the
+case's subject an `Option<List<String>>`. A pattern that always matches (a
+parameter's, a lambda's, a binding's with no `else`) checks nothing.
+
+A binding of a user's subtype keeps its type, though its range narrows: after
+`s > 0` with `s` a `Small`, `s` is a `Small` that passes where a `PositiveInt`
+is expected. A binding of a user's subtype of a List, Vector, Set, Map or
+String keeps its type the same way and gains that it holds something: with `s`
+a `Short`, a `subtype` of `List<Int>`, after `if s == [] then return 0`, and
+in a `case` arm `[_, ..]`, `s` is a `Short` that passes where a
+`NonEmptyList<Int>` is expected, and where a `NonEmptyList<Int> and Short` is.
+A narrowed value is its base at run time, as every subtype's is.
 
 ### Validated types
 
@@ -3760,118 +3840,137 @@ fn email?(s: String) -> Bool
 end
 ```
 
-A value enters one through a literal, `Email("a@b.c")` or `UserId(5)`,
-checked when the program is compiled as a subtype's literal is
-(``"nope" is not an Email: `email?` is false``, ``0 is not a UserId:
-UserId wraps PositiveInt, which is a subtype of NonZeroInt, and
-NonZeroInt's rule `fn n -> n != 0` is false``); through `T.option_from(x)`
-on a value of the base, which for an opaque type is private to its file
-as its call form is (*Opaque distinct types*);
-and, for a `type` over a subtype with no rule of its own, from a value
-already of that subtype, `UserId(p)` with `p` a `PositiveInt`. Any other
-argument of the call form is an error that names `option_from` on it:
-`UserId(n)` with `n` an `Int` is
+A value enters one three ways:
+
+- through a literal, `Email("a@b.c")` or `UserId(5)`, checked when the program
+  is compiled as a subtype's literal is
+  (``"nope" is not an Email: `email?` is false``,
+  ``0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false``);
+- through `T.option_from(x)` on a value of the base, which for an opaque type
+  is private to its file as its call form is (*Opaque distinct types*);
+- for a `type` over a subtype with no rule of its own, from a value already of
+  that subtype, `UserId(p)` with `p` a `PositiveInt`.
+
+Any other argument of the call form is an error that names `option_from` on
+it: `UserId(n)` with `n` an `Int` is
 `UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
-with the help ``check the value with `UserId.option_from(n)`, an `Option<UserId>` ``.
+with the help
+``check the value with `UserId.option_from(n)`, an `Option<UserId>` ``.
+
 A value that is of the type already has nothing to be built from, and
 `option_from` takes what the type wraps, so the error says to use the value:
 with `e` an `Email`, `Email(e)` is
 ``Email(...) is not needed: `e` is already an Email``, with the help
 ``remove `Email(...)` and use `e` as it is``, and `e |> Email()` is
-``Email() is not needed: `e` is already an Email``. A literal of the type
-is such a value: `Email(Email("a@b.c"))`. A validated struct's call form
-on a value of the struct is that error too, `Span(s)` with `s` a `Span`.
-`e: Email = s` with `s` a String is `type mismatch: expected Email, got
-String`, whose help names `Email.option_from`. A validated type over a tuple
-takes the tuple or its elements, as any type over a tuple does, and each
-is a literal checked the same way: with `type Ordered (Int, Int)` whose rule is `fn p
--> p.first <= p.second`, `Ordered((2, 1))` and `Ordered(2, 1)` are
-``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
-and `Ordered(1, n)` is an error naming `n` and `Ordered.option_from`. The
-call form is checked the same way piped and through an enum that embeds
-the type (*Embedded Types*): with `enum Amount` embedding `type Percent
-Int` whose rule is `fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
-Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
-and `Amount.Percent(n)` is the error naming `Percent.option_from(n)`. A
-validated struct an enum embeds is checked the same way in each spelling:
-with `enum Held` embedding the `Span` of *Subtypes*, `Held.Span{low: 3,
-high: 1}`, `Held.Span({low: 3, high: 1})` and `.Span{low: 3, high: 1}`
-where a `Held` is expected break Span's rule, a field that is no literal
-is Span's error for it, and `Held.Span(r)` and `r |> Held.Span()` with `r`
-a record are
-`Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule`.
-The call form named as a
-function value is an error as a subtype's is, and so is the embedded
-spelling made a function, `Iter.map(ns, Amount.Percent)`:
-`` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
-with the help that names `Percent.option_from`. Destructuring,
-`Email(s) = e`, reads the inner value as any distinct type's does, and a
-`type` over a subtype of a list, vector, set or map is taken apart by its
-name before a bracket or brace pattern, as a `type` over the collection
-is: with `type Ids NonEmptyList<Int> end`, `Ids[first, ..]` and, over an
-`Ids`, `[first, ..]`. A plain
-`type UserId Int end`, with no rule anywhere, keeps its plain call form and
-has no `option_from`. So does a `type` whose inner type holds a subtype
-without being one, `type Ids List<PositiveInt> end`: its call form takes a
-`List<PositiveInt>`, whose elements are checked already, as `type Contact
-Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
-their inner type's name resolves to, so a subtype another file declares,
-or names through a `typealias`, counts as one this file declares does.
+``Email() is not needed: `e` is already an Email``. A literal of the type is
+such a value: `Email(Email("a@b.c"))`. A validated struct's call form on a
+value of the struct is that error too, `Span(s)` with `s` a `Span`.
+`e: Email = s` with `s` a String is
+`type mismatch: expected Email, got String`, whose help names
+`Email.option_from`.
 
-A validated type over a list, vector, set, map or tuple, and a `type` over
-a subtype of one, has the literals a `type` over that shape has
-(*Distinct Types Over Tuples and Maps*): the named literal, and the
-unnamed literal where the type is expected. With `type Ids
-NonEmptyList<Int>` and `type Few List<Int>` whose rule is `fn xs -> List.length(xs) <
-3`, `Ids[1, 2]`, `ids: Ids = [1, 2]`, `Few[1, 2]` and `Few[]` each build
-one. Each is a literal checked as the call form's is, against the rules of
-what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
-2, 3]` are
+A validated type over a tuple takes the tuple or its elements, as any type
+over a tuple does, and each is a literal checked the same way: with
+`type Ordered (Int, Int)` whose rule is `fn p -> p.first <= p.second`,
+`Ordered((2, 1))` and `Ordered(2, 1)` are
+``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
+and `Ordered(1, n)` is an error naming `n` and `Ordered.option_from`.
+
+The call form is checked the same way piped and through an enum that embeds
+the type (*Embedded Types*): with `enum Amount` embedding `type Percent Int`
+whose rule is `fn n -> n <= 100`, `Amount.Percent(150)` and
+`150 |> Amount.Percent()` are
+``150 is not a Percent: `fn n -> n <= 100` is false``, and `Amount.Percent(n)`
+is the error naming `Percent.option_from(n)`.
+
+A validated struct an enum embeds is checked the same way in each spelling:
+with `enum Held` embedding the `Span` of *Subtypes*,
+`Held.Span{low: 3, high: 1}`, `Held.Span({low: 3, high: 1})` and
+`.Span{low: 3, high: 1}` where a `Held` is expected break Span's rule, a field
+that is no literal is Span's error for it, and `Held.Span(r)` and
+`r |> Held.Span()` with `r` an anonymous struct are
+`Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule`.
+
+The call form named as a function value is an error as a subtype's is, and so
+is the embedded spelling made a function, `Iter.map(ns, Amount.Percent)`:
+`` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
+with the help that names `Percent.option_from`.
+
+Destructuring, `Email(s) = e`, reads the inner value as any distinct type's
+does, and a `type` over a subtype of a list, vector, set or map is taken apart
+by its name before a bracket or brace pattern, as a `type` over the collection
+is: with `type Ids NonEmptyList<Int> end`, `Ids[first, ..]` and, over an
+`Ids`, `[first, ..]`.
+
+A plain `type UserId Int end`, with no rule anywhere, keeps its plain call
+form and has no `option_from`. So does a `type` whose inner type holds a
+subtype without being one, `type Ids List<PositiveInt> end`: its call form
+takes a `List<PositiveInt>`, whose elements are checked already, as
+`type Contact Email` takes an `Email`. Which `type`s wrap a subtype is decided
+by what their inner type's name resolves to, so a subtype another file
+declares, or names through a `typealias`, counts as one this file declares
+does.
+
+A validated type over a list, vector, set, map or tuple, and a `type` over a
+subtype of one, has the literals a `type` over that shape has (*Distinct Types
+Over Tuples and Maps*): the named literal, and the unnamed literal where the
+type is expected. With `type Ids NonEmptyList<Int>` and `type Few List<Int>`
+whose rule is `fn xs -> List.length(xs) < 3`, `Ids[1, 2]`,
+`ids: Ids = [1, 2]`, `Few[1, 2]` and `Few[]` each build one. Each is a literal
+checked as the call form's is, against the rules of what the type wraps and
+then its own: `Few[1, 2, 3]` and `few: Few = [1, 2, 3]` are
 ``this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false``,
 `Ids[]` is
 ``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false``,
 and `Few[1, n]` is an error naming `n` and `Few.option_from`, as are
-`Few[..xs, 1]` and `few: Few = [..xs, 1]`, naming `xs`. A `type` over
-one of the std non-empty collections that adds no rule needs no literal
-elements where the literal's shape proves it holds something, as a literal
-of that collection needs none (*Literals and `option_from`*):
+`Few[..xs, 1]` and `few: Few = [..xs, 1]`, naming `xs`.
+
+A `type` over one of the std non-empty collections that adds no rule needs no
+literal elements where the literal's shape proves it holds something, as a
+literal of that collection needs none (*Literals and `option_from`*):
 `Ids[a, b]` and `ids: Ids = [a]`.
 
-A `type` with a rule, or over a subtype, may wrap another `type`,
-validated or not, or a subtype of one. Its call form takes a literal of
-that type, as the call form of a subtype of that type does (*Literals and
-`option_from`*): the type's named literal, the type's call
-form on a literal and, for a type over a list, vector, set or map, the
-unnamed literal. The literal is checked against every rule on the way,
-the innermost first, and then the type's own. With `type B Few` whose rule is `fn f -> f != Few[]`,
-`B([1, 2])`, `B(Few[1])` and `B(Few([1]))` each build one, `B([1, 2, 3])` is
+A `type` with a rule, or over a subtype, may wrap another `type`, validated or
+not, or a subtype of one. Its call form takes a literal of that type, as the
+call form of a subtype of that type does (*Literals and `option_from`*): the
+type's named literal, the type's call form on a literal and, for a type over a
+list, vector, set or map, the unnamed literal. The literal is checked against
+every rule on the way, the innermost first, and then the type's own.
+
+With `type B Few` whose rule is `fn f -> f != Few[]`, `B([1, 2])`, `B(Few[1])`
+and `B(Few([1]))` each build one, `B([1, 2, 3])` is
 ``this B literal breaks the rule of Few: B wraps Few, and its rule `fn xs -> List.length(xs) < 3` is false``,
-and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
+and `B([])` is
+``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
+
 A literal headed by the name of a subtype says it is that subtype, and
 satisfies that subtype's rules wherever it is written: with the `One` of
-*Literals and `option_from`*, a subtype of `Few`, `B(One[1])`
-builds a `B`, and `B(One[1, 2])` is
+*Literals and `option_from`*, a subtype of `Few`, `B(One[1])` builds a `B`,
+and `B(One[1, 2])` is
 ``this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false``.
-The subtype's call form on a literal is that literal in its other
-spelling, so `B(One([1]))` builds the same `B` and `B(One([1, 2]))` is the
-same error, as `Percent(Small(5))` is checked as a `Small` and then as a
-`Percent` for `subtype Small Int` and `type Percent Int`.
-Its `option_from` takes a `Few`. With `type Inner Int end` and `type Outer Inner` whose rule is `fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
-Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
-does. A literal of what the wrapped type wraps is no literal of it:
-`Outer(5)` is `type mismatch: expected Outer, got Int`, since an Int is no
-Inner, with the help
+The subtype's call form on a literal is that literal in its other spelling, so
+`B(One([1]))` builds the same `B` and `B(One([1, 2]))` is the same error, as
+`Percent(Small(5))` is checked as a `Small` and then as a `Percent` for
+`subtype Small Int` and `type Percent Int`.
+
+`B.option_from` takes a `Few`. With `type Inner Int end` and
+`type Outer Inner` whose rule is `fn Inner(n) -> n < 10`, `Outer(Inner(5))`
+builds one, and with a validated `type Tight Ordered` over the `Ordered`
+above, `Tight(Ordered(1, 2))` does. A literal of what the wrapped type wraps
+is no literal of it: `Outer(5)` is `type mismatch: expected Outer, got Int`,
+since an Int is no Inner, with the help
 ``Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.option_from(...)` ``.
 The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
-is the error that names `Outer.option_from(Inner(n))`. A literal that would
-build an opaque type outside its file is refused as that type's own forms
-are (*Opaque distinct types*), and a help names only forms the file can
-write: with `Secret` opaque in `lib.nomi` and `type Mine Secret`
+is the error that names `Outer.option_from(Inner(n))`.
+
+A literal that would build an opaque type outside its file is refused as that
+type's own forms are (*Opaque distinct types*), and a help names only forms
+the file can write: with `Secret` opaque in `lib.nomi` and `type Mine Secret`
 in another file, the help for `Mine(5)` is
 ``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)` ``,
-and a subtype of `Secret` is helped the same way. Every help that says how
-to build a value follows this: for `Secret{value: 1}` and for `self(...)`
-in an impl for `Secret` there, the help is
+and a subtype of `Secret` is helped the same way. Every help that says how to
+build a value follows this: for `Secret{value: 1}` and for `self(...)` in an
+impl for `Secret` there, the help is
 ``Secret is opaque outside `lib.nomi`: build one with a function that file exports``,
 as it is for an opaque struct or enum named as a value.
 
@@ -3885,12 +3984,14 @@ and `type Code String` with the rule `code?` in a body is
 A validated type, and a `type` over a subtype, implements `OptionFrom` of its
 base (§12 *OptionFrom*) because of its rule and its base: `option_from` is
 `OptionFrom`'s function, with a body the compiler supplies, which checks the
-base's rules, then the type's own, and answers `Some` or `None`. A
-generic one implements it at its parameters: `type Short<T> List<T>` whose rule is
+base's rules, then the type's own, and answers `Some` or `None`. A generic one
+implements it at its parameters: `type Short<T> List<T>` whose rule is
 `fn xs -> List.length(xs) < 3` implements `OptionFrom<List<T>>` for
-`Short<T>`. An interface default that builds its implementor with
-`self(x)` checks no rule, so a validated type and a `type` over a subtype
-write that function in their impl (§12 *Defaults over distinct types*).
+`Short<T>`.
+
+An interface default that builds its implementor with `self(x)` checks no
+rule, so a validated type and a `type` over a subtype write that function in
+their impl (§12 *Defaults over distinct types*).
 `impl OptionFrom<Int> for Percent`, with `type Percent Int` and a rule, is
 `` `OptionFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `OptionFrom<Int>` automatically — remove this `impl OptionFrom<Int> for Percent` ``.
 
@@ -4030,8 +4131,8 @@ The rules:
   `Route<Unit>`, while a generic function's own type parameter is still
   inferred at each call. Where a type name stands for the declaration rather
   than a use of it (an `impl` or `derive` header, a struct literal's or a
-  pattern's head), it keeps its parameters open as before, and they are
-  solved from the values.
+  pattern's head), it keeps its parameters open, and they are solved from the
+  values.
 - A use with too few arguments for the parameters without a default is
   `` `Pair` expects 1 to 2 type arguments, got 0 ``.
 
@@ -4114,16 +4215,15 @@ The error is
 Through another declaration the error also names the path back:
 `struct Right<U>` holding `Option<Left<List<U>>>`, where `struct Left<T>`
 holds `Option<Right<T>>`, is an error at `Right`'s field that says
-`` `Left` holds `Right` again (Right → Left → Right) ``. A typealias is
-its target, so a part written as an alias is read as the target. The rule
-holds where a finite value exists, as for `enum Perfect<T>` with `Leaf(T)`
-and `Node(Perfect<(T, T)>)`: `Perfect<Int>` is laid out with
-`Perfect<(Int, Int)>` inside it, and so on without end. A type may hold
-itself at its own type parameters (`Tree<T>` holding `List<Tree<T>>`), at
-a concrete type (`Option<Tagged<Int>>` in `Tagged<T>`), or with its
-parameters permuted (`Pair<A, B>` holding `Option<Pair<B, A>>`), and may
-hold a larger instance of a type that does not hold it back
-(`Option<Box<List<T>>>`).
+`` `Left` holds `Right` again (Right → Left → Right) ``. A typealias is its
+target, so a part written as an alias is read as the target. The rule holds
+where a finite value exists, as for `enum Perfect<T>` with `Leaf T` and
+`Node Perfect<(T, T)>`: `Perfect<Int>` is laid out with `Perfect<(Int, Int)>`
+inside it, and so on without end. A type may hold itself at its own type
+parameters (`Tree<T>` holding `List<Tree<T>>`), at a concrete type
+(`Option<Tagged<Int>>` in `Tagged<T>`), or with its parameters permuted
+(`Pair<A, B>` holding `Option<Pair<B, A>>`), and may hold a larger instance of
+a type that does not hold it back (`Option<Box<List<T>>>`).
 
 ### Type witnesses
 
@@ -4193,29 +4293,29 @@ A value of type `S` may stand where type `T` is expected when:
   converts; and where `T` is an interface, `S` converts to it as its base
   does;
 - both are function types and `S` fits `T` by the rule below;
-- both are one generic type, tuple, record or function type, and `S`
-  converts to `T` part by part (*Covariant conversion*).
+- both are one generic type, tuple type, anonymous struct type or function
+  type, and `S` converts to `T` part by part (*Covariant conversion*).
 
 There is no other implicit conversion (*No Implicit Conversion*).
 
-A tuple's elements and a record's fields convert as the value does:
-`(1, p)` is a `(Int, Named)` when `p`'s type implements `Named`. `Iter`
-takes its element by the same rule as the top, since an `Iter` only hands
-its elements out: a `List<Int>` passes where an `Iter<Display>` is
-expected, and a `List<List<Int>>` where a `List<Iter<Int>>` is.
+A tuple's elements and an anonymous struct's fields convert as the value does:
+`(1, p)` is a `(Int, Named)` when `p`'s type implements `Named`. `Iter` takes
+its element by the same rule as the top, since an `Iter` only hands its
+elements out: a `List<Int>` passes where an `Iter<Display>` is expected, and a
+`List<List<Int>>` where a `List<Iter<Int>>` is.
 
-A function of type `(P1) -> R1` fits where `(P2) -> R2` is expected when
-each `P2` fits its `P1` and `R1` fits `R2`: parameters are contravariant and
+A function of type `(P1) -> R1` fits where `(P2) -> R2` is expected when each
+`P2` fits its `P1` and `R1` fits `R2`: parameters are contravariant and
 results covariant. The two take the same number of parameters, except a
 function whose parameters past the expected ones have defaults (§7 *Default
-Arguments*) and the callback of a stateless `Iter.loop` (§13 *`loop`*). Inside a function type, one type fits another as a value
-does: when they are the same, when a concrete type meets an interface it
-implements, when a type meets an enum that embeds it, when both are
-function types that fit, or when both are one generic type whose type
-arguments convert (*Covariant conversion*): a `(Int) -> List<Int>` fits
-where a `(Int) -> List<Display>` is expected. The rule holds at every
-position a function value flows into,
-a tuple's element and a record's field among them: `("a", f)` is a
+Arguments*) and the callback of a stateless `Iter.loop` (§13 *`loop`*). Inside
+a function type, one type fits another as a value does: when they are the
+same, when a concrete type meets an interface it implements, when a type meets
+an enum that embeds it, when both are function types that fit, or when both
+are one generic type whose type arguments convert (*Covariant conversion*): a
+`(Int) -> List<Int>` fits where a `(Int) -> List<Display>` is expected. The
+rule holds at every position a function value flows into, a tuple's element
+and an anonymous struct's field among them: `("a", f)` is a
 `(String, (Int) -> Display)` when `f` is an `(Int) -> Int`.
 
 ```nomi
@@ -4279,7 +4379,7 @@ The rule applies again inside each type argument, at any depth.
 |---|---|
 | `List<T>`, `Vector<T>`, `Set<T>`, `Option<T>` | `T` covariant |
 | `Map<K, V>`, `Result<T, E>` | both covariant |
-| a tuple, an anonymous record | each item and field covariant |
+| a tuple, an anonymous struct | each item and field covariant |
 | a function type | its result covariant, each parameter contravariant |
 | a struct or distinct type the program declares, any enum | inferred from its fields, inner type or payloads |
 | `Iter<T>` | `T` covariant (§5 *Assignability*) |
@@ -4376,23 +4476,23 @@ stay distinct, and the converted `Set` or `Map` has the size it had:
 with `m = Set[Some(1), None]`, `s: Set<Hashable> = m` holds two elements,
 and `Set.contains?(s, Some(1))` is `True`.
 
-A conversion costs nothing when each element already is a value of the
-wider type: an `Int`, `Float`, `Bool` or `String`, a declared struct, a
-declared enum with no `embeds` variant or a declared distinct type entering
-an interface it implements is the interface value itself, so a `List<Int>`
-is a `List<Display>` as it is, whatever its length, and so is a function
-whose parameters and result convert that way. Any other conversion is work
-proportional to the value: a `List`, `Vector`, `Set` or `Map` is built
-again with each element converted, an `Option`, `Result`, user enum or struct,
-tuple or record is built again with its parts converted, and a function is
+A conversion costs nothing when each element already is a value of the wider
+type: an `Int`, `Float`, `Bool` or `String`, a declared struct, a declared
+enum with no `embeds` variant or a declared distinct type entering an
+interface it implements is the interface value itself, so a `List<Int>` is a
+`List<Display>` as it is, whatever its length, and so is a function whose
+parameters and result convert that way. Any other conversion is work
+proportional to the value: a `List`, `Vector`, `Set` or `Map` is built again
+with each element converted, an `Option`, `Result`, user enum or struct, tuple
+or anonymous struct is built again with its parts converted, and a function is
 wrapped in one that converts its arguments and its result on each call. A
-value built where the wider type is expected converts each element as it
-is built, with no second pass: `ys: List<Display> = [1, Some(2)]`. So does
-a literal operand of `+` or `-` beside a value of the same collection, and
-the elements of a list literal beside a spread: `[1, Some(2)] + ds` and
-`[1, ..ds]` are `List<Display>`s for `ds: List<Display>`. The branches of
-an `if` or `case` whose type is written join as it when each converts to
-it: `c: List<Display> = if f then ints else words`.
+value built where the wider type is expected converts each element as it is
+built, with no second pass: `ys: List<Display> = [1, Some(2)]`. So does a
+literal operand of `+` or `-` beside a value of the same collection, and the
+elements of a list literal beside a spread: `[1, Some(2)] + ds` and
+`[1, ..ds]` are `List<Display>`s for `ds: List<Display>`. The branches of an
+`if` or `case` whose type is written join as it when each converts to it:
+`c: List<Display> = if f then ints else words`.
 
 ### Annotations and local inference
 
@@ -4400,10 +4500,11 @@ Taught in [Bindings & Expressions](/bindings-and-expressions/#type-annotations).
 
 #### Type Annotations
 
-A function's parameters and its non-`Unit` result are annotated (§7). Inside
-a body, types are inferred. An annotation is optional on a binding
-(`name: Type = value`), a `once` and a lambda parameter. A struct field
-always has one. A destructuring pattern takes none.
+A function's parameters and its non-`Unit` result are annotated (§7). Inside a
+body, types are inferred. An annotation is optional on a binding
+(`name: Type = value`), a `once` and a lambda parameter. A struct field has
+one unless its default tells its type (§4 *Field types from defaults*). A
+destructuring pattern takes none.
 
 An annotation on a binding drives inference into the value and is checked
 against it: `m: Map<String, Int> = {}` gives the empty literal its types,
@@ -4430,15 +4531,15 @@ used later settles none of it. A binding is an error when any part of its type
 is still unknown once its statement is checked:
 
 ```nomi
-xs = [] // error: List<?>
+xs = [] // error: List<_>
 
-m = {} // error: Map<?, ?>
+m = {} // error: Map<_, _>
 
-x = Ok(42) // error: Result<Int, ?>
+x = Ok(42) // error: Result<Int, _>
 
-n = Some(Ok(42)) // error: Option<Result<Int, ?>>
+n = Some(Ok(42)) // error: Option<Result<Int, _>>
 
-f = fn s: String -> Err(s) // error: (String) -> Result<?, String>
+f = fn s: String -> Err(s) // error: (String) -> Result<_, String>
 ```
 
 `xs = []` is
@@ -4484,17 +4585,19 @@ position. A block's expected type reaches only its tail: in
 a `once o: Shape = begin ... end` whose body is `b = .Circle(2.0)` and then
 `b`, `.Circle` names no enum.
 
-A destructuring binding (a tuple, struct, distinct or variant pattern
-followed by `=`, with or without `else`, or after `assert`) holds each name
-it binds to the same rule: the statement settles the name's whole type, and no
-later use does. With `fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds
-`box` to a `Box<?>`, and is
+A destructuring binding (a tuple, struct, distinct or variant pattern followed
+by `=`, with or without `else`, or after `assert`) holds each name it binds to
+the same rule: the statement settles the name's whole type, and no later use
+does.
+
+With `fn read<T>() -> (Box<T>, Bool)`, `(box, _) = read()` binds `box` to a
+`Box<_>`, and is
 ``binding 'box' type is not locally determined: it has unsolved type parameter(s) — give the call a type argument (`f<T>(…)`) or annotate the matched value (`v: T = …`)``;
 `(box, _) = read<Visit>()` is determined. `(a, b) = (None, 1)` is the same
 error. So is `(found, n) = acc` in the callback of an `Iter.reduce` whose seed
 is `([], 0)`, which does not say what `found` holds. Write the pattern as the
-parameter, `fn (found, n), x ->`, whose type the whole call settles, or annotate
-the parameter (`fn acc: (List<Int>, Int), x ->`) or the seed.
+parameter, `fn (found, n), x ->`, whose type the whole call settles, or
+annotate the parameter (`fn acc: (List<Int>, Int), x ->`) or the seed.
 
 An `else` is part of the statement, so the value it stands in with may settle
 the type: `Ok(z) = Option.to_result(None, "none") else 0` binds an `Int`. With
@@ -4645,11 +4748,11 @@ In a list, vector or set literal, or a map literal's keys or values, with no
 expected type, the elements share one type, so a parameter annotated in one
 element types the unannotated parameter at the same place in the others,
 before or after it. A place is the lambda's position inside the element,
-through tuples, records and nested collection literals: in
-`[("a", fn d: Date -> f(d)), ("b", fn d -> g(d))]` the second `d` is a
-`Date`. An earlier element that is a function value rather than a lambda
-(`("a", month_name)`) types the places of the elements after it. Elements
-that annotate different types at one place are an element type mismatch.
+through tuples, anonymous structs and nested collection literals: in
+`[("a", fn d: Date -> f(d)), ("b", fn d -> g(d))]` the second `d` is a `Date`.
+An earlier element that is a function value rather than a lambda
+(`("a", month_name)`) types the places of the elements after it. Elements that
+annotate different types at one place are an element type mismatch.
 
 Anywhere else no function type is expected, it is `cannot infer type for
 parameter x`, whose help says a later use does not type it. That covers an
@@ -4755,29 +4858,28 @@ Two `Type<T>` witnesses are equal when they name the same type, and hash by
 that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
-or to a resource outside the program. The handles are std's `Task`, `ConcurrentScope`,
-`Actor`, `Stream` and `Emitter`; std::io's
-`Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
-and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
-`Jar` and `Handle`, and std::tls, std::net and std::udp's `Certificate`,
-`TlsConfig`, `Conn` and `TcpListener`; std::csv's `Records` and std::xml's
-`Tokens`. A function's only identity is its closure, an `Iter` is a function
-over its source, and a handle names something running or held outside the
-program. `==` or `!=` on one is a compile error:
+or to a resource outside the program. Handles are std's host types over such
+state, `Task`, `ConcurrentScope` and std::io's `Reader`, `Writer` and `File`
+among them, and the std types that hold one: `Actor`, `Stream`, `Emitter`,
+std::process's `Child`, std::http's `Client` and `Listener`, std::net's
+`Connection` and `Listener`, std::udp's `Socket` and std::tls's `Certificate`.
+A function's only identity is its closure, an `Iter` is a function over its
+source, and a handle names something running or held outside the program. `==`
+or `!=` on one is a compile error:
 
 - `` `==` cannot compare `(Int) -> Int`: a function value has no equality ``;
 - `` `==` cannot compare `Task<Int>`: a handle to running state has no equality ``.
 
-A value that holds one, in a field, a tuple or record part, an element or a
-payload, has no equality either:
+A value that holds one, in a field, a tuple's item, an element or a payload,
+has no equality either:
 `` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements ``.
-A struct, enum or distinct type whose own `impl Equatable` gives `equal?` a body
-compares through it instead, whatever its fields and type arguments hold: it asks of
-them only what the impl's `where` clause says. A derived `Equatable`, and
-std's `List`, `Map`, `Set` and `Vector`, compare every part, so `[f] == [f]`,
-`Some(f) == Some(f)` and a `derive Equatable` over a function field stay
-errors. `Hashable` follows the same rule, and asks a hash that agrees with
-the equality besides (*Hashing and keys*).
+A struct, enum or distinct type whose own `impl Equatable` gives `equal?` a
+body compares through it instead, whatever its fields and type arguments hold:
+it asks of them only what the impl's `where` clause says. A derived
+`Equatable`, and std's `List`, `Map`, `Set` and `Vector`, compare every part,
+so `[f] == [f]`, `Some(f) == Some(f)` and a `derive Equatable` over a function
+field stay errors. `Hashable` follows the same rule, and asks a hash that
+agrees with the equality besides (*Hashing and keys*).
 
 #### Equality bounds
 
@@ -4787,11 +4889,12 @@ meets it through that impl. A struct, enum or distinct type with no impl of
 its own meets it by its structural equality, and `==` and `Equatable.equal?`
 on it in the body compare it as `==` does outside, through any nested type's
 own impl. A function, an `Iter`, a handle, and a value with no impl of its own
-that holds one do not meet it (`` (Int) -> Int does not implement Equatable
-(required by `where T: Equatable`) ``, and for a struct `Op` holding a
-function, `` Op does not implement Equatable (required by `where T:
-Equatable`) `` with the help `` `Op` holds? `(Int) -> Int`, and a function
-value has no equality ``).
+that holds one do not meet it
+(`` (Int) -> Int does not implement Equatable (required by `where T: Equatable`) ``,
+and for a struct `Op` holding a function,
+`` Op does not implement Equatable (required by `where T: Equatable`) `` with
+the help
+`` `Op` holds `(Int) -> Int`, and a function value has no equality ``).
 
 ```nomi
 struct Point
@@ -4834,14 +4937,14 @@ and no `Hashable` (below). A value with no equality may not: building a `Set`
 or `Map` over one is an error at the expression that builds it
 (`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing; collect it into a list with `Iter.to_list` first ``).
 
-Keys match by `==`, so a NaN key is found again, and `-0.0` and `0.0` are
-one key. A key of a type with a hand-written `impl Equatable` matches
-through it at any depth, and hashes through its hand-written `impl Hashable`,
-as a type with a hand-written `Hashable` alone does. Every other value hashes
+Keys match by `==`, so a NaN key is found again, and `-0.0` and `0.0` are one
+key. A key of a type with a hand-written `impl Equatable` matches through it
+at any depth, and hashes through its hand-written `impl Hashable`, as a type
+with a hand-written `Hashable` alone does. Every other value hashes
 structurally, by its shape and each part's hash, as a derived `Hashable` does
-(§12 *Derive*). An anonymous record hashes alike whatever order its fields
-are written in, and Map equality and hashing ignore order. An `impl Hashable`
-must give equal values equal hashes.
+(§12 *Derive*). An anonymous struct hashes alike whatever order its fields are
+written in, and Map equality and hashing ignore order. An `impl Hashable` must
+give equal values equal hashes.
 
 A type with a hand-written `impl Equatable` and no `impl Hashable`
 is not `Hashable`, and may not be a key or an element: two of its
@@ -5042,12 +5145,12 @@ too (§14). There is no last-wins rule.
 
 Taught in [Bindings & Expressions](/bindings-and-expressions/#file-level-values-with-once).
 
-`once name = expression` declares a value computed the first time it is
-read and kept for every later read. It stands at file scope, in a type's
-body or in an interface's `impl` block, and is read like any value (`config.value`,
-`Money.zero_usd`), with no call. It is the only file-level value computed
-by code; an `embed` declaration (§18 *Embedded files*) names a value of
-files read when the program is compiled.
+`once name = expression` declares a value computed the first time it is read
+and kept for every later read. It stands at file scope, in a type's body or in
+an `impl` block on an interface (`impl Show`), and is read like any value
+(`config.value`, `Money.zero_usd`), with no call. It is the only file-level
+value computed by code; an `embed` declaration (§18 *Embedded files*) names a
+value of files read when the program is compiled.
 
 ```nomi
 once max_retries = 3
@@ -5167,24 +5270,28 @@ end
 - A function's or lambda's body is a block for `defer` (§9 *`defer`*).
 
 A `fn`, and a `struct`, `enum`, `type`, `typealias` or `interface`, may be
-declared inside a body. It is visible in the rest of its block and the
-blocks inside it (§6). A nested `fn` closes over the names in scope as a
-lambda does, and takes no `pub`. A nested type's name is a type in every
-annotation of that block. An `impl` or a `derive` may not stand in a body:
+declared inside a body. It is visible in the rest of its block and the blocks
+inside it (§6). A nested `fn` closes over the names in scope as a lambda does,
+and takes no `pub`. A nested type's name is a type in every annotation of that
+block.
+
+An `impl` or a `derive` may not stand in a body:
 ``an `impl` block must appear at module top-level, not inside a body``, and
 ``a `derive` declaration must appear at module top-level, not inside a body``.
-Nor may a subtype or a validated type (§4 *Validated types*). So a nested
-type has no impl, and a use that needs one (`a + b`, `a < b`, `"${a}"`) is
-an error whose help says to declare the type at module level, even when a
-std type of its name has the impl. In the same way an interface declared
-in a body has no impl, since no impl header can name it: a call of its
-function, a bound of it or a value of it is an error whose help says to
-declare the interface at module level, even when a top-level interface of
-its name has an impl for the type. A nested type may share a top-level
-type's name and is then its own type, but it may not take a name the
-prelude binds (§14 *Prelude*), as a top-level declaration may not:
-``type name 'String' is reserved by the language and cannot be redeclared
-as a struct; pick a different name (e.g. `struct MyString`)``.
+Nor may a subtype or a validated type (§4 *Validated types*). So a nested type
+has no impl, and a use that needs one (`a + b`, `a < b`, `"${a}"`) is an error
+whose help says to declare the type at module level, even when a std type of
+its name has the impl.
+
+In the same way an interface declared in a body has no impl, since no impl
+header can name it: a call of its function, a bound of it or a value of it is
+an error whose help says to declare the interface at module level, even when a
+top-level interface of its name has an impl for the type.
+
+A nested type may share a top-level type's name and is then its own type, but
+it may not take a name the prelude binds (§14 *Prelude*), as a top-level
+declaration may not:
+``type name 'String' is reserved by the language and cannot be redeclared as a struct; pick a different name (e.g. `struct MyString`)``.
 
 ### Parameters
 
@@ -5223,17 +5330,18 @@ A default is not part of the function's body, so a `try`, `return`, `break`,
 `` `try` cannot be used in the default of parameter 'x': a default has no function to return from ``.
 A lambda's defaults follow the same rule.
 
-Defaults fill a call of the function by name, and a call through a local
-name that copies it (below). A function used as a value has its full
-parameter list, with one exception: where its position
-expects a function type with fewer parameters, and each parameter past those
-has a default, the value is the function of its first parameters, and a call
-of it fills the rest from their defaults. That holds at an argument, a
-pipe's head (§8 *Pipes*), an annotated binding, a field, a list element, a
-return and a `case` or `if` arm: where `apply` takes a `(String) ->
-Option<Int>`, `parse |> apply("1")` passes `parse` as `apply(parse, "1")`
-does. A local copy is not the function's name, so after `g = parse`,
-`apply(g, "1")` is
+Defaults fill a call of the function by name, and a call through a local name
+that copies it (below). A function used as a value has its full parameter
+list, with one exception: where its position expects a function type with
+fewer parameters, and each parameter past those has a default, the value is
+the function of its first parameters, and a call of it fills the rest from
+their defaults.
+
+That holds at an argument, a pipe's head (§8 *Pipes*), an annotated binding, a
+field, a list element, a return and a `case` or `if` arm: where `apply` takes
+a `(String) -> Option<Int>`, `parse |> apply("1")` passes `parse` as
+`apply(parse, "1")` does. A local copy is not the function's name, so after
+`g = parse`, `apply(g, "1")` is
 `` argument 1: expected (String) -> Option<Int>, got (String, Bool) -> Option<Int> ``.
 
 ```nomi
@@ -5249,30 +5357,32 @@ end
 ```
 
 A `fn` declaration and a lambda bound to a name are two ways to name a
-function, and one rule covers both. A function's defaults and a lambda's
-own stay with the name and the local
-names that copy it: after `g = parse`, `g("12")` fills `strict`, and so
-does a copy of a copy, a pipe through it and a closure that captured it,
-as `h()` does after `h = fn x = 1 -> x`. That holds for a module function,
-an owner's (`p = Parser.parse`) and a nested `fn`. A copy has no parameter
-names: `g(s: "12")` is `no parameter named 's'`. A value passed on, taken
-out of a container, bound with a type annotation or reached other than by a
-local name has none, and a call through it that leaves an
-argument out is `expected 2 arguments, got 1`, whose help is
-`a function type's parameters have no defaults; pass every argument`. A
-`once` that holds a lambda has none either: after
-`once ping = fn host, port = 8080 -> connect(host, port:)`, `ping("a")` is `expected 2 arguments, got 1`.
+function, and one rule covers both. A function's defaults and a lambda's own
+stay with the name and the local names that copy it: after `g = parse`,
+`g("12")` fills `strict`, and so does a copy of a copy, a pipe through it and
+a closure that captured it, as `h()` does after `h = fn x = 1 -> x`. That
+holds for a module function, an owner's (`p = Parser.parse`) and a nested
+`fn`.
+
+A copy has no parameter names: `g(s: "12")` is `no parameter named 's'`. A
+value passed on, taken out of a container, bound with a type annotation or
+reached other than by a local name has none, and a call through it that leaves
+an argument out is `expected 2 arguments, got 1`, whose help is
+`a function type's parameters have no defaults; pass every argument`.
+
+A `once` that holds a lambda has none either: after
+`once ping = fn host: String, port = 8080 -> connect(host, port:)`,
+`ping("a")` is `expected 2 arguments, got 1`.
 
 #### Parameter types from defaults
 
-A parameter with a default may leave out its type when the default alone
-tells it, by the rule for fields (§4 *Field types from defaults*): `limit =
-10` is an `Int` parameter, and `mode = WriteMode.Replace` a `WriteMode`.
-This holds for a `fn`, a generic one included, a function in an `impl`
-block or a type's namespace, an interface's default function, a `host fn`
-and a lambda (§5 *Lambda parameter types*). A default that reads an
-earlier parameter takes its type from it (`fn window(page: Page, offset =
-page.size * 2)`).
+A parameter with a default may leave out its type when the default alone tells
+it, by the rule for fields (§4 *Field types from defaults*): `limit = 10` is
+an `Int` parameter, and `mode = WriteMode.Replace` a `WriteMode`. This holds
+for a `fn`, a generic one included, a function in an `impl` block or a type's
+body, an interface's default function, a `host fn` and a lambda (§5 *Lambda
+parameter types*). A default that reads an earlier parameter takes its type
+from it (`fn window(page: Page, offset = page.size * 2)`).
 
 ```nomi
 fn main()
@@ -5349,8 +5459,9 @@ lambda's parameter takes these forms too, but not a function type alone:
 in `fn (Int) -> n` the `->` is the lambda's, which takes an `Int` and
 returns `n`, so a lambda takes a function it ignores as `_: (Int) -> Int`.
 
-A name that is no type is `unknown type "Label"`. A name that is also a
-variant in scope is not read as a type: `fn f(None)` is
+A name that is no type is `unknown type "Label"`.
+
+A name that is also a variant in scope is not read as a type: `fn f(None)` is
 `parameter 'None' needs a name`, and a variant that a pattern may not write
 bare, `fn f(One)`, is the bare-variant error; where a type has the name too,
 `_: One` takes the type and `.One` matches the variant. A call cannot name
@@ -5389,12 +5500,13 @@ calling a tuple, a list or a struct. How a callee is qualified is §8.
 
 #### Named Arguments
 
-An argument may name its parameter: `connect(host: "x", port: 80)`. A
-named argument whose value is a binding of the parameter's name is punned,
-as a struct's field is: `Response.json(body, status:)` is
-`Response.json(body, status: status)`. Positional arguments come first. One positional argument may follow named
-ones, and fills the first slot they left empty; two are
-`positional argument after named argument`.
+An argument may name its parameter: `connect(host: "x", port: 80)`. A named
+argument whose value is a binding of the parameter's name is punned, as a
+struct's field is: `Response.json(body, status:)` is
+`Response.json(body, status: status)`. Positional arguments come first. One
+positional argument may end a call after named ones, and fills the first slot
+they left empty (or the last slot, for a trailing callback); anywhere else
+after a named argument it is `positional argument after named argument`.
 
 A call fills its parameters in this order:
 
@@ -5582,8 +5694,8 @@ end
 ```
 
 With no expected function type, nothing says what the error type is, so the
-binding `f = fn x: Int -> Ok(x)` is an error (*Locally-determined bindings and
-turbofish*). A type argument in the body settles it,
+binding `f = fn x: Int -> Ok(x)` is an error (§5 *Locally-determined bindings
+and turbofish*). A type argument in the body settles it,
 `f = fn x: Int -> Ok<Int, String>(x)`, and so does an annotation,
 `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
 
@@ -5682,14 +5794,15 @@ end
 
 ### Returning
 
-A function's result is its body's last expression. `return value` leaves
-the nearest function or lambda with `value`, and a bare `return` leaves a
-`Unit` one. `return`, `break` and `continue` leave only the function they are
-written in; there is no non-local exit and there are no exceptions (§13). A
-`try` inside a lambda returns from the lambda (§11). A `return` inside a nested
+A function's result is its body's last expression. `return value` leaves the
+nearest function or lambda with `value`, and a bare `return` leaves a `Unit`
+one. `return`, `break` and `continue` leave only the function they are written
+in; there is no non-local exit and there are no exceptions (§13). A `try`
+inside a lambda returns from the lambda (§11). A `return` inside a nested
 function or a lambda belongs to that inner boundary.
-A tail `return value` is legal. A body whose last statement always
-evaluates an operand that returns in every path needs no result after it:
+
+A tail `return value` is legal. A body whose last statement always evaluates
+an operand that returns in every path needs no result after it:
 `defer close(if c then return 1 else return 2)` may end a function that
 returns an `Int`.
 
@@ -5800,19 +5913,19 @@ It is a trap like any other (§11). Each spawned task counts from zero. A
 tail call keeps no frame and does not count, so a tail-recursive loop that
 never reaches its base case runs forever.
 
-A function that cannot return without calling itself with the arguments it
-was given is a compile error at its name: every path through its body
-reaches a call by its own name, its owner (`Foo.again(foo)`) or, in an impl,
-its interface (`Display.to_string(value)`), passing each parameter, or a
-plain binding of it, in its own position or by its own name. A call outside
-tail position always counts. A call in tail position counts only when
-nothing before it on its path calls a function, since an effect there can
-make the loop deliberate (a `fn serve(l: Listener)` whose body is
-`handle(l); serve(l)`). An interface's default body with a parameter of type
-`self` is checked the same way, `open` or not, against calls of its own
-function bare or interface-qualified (`Shape.area(value)`): the body runs
-only for a receiver whose type does not write the function, so the same
-receiver reaches it again.
+A function that cannot return without calling itself with the arguments it was
+given is a compile error at its name: every path through its body reaches a
+call by its own name, its owner (`Foo.again(foo)`) or, in an impl, its
+interface (`Display.to_string(value)`), passing each parameter, or a plain
+binding of it, in its own position or by its own name. A call outside tail
+position always counts. A call in tail position counts only when nothing
+before it on its path calls a function, since an effect there can make the
+loop deliberate (a `fn serve(l: Listener)` whose body calls `handle(l)` and
+then `serve(l)`). An interface's default body with a parameter of type `self`
+is checked the same way, `open` or not, against calls of its own function bare
+or interface-qualified (`Shape.area(value)`): the body runs only for a
+receiver whose type does not write the function, so the same receiver reaches
+it again.
 
 ```nomi
 fn grow(x: Int) -> Int
@@ -5950,7 +6063,7 @@ named argument is evaluated where it is written, not where its parameter
 stands, so `f(b: g(), a: h())` runs `g` before `h`. A pipe's head is evaluated
 before the stage's other arguments. `x in c` evaluates `x` before `c`. `and`
 and `or` evaluate their right operand only when the left does not decide the
-return (*Logical operators*).
+result (*Logical operators*).
 
 ```nomi
 fn main()
@@ -6028,11 +6141,10 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   other operand's type, or the type expected of literals alone (§3 *Number
   literals by position*): with `x` a `Float`, `x / 2` divides two
   `Float`s, and `1 + 2.0` adds two.
-- An operand of a subtype is its base's value, and the result is the
-  base's, except that `+`, `*` and prefix `-` on the std numeric subtypes
-  keep one where it provably holds: with `count` a `NonNegativeInt`,
-  `count + 1` is a `PositiveInt` and `count - 1` an `Int` (§4 *Arithmetic
-  on numeric subtypes*).
+- An operand of a subtype is its base's value, and the result is the base's,
+  except that `+`, `*` and prefix `-` on the std numeric subtypes keep one
+  where it provably holds: with `count` a `NonNegativeInt`, `count + 1` is a
+  `PositiveInt` and `count - 1` an `Int` (§4 *Value ranges*).
 - `+` on two `String` or two `Bytes` values concatenates.
 - On collections, `+` and `-` combine two collections of one type. `List<T> +
   List<T>` and `Vector<T> + Vector<T>` concatenate. `Set<T> + Set<T>` is the
@@ -6234,6 +6346,7 @@ interface Add<Rhs, Out>
     fn add(lhs: self, rhs: Rhs) -> Out
 end
 ```
+
 ```nomi
 type Day Int end
 type Days Int end
@@ -6343,12 +6456,14 @@ end
 - `a >>> n` divides by 2 to the `n`, rounding toward negative infinity. A count
   past `a`'s bits returns `0` for a non-negative `a` and `-1` for a negative
   one.
-- The count is a `NonNegativeInt` (`impl ShiftLeft<NonNegativeInt, Int> for
-  Int`), held to it as a divisor is to `NonZeroInt` (§8 *Integer division
-  and remainder*): with `n` an `Int`, `1 <<< n` is ``` `<<<` shifts by a NonNegativeInt; `n` is an Int ``` with the help
-  ``check it first (`if n < 0 then ...`) or take a NonNegativeInt``. A left
-  shift by a count past 2^34 traps, since its result would not fit in
-  memory: `shift count 17179869185 is too large: the result would have more than 17179869184 bits`.
+- The count is a `NonNegativeInt`
+  (`impl ShiftLeft<NonNegativeInt, Int> for Int`), held to it as a divisor is
+  to `NonZeroInt` (*Integer division and remainder*): with `n` an `Int`,
+  `1 <<< n` is ``` `<<<` shifts by a NonNegativeInt; `n` is an Int ``` with
+  the help ``check it first (`if n < 0 then ...`) or take a NonNegativeInt``.
+  A left shift by a count past 2^34 traps, since its result would not fit in
+  memory:
+  `shift count 17179869185 is too large: the result would have more than 17179869184 bits`.
 - `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose results stay within 8 bits
   (`~~~b` is `255 - b`). It has no shift operator, since a left shift could
   carry bits past 8: shift the `Int` (`Byte.to_int(b) <<< 1`), or call
@@ -6416,12 +6531,12 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   operand of a tighter operator it is an error: `a == not b` is `` `not` binds
   looser than comparisons and arithmetic, so it cannot be their operand ``,
   whose help shows `a == (not b)`. The same holds for `-not x`.
-- `a and b` is `if a then b else False`, and `a or b` is `if a then True
-  else b`: the right operand runs only when the left does not decide the
-  result. The right operand may leave instead of returning (a block ending in
-  `return`, `break` or `continue`, an `if` or `case` every arm of which
-  leaves, a failing `try`, a trap). On that path the expression has no value;
-  on the other its value is the left operand's.
+- `a and b` is `if a then b else False`, and `a or b` is
+  `if a then True else b`: the right operand runs only when the left does not
+  decide the result. The right operand may leave instead of giving a value (a
+  block ending in `return`, `break` or `continue`, an `if` or `case` every arm
+  of which leaves, a failing `try`, a trap). On that path the expression has
+  no value; on the other its value is the left operand's.
 
 ```nomi
 fn main()
@@ -6455,9 +6570,9 @@ end
 
 Taught in [Pattern Matching](/pattern-matching/#testing-a-match-with-is).
 
-`value is Pattern` is a `Bool`: whether the value matches the pattern. It
-returns what a `case` with a `True` arm for the pattern and a `_ -> False` arm
-returns.
+`value is Pattern` is a `Bool`: whether the value matches the pattern. It has
+the value of a `case` with a `True` arm for the pattern and a `_ -> False`
+arm.
 
 ```nomi
 enum Block
@@ -6506,9 +6621,10 @@ end
   joins two Bool values, and a pattern cannot be its right operand: `is` takes
   one pattern ``. When the right side is read as a Bool and is not one, the
   `'or' operands must be Bool` error's help names the parenthesized form.
-- **A pattern that always matches is an error,** since the test could only
-  return `True`: `` `_` matches every value of type Kind, so this test is
-  always True ``. There is no exhaustiveness to check.
+- **A pattern that always matches is an error,** since the test could only be
+  `True`:
+  `` `_` matches every value of type Kind, so this test is always True ``.
+  There is no exhaustiveness to check.
 - The value is evaluated once, before the pattern is tested.
 - There is no `is not`: `x is not 1` is `` `is not` is not an operator ``,
   whose help says to write `not x is P`.
@@ -6620,27 +6736,32 @@ names a file, a type, an interface or a bounded type parameter:
 
 An interface-qualified call selects the impl for the concrete type bound to
 `self` by the arguments, or by an explicit type argument for a function with
-no `self` parameter (`FromJson.from_json<User>(json)`). Its type arguments
-name the implementor first, then the function's own type parameters in
-order, and the implementor may stand alone when the arguments determine the
-rest: for `fn conv<U>(u: U) -> String`, `Conv.conv<Money, Int>(5)` and
-`Conv.conv<Money>(5)` both run Money's `conv` at `Int`, and
-`Conv.conv<Money, Int, Int>(5)` is
-`expected 1 or 2 type argument(s), got 3`. So a function whose signature names neither `self` nor a type parameter
-of its own takes the implementor as its one type argument
-(`Unit.symbol<Meters>()` for `fn symbol() -> String`), and in a generic body
-that may be a type parameter (`Unit.symbol<P>()` under `where P: Unit`). An
-argument in a `self` position must be the implementor the type argument
+no `self` parameter (`FromJson.from_json<User>(json)`).
+
+Its type arguments name the implementor first, then the function's own type
+parameters in order, and the implementor may stand alone when the arguments
+determine the rest: for `fn conv<U>(u: U) -> String`,
+`Conv.conv<Money, Int>(5)` and `Conv.conv<Money>(5)` both run Money's `conv`
+at `Int`, and `Conv.conv<Money, Int, Int>(5)` is
+`expected 1 or 2 type argument(s), got 3`.
+
+So a function whose signature names neither `self` nor a type parameter of its
+own takes the implementor as its one type argument (`Unit.symbol<Meters>()`
+for `fn symbol() -> String`), and in a generic body that may be a type
+parameter (`Unit.symbol<P>()` under `where P: Unit`).
+
+An argument in a `self` position must be the implementor the type argument
 names, and so must the left operand of an operator interface's function:
 `Add.add<Float>(1.5, 2.5)` is a Float, and so are `Add.add<Float>(1, 2)` and
 `1 |> Add.add<Float>(2)`, whose literals take the type the type argument names
-(§3 *Number literals by position*), while with `i = 1`, `Add.add<Float>(i, 2.0)` is `argument 1:
-expected Float, got Int`. A type that qualifies the call names it too:
-`Float.add(1, 2)` and `1 |> Float.add(2)` are `3.0`, `Float.add(i, 2.0)` is
-the same error, and `String.contains?([1], 1)` is `argument 1: expected String,
-got List<Int>`, though a List has an impl of `Contains` too. So such a call
-takes no type argument for the implementor. A pipe chains qualified calls:
-`x |> Shape.area() |> Display.to_string()`.
+(§3 *Number literals by position*), while with `i = 1`,
+`Add.add<Float>(i, 2.0)` is `argument 1: expected Float, got Int`. A type that
+qualifies the call names it too: `Float.add(1, 2)` and `1 |> Float.add(2)` are
+`3.0`, `Float.add(i, 2.0)` is the same error, and `String.contains?([1], 1)`
+is `argument 1: expected String, got List<Int>`, though a List has an impl of
+`Contains` too. So such a call takes no type argument for the implementor.
+
+A pipe chains qualified calls: `x |> Shape.area() |> Display.to_string()`.
 
 ### Pipes
 
@@ -6651,15 +6772,17 @@ stage's.
 
 - **A call stage.** `x |> f()` is `f(x)` and `x |> f(a)` is `f(x, a)`: the
   value fills the first argument, and is checked as that argument is, so a
-  pipe accepts what the call accepts: with `fn show(fs: List<(Int) ->
-  Display>)`, `[number, word] |> show()` builds that list as
-  `show([number, word])` does. The call form of a type is a call the same
-  way: with `subtype Pair List<Int>` whose rule is `fn xs -> List.length(xs) == 2`,
-  `[1, 2] |> Pair()` is `Pair([1, 2])`, a literal checked against Pair's
-  rule when the program is compiled, and a computed list piped into it is
-  the error `Pair(xs)` is (§4 *Literals and `option_from`*).
-  A `.Variant` stage is written through its
-  enum (`x |> Shape.Dot()`), since a bare `.Variant` cannot see its enum.
+  pipe accepts what the call accepts: with
+  `fn show(fs: List<(Int) -> Display>)`, `[number, word] |> show()` builds
+  that list as `show([number, word])` does.
+
+  The call form of a type is a call the same way: with
+  `subtype Pair List<Int>` whose rule is `fn xs -> List.length(xs) == 2`,
+  `[1, 2] |> Pair()` is `Pair([1, 2])`, a literal checked against Pair's rule
+  when the program is compiled, and a computed list piped into it is the error
+  `Pair(xs)` is (§4 *Literals and `option_from`*). A `.Variant` stage needs an
+  enum that its value is expected to have (§4 *Variant Resolution*); elsewhere
+  it is written through its enum, `x |> Shape.Dot()`.
 - **A name is not a stage.** A name without parentheses is a function
   reference, so `x |> f`, `x |> io.print`, `x |> Ok` and `x |> Shape.area` are
   errors that name the call to write: `` a pipe stage is a call: write
@@ -6670,14 +6793,13 @@ stage's.
   passes a Fahrenheit ``. When the value's type implements `Display` and the
   stage takes a `String`, the help says to add `|> Display.to_string()`
   first.
-- **A `try` in front of a stage** propagates that stage's `Err` or `None`
-  and passes the value inside to the next stage (`id |> try User.get() |>
-  User.profile()`). It stands in front of a call stage or a `then`, `if` or
-  `case` stage, and is never a stage of its own: a bare `|> try` is an error
-  that says to put it in front of the stage that can fail. A `try` inside a
-  stage's parentheses is an error: `t |> (try String.to_int())` is `` a
-  `try` inside a stage's parentheses applies before the pipe passes its
-  value: write it in front of the stage, as in `|> try f()` ``.
+- **A `try` in front of a stage** propagates that stage's `Err` or `None` and
+  passes the value inside to the next stage
+  (`id |> try User.get() |> User.profile()`). It stands in front of a call
+  stage or a `then`, `if` or `case` stage, and is never a stage of its own: a
+  bare `|> try` is an error that says to put it in front of the stage that can
+  fail. A `try` in parentheses is no stage, so `t |> (try String.to_int())` is
+  an error: write it in front of the stage, `t |> try String.to_int()`.
 - **A `must` in front of a stage** unwraps its result: `text |> must
   String.to_int() |> Int.abs()` (§11 *Unwrapping with `must`*).
 - **At a pipeline's head** a `try` or `must` takes the head alone: `try x |>
@@ -6773,22 +6895,24 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
   input on unchanged, so its lambda must return Unit; got Int ``, whose help
   says to use `then`. A body may end in a `dbg` observation of any value, as
   a `Unit` function body may (§9).
-- A function by name is a plain name (`log_it`), a qualified one
-  (`io.print`, `Log.info`) or a local binding that holds a function,
-  perhaps in parentheses: `tap (log_it)` is `tap log_it`. Only a name may
-  stand in them; `tap (fn v -> ...)` is the parse error below. It is
-  typed as a function value passed where `(T) -> Unit` is expected, `T` the
-  piped value's type: a generic function is instantiated from the piped
-  value, and a function whose parameters after the first all have defaults
-  is called with them filled (§7 *Default Arguments*). Any other function is
-  an error at the name: `` a `tap` function takes one parameter, the piped
-  value; `pair` takes 2 ``, `` `says` takes a String, but the pipe passes an
-  Int ``, or `` `tap` passes its input on unchanged, so its function must
-  return Unit; `double` returns Int ``, whose help says to call it as a
-  stage, `|> double()`. A name that holds no function is `` `tap` takes a
-  function, but `count` is an Int ``. Anything after `tap` other than a name
-  or a lambda is the parse error `` `tap` takes a function: write `tap f` or
-  `tap fn v -> ...` ``.
+- A function by name is a plain name (`log_it`), a qualified one (`io.print`,
+  `Log.info`) or a local binding that holds a function, perhaps in
+  parentheses: `tap (log_it)` is `tap log_it`. Only a name may stand in them;
+  `tap (fn v -> ...)` is the parse error below.
+
+  It is typed as a function value passed where `(T) -> Unit` is expected, `T`
+  the piped value's type: a generic function is instantiated from the piped
+  value, and a function whose parameters after the first all have defaults is
+  called with them filled (§7 *Default Arguments*). Any other function is an
+  error at the name:
+  `` a `tap` function takes one parameter, the piped value; `pair` takes 2 ``,
+  `` `says` takes a String, but the pipe passes an Int ``, or
+  `` `tap` passes its input on unchanged, so its function must return Unit; `double` returns Int ``,
+  whose help says to call it as a stage, `|> double()`. A name that holds no
+  function is `` `tap` takes a function, but `count` is an Int ``.
+
+  Anything after `tap` other than a name or a lambda is the parse error
+  `` `tap` takes a function: write `tap f` or `tap fn v -> ...` ``.
 - A `try` or `return` in the lambda exits the lambda, so a body that uses
   `try` returns a `Result` or `Option` and is rejected.
 - `try tap` is `` `tap` passes its input on unchanged, so there is no result
@@ -6969,6 +7093,7 @@ end
   declare the function's result as `Shape` ``. No std interface but `Iter`
   is named, since nearly any two types share `Display`, `Debug` and
   `Equatable`, and two candidate interfaces give no help.
+
 ```nomi
 fn in_order(values: Range<Int>, descending: Bool) -> Iter<Int>
     if descending then Iter.reverse(values) else values
@@ -7358,7 +7483,7 @@ a normal return, so it does not cover one. A path that does neither is the
 error `` `r` leaks here: this path returns without handing it on or
 releasing it; call `Reader.close_quietly(r)` before the return ``, at the
 return. A plain `defer` is no fix when another path hands the value on: it
-would release that value too (*A released value stays in its block*, below).
+would release that value too, when its block ends (below).
 
 ```nomi
 fn option_open(path: String, want: Bool) -> Result<Option<Reader>, io.Error>
@@ -8616,7 +8741,9 @@ Beyond those, a run stops when it:
 - closes a `once` cycle through a function value (§6 *`once` Bindings*);
 - reads, under `nomi run`, `nomi test` or the REPL, an embedded file whose
   contents changed on disk after the program was compiled (§18 *Embedded
-  files*).
+  files*);
+- deadlocks: every one of its tasks waits for another, so none can run again
+  (§16 *Deadlock*).
 
 Any other program that never finishes runs until something outside stops it.
 
@@ -8625,7 +8752,7 @@ Any other program that never finishes runs until something outside stops it.
   spawned task can read its trap as a value: `Task.outcome` returns
   `Failed(Trapped(message))`. An actor goes on after a function that traps,
   and a call whose function trapped returns `Err(Trapped(message))` to its
-  caller (§16 *Errors and cancellation*).
+  caller (§16 *Actors*).
 
 A function named `get` returns an `Option` (`Map.get`, `Vector.get`, `Bytes.get`,
 `Iter.get`). A caller that knows the value is there writes `must Map.get(m, k)`. A
@@ -8804,6 +8931,9 @@ end
 - A Nomi-bodied default may give its trailing parameters default values
   (`fn announce(value: self, loud: Bool = False) -> String`). A required
   or host-backed function may not.
+- An operation with no `self` that belongs with the interface goes in an
+  `impl Iface` block beside it and is called owner-qualified
+  (`Iter.from(0)`).
 - A call that leaves a defaulted parameter out takes the default of the
   function that runs: the impl's, when its function declares one for that
   parameter, otherwise the interface's. That holds however the call is
@@ -8839,9 +8969,8 @@ fn main()
     shapes |> Iter.map(Shape.area) |> Iter.to_list() |> dbg // [40, 1]
 end
 ```
-- An operation with no `self` that belongs with the interface goes in an
-  `impl Iface` block beside it and is called owner-qualified
-  (`Iter.from(0)`).
+
+A final default and an open one, each calling the required function:
 
 ```nomi
 interface Formatted
@@ -10122,8 +10251,8 @@ Variants ``.
   `impl FromJson for Percent` by hand, and build the value with
   `Percent.option_from(...)` ``.
 - std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a
-  JSON object's keys are strings, and a tuple implements neither (*Tuples,
-  anonymous structs and functions*). A derive over a field that holds either,
+  JSON object's keys are strings, and a tuple implements neither
+  (*Bounds and dispatch in generic code*). A derive over a field that holds either,
   directly or inside a `List`, `Vector`, `Set`, `Option` or `Map` value, is an
   error at the field: ``no impl of `ToJson` for `Map<Int, Int>` (required via
   `derive ToJson for W`, field `m`)``.
@@ -10545,9 +10674,11 @@ A file's import path is its path from the package root, without `.nomi`, with `:
 
 File names are snake_case. A file cannot be reopened or split across files. Importing `http` does not import `http::request`: a file is imported on its own, or reached through a path below the name an import of a file or directory above it binds (`http::request.get(url)` after `import http`; *Directory imports* below).
 
-A **file API object** is the qualifier a path-only import binds: `import http::request` binds `request`, and `request.get(...)` calls its `pub fn get`. Inside a file, the last segment of its own path is also that file's qualifier when no top-level declaration of the file has that name: `users.nomi` may call its own `pub fn new` as `users.new(...)`. In `main.nomi`, `fn main` owns the name, so there is no `main` qualifier.
+A **file API object** is the qualifier a path-only import binds: `import http::request` binds `request`, and `request.get(...)` calls its function `get`. Inside a file, the last segment of its own path is also that file's qualifier when no top-level declaration of the file has that name: `users.nomi` may call its own `fn new` as `users.new(...)`. In `main.nomi`, `fn main` owns the name, so there is no `main` qualifier.
 
-**Import paths across packages.** Within a package, a path names a file of that package. A file may also start the path with its own package's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another package starts with the name the importing package gives it: the key of its entry in the importing package's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1" }`, `import sqlite::driver` names `driver.nomi` at the root of that package. The name is the importer's, so each package's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[package].name` can both be used under different keys. An import that is a short name alone is an ordinary path inside its own package: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the package's root directory (*Directory imports* below). From another package, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the package holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing package. A package with no such file is its root directory under its name alone. Either way, and inside the package too, a path below the name reaches a file at the root: after `import sqlite`, `sqlite.open(path)` calls a function of `sqlite.nomi` and `sqlite::jobs.store(x)` one of `jobs.nomi`.
+**Import paths across packages.** Within a package, a path names a file of that package. A file may also start the path with its own package's short name, the `name` in its `nomi.toml` (`import my_app::models::user` inside `my_app`). A path into another package starts with the name the importing package gives it: the key of its entry in the importing package's `[dependencies]`. With `sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1" }`, `import sqlite::driver` names `driver.nomi` at the root of that package. The name is the importer's, so each package's files import through its own `[dependencies]`: a dependency's own files never see the names its consumer chose, and two dependencies with the same `[package].name` can both be used under different keys.
+
+An import that is a short name alone is an ordinary path inside its own package: inside `sqlite`, `import sqlite` names `sqlite.nomi` at the root, and with no such file and no directory `sqlite/`, the package's root directory (*Directory imports* below). From another package, a dependency's name alone names the file of that name at the dependency's root, so `import sqlite` is `import sqlite::sqlite` when the package holds `sqlite.nomi`, and binds `sqlite` either way. A dependency's name wins over a file of the same name in the importing package. A package with no such file is its root directory under its name alone. Either way, and inside the package too, a path below the name reaches a file at the root: after `import sqlite`, `sqlite.open(path)` calls a function of `sqlite.nomi` and `sqlite::jobs.store(x)` one of `jobs.nomi`.
 
 ### Import forms
 
@@ -10627,7 +10758,7 @@ end
 - **A path that names no file** is an error at the use that says what is there: `admin::user.render(u)` is `` `admin::user` names no file: views::admin has no user.nomi ``, with the hint `` did you mean `admin::users`? ``, or a list of the directory's files and directories when no name is close. Below a file's name the message says so: after `import std::io`, `io::nosuch.f()` is `` `io::nosuch` names no file: std::io has no nosuch.nomi below it ``, with the hint `` no file is below std::io ``. A path that names a directory, `admin::reports.total()`, is `` `admin::reports` is a directory, not a file ``, whose hint names a file in it.
 - **Only the files a path reaches are part of the program.** Importing a directory loads no file under it, and importing a file loads none below it. Each path the import's scope writes below the name loads the file it names, as an import of that file would, and the file's impls come with it. An import below whose name no path is written, and, for a file, none of whose members is named, is unused: `imported directory 'admin' is unused — remove the import`, or `imported module 'jobs' is unused — remove the import`.
 - **A file beside a directory of its name.** Where `views/admin.nomi` sits beside `views/admin/`, `import views::admin` names the file, since a parent file beside the directory of its children is the usual layout (*Cyclic imports* below), and a path below `admin` reaches the directory: `admin.title()` is a function of `views/admin.nomi`, and `admin::users.index(rows)` one of `views/admin/users.nomi`.
-- **Package roots.** A package's own name alone names its root directory when the root holds no file and no directory of that name: inside package `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. When the root holds `my_app.nomi`, the import names that file, and `my_app::users` still reaches `users.nomi`. A dependency's name alone works the same way (*Modules and packages* above), and `import std` binds the standard library's root: `std::io.print(x)`. A path reaches an internal std module no more than an import does: `` `std::phrase::format` is internal to std::phrase ``.
+- **Package roots.** A package's own name alone names its root directory when the root holds no file and no directory of that name: inside package `my_app`, `import my_app` binds the root, and `my_app::users.count()` reaches `users.nomi` there. When the root holds `my_app.nomi`, the import names that file, and `my_app::users` still reaches `users.nomi`. A dependency's name alone works the same way (*Modules and packages* above), and `import std` binds the standard library's root: `std::io.print(x)`.
 - **Another package's directory.** A directory that holds its own `nomi.toml` is another package's root, which no path of this package reaches. `import plugins::billing` is the error `` `plugins::billing` is another package's directory: it holds a nomi.toml ``, whose hint says to add the package with `nomi add` and import it by its name, and a path through it at a use is `` `plugins::billing::pay` is in another package's directory: plugins/billing/ holds a nomi.toml ``.
 - **Scope.** The name is a short name (*Short names* above): an alias renames it (`import views::admin as pages`, then `pages::users.index(rows)`; `import std::http as web`, then `web::testing.request(...)`), an import at the top of a block binds it in that block only, and a local, a parameter or a pattern binding of the name wins in its scope, where a path through the name is the error `` `admin` here is the parameter on line 3, not the directory views::admin `` (`not the file` for a file's name).
 
@@ -10702,7 +10833,6 @@ An import path that names no file is an error at the path, in every import form,
 
 A hint names a sibling file the path misspells (``did you mean 'helpers'?``), or, for an import that selects names from a path that is a directory, a file inside it (`` `sub` is a directory; import a file in it, such as `sub::inner` ``). When the project needs a package the package cache does not hold, the hint says to run `nomi fetch` (`` the project needs package example.com/greet v0.1.0, which is not in the package cache; run `nomi fetch` to download it ``). When the first name is neither a file nor a directory and `nomi.toml` has no dependency of that name, the hint says to run `nomi add`, with the directory when exactly one directory under the project root (at most three levels down) or beside it holds a package of that name (`` run `nomi add ../csvdata` to add the package in that directory ``), and otherwise `` run `nomi add <repository>` to add a published package, such as `nomi add github.com/owner/name`, or `nomi add <directory>` for one on disk ``.
 
-
 A selected name the file does not export is an error at the name: `file 'std::io' has no exported name 'nosuchname'`.
 
 #### Names a missing import would bind
@@ -10774,7 +10904,6 @@ end // private to this file
 - **File API is top-level functions.** A file's functions and host functions are reached through its qualifier (`users.find(...)`). A function or `once` declared in a type's body or an `impl` block is reached through its owner (`Duration.seconds(1)`, `Display.to_string(n)`). A file-qualified spelling of one, `duration.seconds(1)`, is the error `file 'duration' has no member 'seconds'`, whose hint names the owner.
 - **A declaration is invisible where its level does not reach.** No file outside its reach can name it in any position: a call, a type annotation or type argument, a struct literal or pattern, a variant, an interface bound or `impl` header, an owner function (`Gear.spin`), or an import. Naming a private declaration from another file is the error `` `helper` is private to `engine.nomi` ``, whose hint says to drop `private` or write `pub`. Naming an internal declaration from another package is `` `checksum` is internal to package `sqlite` ``, whose hint says to write `pub`. The hint is shown only when the declaring package is one the reader can edit: the program's own, or a dependency named by `dir`. A dependency fetched into the package cache gets the message with no hint, since its files are not the reader's to change.
 - **A test of a private declaration is in its file.** A test of a private declaration, or of an opaque type's inside, is a `test` block in the declaring file (§17 *Tests*), since `shapes_test.nomi` sees `shapes.nomi` as every other file of the package does.
-
 - **A type may be a type argument where it cannot be named.** A file may pass its own private type to another file's public generic (`other.ident(Point{x: 1})`). Only the files that see the type name it.
 - **Impl functions follow the interface.** An impl's functions are called from every file that sees the interface. There is no per-function modifier in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
@@ -10844,8 +10973,8 @@ end
 How `X.Y` resolves:
 
 1. When `X` is a value (a local, a parameter, a `once`, a local function), `X.Y` is field access on that value. A file of the same name is never consulted, since files are not values.
-2. When `X` is an imported file API object, type or interface, `X.Y` is a qualified name, and `Y` must be a public member of `X`.
-3. When `X` is a path at a use (`admin::users`), `X.Y` is a qualified name when the path's first segment is a directory import's name in that scope (§14 *Directory imports*), and an error otherwise.
+2. When `X` is an imported file API object, type or interface, `X.Y` is a qualified name, and `Y` must be a member of `X` that this file may name (*Visibility* above).
+3. When `X` is a path at a use (`admin::users`), `X.Y` is a qualified name when the path's first segment is a directory import's name in that scope (*Directory imports* above), and an error otherwise.
 
 ## 15. Program execution
 
@@ -10915,7 +11044,7 @@ Boot builds the application value and returns it in `Ok`, or returns `Err` when 
 
 The environment and the arguments are snapshots taken before boot runs. Reading either is an effect, `std::startup` (§19 *Effects*), and taking a `Startup` or reading its scope is none. Startup is not ambient: boot passes what helpers need as ordinary arguments.
 
-`Startup.new(env: Map<String, String> = {}, args: List<String> = [])` builds the `Startup` a test passes to a boot, with the test's own scope (§17 *Groups*). Only a test may call it, in the places a test may call boot (§17 *Calling boot in a test*) and in a group's `boot` line.
+`Startup.new(env: Map<String, String> = {}, args: List<String> = [])` builds the `Startup` a test passes to a boot, with the test's own scope. Only a test may call it, in the places a test may call boot and in a group's `boot` line (§17 *Groups*).
 
 ```nomi
 import std::io
@@ -10943,7 +11072,7 @@ The boot's signature is checked:
 | A call of boot outside a test, or a reference to it as a value | `` entry-point boot cannot be called or captured as an ordinary function; a `group` calls it on its `boot` line, and a test may call it to check the Result it returns `` |
 | A call of `Startup.new` outside a test, or a reference to it as a value | `` `Startup.new` builds a test's startup; a program receives its `Startup` in `boot` `` |
 
-An entry boot is called in two places: a `group`'s `boot` line, which publishes the app for the group's tests (§17 *Groups*), and a test, which calls it as an ordinary function to check the `Result` it returns (§17 *Calling boot in a test*). A test file names the boot through an import of its entry file, so a boot that tests run is `pub`, and so is its struct.
+An entry boot is called in two places: a `group`'s `boot` line, which publishes the app for the group's tests (§17 *Groups*), and a test, which calls it as an ordinary function to check the `Result` it returns (also §17 *Groups*). A test file names the boot through an import of its entry file, so a boot that tests run is `pub`, and so is its struct.
 
 #### Reading a field
 
@@ -10970,7 +11099,7 @@ end
 | Violation | Error |
 |---|---|
 | A comma after the value | ``a `with` statement replaces one field; write one `with` line per field`` |
-| A `{` after the value on its line | `` `with` is a statement and takes no block: the override lasts to the end of the enclosing block `` |
+| A `{` after the value on its line | ``unexpected `{` after a statement: each statement stands on its own line`` |
 | Nothing after it in its block | ``this `with` has nothing after it in its block to apply to`` |
 | A target that is not an application field | `` `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one `` |
 | A value of the wrong type | `` `App.port` replacement expects Int, got String `` |
@@ -11060,7 +11189,7 @@ Taught in [Concurrency](/concurrency/#different-things-at-once).
 
 `concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a scope. `concurrent scope` binds `scope`, in the body only, to the block's `ConcurrentScope`, a prelude type that `std::concurrency` declares, the value the block's tasks, actors and streams are started on. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before control leaves the block.
 
-`return`, `try`, `break` and `continue` in the block mean what they mean in an `if`: `return` and `try` return from the enclosing function, lambda or test body, and `break` and `continue` act on the iteration around the block. Before control goes on, the block waits for the tasks it started with `_ =`, cancels the others that are unfinished and waits until they have stopped, and closes its actors and streams, as it does at its end (*Errors and cancellation*). In a task's body, which is a lambda, the four are the lambda's. A `defer` in the block runs before the block ends its tasks, whichever way control leaves.
+`return`, `try`, `break` and `continue` in the block mean what they mean in an `if`: `return` and `try` return from the enclosing function, lambda or test body, and `break` and `continue` act on the iteration around the block. Before control goes on, the block ends its tasks, actors and streams in the order it does at its end (*Errors and cancellation* below). In a task's body, which is a lambda, the four are the lambda's. A `defer` in the block runs before the block ends its tasks, whichever way control leaves.
 
 ```nomi
 fn handle_order(id: Int) -> Result<String, String>
@@ -11222,19 +11351,18 @@ end
 
 A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. A walk of `Task.map` does the same when a failed call's result is the next to be read. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
-When control leaves a block, at its end or by `try`, `return`, `break` or `continue`, the block first waits for each task `_ = Task.spawn` started on its scope to finish, so such a task that never ends holds the block open. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
+When control leaves a block, at its end or by `try`, `return`, `break` or `continue`, the block ends in this order:
 
-A block also lets its actors and streams finish. After the tasks nobody awaits have finished, the block closes each stream's queue and waits for its producer to end. Then it closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. An actor's `on_stop` function can therefore call the actors started before it. An actor or a stream started on `Actor.as_scope(actor)` belongs to that actor and takes its place in this order, whenever it was started: what the actor started closes just before it, the one started last first, and what an actor among them started before that one. A task `Task.spawn` started there is canceled at its place. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Only then does the block cancel its other tasks. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on a scope that has ended. Work on `Actor.as_scope(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, what it started ends with it. A block that a trap or a cancellation leaves lets no task finish and raises no task's failure: it cancels every task still running and waits until each has stopped.
+1. It waits for each task `_ = Task.spawn` started on its scope to finish. Such a task that never ends holds the block open.
+2. It closes each stream's queue and waits for its producer to end.
+3. It closes the actors' inboxes one at a time, the actor started last first, and waits for each actor to run what is queued, run its `on_stop` function and end before it closes the next. So an actor's `on_stop` function can call the actors started before it. Once the first inbox closes, the block starts no new actor or stream of its own: one made then is made on a scope that has ended.
+4. It cancels each of its other tasks still running and waits for it to stop.
 
-An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive. A call (`Actor.get`, `Actor.update`, `Actor.get_and_update` and `Actor.wait`) waits for its answer. `Actor.send(actor, change)` returns once the change is queued. The actor's inbox holds 64 calls and changes, and a call or `Actor.send` waits while it is full. `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
+What is started on `Actor.as_scope(actor)` belongs to that actor and takes its place in this order, whenever it was started: what the actor started closes just before it, the one started last first, and what an actor among them started before that one. A task `Task.spawn` started there is canceled at its place. So what an actor starts for itself after a later actor started, such as a pool's connection, is still open when that later actor's `on_stop` function calls it. Work on `Actor.as_scope(actor)` still starts while `actor` is open, and none starts once it has closed or ended. When an actor ends, what it started ends with it.
 
-An actor survives a function that traps, and keeps the state it had before that function ran. A call whose function trapped answers its caller `Err(Trapped(message))`. A function that awaits a task that was canceled traps, since there is no task of its own for the cancellation to end. A change sent with `Actor.send` or `Actor.send_after` has no caller to tell, so its trap is reported on standard error (`nomi: an actor's change trapped: ...`), and the actor goes on to the next thing in its inbox. This holds on every scope: a trapped change does not fail a block. An actor stops only when its scope ends or `Actor.stop` is called.
+A failure no code reads is not lost: when a task of the block failed that no `Task.await` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
 
-`Actor.new(scope, initial_state, on_stop: f, on_start: g)` starts an actor in `scope` that holds `initial_state`. It runs `g` with the actor once, in the actor's task, before the first call or change, and `f` once with the last state, after the inbox has closed and everything queued has run. So a block waits for `f`, and the drain bounds it on the program's scope (*Flushing and shutdown*). Both default to doing nothing. A trap in `g` is reported, and the actor runs on with its initial state. A trap in `f` is reported. An actor on a scope that has ended never starts, and neither function runs.
-
-`Actor.send_after(actor, delay, change)` sends `change` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and the program's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. An actor arms a timer on itself from `on_start`, with a change that captures the actor and arms the next. A change that traps before it arms the next one ends the timer, so it arms the next one first.
-
-`Actor.get(actor, read)` answers the caller `Ok(read(state))` and leaves the state as it was. `Actor.update(actor, change)` makes `change(state)` the state and answers `Ok(Unit)`. `Actor.get_and_update(actor, change)` answers `Ok(reply)` and makes `new_state` the state, where `change(state)` is a `Change` (`std::actors`), the struct of those two fields, written `{reply: ..., new_state: ...}` since the function's type names it (*Target-typed construction*). `Actor.wait(actor, change)` is the call that waits until the state allows it: its function answers a `Turn` (`std::actors`), `Ready` with a `Change`, `Ready({reply:, new_state:})`, which answers and changes the state as `Actor.get_and_update` does, or `Wait` while the state does not allow it. On `Wait` the state stays as it was, the caller keeps waiting, and the actor goes on with its inbox. The actor tries a waiting caller once when its call arrives. After each call or change that changed the state, it tries every caller waiting, the oldest first, and after each caller it answers it starts again from the oldest. A `get` and a function that trapped leave the state as it was and try nobody. A caller that stops waiting takes nothing, and its function does not run again. Callers still waiting when the actor stops answer `Err(Stopped)`. With `on_undelivered: f`, once the function of `Actor.get_and_update` or `Actor.wait` has answered `v`, either the call returns `Ok(v)` or the actor runs `f(state, v)` as a change, once, unless it has stopped.
+A block that a trap or a cancellation leaves lets no task finish and raises no task's failure: it cancels every task still running and waits until each has stopped.
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
@@ -11264,6 +11392,33 @@ A **safe point** is every function call, tail calls included; every loop iterati
 A task that was canceled stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
 A deferred call has no safe point, however its block ended, and its waits do not wake for a cancellation or a withdrawn call. So a cleanup that calls an actor or sleeps finishes, and so do the block's other deferred calls, before a cancellation that is pending stops the task. When the time limit of a `Task.with_timeout` runs out during a deferred call of its body, the call answers `Err(TimedOut)` once the deferred calls have finished. A deferred call that waits forever therefore cannot be canceled. The wait of a `concurrent` block for its tasks is not a deferred call: a cancellation ends it. Time running out still ends them: the end of the program's drain (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
+
+### Actors
+
+Taught in [Shared State](/shared-state/).
+
+An actor, `Actor<T>` from `std::actors`, is a task that holds state of type `T` and runs functions on it, one at a time, in the order they arrive.
+
+`Actor.new(scope, initial_state, on_stop: f, on_start: g)` starts an actor in `scope` that holds `initial_state`. It runs `g` with the actor once, in the actor's task, before the first call or change, and `f` once with the last state, after the inbox has closed and everything queued has run. So a block waits for `f`, and the drain bounds it on the program's scope (*Flushing and shutdown*). Both default to doing nothing. An actor on a scope that has ended never starts, and neither function runs. An actor stops only when its scope ends or `Actor.stop` is called.
+
+A call waits for its answer. Each of the four calls runs a function on the state:
+
+- `Actor.get(actor, read)` answers `Ok(read(state))` and leaves the state as it was.
+- `Actor.update(actor, change)` makes `change(state)` the state and answers `Ok(Unit)`.
+- `Actor.get_and_update(actor, change)` answers `Ok(reply)` and makes `new_state` the state, where `change(state)` is a `Change` (`std::actors`), the struct of those two fields, written `{reply: ..., new_state: ...}` since the function's type names it (§4 *Target-typed construction*).
+- `Actor.wait(actor, change)` waits until the state allows it. Its function answers a `Turn` (`std::actors`): `Ready` with a `Change`, `Ready({reply:, new_state:})`, which answers and changes the state as `Actor.get_and_update` does, or `Wait` while the state does not allow it. On `Wait` the state stays as it was, the caller keeps waiting, and the actor goes on with its inbox.
+
+The actor tries a caller of `Actor.wait` once when its call arrives. After each call or change that changed the state, it tries every caller waiting, the oldest first, and after each caller it answers it starts again from the oldest. A `get` and a function that trapped leave the state as it was and try nobody. A caller that stops waiting takes nothing, and its function does not run again. Callers still waiting when the actor stops answer `Err(Stopped)`.
+
+With `on_undelivered: f`, once the function of `Actor.get_and_update` or `Actor.wait` has answered `v`, either the call returns `Ok(v)` or the actor runs `f(state, v)` as a change, once, unless it has stopped.
+
+The actor's inbox holds 64 calls and changes. Three functions send a change and do not wait for it to run:
+
+- `Actor.send(actor, change)` returns once the change is queued. It waits while the inbox is full, as a call does.
+- `Actor.send_or_drop(actor, change)` never waits: it queues the change when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
+- `Actor.send_after(actor, delay, change)` sends `change` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and the program's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. An actor arms a timer on itself from `on_start`, with a change that captures the actor and arms the next. A change that traps before it arms the next one ends the timer, so it arms the next one first.
+
+An actor survives a function that traps, and keeps the state it had before that function ran. A call whose function trapped answers its caller `Err(Trapped(message))`. A function that awaits a task that was canceled traps, since there is no task of its own for the cancellation to end. A sent change has no caller to tell, so its trap is reported on standard error (`nomi: an actor's change trapped: ...`), and the actor goes on to the next thing in its inbox. This holds on every scope: a trapped change does not fail a block. A trap in `on_start` is reported, and the actor runs on with its initial state. A trap in `on_stop` is reported.
 
 ### Streams
 
@@ -11307,12 +11462,15 @@ end
 
 ### Deadlock
 
-When every task of a program waits for another of its tasks, none can run again. The program then stops with a fault at the wait of its main line: `every task is waiting, so none can run again:`, then a line for each task, naming what it waits for and where. The main line is `main`, a test case, or the function an embedder called. A test case that deadlocks fails at once with this report, not at its time limit.
+When every task of a program waits for another of its tasks, none can run again. The program then stops with a fault at the wait of its main line: `every task is waiting, so none can run again:`, then a line for each task, naming what it waits for. A wait for a task, for the end of a `concurrent` block or for a `once` also names its line. The main line is `main`, a test case, or the function an embedder called. A test case that deadlocks fails at once with this report, not at its time limit.
+
+An actor's function that calls the actor itself waits for good, since the actor runs one function at a time. Here `main` awaits a task that called such an actor. An actor's own task is named by the line of std that starts it:
 
 ```console
-line 9: every task is waiting, so none can run again:
-  main waits for a task to end at shop.nomi:9
-  the task spawned at shop.nomi:7 waits for an actor to answer a call at shop.nomi:4
+line 10: every task is waiting, so none can run again:
+  main waits for a task to end at shop.nomi:10
+  the task spawned at std/concurrency.nomi:133 waits for an actor to answer a call
+  the task spawned at shop.nomi:9 waits for an actor to answer a call
 ```
 
 The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.map`, an actor's call, a change waiting for room in an inbox, `Emitter.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
@@ -11394,7 +11552,7 @@ What a trap does depends on what trapped and on its scope:
 
 - A task of a `concurrent` block fails the block, unless code read its outcome (*Errors and cancellation*).
 - A task on the program's scope is reported on standard error, `nomi: background task trapped: ...`, and the program carries on. Nothing runs the task again.
-- An actor reports a function nobody waits for and goes on with the state it had, whatever its scope (*Errors and cancellation*).
+- An actor reports a function nobody waits for and goes on with the state it had, whatever its scope (*Actors*).
 - A stream's producer ends its stream (*Streams*).
 
 Work that should go on after a trap runs each step as a task and reads its outcome. `Task.every(interval, job)`, which runs `job` again `interval` after each run ends, does this: a run that traps is reported, and the next one starts on time. It returns when the program shuts down, and canceling the task that called it ends it.
@@ -11424,7 +11582,7 @@ end
 
 Taught in [Testing](/testing/#groups-and-setup).
 
-`group "name"`, its lines and tests below and `end`, holds tests that share a clock, a boot or a setup. It holds at most one `clock` line, at most one `boot` line, at most one `setup`, and its `test` blocks, or a `subtests` block that holds them all and runs them once per row (§17 *Subtests in a group*). Each part is optional and may stand anywhere among the tests; they run in a fixed order whatever their position.
+`group "name"`, its lines and tests below and `end`, holds tests that share a clock, a boot or a setup. It holds at most one `clock` line, at most one `boot` line, at most one `setup`, and its `test` blocks, or a `subtests` block that holds them all and runs them once per row (*Subtests in a group* below). Each part is optional and may stand anywhere among the tests; they run in a fixed order whatever their position.
 
 ```nomi
 group "defaults"
@@ -11630,7 +11788,7 @@ test "leap years"
 end
 ```
 
-**Reports.** After the last row, when any row failed, the statement fails with a report that lists each failed row: the row rendered as a `values:` row renders a value, or its name as a String literal, then that row's assertion report, then the count. Passing rows are not listed. Two rows may share a name. A row that failed in a function with its own `subtests` lists that table's failed rows under it, indented.
+**Reports.** After the last row, when any row failed, the statement fails with a report that lists each failed row: the row rendered as a `values:` row renders a value, or its name as a String literal, then that row's assertion report, then the count. Passing rows are not listed. Two rows may share a name. A row that failed in a function with its own `subtests` lists that table's failed rows under it, indented. With the second row of the table above written `("abc", True)`:
 
 ```console
 FAIL palindrome_test.nomi :: determines palindromes
@@ -11678,7 +11836,7 @@ group "todo api"
 end
 ```
 
-A case is named with its row after the group's name, in brackets: `todo api [memory] / boots the row's store`, then `todo api [sqlite] / boots the row's store`, rows in order and, within a row, the tests in order. A row that is a String is named by its text. `subtests rows, pattern, name` names a row by a column: `name` is a name the pattern binds to a String in every row, as in `subtests [("memory", 1), ("sqlite", 4)], (store, workers), store`. Any other row is named as a `values:` row renders it: `[2]`, `[("memory", 1)]`. A test inside may run a `subtests` statement of its own, whose rows count as that case's cases (*Cases* above), so the group's cases are its rows times its tests, each counted as its own statements' rows. `nomi test --line` at the `subtests` line, as at the group's, runs the whole group, and at a test, that test for every row. `nomi test --run` matches a case by this name, so a pattern naming a row, `--run '\[sqlite\]'`, runs that row alone.
+A case is named with its row after the group's name, in brackets: `todo api [memory] / boots the row's store`, then `todo api [sqlite] / boots the row's store`, rows in order and, within a row, the tests in order. A row that is a String is named by its text. `subtests rows, pattern, name` names a row by a column: `name` is a name the pattern binds to a String in every row, as in `subtests [("memory", 1), ("sqlite", 4)], (store, workers), store`. Any other row is named as a `values:` row renders it: `[2]`, `[("memory", 1)]`. A test inside may run a `subtests` statement of its own, whose rows count as that case's cases (*Subtests* above), so the group's cases are its rows times its tests, each counted as its own statements' rows. `nomi test --line` at the `subtests` line, as at the group's, runs the whole group, and at a test, that test for every row. `nomi test --run` matches a case by this name, so a pattern naming a row, `--run '\[sqlite\]'`, runs that row alone.
 
 The rows are read when the tests are collected, before anything runs, because each row's cases are named and counted then. So:
 
@@ -11755,7 +11913,7 @@ The prefix is a type, found by ordinary name lookup, and its `Literal` or `Check
 - A type with no `Literal` impl is ``type 'Plain' has no typed-literal handler — write `impl Literal for Plain` with `fn from_fragments(fragments: List<Fragment<I>>) -> R` ``.
 - A slot whose type does not implement `I`, or is not `I`, is an error at the slot: `slot expression of type 'Int' does not match required type 'String' (required by tag 'Joiner')`.
 
-**`Html` is a prefix the compiler knows.** std::html's `Html` has no `Literal` handler: the compiler reads an `Html` literal's text as an HTML template (§18 *HTML templates*), and the literal is an `Html`, never a `Result`. A type named `Html` declared anywhere else is an ordinary prefix, since a type's identity is its declaring file and name.
+**`Html` is a prefix the compiler knows.** std::html's `Html` has no `Literal` handler: the compiler reads an `Html` literal's text as an HTML template (*HTML templates* below), and the literal is an `Html`, never a `Result`. A type named `Html` declared anywhere else is an ordinary prefix, since a type's identity is its declaring file and name.
 
 **One `from_fragments` per prefix.** A typed literal names no interface, so its prefix type may declare `from_fragments` only once. When another of its impls, or its body, also declares `from_fragments`, the literal is an error at the prefix that names the rival declaration:
 
@@ -11784,7 +11942,7 @@ Joiner.from_fragments(
 
 A triple-quoted typed literal strips its leading newline, common indentation and trailing newline as a triple-quoted string does, and the `${...}` and `\${` rules of strings apply inside a non-raw body (§3 *String Literals*). A raw (backtick) body has no slots: it is one `Static` holding the text as written.
 
-The type of a typed literal with a `${...}` slot is `R`: `Date"2026-${month}-04"` is a `Result<Date, Error>`, built when the program runs. A literal without slots is checked at compile time, and when its handler returns `Result<T, E>` its type is `T` (below): `Date"2026-05-04"` is a `Date`. A checked literal's type is its `build`'s result with or without slots (§18 *Checked literals*), and an `Html` literal is always an `Html`. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is a `Regex<String>`, while `Regex"room ${n}"` is `Result<Regex<List<Option<String>>>, String>` ([std::regex](/reference/regex/#capture-types)).
+The type of a typed literal with a `${...}` slot is `R`: `Date"2026-${month}-04"` is a `Result<Date, Error>`, built when the program runs. A literal without slots is checked at compile time, and when its handler returns `Result<T, E>` its type is `T` (below): `Date"2026-05-04"` is a `Date`. A checked literal's type is its `build`'s result with or without slots (*Checked literals* below), and an `Html` literal is always an `Html`. A `Regex` literal is the one whose type depends on its text: with no `${...}`, `Regex"(\\d+)"` is a `Regex<String>`, while `Regex"room ${n}"` is `Result<Regex<List<Option<String>>>, String>` ([std::regex](/reference/regex/#capture-types)).
 
 #### A literal without slots is checked at compile time
 
@@ -11837,9 +11995,9 @@ end
 Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots; it is never a `Result`:
 
 - `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a handler run at compile time: a `check` that reaches an effect (§19 *Effects*) is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, so is one that reads an app field or a hash the run's seed keys (§5 *Hashing and keys*), and one that does not finish within the step limit is an error at the literal.
-- What the compiler runs is `check_type`, whose default is `check`. It gets the statics and a description of the literal's type: each of its type arguments as Nomi spells it, in order, after the expected type solved them (§18 *Literals typed by their position*). A `Route<{id: Uuid}>` literal gets `["{id: Uuid}"]`, a `Url` literal `[]`. The description is text, not the types; nothing in it is a value of the type. A type whose text must agree with its type arguments, as a route's wildcards agree with its parameters, writes `check_type`; it follows `check`'s rules, and an effect in it is reported as `Route.check_type has effects (...)`.
+- What the compiler runs is `check_type`, whose default is `check`. It gets the statics and a description of the literal's type: each of its type arguments as Nomi spells it, in order, after the expected type solved them (*Literals typed by their position* below). A `Route<{id: Uuid}>` literal gets `["{id: Uuid}"]`, a `Url` literal `[]`. The description is text, not the types; nothing in it is a value of the type. A type whose text must agree with its type arguments, as a route's wildcards agree with its parameters, writes `check_type`; it follows `check`'s rules, and an effect in it is reported as `Route.check_type has effects (...)`.
 - A generic type's impl, `impl CheckedLiteral<String, Route<P>> for Route<P>`, gives each literal fresh type arguments, which the expected type solves as it solves a generic call's.
-- std::http's `Route<P>` is the one checked literal whose type follows from its text when nothing else gives it, as a `Regex` literal's captures do: with no expected type, or one that leaves `P` open once the arguments that solve it on their own are checked (§18 *Literals typed by their position*), `Route"GET /users/{id}"` is a `Route<{id: String}>`, a `String` field per wildcard (`{rest...}` included), and a route with none is a `Route<Unit>`. Its `check_type` holds the wildcards to `P`'s fields, ``the pattern has `{id}`, but `{post_id: Uuid}` has no field `id` `` at the wildcard, and the checker holds each field's type to `Parse` and `Display`: ``a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse` ``.
+- std::http's `Route<P>` is the one checked literal whose type follows from its text when nothing else gives it, as a `Regex` literal's captures do: with no expected type, or one that leaves `P` open once the arguments that solve it on their own are checked (*Literals typed by their position* below), `Route"GET /users/{id}"` is a `Route<{id: String}>`, a `String` field per wildcard (`{rest...}` included), and a route with none is a `Route<Unit>`. Its `check_type` holds the wildcards to `P`'s fields, ``the pattern has `{id}`, but `{post_id: Uuid}` has no field `id` `` at the wildcard, and the checker holds each field's type to `Parse` and `Display`: ``a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse` ``.
 - An `Err(LiteralError{fragment:, offset:, message:})` is a compile error carrying `message` at the character `offset` code points into static `fragment`, counted in the text as `check` received it. An offset at a static's end points at the `${` of the slot after it; fragment 0 and offset 0 point at the literal.
 - `build` runs when the program runs, gets the fragments `from_fragments` would get, and cannot fail: once `check` accepts the text, every slot value must build. A `build` that traps anyway traps where it runs.
 
@@ -11908,7 +12066,7 @@ fn home() -> Url
 end
 ```
 
-- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labeled with the type: ``a `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
+- The literal is checked as the tagged one is: its slots take the impl's slot type, `check` runs when the program is checked, and a refusal is an error at the place it names, labeled with the type: `` `Url` literal "https://${host}/a" is invalid: a slot in the scheme, user or host cannot be escaped``.
 - Only a literal converts. A `String` value where a `Url` is expected is the ordinary mismatch, `` argument 1: expected Url, got String ``.
 - A checked literal, tagged or not, passed to a generic function where its parameter's type holds a type parameter that another argument solves on its own is checked after that argument, against the solved type. An argument solves it on its own when its type does not depend on its slot: a name of a value or function that is not generic, a lambda whose parameters are all annotated, or a call of a named function on such arguments whose result names no type parameter its parameters leave out. With `fn update(r: Request, p: {id: Int}) -> Response`, `Route.to_with("PATCH /todos/{id}", update)` checks the route as a `Route<{id: Int}>`, and so does `Route.to_with("PATCH /todos/{id}", auth(update))` with a middleware `fn auth<P>(handler: (Request, P) -> Response) -> (Request, P) -> Response`, through any number of layers. A lambda that leaves a parameter's type to the call, `fn r, p -> ...`, takes it from the literal, which is checked first, as written. The arguments still run in the order they are written. A literal piped into such a stage, `"PATCH /todos/{id}" |> Route.to_with(update)`, is typed the same way, though there only a name of a value or a call on such names counts, since the head is checked before the stage.
 - With no expected type, or one with no `CheckedLiteral` impl, the literal is a `String`, as always. A `Literal` impl does not make a literal typed by its position, since such a literal is its handler's result, usually a `Result` built when the program runs.
@@ -12058,7 +12216,7 @@ Each part after the name may be left out, and the body is a backtick string. Two
 | Another keyword | `` unknown declaration keyword `database` `` |
 | `message` | ``unknown declaration keyword `message` ``, with a help naming `phrase` |
 | A type name as the name | `` the name of a `phrase` is snake_case, not the type name `Hi` `` |
-| A name before a type name | `` `strct` declares nothing: a type is declared with `struct`, `enum` or `type` `` |
+| A name before a type name, after `pub` or `private` | `` `strct` declares nothing: a type is declared with `struct`, `enum` or `type` `` |
 | A tag on a `phrase` body | `` a `phrase` body is MessageFormat 2 text and takes no tag: remove `Mf2` `` |
 | A result type on a `phrase` | ``a `phrase` declaration returns a `Phrase`, so it is written with no `-> String` `` |
 
@@ -12198,7 +12356,7 @@ What a pattern embeds:
 - A pattern that matches a file embeds it, whatever its name. One that matches a directory embeds every file under it, except names that start with `.` or `_`; a pattern that starts with `all:` embeds those too (`all:static`).
 - A directory holding a `nomi.toml` of its own is another package: a directory walk leaves it out, and a pattern that names it, or a file under it, is an error.
 - A path in the tree is the file's path from the package root (`static/index.html`), whatever pattern matched it, and two patterns that match one file embed it once.
-- A pattern whose base does not exist, from the package root or from the declaring file's directory, is a warning rather than an error, except in a build. The base is the path its names spell before the first one holding a wildcard, the whole pattern when none does: `web/dist` for `web/dist` and for `web/dist/*.js`. The tree holds the base as an empty directory, so `Files.sub(site, "web/dist")` is an empty tree, and a read under it returns `NotFound`. This is the state of a frontend's build folder before its first build: `nomi run`, `nomi check`, `nomi test`, the REPL and the language server report ``the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does`` at the pattern and go on, and `nomi build` refuses it, for every target, so a built program holds the files its patterns name. A pattern that matches nothing in a base that exists (`static/*.png` in a `static` with no `.png`) is an error everywhere.
+- A pattern whose base does not exist, from the package root or from the declaring file's directory, is a warning rather than an error, except in a build. The base is the path its names spell before the first one holding a wildcard, the whole pattern when none does: `web/dist` for `web/dist` and for `web/dist/*.js`. The tree holds the base as an empty directory, so `Files.sub(site, "web/dist")` is an empty tree, and a read under it returns `NotFound`. This is the state of a frontend's build folder before its first build: `nomi run`, `nomi check`, `nomi test`, the REPL and the language server report ``the `embed` pattern `web/dist` matches no file: `web/dist` does not exist, so `site` is empty until it does`` (`holds nothing under it`, when another pattern of `site` matches a file) at the pattern and go on, and `nomi build` refuses it, for every target, so a built program holds the files its patterns name. A pattern that matches nothing in a base that exists (`static/*.png` in a `static` with no `.png`) is an error everywhere.
 
 | Violation | Error, at the pattern |
 |---|---|
@@ -12211,7 +12369,9 @@ What a pattern embeds:
 | A directory with nothing to embed | ``cannot embed `empty`: it holds no file to embed`` |
 | A symbolic link or other irregular file | ``cannot embed `link.html`: it is a symbolic link`` |
 | Another package's directory | ``cannot embed `tools`: it is another package, with its own nomi.toml`` |
-| No body, parameters or a result type | ``an `embed` names the files it holds`` |
+| No body | ``an `embed` names the files it holds`` |
+| Parameters | ``an `embed` takes no parameters`` |
+| A result type | ``an `embed` is an `embed.Files`, so it is written with no `->` type`` |
 
 **Literal paths are checked.** A call to `Files.read`, `read_text`, `metadata`, `list`, `walk` or `sub` whose path is a string literal, and whose tree is an `embed` declaration (`site`, `web.site`) or a `Files.sub` of one with a literal directory, unwrapped with `try` or `must` (`must Files.sub(site, "static")`, nested or piped), is checked against the files the declaration holds. `read` and `read_text` name a file, `list`, `walk` and `sub` a directory, and `metadata` either. The path is cleaned as the run time cleans it, so `./static//a.css` is `static/a.css`. A path built at run time (an interpolation, a variable, a parameter) is not checked and stays a run-time `Result`, and neither `exists?` nor `paths` is checked. A literal at or under the base of a pattern whose base does not exist is not checked either, since its files are not there to check it against; the build refuses the pattern itself.
 
@@ -12263,9 +12423,9 @@ Some code must be pure: a subtype's or validated type's rule (§4 *Subtypes*, §
 
 The standard library marks a std `host fn` pure when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is pure and also marked unbounded, and is refused where evaluation must be bounded, as in all four places above, since a host function's call cannot be stopped partway: `String.repeat` and `Decimal.divide` are unbounded. A function whose answer is a hash keyed by the run's seed (§5 *Hashing and keys*) is pure and also marked seeded: `String.hash`, `Bytes.hash`, `Decimal.hash`, `Dynamic.hash`, and `Hashable.hash` of a value hashed by its shape. A call to one is no effect, and a debugger's expression may make one, but the first three places above refuse it, since the compiler runs them once and their answer must hold in every run. A program's own `host fn` is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
 
-An effects list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. A `dbg` (§8 *`dbg`*) prints and is an effect, but no list names it, since `nomi build` refuses a program that holds one. Using a value already made, such as reading from a reader, casting to an actor or awaiting a task, is named where the value was made: opening the file, starting the actor, starting the task. A std::fs `Dir` is such a value: `fs.open_dir` is the call a list names `std::fs`, and a call through the `Dir`, which reaches only what is under its directory, is named by none. A call through an interface value is one such use when the implementation it reaches is std's and only std code makes values of its type: `Store.put` on a store from `storage.local` is named `std::storage` at the `storage.local` call, and names nothing where the store is used. What a call costs is not an effect, and neither is failing.
+An effects list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. A `dbg` (§8 *`dbg`*) prints and is an effect, but no list names it, since `nomi build` refuses a program that holds one. Using a value already made, such as reading from a reader, sending to an actor or awaiting a task, is named where the value was made: opening the file, starting the actor, starting the task. A std::fs `Dir` is such a value: `fs.open_dir` is the call a list names `std::fs`, and a call through the `Dir`, which reaches only what is under its directory, is named by none. A call through an interface value is one such use when the implementation it reaches is std's and only std code makes values of its type: `Store.put` on a store from `storage.local` is named `std::storage` at the `storage.local` call, and names nothing where the store is used. What a call costs is not an effect, and neither is failing.
 
-Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A program's own `host fn` is named `host:` and its key (§19 *`host` declarations and embedders*), which only the list its host loads it with can allow.
+Reading the program's own embedded files (§18 *Embedded files*) is not an effect, since an `embed` declaration is no call. A call is named by the std module the code called, not by a module that does the work underneath: `net.dial` is `std::net` though std::net dials through std::http's functions. A program's own `host fn` is named `host:` and its key (*`host` declarations and embedders* above), which only the list its host loads it with can allow.
 
 A program has an effect when code it can reach has one, whether or not a run takes that path. The check walks the program as `nomi build` walks it to choose what a build keeps, from its roots: `main`, the boot, the exported functions, the test cases, and each public function of the project's own files, with the `impl` bodies of each type a public function's code makes a value of, since the value can leave through the function. A public function is one another package can call: a `pub fn` at the top of a file or in a type's body, outside a test file, and each function of an interface's `impl` for a `pub` type that is not `opaque`. A dependency's public functions are not roots, so a dependency's code is held where the program reaches it. The walk counts a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface, std's included for a type whose values code outside std makes; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body a test's assertion may show; and a `once`'s initializer when the program reads it.
 

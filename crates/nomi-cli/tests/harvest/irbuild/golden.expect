@@ -1451,7 +1451,7 @@ C lowering_016_control_test@0ce3a631
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
-H ce16b1cc9aaffeb9fe9270b96e5c21966fd6bc93f98a024c9077c4b62ac7c89e
+H fb04b7502eb73ddc735631959e9141692361d4f7314e9ba96772e072b8b6cecf
 S -- control_test.nomi 293 --
 S import std::testing
 S
@@ -1479,7 +1479,7 @@ T  --> control_test.nomi:7:4
 T   |
 T 7 | fn yes(_b: Bool) -> Bool
 T   |    ^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `yes?(...)`
 T test result: FAILED. 0 passed, 1 failed
 T
 C lowering_017_two_instantiations_test@0e1f5d0b
@@ -4400,7 +4400,7 @@ C lowering_042_leftovers_test@23bb448b
 A test --all --timeout 0 leftovers_test.nomi
 E 1
 N 1
-H e39076f8697a42285b6511e9271f256d9bd3a701b4727fa03db85563759a26db
+H 9e8f253752cd49bb9690e006264962f80d80f669de95ae25af84eaefba70829a
 S -- leftovers_test.nomi 677 --
 S fn double(n: Int) -> Int
 S   n * 2
@@ -4448,7 +4448,7 @@ T  --> leftovers_test.nomi:5:4
 T   |
 T 5 | fn is_big(n: Int) -> Bool
 T   |    ^^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `is_big?(...)`
 T
 T error: type 'Iter' has no member 'any_match'
 T   --> leftovers_test.nomi:15:56
@@ -6433,7 +6433,7 @@ C lowering_064_control_test@35c93bf5
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
-H ab796f2e7d3d61ec5ef0c040d980e197cd441e9768feacbe9aee12ac6a4da2b9
+H 7ac977194b7e4eb453100e025b7e6318a6eb682f66a142e14cae278f59f0c6d5
 S -- control_test.nomi 663 --
 S struct Date
 S   year: Int
@@ -6473,7 +6473,7 @@ T   --> control_test.nomi:12:6
 T    |
 T 12 |   fn is_same(a: Date, b: Date, strict: Bool = True) -> Bool
 T    |      ^^^^^^^
-T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T    = help: the `?` is part of the name, written wherever the function is named: `is_same?(...)`
 T
 T error: `Date` is a type, and `impl Date` takes an interface: write these functions in the body of `Date`'s declaration, before its `end`
 T  --> control_test.nomi:7:1
@@ -13013,7 +13013,7 @@ C lowering_133_main@65e01ddb
 A run main.nomi
 E 1
 N 0
-H 01dd733b5ab9775d4797726b3f4404113623f7a473a56e78aadd2087e196239c
+H 9df060897c98740b2b5e7a0390dcef93f32695df13d1ab7efe2b1912dfdd6199
 S -- main.nomi 892 --
 S import std::io
 S
@@ -13072,7 +13072,7 @@ T  --> main.nomi:6:8
 T   |
 T 6 |     fn beats(a: self, b: self) -> Bool where self: Comparable and Equatable
 T   |        ^^^^^
-T   = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T   = help: the `?` is part of the name, written wherever the function is named: `beats?(...)`
 T
 C lowering_134_main_test@66da4682
 A test --all --timeout 0 main_test.nomi
@@ -18413,7 +18413,7 @@ C lowering_193_control_test@911cc8a3
 A test --all --timeout 0 control_test.nomi
 E 1
 N 1
-H d0b4d3d03b3deac7aef2d9bee8fa81e8dccec917155fae55c5a05b92ec488b00
+H 5f46d63d1b4225c3a1cd49e34472f92d483938a141fbdf589b1fc095aa841a87
 S -- control_test.nomi 1489 --
 S import std::io
 S
@@ -18503,14 +18503,14 @@ T   --> control_test.nomi:10:4
 T    |
 T 10 | fn keep_until_big(n: Int) -> Bool
 T    |    ^^^^^^^^^^^^^^
-T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T    = help: the `?` is part of the name, written wherever the function is named: `keep_until_big?(...)`
 T
 T error: a function that returns Bool is named with a `?`: `below_five` is `below_five?`
 T   --> control_test.nomi:17:4
 T    |
 T 17 | fn below_five(n: Int) -> Bool
 T    |    ^^^^^^^^^^
-T    = help: the `?` is part of the name, written wherever the function is named: `List.empty?(items)`
+T    = help: the `?` is part of the name, written wherever the function is named: `below_five?(...)`
 T test result: FAILED. 0 passed, 1 failed
 T
 C lowering_194_once_bindings@915c3a61

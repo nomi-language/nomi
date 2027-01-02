@@ -9,9 +9,8 @@ use super::files::refusal;
 use super::wasi::write_loader;
 use super::{is_flag, refused, unknown_flag, Ended, Words};
 
-pub const USAGE: &str =
-    "usage: nomi build-vm [--target <os>/<arch>] [--compiler | --no-network] [-o <out>]
-       nomi build-vm --reactor [--compiler | --no-network] [-o <out>]";
+pub const USAGE: &str = "usage: nomi build-vm [--target <os>/<arch>] [--compiler] [-o <out>]
+       nomi build-vm --reactor [-o <out>]";
 
 const CMD: &str = "nomi build-vm";
 
@@ -34,7 +33,7 @@ struct Options {
 
 fn options(args: &[String]) -> Result<Options, String> {
     let (mut out, mut target) = (None, None);
-    let (mut compiles, mut no_network) = (false, false);
+    let mut compiles = false;
     let is_reactor = args.iter().any(|x| x == "--reactor");
     let mut words = Words::of(args);
     while let Some(word) = words.next() {
@@ -42,7 +41,6 @@ fn options(args: &[String]) -> Result<Options, String> {
         match word {
             "--reactor" => {}
             "--compiler" => compiles = true,
-            "--no-network" => no_network = true,
             "--target" => target = Some(target_of(CMD, words.next().ok_or_else(needs)?)?),
             _ => {
                 if let Some(to) = words.value(word, "-o") {
@@ -66,10 +64,6 @@ fn options(args: &[String]) -> Result<Options, String> {
         Some(x) => Of::System(system(CMD, x)?),
         None => Of::System(host()),
     };
-    if no_network {
-        let what = "--no-network: the Rust engine has one build, which has the network where its target does";
-        return Err(refused(CMD, what));
-    }
     if compiles && !matches!(of, Of::System(_)) {
         let what = "--compiler for wasip1/wasm: its modules have no compiler in them";
         return Err(refused(CMD, what));

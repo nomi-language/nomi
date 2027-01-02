@@ -77,8 +77,11 @@ deploy-tour:
 	PATH="$(NODE22_BIN):$$PATH" npm --prefix tour ci
 	PATH="$(NODE22_BIN):$$PATH" npm --prefix tour run build
 
+# The module a local server runs is built without whole-program optimization,
+# which takes minutes and a reader of localhost does not need. The deployed
+# site's is built with it (deploy-tour).
 start-tour: tour/node_modules/.package-lock.json
-	./scripts/build-tour-wasm.sh
+	CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 ./scripts/build-tour-wasm.sh
 	PATH="$(NODE22_BIN):$$PATH" npm --prefix tour run dev
 
 # npm ci writes node_modules/.package-lock.json, so the tour's dependencies are

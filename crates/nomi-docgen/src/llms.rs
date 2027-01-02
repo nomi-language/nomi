@@ -157,7 +157,11 @@ fn index(config: &str, tour: &Path) -> String {
     };
     // Its heading is part of what each of these is called.
     add("", COMING_FROM, "Coming from ");
-    add("\n## Language Tour\n\n", "Language Tour", "");
+    // The tour's parts are groups of the sidebar, under one heading here.
+    add("\n## Language Tour\n\n", "Basics", "");
+    for part in ["Types", "Programs", "Concurrency"] {
+        add("", part, "");
+    }
     add("\n## Libraries\n\n", "Libraries", "");
     out + &format!(
         "\n## Reference\n\n\

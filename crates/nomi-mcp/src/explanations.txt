@@ -406,11 +406,11 @@ missing-question-mark
     A function whose result type is `Bool` is named without a `?` at the
     end. The name of a function that returns Bool ends in `?`, and the `?`
     is part of the name, written wherever the function is named: `fn
-    empty?(xs: List<Int>) -> Bool` is called as `empty?(xs)` and
-    `List.empty?(xs)`. Rename it, `is_empty` to `empty?` and `has_key` to
-    `has_key?`; the fix renames every use too. An import alias of such a
-    function keeps the `?`. An impl's function has its interface's name, so
-    the error is at the interface.
+    near?(a: Int, b: Int) -> Bool` is called as `near?(a, b)`, and std's
+    `empty?` as `Iter.empty?(xs)`. Rename it, `is_empty` to `empty?` and
+    `has_key` to `has_key?`; the fix renames every use too. An import alias
+    of such a function keeps the `?`. An impl's function has its interface's
+    name, so the error is at the interface.
 
 missing-translation
     A `phrase` or a `noun` has no entry in the catalog of a locale the

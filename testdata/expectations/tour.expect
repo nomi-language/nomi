@@ -10,8 +10,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 599
-declared-cases 275
+records 601
+declared-cases 277
 failing 52
 C app-fields.md:L124
 E 0
@@ -3377,49 +3377,49 @@ T [static/index.html, static/style.css]
 T <h1>Hello</h1>
 T
 T
-C cheat-sheet.md:L138
-E 0
-N 1
-H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
-T ok literals
-T test result: ok. 1 passed, 0 failed
-T
-C cheat-sheet.md:L226
-E 0
-N 1
-H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
-T ok types and calls
-T test result: ok. 1 passed, 0 failed
-T
-C cheat-sheet.md:L343
+C cheat-sheet.md:L163
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L430
+C cheat-sheet.md:L263
+E 0
+N 1
+H f62a4e116d20a85d0facc6a4ca0eb339c7bf6026b105281ca9f0d979bd0036db
+T ok literals
+T test result: ok. 1 passed, 0 failed
+T
+C cheat-sheet.md:L313
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L472
+C cheat-sheet.md:L359
+E 0
+N 1
+H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
+T ok types and calls
+T test result: ok. 1 passed, 0 failed
+T
+C cheat-sheet.md:L42
+E 0
+N 1
+H fd4b66e2a554bdbd5a9c0d0068746b0d31106222ff960c8a6204929f4b9b735e
+T ok values never change
+T test result: ok. 1 passed, 0 failed
+T
+C cheat-sheet.md:L433
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
 T 9
 T 12
 T
-C cheat-sheet.md:L48
-E 0
-N 1
-H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
-T ok bindings and functions
-T test result: ok. 1 passed, 0 failed
-T
-C cheat-sheet.md:L536
+C cheat-sheet.md:L486
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -3428,11 +3428,25 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L605
+C cheat-sheet.md:L556
+E 0
+N 1
+H 101f8da981e3826c3d48c64ccfcaed07fda208c1f3f5e9141e7770e19f074d9e
+T ok concurrency
+T test result: ok. 1 passed, 0 failed
+T
+C cheat-sheet.md:L613
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
 T ok dates
+T test result: ok. 1 passed, 0 failed
+T
+C cheat-sheet.md:L99
+E 0
+N 1
+H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
+T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
 C collections.md:L107
@@ -5013,77 +5027,77 @@ N 0
 H 98313ec6a976f8acb0ab7dbae900e285e99b3d50807cb4b5678cfa714caf8f62
 T 2 of 4 lines are errors
 T
-C from-elixir.md:L109
+C from-elixir.md:L166
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-elixir.md:L68
+C from-elixir.md:L71
 E 0
 N 0
 H 95d092e0a2afac512bfac0ffcf181403545a98b0bf843029ce59ea53e7bcee6c
 T dbg line 2: rating(3) = "***"
 T dbg line 3: rating(-1) = "unrated"
 T
-C from-go.md:L118
+C from-go.md:L175
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-go.md:L69
+C from-go.md:L75
 E 0
 N 0
 H 220f5962a877f3e468ad08e554d281df0371e32911fcf8271d28be45f66e665d
 T dbg line 6: listen(8080) = "listening on 8080"
 T dbg line 7: open(70000) = "70000 is not a port"
 T
-C from-kotlin.md:L78
+C from-kotlin.md:L151
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-python.md:L66
+C from-python.md:L130
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-ruby.md:L81
+C from-ruby.md:L147
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L124
+C from-rust.md:L186
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-rust.md:L72
+C from-rust.md:L85
 E 0
 N 0
 H 58a609c2429728fa5c1355a9f03527b0a450f465d77aff5cc16da6ddadd77bb7
 T dbg line 6: bar(70) = "#######"
 T dbg line 7: show(30) = "###"
 T
-C from-swift.md:L84
+C from-swift.md:L157
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C from-typescript.md:L75
+C from-typescript.md:L143
 E 0
 N 1
 H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4

@@ -75,7 +75,7 @@ export class Runtime {
 }
 
 export class Program {
-  /** Each exported function's signature, such as "add(a: Int, b: Int): Int". */
+  /** Each exported function's signature, such as "add(a: Int, b: Int) -> Int". */
   readonly exports: string[];
   /**
    * Calls an exported function. Arguments are JSON-encoded and the result

@@ -221,5 +221,5 @@ Spec: [Typed literals](/spec/typed-literals-and-keyword-declarations/#typed-lite
 
 </div>
 
-[Modules & Imports](/modules-and-imports/) is next. It covers how a program
-is split across files.
+[Testing](/testing/) is next. It covers `test` blocks, assertions and
+`nomi test`.

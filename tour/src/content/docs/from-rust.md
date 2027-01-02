@@ -1,73 +1,86 @@
 ---
 title: Coming from Rust
-description: What carries over from Rust to Nomi, what differs, and the same program written in both.
+description: What carries over from Rust to Nomi, what Nomi does not have, and the same program written in both.
 ---
 
-Much of Rust carries over: enums with payloads, exhaustive matching,
-`Option`-style and `Result` values passed up as `?` passes them (with `try`
-in front), interfaces with `impl Iface for Type` blocks, generics with
-bounds, `derive`, and blocks that are expressions. What differs most: every
-value is immutable, so values are shared freely and there are no ownership
-rules, borrows, lifetimes or `mut`; a type's own functions go in its
-declaration, not an `impl Type` block; and calls go through the owner.
+Much of Rust carries over: enums with payloads, exhaustive matching, `Option`
+and `Result`, generics with bounds, `derive`, and blocks that are expressions.
+A trait is an `interface`. What differs most is that no value ever changes, so
+values are shared freely and there is no ownership to track. Every function is
+called through its owner, as in `String.trim(s)`.
 
-The [cheat sheet](/cheat-sheet/) lists the rules in one place.
+The [Cheat Sheet](/cheat-sheet/) lists the rules most often written wrong, and
+the [Language Tour](/introduction/) teaches the language in order.
 
-## Will trip you up
+## What Nomi does not have
 
-| Rust | Nomi |
-|---|---|
-| `let x = 1;`, `let mut x` | `x = 1`. Nothing is mutable; a later `x = ...` binds the name again. |
-| `xs.len()`, `s.trim()` | `List.length(xs)`, `String.trim(s)`: there are no method calls. |
-| `(1, "a")`, `t.0` | A tuple is `(1, "a")` as in Rust, but its items are read as `t.first`, `t.second`, ... |
-| `if c { x }` needs `x: ()`; `c.then_some(x)`, `c.then(\|\| x)` | The same rule as Rust: an `if` without `else` is a statement, and its branch is `Unit` or leaves. `then_some` has no counterpart; write `if c then Some(x) else None`. |
-| `x as f64` | `Int.to_float(x)`. Nomi's `x as T` is no cast: it only states a type the value already fits (`[] as List<String>`) |
-| `a / b` panics when `b` is 0, and an `i64` can overflow | `/` on two `Int`s and `Int.remainder` take a `NonZeroInt` divisor, so the check for zero comes before the division: a literal other than 0 is one, and so is `b` after `if b == 0 then return ..`. Nomi has no `%` operator: Rust's `a % b` is `Int.remainder(a, b)`, with the dividend's sign. An `Int` is exact at any size and never overflows. |
-| `impl Drop` | `defer close(x)` on the line after acquiring it; it runs when its block ends, and the checker requires one for a resource. `defer on error` runs only when the function fails. |
-| `for x in xs { .. }`, `while`, `loop` | `Iter.each(xs, fn x -> ..)`, a fold, recursion, or `Iter.loop` |
-| `#[derive(PartialEq, Eq, Hash, Debug)]` | Nothing: `==`, hashing and `dbg` work on every struct and enum, field by field. `derive Comparable for T` orders field by field, as `#[derive(PartialOrd, Ord)]` does. |
-| `fn f(x: &dyn Speak)`, `fn f(x: impl Speak)` | `fn f(x: Speak)`: a parameter used only through one interface takes it as its type. Write a type parameter when the type comes back, as in `fn larger<T>(a: T, b: T) -> T` |
-| `Box<dyn Speak + Send>`; `dyn Speak + Display` is refused, since only auto traits join a trait object | `Speak and Display`: a value of any type implementing both, through either interface, as a parameter, a field or a list element (`List<Speak and Display>`) |
-| A state struct built in `main`, passed with `.with_state(state)` and read through `State<AppState>` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with no extractor or parameter. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+- **Ownership, borrows, lifetimes and `mut`.** Values are immutable, and the
+  runtime manages memory.
+- **Method calls.** There is no `value.method()` and no `impl Type` block.
+- **`for`, `while` and `loop`.** `Iter` functions, recursion and `Iter.loop`
+  do their work.
+- **`async fn` and `.await`.** Any function can wait, and a task runs any
+  function.
+- **Associated types and supertraits.** An interface takes type parameters
+  instead, and extends no other interface.
+- **Macros.** A library [generates code](/generating-code/) into ordinary
+  files.
+- **`unsafe` and a C interface.** A library that needs native code carries it
+  as WebAssembly and runs it through [std::wasm](/reference/wasm/).
 
-## Spelled differently
+## Values and calls
 
 | Rust | Nomi |
 |---|---|
-| `v.iter().map(f).collect()`, `.filter_map(f)` | `xs \|> Iter.map(f) \|> Iter.to_list()`, `Iter.filter_map(f)`. An `Option` is not an iterator: where Rust chains or extends with one, write `Option.to_list(x)`. |
-| `match x { A => .. }` | `case x`, arms such as `A -> ..` one per line, then `end`; guards are written `when` |
-| `Point { x: 1 }` | `Point{x: 1}` |
-| `Point { x, .. }` in a pattern | `Point{x:, ..}`: as in Rust, a struct pattern names every field or ends in `..` |
-| `vec![1, 2]`, `HashMap` | `[1, 2]`, a list, or a vector where one is expected (`Vector[1, 2]` where nothing says which), `{"a" => 1}` |
-| `parse(s)?` | `try parse(s)`: the same early return, written in front |
-| `Option<T>`, `.unwrap()`, `.expect(..)` | `Option<T>`, `must parse(s)`, which traps and quotes the expression |
-| `impl From<sqlx::Error> for ApiError` and `?` | The same: `impl From<sql.Error> for ApiError`, and `try` applies it. There is no `Into`, and `try` converts once, never through a chain of impls. |
-| `.unwrap_or(x)`, `.or(other)`, `.or_else(f)` | `Option.with_default(m, x)`, `Option.otherwise(m, other)`, `Option.or_else(m, f)` |
-| serde's `Option<Option<T>>` for a key missing or `null` | `Presence<Option<T>>`: `Absent`, `Present(None)` or `Present(Some(v))` |
-| `trait`, `fn f(&self)` | `interface`, `fn f(value: self)` |
-| `Vec<Dog>` into `Vec<Box<dyn Speak>>` takes a `map`; an `fn(&dyn Speak)` never stands in for an `fn(&Dog)` | A `List<Dog>` passes where a `List<Speak>` is expected, with nothing copied, and a `(Speak) -> String` passes where a `(Dog) -> String` is expected |
-| `Shape::new()`, `Shape::Circle { radius: 1 }` | `Shape.new()`, `Shape.Circle{radius: 1}` or `.Circle{radius: 1}` |
+| `let x = 1;`, `let mut x` | `x = 1`. A later `x = ...` binds the name again, as a second `let` does. A newline ends a statement. |
+| `let mut n = 0; if c { n = 1 }` | `n = if c then 1 else 0`. A binding inside a branch or a lambda is a new one, and the outer name keeps its value. |
+| `Point { x: p.x + 1, ..p }` | `{..p, x: old + 1}`, where `old` is the field's current value |
+| `s.trim()`, `Shape::new()` | `String.trim(s)`, `Shape.new()` |
+| `(1, "a")`, `t.0` | `(1, "a")`, `t.first` |
+| `if c { x }` needs `x: ()`, so `c.then_some(x)` | The same rule. Write `if c then Some(x) else None`. |
+| `a && b`, `!a` | `a and b`, `not a` |
+| `x as f64` | `Int.to_float(x)`. Nomi's `x as T` converts nothing: it states a type the value already fits (`[] as List<String>`). |
+| `a / b` panics when `b` is 0, and an `i64` can overflow | The divisor must be one the compiler knows is not zero: a literal, or `b` after `if b == 0 then return ..`. Rust's `a % b` is `Int.remainder(a, b)`. An `Int` has no size limit, so it never overflows. |
+| `dec!(1.50)` from the `rust_decimal` crate | `1.50d`, a [`Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal) literal: `0.1d + 0.2d == 0.3d` |
 | `format!("{x}")` | `"${x}"` |
-| `dec!(1.50)` from the `rust_decimal` crate | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
-| `todo!("parse")` | `todo "parse"` |
-| `xs.is_empty()`, `fn is_valid(&self) -> bool` | `Iter.empty?(xs)`, `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
-| `tokio::spawn` | `Task.spawn(scope, f)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
-| `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `Task.with_timeout(d, f)`, `Task.map(xs, f, max_running: 8, ordered: False) \|> Iter.first()`: both cancel what did not finish |
-| `#[test] fn t()` | `test "name"` ... `end` |
-| `pub`, `pub(crate)`, private by default | `pub`, unmarked, `private`. Nomi's default is `pub(crate)`'s level: every file of the package sees an unmarked declaration, and `private` keeps one to its file |
-| `mod`, `use a::b` | A file is the unit of import: `import a.{b}`. A path is `::`-joined like Rust's (`import db::posts`), and the file is then used by its last part, `posts.find(1)`. Importing a directory, `import db`, is like `use crate::db`: `db::posts.find(1)` reaches the file. |
-| axum's `.route("/users/{id}", get(show))` with `Path(id): Path<u64>` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
+| `fn is_valid(&self) -> bool` | `fn valid?(form: Form) -> Bool`. A function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 
-Statements end at a newline, with no semicolons.
+## Errors and absence
 
-## Subtypes
+| Rust | Nomi |
+|---|---|
+| `parse(s)?` | `try parse(s)`, the same early return written in front |
+| `.unwrap()`, `.expect(..)` | `must parse(s)`, which traps and quotes the expression |
+| `let Some(x) = opt else { return 0 };` | `Some(x) = opt else return 0` |
+| `if let Some(x) = opt { .. }` | `if Some(x) = opt then ..` |
+| `.unwrap_or(x)`, `.or(other)`, `.or_else(f)` | `Option.with_default(m, x)`, `Option.otherwise(m, other)`, `Option.or_else(m, f)` |
+| `impl From<sqlx::Error> for ApiError` and `?` | `impl From<sql.Error> for ApiError`, and `try` applies it. There is no `Into`, and `try` converts once, never through a chain of impls. |
+| serde's `Option<Option<T>>` for a key missing or `null` | `Presence<Option<T>>`, from [std::presence](/reference/presence/) |
+| `panic!`, `catch_unwind` | A trap ends its task, and nothing in that task catches it. [No Runtime Errors](/runtime-failures/) lists what can trap. |
+| `todo!("parse")`, `unreachable!("why")` | `todo "parse"`, `unreachable "why"` |
+| `impl Drop` | `defer Reader.close_quietly(r)` on the line after opening. It runs when its block ends, and the compiler requires it for a resource. `defer on error` runs only when the function fails. |
 
-A Rust newtype with a checked constructor, `Percent::new(n) -> Option<Percent>`,
-is a type of its own, so every use unwraps it. A Nomi `subtype` keeps the
-check and stays its base type: a `Percent` is an `Int`. A literal is checked
-when the program compiles, and the compiler follows checks in the code: past
-the `return` below, `n` is a `Percent`. See
-[Validated Types & Subtypes](/validated-types-and-subtypes/).
+## Types and interfaces
+
+| Rust | Nomi |
+|---|---|
+| `match x { Shape::Circle { radius } => .. }` | `case x`, an arm per line such as `.Circle{radius:} -> ..`, then `end`. A guard is `when`. |
+| `Point { x, .. }` in a pattern | `Point{x:, ..}`. As in Rust, the pattern names every field or ends in `..`. |
+| `Shape::Circle { radius: 1 }` | `Shape.Circle{radius: 1}`, or `.Circle{radius: 1}` where a `Shape` is expected |
+| `impl Shape { fn area(&self) -> i64 }` | `fn area(shape: Shape) -> Int` in the body of `enum Shape`, after the variants |
+| `trait Speak { fn speak(&self); }` | `interface Speak` with `fn speak(value: self)`, and `impl Speak for Dog` as in Rust. An impl can replace a default function only when it is an `open fn`. |
+| `#[derive(PartialEq, Eq, Hash, Debug)]` | Nothing: `==`, hashing and `dbg` work on every struct and enum. `derive Comparable for T` orders field by field, as `derive(PartialOrd, Ord)` does. |
+| `fn f(x: &dyn Speak)`, `fn f(x: impl Speak)` | `fn f(x: Speak)`. Use a type parameter when the type comes back: `fn larger<T>(a: T, b: T) -> T where T: Comparable`. |
+| `dyn Speak + Display` is refused, since only auto traits can be added | `Speak and Display` is a type, for a parameter, a field or a list's elements |
+| `Vec<Dog>` into `Vec<Box<dyn Speak>>` takes a `map` | A `List<Dog>` passes where a `List<Speak>` is expected, with nothing copied. A `(Speak) -> String` passes where a `(Dog) -> String` is expected. |
+| `struct UserId(i64);` | `type UserId Int end` |
+
+A newtype with a checked constructor, `Percent::new(n) -> Option<Percent>`, is
+a type of its own, so every use unwraps it. A Nomi
+[`subtype`](/validated-types-and-subtypes/#subtypes) keeps the check and stays
+its base type: a `Percent` is an `Int`. A literal is checked when the program
+compiles, and the compiler follows checks in the code. Past the `return`
+below, `n` is a `Percent`.
 
 ```nomi-run
 subtype Percent Int
@@ -92,6 +105,55 @@ end
 dbg line 6: bar(70) = "#######"
 dbg line 7: show(30) = "###"
 -->
+
+## Collections and iteration
+
+| Rust | Nomi |
+|---|---|
+| `vec![1, 2]`, `HashMap`, `HashSet` | `[1, 2]`, `{"a" => 1}`. `[1, 2]` is a `List`, or a `Vector` or `Set` where one is expected. `Vector[1, 2]` and `Set[1, 2]` name the other two. |
+| `v[i]`, `v.get(i)` | `Vector.get(v, i)`, which returns an `Option`. There is no `v[i]`. |
+| `v.push(x)` | `Vector.push(v, x)` or `[..xs, x]`, a new collection |
+| `v.iter().map(f).collect::<Vec<_>>()` | `xs \|> Iter.map(f) \|> Iter.to_list()`. `Iter.map` is lazy, as in Rust. |
+| `for x in xs { .. }`, `while`, `loop` | `Iter.each(xs, fn x -> ..)`, `Iter.reduce`. A loop over no collection is recursion or [`Iter.loop`](/iteration-and-loops/). |
+| `for x in opt`, `.extend(opt)` | An `Option` is not an `Iter`. Write `Option.to_list(opt)`. |
+
+## Concurrency
+
+| Rust | Nomi |
+|---|---|
+| `std::thread::scope`, `tokio::spawn` and `.await` | `Task.spawn(scope, f)` and `Task.await(task)` inside `concurrent scope` ... `end`. The block waits for its tasks. See [Concurrency](/concurrency/). |
+| `buffered(8)`, `try_join_all` | `Task.map(xs, f, max_running: 8)` for every result, `Task.map_ok` to stop at the first `Err` |
+| `tokio::time::timeout(d, f)` | `Task.with_timeout(d, f)`, which is `Err(TimedOut)` when the time runs out and cancels the call |
+| `tokio::select!` over futures | `Task.map` with `ordered: False`, then `Iter.first()`: [the first result](/concurrency/#the-first-result). It cancels the other calls. |
+| `mpsc::channel` | A [`Stream`](/concurrency/#values-that-arrive-over-time), whose producer is a task and whose reader uses `Iter` functions |
+| `Arc<Mutex<T>>` | An `Actor` holds the value and makes one change at a time: `Actor.update(hits, fn n -> n + 1)`. See [Shared State](/shared-state/). |
+| A `tokio::spawn` whose handle is dropped | `Task.spawn(App.scope, f)`, on the program's scope. See [Background Work](/background-work/). |
+
+## Setup and effects
+
+| Rust | Nomi |
+|---|---|
+| A state struct built in `main`, `.with_state(state)` and `State<AppState>` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs. Any function reads a field as `App.db`, and a test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+| axum's `.route("/users/{id}", get(show))` with `Path(id): Path<u64>` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. `user.id` is already an `Int`, `/users/ann` gets a 404, and the compiler checks the pattern. See [HTTP](/http/#handlers-and-routes). |
+
+A crate can open a file or a socket, and nothing in `Cargo.toml` says so. The
+Nomi compiler follows every call, so it knows which functions reach files, the
+network or the clock. `nomi.toml` can list the effects your own code and each
+dependency may have, and a program with any other effect does not compile. See
+[Effects](/effects/).
+
+## Tests, tools and packages
+
+| Rust | Nomi |
+|---|---|
+| `#[test] fn t()`, `#[cfg(test)] mod tests` | `test "name"` ... `end`, beside the code or in a file such as `shapes_test.nomi`. See [Testing](/testing/). |
+| A doc test | Lines after `//!` above a function: an [attached test](/testing/#attached-tests) |
+| `mod`, `use crate::db::posts` | `import db::posts`, then `posts.find(1)`. A file is a module, with no `mod` line. |
+| `pub(crate)`, private by default | An unmarked name is seen by every file of its package, as `pub(crate)` is. `pub` opens it to other packages, and `private` keeps it to its file. |
+| `cargo run`, `cargo check`, `cargo fmt` | `nomi run`, `nomi check`, `nomi fmt`, which has no settings |
+| `cargo test` | `nomi test`. A test with no effects [is not run again](/tooling/running-tests/#unchanged-tests) until code it reaches changes. |
+| `cargo build --release` | `nomi build`, which writes one executable: the Nomi VM with your compiled program |
+| `Cargo.toml`, `Cargo.lock`, crates.io | `nomi.toml`, `nomi.lock`, and `nomi add github.com/owner/name`. A package is a git repository with version tags, and there is no registry. See [Packages](/tooling/packages-and-dependencies/). |
 
 ## The same program
 
@@ -164,7 +226,6 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-A function in `Shape`'s body, after its variants, takes the place of
-Rust's `impl Shape` and is called through the type, `Shape.area(shape)`,
-which is also how `Iter.sum_by` takes it. The function's first parameter is a
-plain parameter: there is no `self` receiver outside an interface.
+`area` stands in `Shape`'s body, after the variants, and is called through the
+type, which is also how `Iter.sum_by` takes it. Its first parameter is an
+ordinary parameter: only an interface's function has a `self`.

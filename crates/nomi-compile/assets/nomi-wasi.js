@@ -203,7 +203,7 @@ export class Program {
    */
   constructor(host, exports, flush) {
     this.host = host;
-    /** The exported functions' signatures, such as "add(a: Int, b: Int): Int". */
+    /** The exported functions' signatures, such as "add(a: Int, b: Int) -> Int". */
     this.exports = exports;
     this.flush = flush;
   }

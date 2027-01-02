@@ -1,54 +1,127 @@
 ---
 title: Coming from Swift
-description: What carries over from Swift to Nomi, what differs, and the same program written in both.
+description: What carries over from Swift to Nomi, what Nomi does not have, and the same program written in both.
 ---
 
 Much of Swift carries over: value types, enums with associated values and an
-exhaustive `switch`, optionals that must be handled, protocols that a type
-adopts explicitly, generics with constraints, a leading dot for a variant
-whose type is known, string interpolation, and structured concurrency. What
-differs most: every value is immutable, not only `let` ones; errors are
-`Result` values rather than `throws`; and a function is called through its
-owner rather than as a method.
+exhaustive `switch`, optionals that must be handled, protocols a type adopts
+by saying so, a leading dot for a case whose type is known, and structured
+concurrency. What differs most is that every value is immutable, not only
+`let` ones, and a function that `throws` returns a `Result` instead. Every
+function is called through its owner, as in `String.trim(s)`.
 
-The [cheat sheet](/cheat-sheet/) lists the rules in one place.
+The [Cheat Sheet](/cheat-sheet/) lists the rules most often written wrong, and
+the [Language Tour](/introduction/) teaches the language in order.
 
-## Will trip you up
+## What Nomi does not have
+
+- **`var`, `mutating` and `inout`.** Every value is immutable.
+- **Method calls and extensions.** There is no `value.method()`.
+- **Classes and inheritance.** A type is a struct or an enum, with functions
+  in its body.
+- **`throws` and `catch`.** A failure is a `Result`.
+- **`for` and `while`.** `Iter` functions, recursion and `Iter.loop` do their
+  work.
+- **`async` functions and `Sendable`.** Any function can wait, and since no
+  value changes, tasks share them freely.
+- **Associated types and protocol inheritance.** An interface takes type
+  parameters instead, and extends no other interface.
+- **Macros, property wrappers and result builders.** A library
+  [generates code](/generating-code/) into ordinary files.
+
+## Values and calls
 
 | Swift | Nomi |
 |---|---|
-| `let x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
-| `coffee.price()` | `Priced.price(coffee)`, or `T.price(item)` in a generic |
-| `xs.filter { $0 > 1 }` | `Iter.filter(xs, fn x -> x > 1)` |
+| `let x = 1`, `var x` | `x = 1`. A later `x = ...` binds the name again. |
+| `var n = 0; if c { n = 1 }` | `n = if c then 1 else 0`. A binding inside a branch or a lambda is a new one, and the outer name keeps its value. |
+| `var q = p; q.x = 5` | `q = {..p, x: 5}` |
+| `area(5, height: 4)`, with the labels fixed | `area(5, height: 4)` or `area(5, 4)`. Naming an argument is the caller's choice. |
+| `s.uppercased()`, `xs.filter { $0 > 1 }` | `String.uppercase(s)`, `Iter.filter(xs, fn x -> x > 1)` |
 | `(a, b)`, `pair.0` | `(a, b)`, `pair.first` |
-| `Int?`, `if let x = option`, `guard let` | `Option<Int>`; `case`, `if Some(x) = option then ..`, or `try` |
-| `throws`, `try`, `do / catch` | Return `Result<T, E>`; `try` passes an `Err` up, as Swift's `try` does in a `throws` function, and there is no `catch` |
-| `Double(x)`, `x as! Coffee` | `Int.to_float(x)`. Nomi's `x as T` is Swift's upcasting `as` only: it states a type the value already fits (`[] as List<String>`) |
-| `a / b` traps when `b` is 0, and an `Int` traps on overflow | `/` on two `Int`s and `Int.remainder` take a `NonZeroInt` divisor, so the check for zero comes before the division: a literal other than 0 is one, and so is `b` after `if b == 0 then return ..`. Nomi has no `%` operator: Swift's `a % b` is `Int.remainder(a, b)`, with the dividend's sign. An `Int` is exact at any size and never overflows. |
-| `for x in xs { .. }`, `while` | `Iter.each(xs, fn x -> ..)`, a fold, recursion, or `Iter.loop` |
-| Vapor's `configure(_ app:)`, which sets up services on the `Application`, or an app that hands them down with `.environment(..)` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+| `c ? a : b`, `a && b`, `!a` | `if c then a else b`, `a and b`, `not a` |
+| `Double(x)`, `x as! Coffee` | `Int.to_float(x)`. Nomi's `x as T` is Swift's upcasting `as` only. |
+| `a / b` traps when `b` is 0, and an `Int` traps on overflow | The divisor must be one the compiler knows is not zero: a literal, or `b` after `if b == 0 then return ..`. Swift's `a % b` is `Int.remainder(a, b)`. An `Int` has no size limit, so it never overflows. |
+| Foundation's `Decimal(string: "1.50")` | `1.50d`, a [`Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal) literal: `0.1d + 0.2d == 0.3d` |
+| `"\(name) has \(n)"` | `"${name} has ${n}"` |
+| `func isValid(_ form: Form) -> Bool` | `fn valid?(form: Form) -> Bool`. A function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
 
-## Spelled differently
+## Errors and absence
 
 | Swift | Nomi |
 |---|---|
-| `struct Coffee: Equatable { let size: Size }` | `struct Coffee`, its fields one per line (`size: Size`), then `end`. `==` and hashing work field by field with nothing declared. |
-| `enum Size { case small, large }` | `enum Size`, one capitalized variant per line, `Small`, `Large`, then `end` |
-| `case .withdraw(let amount):` | `.Withdraw(amount) -> ..` |
+| `Int?`, `nil` | `Option<Int>`, `None` |
+| `if let x = option { .. }` | `if Some(x) = option then ..` |
+| `guard let x = option else { return 0 }` | `Some(x) = option else return 0` |
+| `user?.name ?? "guest"` | `Option.map(user, fn u -> u.name) \|> Option.with_default("guest")` |
+| `x!`, `try! f()` | `must x`, `must f()`, which trap and quote the expression |
+| `throws`, `try f()` | `fn f() -> Result<T, E>`. `try f()` passes an `Err` up, as in Swift. |
+| `do { .. } catch { .. }` | `case f()`, with an arm for `Ok` and one for `Err` |
+| `defer { file.close() }` | `defer Reader.close_quietly(r)`: one call, run when the block ends. The compiler requires it for a resource, and `defer on error` runs only when the function fails. |
+
+A trap ends its task, and nothing in that task catches it.
+[No Runtime Errors](/runtime-failures/) lists what can trap.
+
+## Types and interfaces
+
+| Swift | Nomi |
+|---|---|
+| `struct Coffee: Equatable { let size: Size }` | `struct Coffee`, a field per line (`size: Size`), then `end`. `==` and hashing work with nothing declared. |
+| `enum Size { case small, large }` | `enum Size`, a capitalized variant per line, then `end` |
+| `switch e { case .withdraw(let amount): .. }` | `case e`, an arm per line such as `.Withdraw(amount) -> ..`, then `end` |
+| `func total() -> Int` in the struct | `fn total(coffee: Coffee) -> Int` in the struct's body, called as `Coffee.total(coffee)` |
 | `protocol Priced { func price() -> Int }` | `interface Priced` with `fn price(value: self) -> Int` below it, then `end` |
-| `extension Coffee: Priced { .. }` | `impl Priced for Coffee` with `fn price(coffee: Coffee) -> Int` and its body below, then `end` |
-| `func total(_ items: [any Priced])` | `fn total(items: List<Priced>)`: a `List<Coffee>` passes as it is |
-| `any Priced & Costed` | `Priced and Costed`, as a parameter, a field or an element: `List<Priced and Costed>` |
-| `func larger<T: Comparable>(_ a: T, _ b: T) -> T` | `fn larger<T>(a: T, b: T) -> T where T: Comparable`: a type parameter when the type comes back |
-| `[1, 2]`, `["a": 1]`, `Set([1])` | `[1, 2]`, `{"a" => 1}`, `Set[1]`; as in Swift, `[1]` is the array, vector or set its type says, so `s: Set<Int> = [1]` |
-| `"\(name) has \(n)"` | `"${name} has ${n}"` |
-| Foundation's `Decimal(string: "1.50")` | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
-| `defer { file.close() }` | `defer Reader.close_quietly(r)`: one call, run when the block ends. The checker requires it for a resource, and `defer on error` runs only when the function fails. |
-| `async let`, `TaskGroup` | `Task.spawn(scope, f)` and `Task.await` inside `concurrent scope` ... `end` |
-| `#expect(a == b)`, `XCTAssertEqual(a, b)` | `assert a == b` in a `test "name"` .. `end` |
-| The files of a module see each other with no `import` | Each file imports what it uses from another: `import db::posts`, then `posts.find(1)` |
-| `public`, `internal` by default, `fileprivate` | `pub`, unmarked, `private`: the same three levels, with the same default. Swift's `private` inside a type, kept to that scope, has no match |
-| Vapor's `app.get("users", ":id")`, then `req.parameters.get("id", as: Int.self)` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
+| `extension Coffee: Priced { .. }` | `impl Priced for Coffee`, its functions below, then `end` |
+| `func total(_ items: [any Priced])`, `any Priced & Costed` | `fn total(items: List<Priced>)`, `Priced and Costed`. A `List<Coffee>` passes as it is. |
+| `func larger<T: Comparable>(_ a: T, _ b: T) -> T` | `fn larger<T>(a: T, b: T) -> T where T: Comparable` |
+| A failable initializer, `init?(_ n: Int)` | `subtype Port Int` with the line `when fn p -> p >= 1 and p <= 65535`, then `end`. A `Port` is still an `Int`, a literal is checked when the program compiles, and `Port.option_from(n)` checks any other value. See [Subtypes](/validated-types-and-subtypes/#subtypes). |
+
+## Collections and iteration
+
+| Swift | Nomi |
+|---|---|
+| `[1, 2]`, `["a": 1]`, `Set([1])` | `[1, 2]`, `{"a" => 1}`, `Set[1]`. As in Swift, `s: Set<Int> = [1]` is a set. |
+| `xs[i]`, `dict[key]` | `Vector.get(xs, i)` and `Map.get(dict, key)`, which return an `Option` |
+| `xs.append(x)`, `dict[key] = v` | `[..xs, x]`, `{..dict, key => v}`, new collections |
+| `xs.filter(f).map(g)`, `xs.lazy` | `xs \|> Iter.filter(f) \|> Iter.map(g) \|> Iter.to_list()`. The steps are always lazy. |
+| `for x in xs { .. }`, `while` | `Iter.each(xs, fn x -> ..)`, `Iter.reduce`. A loop over no collection is recursion or [`Iter.loop`](/iteration-and-loops/). |
+
+## Concurrency
+
+| Swift | Nomi |
+|---|---|
+| `async let`, `await` | `Task.spawn(scope, f)` and `Task.await(task)` inside `concurrent scope` ... `end`. The block waits for its tasks. See [Concurrency](/concurrency/). |
+| `withThrowingTaskGroup` | `Task.map(xs, f, max_running: 8)`, or `Task.map_ok` to stop at the first `Err` |
+| `group.next()`, then `group.cancelAll()` | `Task.map` with `ordered: False`, then `Iter.first()`: [the first result](/concurrency/#the-first-result). It cancels the other calls. |
+| A task raced with `Task.sleep` | `Task.with_timeout(d, f)`, which is `Err(TimedOut)` when the time runs out and cancels the call |
+| `AsyncStream { continuation in .. }` | A [`Stream`](/concurrency/#values-that-arrive-over-time). Its producer is a task, and `Emitter.emit` waits until the reader takes the value. |
+| `actor Counter { var n = 0 }` | An `Actor` holds the value and makes one change at a time: `Actor.update(hits, fn n -> n + 1)`. See [Shared State](/shared-state/). |
+| `Task { .. }` that nobody awaits | `Task.spawn(App.scope, f)`, on the program's scope. See [Background Work](/background-work/). |
+
+## Setup and effects
+
+| Swift | Nomi |
+|---|---|
+| Vapor's `configure(_ app:)`, or `.environment(..)` | `fn boot(startup: Startup) -> Result<App, String>` builds an `App` struct before `main` runs. Any function reads a field as `App.db`, and a test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
+| Vapor's `app.get("users", ":id")`, then `req.parameters.get("id", as: Int.self)` | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. `user.id` is already an `Int`, `/users/ann` gets a 404, and the compiler checks the pattern. See [HTTP](/http/#handlers-and-routes). |
+
+A Swift package can open a file or a socket, and nothing in `Package.swift`
+says so. The Nomi compiler follows every call, so it knows which functions
+reach files, the network or the clock. `nomi.toml` can list the effects your
+own code and each dependency may have, and a program with any other effect
+does not compile. See [Effects](/effects/).
+
+## Tests, tools and packages
+
+| Swift | Nomi |
+|---|---|
+| `@Test func adds()`, `#expect(a == b)` | `test "name"` ... `end` and `assert a == b`, beside the code or in a file such as `coffee_test.nomi`. See [Testing](/testing/). |
+| `@Test(arguments: ..)` | [`subtests`](/testing/#subtests) over rows |
+| The files of a module see each other with no `import` | Each file imports what it uses: `import db::posts`, then `posts.find(1)` |
+| `public`, `internal` by default, `fileprivate` | `pub`, unmarked, `private`: the same three levels, with the same default |
+| `swift run`, `swift test`, `swift format` | `nomi run`, `nomi test`, `nomi fmt` |
+| `swift build -c release` | `nomi build`, which writes one executable: the Nomi VM with your compiled program |
+| `Package.swift`, `Package.resolved` | `nomi.toml`, `nomi.lock`, and `nomi add github.com/owner/name`. A package is a git repository with version tags. See [Packages](/tooling/packages-and-dependencies/). |
 
 ## The same program
 
@@ -141,6 +214,5 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`must parse_size("large")` is Swift's `try!`: it traps on an `Err`. A
-function that should pass the failure up writes `try` instead, as in Swift,
-and returns a `Result` itself.
+`total` takes a `List<Priced>` and the test passes it a `List<Coffee>`.
+`Priced.price` runs the impl of each item.

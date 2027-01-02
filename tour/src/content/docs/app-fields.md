@@ -402,4 +402,5 @@ because a `defer` in the helper runs when the helper ends. The work `boot`
 started in the background stops before the cleanup runs
 ([Shutdown](/background-work/#shutdown)).
 
-[Concurrency](/concurrency/) is next. It runs several tasks at once.
+[No Runtime Errors](/runtime-failures/) is next. It lists what a program
+cannot do wrong while it runs, and every way a run can still stop.

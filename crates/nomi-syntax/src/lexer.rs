@@ -237,7 +237,7 @@ impl<'s> Lexer<'s> {
                     return;
                 }
                 let indent = min_indent(&value);
-                let body = value.rfind('\n').map_or(value.as_str(), |at| &value[..at]);
+                let body = before_closing(&value);
                 let kind = if tagged {
                     TokenKind::RawTaggedTripleStringLit
                 } else {
@@ -505,10 +505,7 @@ impl<'s> Lexer<'s> {
         }
         let indent = min_indent(&whole);
         if let Some(Piece::Text { text, .. }) = pieces.last_mut() {
-            // The closing delimiter's line is no line of the text.
-            if let Some(at) = text.rfind('\n') {
-                text.truncate(at);
-            }
+            text.truncate(before_closing(text).len());
         }
         let tagged = !tag.is_empty();
         let count = pieces.len();
@@ -984,6 +981,15 @@ fn leading_zero_problem(kind: TokenKind, text: &str) -> Option<String> {
 
 fn indent_of(line: &str) -> &str {
     &line[..line.len() - line.trim_start_matches([' ', '\t']).len()]
+}
+
+/// The text of `body`, which ends at a multi-line string's closing delimiter:
+/// without its last line when the delimiter is alone on it.
+fn before_closing(body: &str) -> &str {
+    match body.rsplit_once('\n') {
+        Some((text, last)) if indent_of(last) == last => text,
+        _ => body,
+    }
 }
 
 /// The smallest indentation among the lines of a string's body, blank ones

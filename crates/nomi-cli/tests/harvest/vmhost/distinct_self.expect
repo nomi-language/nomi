@@ -195,7 +195,7 @@ C distinct_self_005@b5750a44
 A run main.nomi
 E 1
 N 0
-H 2b7d93f08c6de56216da6c0ff9ab1475b9e6b5a638e73cf87cff5ed752787d75
+H a380000550c5a1cf33e68db34594cbe8965dfd0d479a798c4b39764121ef75e0
 S -- main.nomi 182 --
 S import std::io
 S
@@ -217,7 +217,7 @@ T   --> main.nomi:11:14
 T    |
 T 11 |     io.print(tag(Name("x")))
 T    |              ^^^
-T    = help: write an `impl Distinct<Int> for Name` block
+T    = help: each type over Int, such as `type Name Int end`, is a Distinct<Int>, and no impl makes another type one
 T
 C distinct_self_006@dfb070e9
 A run main.nomi

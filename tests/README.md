@@ -7,8 +7,8 @@ needs no harness wiring: drop it in the right category. The numbers are only
 there to keep the categories in a stable sequence.
 
 How to write a test in Nomi (names, assertions, `subtests`, `io.replay`,
-groups) is in the style guide, [`docs/style.md`](../docs/style.md) §40 to
-§45. This file holds the corpus's own conventions.
+groups) is in the style guide, [`docs/style.md`](../docs/style.md) §39 to
+§44. This file holds the corpus's own conventions.
 
 ## File Shapes
 

@@ -62,9 +62,9 @@ pub host type Map<K, V>
     pub host fn get<K, V>(m: Map<K, V>, key: K) -> Option<V>
 
     /// Returns a new map with `value` under `key`. A new key goes at the
-    /// end; a key the map already holds keeps its place. It copies one path
-    /// of the map's tree, O(log32 n), or writes in place when the compiler
-    /// proves nothing reads `m` again. The result holds `key`, so it is a
+    /// end; a key the map already holds keeps its place. It copies the map,
+    /// in O(n), or writes in place, in O(1), when nothing else holds the map
+    /// and nothing reads `m` again. The result holds `key`, so it is a
     /// NonEmptyMap whatever `m` held.
     //! assert Map.put({"a" => 1}, "b", 2) == {"a" => 1, "b" => 2}
     //! assert Map.put({"a" => 1}, "a", 9) == {"a" => 9}
@@ -74,7 +74,7 @@ pub host type Map<K, V>
     pub host fn put<K, V>(m: Map<K, V>, key: K, value: V) -> NonEmptyMap<K, V>
 
     /// Returns a new map with the key removed, or the same map if the key
-    /// is absent.
+    /// is absent. Removing a key copies the other entries, in O(n).
     //! assert Map.remove({"a" => 1, "b" => 2}, "a") == {"b" => 2}
     //! assert Map.remove({"a" => 1}, "z") == {"a" => 1}
     //
@@ -180,8 +180,8 @@ impl Contains for Map<K, V>
 end
 
 impl Iter for Map<K, V>
-    // Host-side: the push loop reads the insertion-ordered entries once, so a
-    // full walk costs one sort instead of one O(log n) delete per element.
+    // Host-side: the push loop reads the insertion-ordered entries once, and
+    // makes no map of what is left at each step.
     host fn each_while?(m: Map<K, V>, yield: ((K, V)) -> Bool) -> Bool
 
     // A Map stores its entry count, so report it directly (O(1)).

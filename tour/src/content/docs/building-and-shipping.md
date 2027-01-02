@@ -178,7 +178,4 @@ exported functions. A Rust program links the crate `nomi-embed`, and other
 hosts load the VM as WebAssembly. [Embedding](/tooling/embedding/) covers
 both.
 
-This is the last page of the Language Tour. The Libraries group is next. Its
-pages show the standard library at work, starting with
-[Input & Output](/input-and-output/). The [Standard Library](/reference/)
-reference covers every module.
+[Concurrency](/concurrency/) is next. It runs several tasks at once.

@@ -259,7 +259,7 @@ C index_syntax_013@056f43a0
 A check main.nomi
 E 1
 N 0
-H 348833d539e2a5c405c11ceece4d268b6fcdb547e3bd35ae9e969cb94cb7eb70
+H 43fe1b6f89aae49cc1f08b3e1e3e56e9fd6105e1ef1f2e802f794148e630386e
 S -- main.nomi 61 --
 S fn main()
 S   dbg some_long_module_name.some_long_field[1]
@@ -267,7 +267,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:44
 T   |
 T 2 |   dbg some_long_module_name.some_long_field[1]
@@ -277,7 +277,7 @@ C index_syntax_014@217f42be
 A check main.nomi
 E 1
 N 0
-H 61727f73a19ada2e9d6ed0f19a74a3e16a07f0f60e440b2ad6348ede6374a583
+H 17ec89d2e97bf0b7dc4b3720112da7c02d04371564003e6d337556cc159857e1
 S -- main.nomi 28 --
 S fn main()
 S   dbg f(x)[0]
@@ -285,7 +285,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `f(x)[0]`: read an element with `List.get(f(x), 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `f(x)[0]`: read an element with `Iter.get(f(x), 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:11
 T   |
 T 2 |   dbg f(x)[0]
@@ -295,7 +295,7 @@ C index_syntax_015@36735e99
 A check main.nomi
 E 1
 N 0
-H 04e59406f3b51deb9db0386f01c5eb9036227e7f86ebbb2518485c0b80cbc238
+H cf9f563fb40e9417ff2670e26d38bb708a19713f680b2f43d21aea2b8e3ab469
 S -- main.nomi 38 --
 S fn main()
 S   dbg self.items[n - 1]
@@ -303,7 +303,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `self.items[n - 1]`: read an element with `List.get(self.items, n - 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `self.items[n - 1]`: read an element with `Iter.get(self.items, n - 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:17
 T   |
 T 2 |   dbg self.items[n - 1]
@@ -313,7 +313,7 @@ C index_syntax_016@5129fd6e
 A check main.nomi
 E 1
 N 0
-H 4cd57b936a3b9cb1b6aef96060adf3bed44b183e88a0386287b8f84cf911fa30
+H a7f8ef0e2334a160587f2d09475cc34f7924fd4242f4463d63941ed04cf39bbf
 S -- main.nomi 27 --
 S fn main()
 S   dbg m["k"]
@@ -321,7 +321,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `m[i]`: read an element with `List.get(m, i)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `m[i]`: read an element with `Iter.get(m, i)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:8
 T   |
 T 2 |   dbg m["k"]
@@ -331,7 +331,7 @@ C index_syntax_017@56b8f16d
 A check main.nomi
 E 1
 N 0
-H 72752d6be3200663a5f63072fc697c42a8f10a41ad570e6afc3e79f527e07b2b
+H 5b7c8c24543c554b208f8400ea020b97b0e95f432344e6a25bf7cee254bd35e7
 S -- main.nomi 36 --
 S fn main()
 S   dbg Vector[1, 2][0]
@@ -339,7 +339,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `Vector[1, 2][0]`: read an element with `List.get(Vector[1, 2], 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `Vector[1, 2][0]`: read an element with `Iter.get(Vector[1, 2], 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:19
 T   |
 T 2 |   dbg Vector[1, 2][0]
@@ -349,7 +349,7 @@ C index_syntax_018@874d0f80
 A check main.nomi
 E 1
 N 0
-H 563f8703f74a7cf703b7e8fc06759b58b31ef3083ac175b0c41e260a797795ab
+H 6f93cfdb101d44ef033157a769d8ead8b74413d684d5295db99707092d330d05
 S -- main.nomi 26 --
 S fn main()
 S   dbg xs[1]
@@ -357,7 +357,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:9
 T   |
 T 2 |   dbg xs[1]
@@ -367,7 +367,7 @@ C index_syntax_019@c3161798
 A check main.nomi
 E 1
 N 0
-H 9a624b64d95d58299bf31e14607e70621281dbc585b7b8bd302d0205b7c309cc
+H 78b0e6528e764e98bc347c6aeeba780689b63fa434cdfdd5d62d70bfed1c0060
 S -- main.nomi 30 --
 S fn main()
 S   y = xs[1] + 1
@@ -375,7 +375,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:9
 T   |
 T 2 |   y = xs[1] + 1
@@ -385,7 +385,7 @@ C index_syntax_020@de64e05f
 A check main.nomi
 E 1
 N 0
-H 4fd8ef6be64e1edb6452f394e0e0e2499cf17e42a8ce9679d7ac6803b33b6fa0
+H 58819490256633f193292a88e77d2655a516e3df6911c9b57f2bf0bd801217e2
 S -- main.nomi 29 --
 S fn main()
 S   dbg f(xs[1])
@@ -393,7 +393,7 @@ S end
 S
 S
 T --- stderr ---
-T error: Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern
+T error: Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`
 T  --> main.nomi:2:11
 T   |
 T 2 |   dbg f(xs[1])

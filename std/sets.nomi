@@ -51,7 +51,7 @@ pub opaque struct Set<T>
     end
 
     /// `s` without `elem`. A set that does not hold `elem` comes back
-    /// unchanged.
+    /// unchanged. It costs what `Map.remove` does.
     //! assert Set.remove([1, 2, 3], 2) == [1, 3]
     //! assert Set.remove([1, 2], 9) == [1, 2]
     //

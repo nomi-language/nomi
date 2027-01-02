@@ -2244,7 +2244,7 @@ C subtype_check_041@4b75276e
 A check main.nomi
 E 1
 N 0
-H da1e7a5ffdd2ff62dd60c7f6907bc175649fef5d68b9e82e619f9acf9508c9a6
+H e58afce50f0f62918925ca50c95c8b606d80e5891d2c86726a05bdaca75591da
 S -- main.nomi 805 --
 S subtype NonNegative Float
 S     when fn x -> x >= 0.0
@@ -2304,7 +2304,7 @@ T   --> main.nomi:46:1
 T    |
 T 46 | impl Display for Port
 T    | ^^^^
-T    = help: to give `Port` behavior of its own, write functions in `impl Port`; for a type with its own `Display`, declare a distinct type, `type Port Int`, and check values in its constructor
+T    = help: to give `Port` behavior of its own, write functions in the body of its declaration; for a type with its own `Display`, declare a distinct type, `type Port Int end`, which takes a `when` rule too
 T
 C subtype_check_042@73c2c1d7
 A check main.nomi

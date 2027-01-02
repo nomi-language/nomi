@@ -374,9 +374,9 @@ impl Misdeclared {
                 over,
                 ..
             } => format!(
-                "to give `{name}` behavior of its own, write functions in `impl {name}`; for a \
-                 type with its own `{interface}`, declare a distinct type, `type {name} {}`, \
-                 and check values in its constructor",
+                "to give `{name}` behavior of its own, write functions in the body of its \
+                 declaration; for a type with its own `{interface}`, declare a distinct type, \
+                 `type {name} {} end`, which takes a `when` rule too",
                 shown(over)
             ),
             Misdeclared::TakesSubtype { arg, base } => {

@@ -3061,11 +3061,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:6 "" "Nomi has no `token[%d]`: read an element with `List.get(token, %d)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `token[%d]`: read an element with `Iter.get(token, %d)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:6 "" "Nomi has no `token[%d]`: read an element with `List.get(token, %d)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `token[%d]`: read an element with `Iter.get(token, %d)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:6 "" "Nomi has no `token[%d]`: read an element with `List.get(token, %d)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `token[%d]`: read an element with `Iter.get(token, %d)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test tokens 2
 source '%'
@@ -3406,6 +3406,73 @@ syntax
 |   Value: "hello"
 |   Triple: true
 |   End: 1:12
+|end
+|all
+|
+== test tokens closing after text
+source
+|"""a
+|    b"""
+tokens
+|TRIPLE_STRING_LITERAL 1:1-2:9 "a\n    b"
+|EOF 2:9 ""
+|
+syntax
+|file
+| ExprStmt 1:1-2:9 @1:0
+|  Expr: StringLit 1:1-2:9 @1:1
+|   Value: "a\n    b"
+|   Triple: true
+|   End: 2:9
+|end
+|all
+|
+== test tokens closing after text and a slot
+source
+|Sql"""
+|    a ${c}
+|      b"""
+tokens
+|TAGGED_TRIPLE_STRING_START 1:4-3:10 "a " tag="Sql" indent=4
+|IDENT 2:9 "c"
+|TRIPLE_STRING_END 1:4-3:11 "\n  b"
+|EOF 3:11 ""
+|
+syntax
+|file
+| ExprStmt 1:4-3:11 @1:0
+|  Expr: TaggedString 1:4-3:11 @1:4
+|   Tag: "Sql"
+|   Triple: true
+|   Parts: 
+|    StringText
+|     Value: "a "
+|    StringExpr
+|     Expr: Ident 2:9-2:10 @2:9
+|      Name: "c"
+|    StringText
+|     Value: "\n  b"
+|   BodyCol: 5
+|end
+|all
+|
+== test tokens raw closing after text
+source
+|`
+|    a
+|      b`
+tokens
+|RAW_TRIPLE_STRING_LITERAL 1:1-3:9 "a\n  b" indent=4
+|EOF 3:9 ""
+|
+syntax
+|file
+| ExprStmt 1:1-3:9 @1:0
+|  Expr: StringLit 1:1-3:9 @1:1
+|   Value: "a\n  b"
+|   Triple: true
+|   Raw: true
+|   End: 3:9
 |end
 |all
 |
@@ -15525,11 +15592,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:7 "" "Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:7 "" "Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test index syntax 2
 source 'dbg self.items[n - 1]'
@@ -15547,11 +15614,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:15 "" "Nomi has no `self.items[n - 1]`: read an element with `List.get(self.items, n - 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:15 "" "Nomi has no `self.items[n - 1]`: read an element with `Iter.get(self.items, n - 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:15 "" "Nomi has no `self.items[n - 1]`: read an element with `List.get(self.items, n - 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:15 "" "Nomi has no `self.items[n - 1]`: read an element with `Iter.get(self.items, n - 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:15 "" "Nomi has no `self.items[n - 1]`: read an element with `List.get(self.items, n - 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:15 "" "Nomi has no `self.items[n - 1]`: read an element with `Iter.get(self.items, n - 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test index syntax 3
 source 'dbg some_long_module_name.some_long_field[1]'
@@ -15567,11 +15634,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:42 "" "Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:42 "" "Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:42 "" "Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:42 "" "Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:42 "" "Nomi has no `xs[1]`: read an element with `List.get(xs, 1)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:42 "" "Nomi has no `xs[1]`: read an element with `Iter.get(xs, 1)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test index syntax 4
 source 'dbg m["k"]'
@@ -15585,11 +15652,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:6 "" "Nomi has no `m[i]`: read an element with `List.get(m, i)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `m[i]`: read an element with `Iter.get(m, i)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:6 "" "Nomi has no `m[i]`: read an element with `List.get(m, i)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `m[i]`: read an element with `Iter.get(m, i)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:6 "" "Nomi has no `m[i]`: read an element with `List.get(m, i)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `m[i]`: read an element with `Iter.get(m, i)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test index syntax 5
 source 'Parse = %T %v, want a ParseError'
@@ -18953,11 +19020,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:6 "" "Nomi has no `entry[0]`: read an element with `List.get(entry, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `entry[0]`: read an element with `Iter.get(entry, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:6 "" "Nomi has no `entry[0]`: read an element with `List.get(entry, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `entry[0]`: read an element with `Iter.get(entry, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:6 "" "Nomi has no `entry[0]`: read an element with `List.get(entry, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:6 "" "Nomi has no `entry[0]`: read an element with `Iter.get(entry, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test negmapkey 2
 source 'expected 1 lambda param, got %d'
@@ -19113,11 +19180,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `List.get(branch, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `Iter.get(branch, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `List.get(branch, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `Iter.get(branch, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `List.get(branch, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `Iter.get(branch, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test negpattern 2
 source
@@ -19181,11 +19248,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `List.get(branch, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `Iter.get(branch, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `List.get(branch, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `Iter.get(branch, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `List.get(branch, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:7 "" "Nomi has no `branch[0]`: read an element with `Iter.get(branch, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test nested test decl 1
 source
@@ -27428,11 +27495,11 @@ tokens
 |
 syntax
 |file error
-|  error 1:5 "" "Nomi has no `part[0]`: read an element with `List.get(part, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:5 "" "Nomi has no `part[0]`: read an element with `Iter.get(part, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |all
-|  error 1:5 "" "Nomi has no `part[0]`: read an element with `List.get(part, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:5 "" "Nomi has no `part[0]`: read an element with `Iter.get(part, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |resilient
-|  error 1:5 "" "Nomi has no `part[0]`: read an element with `List.get(part, 0)`, which returns an Option (`Vector.get`, `Map.get` and `String.at` for those types), or take it apart with a pattern"
+|  error 1:5 "" "Nomi has no `part[0]`: read an element with `Iter.get(part, 0)`, which returns an Option, or take it apart with a pattern; a Map is read with `Map.get`, and a String with `String.slice`"
 |
 == test syntax 165
 source 'r = Regex`\\d+`'
