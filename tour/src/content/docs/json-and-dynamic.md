@@ -134,8 +134,8 @@ any other number is a `Float`.
 
 ## Dynamic values
 
-Sometimes you get a value with no known Nomi type: a plugin message, a
-decoded payload, loosely typed configuration, or data from another runtime.
+Sometimes you get a value with no known Nomi type: JSON whose shape you can't
+count on, or what a [`host fn`](/spec/host-declarations/) returns.
 [`Dynamic`](/reference/dynamic/) holds such a value.
 
 Take the value in as `Dynamic`, then decode it into a real type once you

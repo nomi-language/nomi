@@ -139,8 +139,8 @@ and fills it in. So a function can return a `Phrase` without knowing who
 will read it, and the code that knows the reader's locale formats it.
 `Phrase`, `Noun` and `Locale` are in the prelude, so none needs an import.
 
-A locale the program has no translation for gets the source locale's text.
-A locale near one it has gets that one's: `pl-PL` shows the Polish.
+A locale that `locales` doesn't list gets the source locale's text. One near
+a locale it lists gets that one's: `pl-PL` shows the Polish.
 
 ## Plural categories
 

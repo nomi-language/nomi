@@ -396,10 +396,10 @@ their options. `http.compress()` gzips a response for a client that
 takes gzip; [std::compress](/reference/compress/) does the same for any
 bytes or stream. `http.basic_auth("admin", check)` returns 401, naming the
 realm `admin`, until the browser sends a user and password `check`
-accepts. The password reaches `check` as a [`Secret`](/reference/secret/);
-compare them with
-`hash.equal_in_constant_time?`, never `==`, whose timing shows how much
-of a guess was right.
+accepts. The password reaches `check` as a [`Secret`](/reference/secret/),
+whose `==` takes as long for any guess of its length. Compare the user's bytes
+with `hash.equal_in_constant_time?`, since the timing of a `String`'s `==`
+shows how much of a guess was right.
 
 A middleware that finds a value for the handler, such as the signed-in
 user, takes a handler that accepts it, as `require_user` does below.
